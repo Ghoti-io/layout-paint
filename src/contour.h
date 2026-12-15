@@ -30,6 +30,7 @@
 #ifndef GHOTI_IO_GLAYPAINT_CONTOUR_H
 #define GHOTI_IO_GLAYPAINT_CONTOUR_H
 
+#include <ghoti.io/layout-paint/macros.h>
 #include <ghoti.io/shape-geometry/curve.h>
 #include <ghoti.io/shape-geometry/shapes.h>
 
