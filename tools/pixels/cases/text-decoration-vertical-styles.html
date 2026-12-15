@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-vertical-styles</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-decoration-style-property">
+<meta name="assert" content="Each style of a line in a column (solid, double, dotted, dashed) is drawn across the column as in a row turned a quarter, in vertical-rl and in sideways-lr.">
+<meta name="pixel-viewport" content="520 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+.c { position: absolute; top: 10px; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+.c { font: 20px/40px Ahem; text-decoration-line: underline overline line-through; }
+</style>
+<div class=c style="left:10px;writing-mode:vertical-rl;text-decoration-style:solid">XXXX</div>
+<div class=c style="left:60px;writing-mode:vertical-rl;text-decoration-style:double">XXXX</div>
+<div class=c style="left:110px;writing-mode:vertical-rl;text-decoration-style:dotted">XXXX</div>
+<div class=c style="left:160px;writing-mode:vertical-rl;text-decoration-style:dashed">XXXX</div>
+<div class=c style="left:270px;writing-mode:sideways-lr;text-decoration-style:solid">XXXX</div>
+<div class=c style="left:320px;writing-mode:sideways-lr;text-decoration-style:double">XXXX</div>
+<div class=c style="left:370px;writing-mode:sideways-lr;text-decoration-style:dotted">XXXX</div>
+<div class=c style="left:420px;writing-mode:sideways-lr;text-decoration-style:dashed">XXXX</div>

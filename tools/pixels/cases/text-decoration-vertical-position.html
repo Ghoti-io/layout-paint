@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-vertical-position</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-underline-position-property">
+<meta name="spec" content="css-text-decor-4 §underline-offset">
+<meta name="assert" content="In a column the position of an underline follows text-underline-position, text-underline-offset and text-decoration-thickness as in a row turned a quarter: under puts it past the typographic descender, left and right choose the side in the vertical writing modes, and an offset or thickness is measured from the baseline across the column.">
+<meta name="pixel-viewport" content="520 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+.c { position: absolute; top: 10px; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+.c { font: 20px/40px Ahem; text-decoration-line: underline overline; }
+</style>
+<div class=c style="left:10px;writing-mode:vertical-rl;text-underline-position: under;">XXXX</div>
+<div class=c style="left:60px;writing-mode:vertical-rl;text-underline-position: left;">XXXX</div>
+<div class=c style="left:110px;writing-mode:vertical-rl;text-underline-position: right;">XXXX</div>
+<div class=c style="left:160px;writing-mode:vertical-rl;text-underline-offset: 5px;">XXXX</div>
+<div class=c style="left:210px;writing-mode:vertical-rl;text-decoration-thickness: 4px;">XXXX</div>
+<div class=c style="left:260px;writing-mode:sideways-rl;text-underline-position: under;">XXXX</div>
+<div class=c style="left:310px;writing-mode:sideways-rl;text-underline-position: from-font;">XXXX</div>
+<div class=c style="left:360px;writing-mode:sideways-rl;text-underline-offset: 5px;">XXXX</div>
+<div class=c style="left:410px;writing-mode:sideways-lr;text-underline-position: under;">XXXX</div>
+<div class=c style="left:460px;writing-mode:sideways-lr;text-decoration-thickness: 4px;">XXXX</div>

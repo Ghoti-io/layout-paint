@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-vertical-lines</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-writing-modes-4 §text-orientation">
+<meta name="assert" content="In a column of text, in each of the vertical and sideways writing modes and with upright and sideways glyphs, an underline, an overline and a line-through are the lines of a row turned a quarter about the baseline: the thickness a tenth of the font size, the over side on the right except in sideways-lr, the underline on the under side.">
+<meta name="pixel-viewport" content="320 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+.c { position: absolute; top: 10px; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+.c { font: 20px/40px Ahem; text-decoration-line: underline overline line-through; }
+</style>
+<div class=c style="left:10px;writing-mode:vertical-rl;">XXXX</div>
+<div class=c style="left:60px;writing-mode:vertical-lr;">XXXX</div>
+<div class=c style="left:110px;writing-mode:sideways-rl;">XXXX</div>
+<div class=c style="left:160px;writing-mode:sideways-lr;">XXXX</div>
+<div class=c style="left:210px;writing-mode:vertical-rl;text-orientation: upright;">XXXX</div>
+<div class=c style="left:260px;writing-mode:vertical-rl;text-orientation: sideways;">XXXX</div>

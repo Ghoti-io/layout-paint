@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-vertical-skip-ink</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-decoration-skip-ink-property">
+<meta name="assert" content="With skip-ink auto the underline of a column is interrupted where it crosses the ink of a glyph that reaches the under side, and with none it is continuous.">
+<meta name="pixel-viewport" content="320 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+.c { position: absolute; top: 10px; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+.c { font: 24px/40px Lato; text-decoration-line: underline; text-decoration-thickness: 2px; }
+</style>
+<div class=c style="left:10px;writing-mode:vertical-rl;text-decoration-skip-ink:auto">gjpy</div>
+<div class=c style="left:60px;writing-mode:vertical-rl;text-decoration-skip-ink:none">gjpy</div>
+<div class=c style="left:110px;writing-mode:sideways-rl;text-decoration-skip-ink:auto">gjpy</div>
+<div class=c style="left:160px;writing-mode:sideways-rl;text-decoration-skip-ink:none">gjpy</div>
+<div class=c style="left:210px;writing-mode:sideways-lr;text-decoration-skip-ink:auto">gjpy</div>
+<div class=c style="left:260px;writing-mode:sideways-lr;text-decoration-skip-ink:none">gjpy</div>

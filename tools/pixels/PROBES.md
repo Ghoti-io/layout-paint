@@ -553,6 +553,48 @@ palettes, three of them flagged for light and dark backgrounds) and Google's COL
 * **`palette-mix()` and a wide-gamut `override-colors` color** are refused for 5.7 (`refuse-font-palette-mix`,
   `refuse-font-palette-override-wide`), which owns color functions in the painter's solid colors.
 
+## 20. Text decorations of columns
+
+Probed 2026-12-15 in the pinned Chromium and Firefox, on Ahem (ascent 0.8 em, descent 0.2 em) and Lato (hhea 1974/-426, typo
+1610/-390, upem 2000), at sizes 12 to 48, line heights `normal`, 1.5 and two lines, in `vertical-rl`, `vertical-lr`,
+`sideways-rl`, `sideways-lr`, with `text-orientation` mixed, upright and sideways; 645 configurations compared by the columns' and
+rows' coverage. The cases are `text-decoration-vertical-{lines,position,styles,dotted,lato,skip-ink}`.
+
+* **The lines are the horizontal geometry turned a quarter** (frame: `u` along the reading direction, `v` across toward the under
+  side, the baseline at `v` = 0; a column of `vertical-rl`, `vertical-lr` and `sideways-rl` has the over side on the right, a
+  `sideways-lr` column on the left). Thickness `auto` is the font size over ten, truncated, a whole pixel at least, as in a row.
+  Chromium draws the lines that thick and Firefox one pixel at the font's post metrics, so the cases are SPLIT and follow Chromium.
+* **The baseline of a column.** A turned run's glyph origin is on it; an upright run stands on the line's central axis and its
+  alphabetic baseline lies half the difference of the rounded ascent and descent toward the under side of the axis. The pinned
+  Chromium floors the half-leading above the text (Blink's `FontHeight` adds `floor(half_leading)` to the ascent), so the
+  distance from the over edge of the line box to the baseline is the rounded ascent and that floor.
+* **Overline and line-through** are the row's formulas about that baseline (the overline's edge at the ascent, the line-through's
+  middle a third of the ascent over it), in every mode but one: in `vertical-rl` and `vertical-lr` the overline stands one pixel
+  further out than the row's at some sizes (Lato 12, 16, 24, 48 and Ahem 13 of those measured; 20, 30 and 40 agree), and the cause
+  is not found; the cases keep to sizes where it agrees. This is a measured difference, not a refusal.
+* **Underline `auto` and `under`.** `sideways-rl` and `sideways-lr`: `auto` is the row's gap below the baseline; `under` is
+  `floor(typographic descent) + 1` below it, whatever the thickness, the typographic descent being OS/2 `sTypoDescender` (hhea
+  where there is none): it fits all seven Lato sizes (0.195 em) and Ahem where hhea, win and em-scaled readings fail. `vertical-rl`
+  and `vertical-lr`: `auto` is `under`, and the line stands off the edge of the em box, a square of the font size about the
+  central baseline, by `floor(edge) + 1`. CSS Text Decoration 4 leaves `auto` to the user agent ("at or under the alphabetic
+  baseline") and puts `under` under the em box. `left` and `right` in the vertical modes choose the side (`right` puts the
+  underline on the over side and the overline on the under side); the sideways modes ignore them. `text-orientation: sideways`
+  in `vertical-rl` places the lines by the alphabetic baseline like `sideways-rl`.
+* **Dotted and dashed** line-throughs of an even thickness stand one pixel nearer the over side than the solid one (the odd
+  thicknesses and the other kinds agree), in both turns.
+* **Skip-ink** is applied in columns by Chromium and not by Firefox. The pieces keep the thickness (not the thickness and a fifth of
+  a pixel, as in a row) clear of the ink and end on whole device rows, rounded to the nearest.
+* **Wavy** lines in a column stand away from the row's geometry turned, by an amount that grows with the thickness and with the
+  line's distance from the underline: at two pixels thick the line-through three pixels and the overline six toward the over
+  side (at one pixel: one and three; at three: four and eight). The rule is not found, so the painter refuses a wavy line in a
+  column (owner 5.3.2); the spelling and grammar errors are wavy lines and are refused there too.
+* **`text-combine-upright`** composes digits into one horizontal box whose lines Chromium places three to four pixels off the
+  column's on a box of a scaled size; refused (owner 5.3.2). A **span of another size** inside a decorated column puts the lines
+  of its stretch at fractional offsets in Chromium (anti-aliased half rows); ours draws them whole and the difference is under a
+  pixel, so it is left as measured.
+* **Upright Lato**: the column's length for a run of upright Latin glyphs differs from Chromium's by a pixel or two in layout
+  (the text, not the line, and not this section's to settle); the cases use Ahem for upright text.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

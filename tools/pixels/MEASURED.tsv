@@ -603,6 +603,12 @@ text-decoration-skip-spaces-ref	0	0	38400	0
 text-decoration-spelling-error	255	535	20000	-
 text-decoration-styles	255	5559	96000	-
 text-decoration-thickness	255	720	50000	-
+text-decoration-vertical-dotted	255	1929	44800	-
+text-decoration-vertical-lato	255	9217	107100	-
+text-decoration-vertical-lines	255	2400	44800	-
+text-decoration-vertical-position	255	2560	72800	-
+text-decoration-vertical-skip-ink	255	872	32000	-
+text-decoration-vertical-styles	255	4070	72800	-
 text-emphasis-marks	0	0	108000	0
 text-fill-color	0	0	40000	0
 text-hyphen-marks	0	0	60000	0

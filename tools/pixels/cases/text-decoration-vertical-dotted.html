@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-vertical-dotted</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-writing-modes-4 §text-orientation">
+<meta name="assert" content="A dotted line in a column, across the lines of the automatic thickness and of three and one pixels, is the row's dots turned a quarter, in vertical-rl and sideways-lr, with the line-through of an even thickness a pixel nearer the over side than the solid one.">
+<meta name="pixel-viewport" content="320 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+.c { position: absolute; top: 10px; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+.c { font: 20px/40px Ahem; text-decoration-line: underline overline line-through; text-decoration-style: dotted; }
+</style>
+<div class=c style="left:10px;writing-mode:vertical-rl;text-decoration-thickness:auto">XXXX</div>
+<div class=c style="left:60px;writing-mode:vertical-rl;text-decoration-thickness:3px">XXXX</div>
+<div class=c style="left:110px;writing-mode:vertical-rl;text-decoration-thickness:1px">XXXX</div>
+<div class=c style="left:160px;writing-mode:sideways-lr;text-decoration-thickness:auto">XXXX</div>
+<div class=c style="left:210px;writing-mode:sideways-lr;text-decoration-thickness:3px">XXXX</div>
+<div class=c style="left:260px;writing-mode:sideways-lr;text-decoration-thickness:1px">XXXX</div>

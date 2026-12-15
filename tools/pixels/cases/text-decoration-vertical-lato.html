@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-vertical-lato</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="assert" content="Lines on a column of Lato at three sizes, in vertical-rl, sideways-rl and sideways-lr, take the thickness, the baseline and the under-side clearance of a turned row, with the baseline of the column rounded as the pinned Chromium does.">
+<meta name="pixel-viewport" content="765 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+.c { position: absolute; top: 10px; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+.c { text-decoration-line: underline overline line-through; }
+</style>
+<div class=c style="left:10px;writing-mode:vertical-rl;font:20px/30px Lato">Ham</div>
+<div class=c style="left:50px;writing-mode:sideways-rl;font:20px/30px Lato">Ham</div>
+<div class=c style="left:90px;writing-mode:sideways-lr;font:20px/30px Lato">Ham</div>
+<div class=c style="left:130px;writing-mode:vertical-rl;font:30px/45px Lato">Ham</div>
+<div class=c style="left:185px;writing-mode:sideways-rl;font:30px/45px Lato">Ham</div>
+<div class=c style="left:240px;writing-mode:sideways-lr;font:30px/45px Lato">Ham</div>
+<div class=c style="left:295px;writing-mode:vertical-rl;font:40px/60px Lato">Ham</div>
+<div class=c style="left:365px;writing-mode:sideways-rl;font:40px/60px Lato">Ham</div>
+<div class=c style="left:435px;writing-mode:sideways-lr;font:40px/60px Lato">Ham</div>
+<div class=c style="left:505px;writing-mode:vertical-rl;font:24px/40px Lato">Ham</div>
+<div class=c style="left:555px;writing-mode:sideways-rl;font:24px/40px Lato">Ham</div>
+<div class=c style="left:605px;writing-mode:sideways-lr;font:24px/40px Lato">Ham</div>
+<div class=c style="left:655px;writing-mode:sideways-rl;font:30px/40px Lato;text-underline-position:under">Ham</div>
+<div class=c style="left:705px;writing-mode:sideways-lr;font:30px/40px Lato;text-underline-position:under">Ham</div>

@@ -374,6 +374,17 @@ text color. A paint graph that names itself, or runs past the font's walk bound,
   font exposes the pictures and the documents, and the painter does not draw them yet. Synthetic bold is not applied to a
   color glyph; the case `font-palette-synthetic-bold` records what the browsers do.
 
+### 13.6 Decorations of columns
+
+A line of a vertical, sideways or turned run is built in a frame of its own: `u` along the reading direction, `v` across toward the
+under side, the baseline at `v` = 0, and the page's `x` = baseline - `s` * `v`, `y` = `s` * `u` with `s` = 1 for a column whose over
+side is on the right and -1 for `sideways-lr`. The thickness, the dashes, the double line, the insets, the spaces and the ink the
+line keeps clear of are the row's, worked in `u` and `v`; only where the lines stand differs, and that is the pinned Chromium's
+(PROBES.md section 20): the baseline of an upright run lies half the difference of its rounded ascent and descent from the central
+axis, the underline of `sideways-*` under is `floor(typographic descent) + 1` below it and that of `vertical-*` stands off the
+em box, `text-orientation: sideways` takes the sideways rule, and a column's ink gaps keep the thickness clear and end on whole rows.
+Refused (owner 5.3.2): a wavy line in a column and the lines of `text-combine-upright`.
+
 ## 14. Clips, scrolling and scrollbars
 
 Layout gives the chain; the painter gives each node its map and each clip node its shape (`src/scroll.c`, `src/clip.c`,
