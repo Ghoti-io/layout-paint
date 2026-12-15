@@ -218,6 +218,22 @@ cases of that name:
 * Firefox places the dots of a straight side where Chromium does and differs in the anti-aliasing of their edge; it
   lays dashes and rounded borders out differently. `MEASURED.tsv` has how far apart the two are per case.
 
+## 11. The focus ring of `outline-style: auto`
+
+Chromium's ring, measured on `outline-auto*` (Firefox's is in section 5 and is not followed):
+
+* The ring is two CSS pixels wide, in `outline-color` (which `auto` makes `currentcolor`, where the ring of a focused element is
+  `#101010`), whatever `outline-width` says: 1 px, 12 px, 0 and `thick` give the same ring. At a device pixel ratio of 2
+  it is 4 device pixels wide: every length of the ring scales with the ratio.
+* It straddles the border edge (1 px outside, 1 px inside), grown by `outline-offset`. Where every side has a border it is pulled
+  in by 1 px, or by the thinnest border if that is less: with a 6 px border the ring lies at 0 to 2 px inside the border edge
+  (only the 6 px border is measured; the thinner ones follow from the same reading).
+* Under the ring is a white band 1 px wide outside it and reaching in to the middle of it: a ring of a color with alpha is
+  seen over white on its outer half and over the box on its inner half. It is white for a light, a gray, a black and a
+  translucent ring, on a dark page: it does not follow the ring color.
+* The corners are the box's radii at the middle of the ring (its outer edge 1 px more, its inner 1 px less); a box with
+  square corners gets 3 px there.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

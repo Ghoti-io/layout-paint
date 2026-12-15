@@ -57,8 +57,12 @@ display-contents-no-box	0	0	40000	0
 outline-auto	255	804	40000	111
 outline-auto-border	255	1084	40000	-
 outline-auto-dark	255	1080	40000	61
+outline-auto-default	255	804	40000	111
+outline-auto-dpr2	255	2586	40000	-
+outline-auto-light	255	3360	40000	275
 outline-auto-offset	255	1404	40000	-
 outline-auto-radius	255	816	40000	95
+outline-auto-width	255	2496	40000	134
 outline-currentcolor	0	0	40000	0
 outline-dashed	204	844	40000	142
 outline-dotted	204	826	40000	-

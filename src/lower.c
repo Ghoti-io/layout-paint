@@ -1422,6 +1422,81 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
   const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(o->box);
   const GLAYPAINT_Props * P = &c->painter->props;
   double zoom, width, offset, rgba[4];
+/** `mid` grown by `g` (shrunk, when negative), a square corner staying square at 0 and a round one keeping its center. */
+static RRect grown(const RRect * mid, double g) {
+  RRect rr = *mid;
+  rr.r.x -= g;
+  rr.r.y -= g;
+  rr.r.w = dmax(0, mid->r.w + 2 * g);
+  rr.r.h = dmax(0, mid->r.h + 2 * g);
+  for (int k = 0; k < 4; k++) {
+    rr.c[k].rx = dmax(0, mid->c[k].rx + g);
+    rr.c[k].ry = dmax(0, mid->c[k].ry + g);
+  }
+  return rr;
+}
+
+/** The band between `mid` grown by `outer` and `mid` shrunk by `inner`. */
+static GLAYPAINT_Result focus_band(Ctx * c, Aff map, const RRect * mid, double outer, double inner, const double rgba[4]) {
+  GSHGEOM_Path * path = NULL;
+  RRect a = grown(mid, outer), b = grown(mid, -inner);
+  GLAYPAINT_Result r;
+  if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = path_add_rrect(path, &a)) != GLAYPAINT_OK || (r = path_add_rrect(path, &b)) != GLAYPAINT_OK) {
+    gshgeom_path_destroy(path);
+    return r;
+  }
+  return fill_path(c, path, GSHGEOM_FILL_EVEN_ODD, rgba, map);
+}
+
+/**
+ * The ring of `outline-style: auto`, which CSS UI 4 leaves to the user agent: Chromium's, as measured on the recordings
+ * (tools/pixels/PROBES.md section 11). Its width is not the outline's: a band 2 CSS pixels wide down the border edge, grown by
+ * the offset and, where all four sides have a border, pulled in by one pixel (or the width of the thinnest border, if less);
+ * under it a white band of 1 pixel outside the band (and as far in as the middle of it), so that it shows on a dark page. Its corners are
+ * the box's, or 3 pixels at the middle of the band where the box has none.
+ */
+static GLAYPAINT_Result draw_focus_ring(Ctx * c, const Outline * o, const GMARK_CSS_Computed_Style * style, const Rect * border,
+    const RRect * base, double offset, const double rgba[4]) {
+  static const double white[4] = {1, 1, 1, 1};
+  const GLAYPAINT_Props * P = &c->painter->props;
+  double zoom = gmark_css_computed_effective_zoom(style), u = c->dpr, thinnest = 0, expand;
+  Aff map = c->map[o->node];
+  RRect mid;
+  GLAYPAINT_Result r;
+  for (int k = 0; k < 4; k++) {
+    double bw;
+    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if (read_border_style(gmark_css_computed_root(style, P->border_style[k])) == BS_NONE) {
+      bw = 0;
+    }
+    thinnest = k == 0 || bw < thinnest ? bw : thinnest;
+  }
+  expand = offset - dmin(thinnest, u);
+  mid = *base;
+  mid.r.x = border->x - expand;
+  mid.r.y = border->y - expand;
+  mid.r.w = border->w + 2 * expand;
+  mid.r.h = border->h + 2 * expand;
+  if (mid.r.w < 0 || mid.r.h < 0) {
+    return GLAYPAINT_OK;
+  }
+  for (int k = 0; k < 4; k++) {
+    bool round = base->c[k].rx > 0 && base->c[k].ry > 0;
+    mid.c[k].rx = round ? dmax(0, base->c[k].rx + expand) : 3 * u;
+    mid.c[k].ry = round ? dmax(0, base->c[k].ry + expand) : 3 * u;
+  }
+  /* The white band, from 2 pixels outside the middle of the ring to the middle, then the ring: 1 pixel each side of the middle. */
+  if ((r = focus_band(c, map, &mid, 2 * u, 0, white)) != GLAYPAINT_OK) {
+    return r;
+  }
+  return focus_band(c, map, &mid, u, u, rgba);
+}
+
   GLAYPAINT_Result r;
   bool ok;
   Rect border;
@@ -1432,10 +1507,9 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
   if (!style || glay_box_force_hidden(o->box) || !is_visible(c, style)) {
     return GLAYPAINT_OK;
   }
-  if (glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "auto")) {
-    return refuse(c, "outline-style", "5.2.1");
-  }
-  bs = read_border_style(gmark_css_computed_root(style, P->outline_style));
+  bool focus;
+  focus = glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "auto");
+  bs = focus ? BS_SOLID : read_border_style(gmark_css_computed_root(style, P->outline_style));
   zoom = gmark_css_computed_effective_zoom(style);
   if (!glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, c->dpr, 0, &width) ||
       !glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, c->dpr, 0, &offset)) {
@@ -1474,6 +1548,9 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
   outline = base;
   outline.r.x = border.x - offset - width;
   outline.r.y = border.y - offset - width;
+  if (focus) {
+    return draw_focus_ring(c, o, style, &border, &base, offset, rgba);
+  }
   outline.r.w = border.w + 2 * (offset + width);
   outline.r.h = border.h + 2 * (offset + width);
   if (outline.r.w < 0 || outline.r.h < 0) {
