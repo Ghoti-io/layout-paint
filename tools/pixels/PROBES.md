@@ -137,6 +137,15 @@ Consequences: only `scrollbar-width: none`, a set `scrollbar-color` with our thi
 a browser oracle, and the thickness is the browser's, so those cases are recorded per engine (one `chromium`, one
 `firefox` case each) and the painter takes the thickness from the options as layout does. The default look is `SPLIT`.
 
+* **What neither screenshot shows, and the rest of slice 5.5.1.** The root's own scrollbars are in neither capture, so the
+  `scrollbar-root-*` cases are analytic (the render gives the viewport a thickness only in them), with thumb cases whose only ink
+  is the thumbs and EXACT twins for the geometry. `scrollbar-gutter: stable` on `overflow: hidden`: Firefox reserves the gutter and
+  Chromium does not (the content is laid out across the whole padding box); the text reserves it, so
+  `scrollbar-gutter-stable-hidden` is analytic. A box with a `border-radius` and `overflow: scroll`: Chromium draws the bars
+  square over the curve (`scrollbar-chromium-radius`, recorded in it only, the curve anti-aliased by the browser) and Firefox
+  squares the corner; the text is silent and the painter follows Chromium. `background-attachment: local` agrees between the two
+  to the pixel in fourteen cases: the layer is positioned in the scrolling area and clipped to the scrollport.
+
 ## 7. Blur
 
 Measured by the profile across the edge of a half plane against the exact Gaussian, SVG's three-box rule
@@ -193,6 +202,15 @@ Chromium's Gaussian shadow.
   Chromium and not with Firefox, whose centered phase differs by half a tile; `space` agrees with Firefox, Chromium drawing
   the tiles at fractional positions with half-covered edge pixels. Ruled as the cases say. Stretch, `fill`, percentages,
   `auto`, numbers, outsets, overlapping widths, gradient sources and an invalid source agree exactly in both.
+* **`object-view-box`, marker images, generated images and `image-animation` (slice 5.4.1).** Only Chromium implements
+  `object-view-box` (Firefox draws the whole picture); it draws the picture whole, scaled so that the view box fills the object
+  rectangle, and clipped only by the content box, so the part outside the view box shows; the cases are recorded in it. Both
+  browsers put a fixed gap after a marker image (Chromium 7px, Firefox 8px) where the text gives a space, and Chromium sets an
+  inline picture one pixel lower than Firefox on the line of 20px Ahem, so the `list-style-image-*` cases are analytic, against a
+  page of positioned pictures. A `content` of strings and one picture puts the picture at three different places (the text's,
+  Chromium's 20px early, Firefox's 16px early): analytic too. `content: url()` on an element agrees exactly, and before a text agrees but for the same pixel of baseline. The clock
+  of an animation is the caller's, so the `image-animation-*` cases are analytic: the harness answers each value with a different
+  frame of an animated PNG (the cover frame, the first, the second, the third).
 
 ## 9. 3D
 

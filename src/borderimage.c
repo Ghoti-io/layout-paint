@@ -234,7 +234,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
       }
     }
     if (!ok) {
-      r = glaypaint_report_refuse(s->report, "border-image-outset", "5.4.1");
+      r = glaypaint_report_refuse(s->report, "border-image-outset", "5.4.2");
       goto done;
     }
     for (int k = 0; k < 4; k++) {
@@ -277,7 +277,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
       for (int k = 0; k < 4; k++) slice[k] = 1;
     }
     else if (nn > 4 || !expand4(nn, map)) {
-      r = glaypaint_report_refuse(s->report, "border-image-slice", "5.4.1");
+      r = glaypaint_report_refuse(s->report, "border-image-slice", "5.4.2");
       goto done;
     }
     else {
@@ -291,7 +291,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
           f = number_of(v) / basis;
         }
         else {
-          r = glaypaint_report_refuse(s->report, "border-image-slice", "5.4.1");
+          r = glaypaint_report_refuse(s->report, "border-image-slice", "5.4.2");
           goto done;
         }
         slice[k] = f < 0 ? 0 : f > 1 ? 1 : f;
@@ -306,7 +306,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
       for (int k = 0; k < 4; k++) width[k] = g->bw[k];
     }
     else if (!expand4(wn, map)) {
-      r = glaypaint_report_refuse(s->report, "border-image-width", "5.4.1");
+      r = glaypaint_report_refuse(s->report, "border-image-width", "5.4.2");
       goto done;
     }
     else {
@@ -321,7 +321,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
           width[k] = number_of(v) * g->bw[k];
         }
         else if (!glaypaint__read_length(v, zoom, s->dpr, basis, &width[k])) {
-          r = glaypaint_report_refuse(s->report, "border-image-width", "5.4.1");
+          r = glaypaint_report_refuse(s->report, "border-image-width", "5.4.2");
           goto done;
         }
       }

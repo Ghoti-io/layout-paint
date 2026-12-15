@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-style-image-inside</title>
+<meta name="spec" content="css-lists-3 §image-markers">
+<meta name="assert" content="With list-style-position: inside the marker, the picture and one space, is the first thing in the first line of the item, before its text, which the space moves right.">
+<meta name="oracle" content="analytic the spec: Chromium and Firefox put a fixed gap after the marker picture, not the space the spec gives">
+<meta name="reference" content="list-style-image-inside-reference">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; font: 20px/20px Ahem; }
+ul { position: absolute; left: 60px; top: 20px; margin: 0; padding: 0; list-style: url(/images/quad-8x6.png) inside; }
+li { color: #fff; }
+span { color: #222; background: #222; }</style>
+<ul><li><span>x</span></li></ul>

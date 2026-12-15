@@ -468,7 +468,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     goto done;
   }
   if (!resolve_size(s, g, &pic, size_toks, size_n, aw, ah, &size)) {
-    r = glaypaint_report_refuse(s->report, "background-size", "5.4.1");
+    r = glaypaint_report_refuse(s->report, "background-size", "5.4.2");
     goto done;
   }
   tw = size.w;
@@ -505,7 +505,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     posn[0].pct = posn[0].len = posn[1].pct = posn[1].len = 0;
     if ((xi || yi) && pos_n > 0) {
       if (!glaypaint__read_position(pos, pos_n, &at, g->zoom, s->dpr, basis, posn) || at != pos_n) {
-        r = glaypaint_report_refuse(s->report, "background-position", "5.4.1");
+        r = glaypaint_report_refuse(s->report, "background-position", "5.4.2");
         goto done;
       }
     }
@@ -513,14 +513,14 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       if (!xi) {
         if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position_x), index, NULL), &px_toks, &px_n)) != GLAYPAINT_OK ||
             !glaypaint__read_axis(px_toks, px_n, false, g->zoom, s->dpr, basis[0], &posn[0])) {
-          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-x", "5.4.1");
+          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-x", "5.4.2");
           goto done;
         }
       }
       if (!yi) {
         if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position_y), index, NULL), &py_toks, &py_n)) != GLAYPAINT_OK ||
             !glaypaint__read_axis(py_toks, py_n, true, g->zoom, s->dpr, basis[1], &posn[1])) {
-          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-y", "5.4.1");
+          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-y", "5.4.2");
           goto done;
         }
       }
@@ -683,6 +683,67 @@ static int read_fit(const GMARK_CSS_Value * v) {
   return FIT_FILL;
 }
 
+/** The arguments of an `inset()`, up to a `round`: at most four, and 5 for more (an error markup does not make). */
+static size_t view_box_args(const GMARK_CSS_Value * v, const GMARK_CSS_Value ** out, size_t n, bool * stop) {
+  for (size_t i = 0; i < v->child_count && !*stop; i++) {
+    const GMARK_CSS_Value * k = &v->children[i];
+    if (k->kind == GMARK_CSS_VAL_LIST) {
+      n = view_box_args(k, out, n, stop);
+    }
+    else if (glaypaint__is_keyword(k, "round")) {
+      *stop = true;
+    }
+    else if (n < 4) {
+      out[n++] = k;
+    }
+    else {
+      n = 5;
+    }
+  }
+  return n;
+}
+
+/**
+ * `object-view-box` (CSS Images 5, 4): markup computes every `<basic-shape-rect>` to the equivalent `inset()`, whose lengths and
+ * percentages are of the picture's natural width and height. `view` is the view box, in the picture's own device pixels, and the
+ * result says whether there is one: it has no effect without a natural size, which `pic` has here. A view box with no area leaves
+ * nothing to draw (`*empty`); layout takes its natural size as zero in the same case.
+ */
+static bool read_view_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_ImageProps * P, const GLAYPAINT_Picture * pic,
+    double view[4], bool * empty) {
+  const GMARK_CSS_Value * v = gmark_css_computed_root(g->style, P->object_view_box);
+  const GMARK_CSS_Value * a[4];
+  double e[4];
+  bool stop = false;
+  size_t n;
+  *empty = false;
+  while (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1) {
+    v = &v->children[0];
+  }
+  if (!v || v->kind != GMARK_CSS_VAL_FUNCTION || !v->text.data || v->text.length != 5 || memcmp(v->text.data, "inset", 5) != 0) {
+    return false;
+  }
+  n = view_box_args(v, a, 0, &stop);
+  if (n < 1 || n > 4) {
+    return false;
+  }
+  {
+    const GMARK_CSS_Value * t = a[0], * r = n > 1 ? a[1] : a[0], * b = n > 2 ? a[2] : a[0], * l = n > 3 ? a[3] : r;
+    if (!glaypaint__read_length(t, g->zoom, s->dpr, pic->h, &e[0]) || !glaypaint__read_length(r, g->zoom, s->dpr, pic->w, &e[1]) ||
+        !glaypaint__read_length(b, g->zoom, s->dpr, pic->h, &e[2]) || !glaypaint__read_length(l, g->zoom, s->dpr, pic->w, &e[3])) {
+      return false;
+    }
+  }
+  view[0] = e[3];
+  view[1] = e[0];
+  view[2] = pic->w - e[3] - e[1];
+  view[3] = pic->h - e[0] - e[2];
+  if (!(view[2] > 0 && view[3] > 0)) {
+    *empty = true;
+  }
+  return true;
+}
+
 /**
  * A replaced element's picture (CSS Images 3, 5.5): the concrete object size from `object-fit`, the object placed in the content
  * box by `object-position`, and everything outside the content box clipped.
@@ -699,7 +760,9 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   GLAYPAINT_Result r;
   bool found = false, clipped = false;
   size_t n = 0, at = 0;
-  double ow, oh, basis[2], ox, oy;
+  double ow, oh, basis[2], ox, oy, view[4] = {0, 0, 0, 0}, nat_w, nat_h, nat_ratio;
+  bool vb_ok, vb_empty = false, several = false;
+  const GMARK_CSS_Value * generated;
   int fit;
   if (!P) {
     return GLAYPAINT_ERR_INVALID;
@@ -708,17 +771,33 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "a replaced element has no content table to ask");
     return GLAYPAINT_OK;
   }
-  memset(&ci, 0, sizeof ci);
-  ci.size = sizeof ci;
-  if ((r = content->replaced(content->user, element, pseudo, &ci, &found)) != GLAYPAINT_OK) {
-    return r;
+  memset(&pic, 0, sizeof pic);
+  generated = glaypaint__generated_image(P, g->style, pseudo, &several);
+  if (several) {
+    /* Layout makes a box for each image of the content and the box does not say which of them it is. */
+    return glaypaint_report_refuse(s->report, "content-image-list", "5.4.2");
   }
-  if (!found) {
-    glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no picture for a replaced element");
-    return GLAYPAINT_OK;
+  if (generated) {
+    /* The anonymous replaced box layout made for a marker image or for a generated image shows the image the style holds, which the
+       content table is asked for as it is for any CSS image (`url()` through its `image` callback), and not for the box. */
+    if ((r = glaypaint__picture_resolve(s, g->style, g->zoom, generated, &pic)) != GLAYPAINT_OK) {
+      return r;
+    }
   }
-  if ((r = glaypaint__picture_from_content(s, g->style, g->zoom, &ci, &pic)) != GLAYPAINT_OK) {
-    return r;
+  else {
+    memset(&ci, 0, sizeof ci);
+    ci.size = sizeof ci;
+    ci.animation = glaypaint__animation_of(s, g->style);
+    if ((r = content->replaced(content->user, element, pseudo, &ci, &found)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (!found) {
+      glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no picture for a replaced element");
+      return GLAYPAINT_OK;
+    }
+    if ((r = glaypaint__picture_from_content(s, g->style, g->zoom, &ci, &pic)) != GLAYPAINT_OK) {
+      return r;
+    }
   }
   if (pic.kind == GLAYPAINT_PIC_NONE) {
     return GLAYPAINT_OK;
@@ -727,30 +806,54 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     glaypaint__picture_release(s, &pic);
     return glaypaint_report_refuse(s->report, "padding", "5.2.2");
   }
+  if (!(pic.w > 0 && pic.h > 0) && pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {
+    /* A gradient has no natural size, so its concrete object size is the default object size, which layout set to the box (the marker
+       image's 1em square): the picture is as large as the content box and has its ratio (CSS Images 3, 5.3). */
+    pic.w = box.r.w;
+    pic.h = box.r.h;
+    pic.ratio = box.r.w / box.r.h;
+  }
   if (!(box.r.w > 0 && box.r.h > 0) || !(pic.w > 0 && pic.h > 0)) {
     glaypaint__picture_release(s, &pic);
     return GLAYPAINT_OK;
   }
+  /* The view box replaces the picture's natural size and ratio for object-fit and object-position; the whole picture is then drawn
+     scaled so that the view box fills the object rectangle (CSS Images 5, 4). */
+  vb_ok = !gmark_css_computed_is_initial(g->style, P->object_view_box) && read_view_box(s, g, P, &pic, view, &vb_empty);
+  if (vb_ok && vb_empty) {
+    glaypaint__picture_release(s, &pic);
+    return GLAYPAINT_OK;
+  }
+  if (vb_ok) {
+    nat_w = view[2];
+    nat_h = view[3];
+    nat_ratio = view[2] / view[3];
+  }
+  else {
+    nat_w = pic.w;
+    nat_h = pic.h;
+    nat_ratio = pic.ratio;
+  }
   fit = read_fit(gmark_css_computed_root(g->style, P->object_fit));
   if (fit == FIT_SCALE_DOWN) {
     /* The smaller of `none` and `contain`. */
-    fit = pic.w <= box.r.w && pic.h <= box.r.h ? FIT_NONE : FIT_CONTAIN;
+    fit = nat_w <= box.r.w && nat_h <= box.r.h ? FIT_NONE : FIT_CONTAIN;
   }
   switch (fit) {
     case FIT_NONE:
-      ow = pic.w;
-      oh = pic.h;
+      ow = nat_w;
+      oh = nat_h;
       break;
     case FIT_CONTAIN:
     case FIT_COVER: {
-      bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit == FIT_CONTAIN);
+      bool by_height = (box.r.w > box.r.h * nat_ratio) == (fit == FIT_CONTAIN);
       if (by_height) {
         oh = box.r.h;
-        ow = oh * pic.ratio;
+        ow = oh * nat_ratio;
       }
       else {
         ow = box.r.w;
-        oh = ow / pic.ratio;
+        oh = ow / nat_ratio;
       }
       break;
     }
@@ -771,7 +874,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     if (!glaypaint__read_position(toks, n, &at, g->zoom, s->dpr, basis, posn)) {
       glaypaint__toks_free(s->painter, toks);
       glaypaint__picture_release(s, &pic);
-      return glaypaint_report_refuse(s->report, "object-position", "5.4.1");
+      return glaypaint_report_refuse(s->report, "object-position", "5.4.2");
     }
     glaypaint__toks_free(s->painter, toks);
   }
@@ -805,7 +908,22 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     if (oy + oh < y1) y1 = oy + oh;
     region.w = x1 - region.x;
     region.h = y1 - region.y;
-    r = glaypaint__picture_draw(s, s->map, &pic, ow, oh, glaypaint__aff_translate(ox, oy), region, NULL);
+    if (vb_ok) {
+      /* The picture keeps its place and size relative to the view box: scaled by how much the view box grew, and moved so that the view
+         box's corner is at the object's. The view box does not clip it: what lies beyond the view box is seen up to the content box. */
+      double sx = ow / view[2], sy = oh / view[3];
+      double px0 = ox - view[0] * sx, py0 = oy - view[1] * sy, px1 = px0 + pic.w * sx, py1 = py0 + pic.h * sy;
+      double rx0 = box.r.x > px0 ? box.r.x : px0, ry0 = box.r.y > py0 ? box.r.y : py0;
+      double rx1 = box.r.x + box.r.w < px1 ? box.r.x + box.r.w : px1, ry1 = box.r.y + box.r.h < py1 ? box.r.y + box.r.h : py1;
+      region.x = rx0;
+      region.y = ry0;
+      region.w = rx1 - rx0;
+      region.h = ry1 - ry0;
+      r = glaypaint__picture_draw(s, s->map, &pic, pic.w * sx, pic.h * sy, glaypaint__aff_translate(px0, py0), region, NULL);
+    }
+    else {
+      r = glaypaint__picture_draw(s, s->map, &pic, ow, oh, glaypaint__aff_translate(ox, oy), region, NULL);
+    }
   }
   if (clipped) {
     GLAYPAINT_Result r2 = glaypaint__clip_pop(s);

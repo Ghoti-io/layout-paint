@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-style-image-url</title>
+<meta name="spec" content="css-lists-3 §image-markers">
+<meta name="assert" content="A list item whose list-style-image is a url() has an anonymous inline replaced element for the picture, followed by one space, as its marker, which is outside the item: the picture is where an img followed by a space is, in the line of the item.">
+<meta name="oracle" content="analytic the spec: both browsers put a fixed gap after the picture (Chromium 7px, Firefox 8px), neither the space the spec gives">
+<meta name="reference" content="list-style-image-url-reference">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; font: 20px/20px Ahem; }
+ul { position: absolute; left: 60px; top: 20px; margin: 0; padding: 0; list-style-image: url(/images/quad-8x6.png); }
+li { color: #fff; }
+</style>
+<ul><li>x</li><li>xx</li></ul>

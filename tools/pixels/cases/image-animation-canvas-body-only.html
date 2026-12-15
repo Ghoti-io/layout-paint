@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-animation-canvas-body-only</title>
+<meta name="spec" content="css-image-animation-1 §image-animation">
+<meta name="assert" content="The body's image-animation does not propagate to the canvas, as its background does: the canvas picture is the frame the clock gives.">
+<meta name="oracle" content="analytic neither pinned browser applies image-animation to a still capture the same way, and the clock of an animation is the caller's: the reference is the frame the harness's clock gives">
+<meta name="reference" content="image-animation-canvas-body-only-reference">
+<meta name="pixel-image" content="anim-cover-4x4.png 3be8733d074ccd8fe957a32d734f4fc989431ebbdde210f2f0dc6f05440eef53">
+<style>
+html { margin: 0; }
+body { margin: 0; height: 100px; image-animation: stopped; background: url(/images/anim-cover-4x4.png) 20px 20px / 32px 32px no-repeat; image-rendering: pixelated; }
+</style>
+

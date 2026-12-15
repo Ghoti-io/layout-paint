@@ -1760,6 +1760,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       GLAYPAINT_Surface surface;
       GLAYPAINT_BoxGeometry geometry;
       surface_make(c, map, &surface);
+      surface.animation_style = canvas ? style : NULL; /* only the root's image-animation reaches the canvas */
       geometry_make(c, it, canvas ? c->canvas_style : style, &outer, bw, zoom, &geometry);
       geometry.first = first;
       geometry.last = last;

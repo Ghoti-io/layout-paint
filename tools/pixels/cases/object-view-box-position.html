@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-view-box-position</title>
+<meta name="spec" content="css-images-5 §the-object-view-box">
+<meta name="assert" content="object-position places the view box in the element: a view box 4 by 6 under object-fit: none in a 100 by 60 box with object-position: 100% 0 is at the right edge.">
+<meta name="oracle" content="chromium CSS Images 5 object-view-box: Firefox 158 does not implement it">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; image-rendering: pixelated; width: 100px; height: 60px; object-fit: none; object-position: 100% 0; object-view-box: inset(0 4px 0 0); }
+</style>
+<img class=b src="/images/quad-8x6.png" >

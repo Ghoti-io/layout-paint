@@ -61,6 +61,23 @@ typedef struct GLAYPAINT_Error {
 } GLAYPAINT_Error;
 
 /**
+ * @brief What `image-animation` asks of an animated picture (CSS Image Animation 1), told to the caller with each request for one.
+ *
+ * The caller owns the animation's clock and its frames: the painter draws the picture it is handed, and says which of these the
+ * element it is drawn for has computed, so that the caller hands over the right frame. ::GLAYPAINT_ANIMATION_STOPPED is the picture
+ * as a static image: the cover frame when the image has one, else its initial state. ::GLAYPAINT_ANIMATION_PAUSED is the frame
+ * shown when the value began to apply, and ::GLAYPAINT_ANIMATION_NORMAL and ::GLAYPAINT_ANIMATION_RUNNING the frame of the
+ * running animation at the time of the painting (they differ only in how the timelines of several images are grouped). A picture
+ * that is not animated is the same in all four.
+ */
+typedef enum GLAYPAINT_Animation {
+  GLAYPAINT_ANIMATION_NORMAL = 0, ///< `normal`, the initial value.
+  GLAYPAINT_ANIMATION_PAUSED,
+  GLAYPAINT_ANIMATION_STOPPED,
+  GLAYPAINT_ANIMATION_RUNNING
+} GLAYPAINT_Animation;
+
+/**
  * @brief What the caller says of one image it has decoded: a CSS `<image>` that is a `url()`, or a replaced element's content.
  *
  * `raster` is the decoded picture as the caller holds it: gray, RGB or RGBA, 8, 12 or 16 bits or float, straight or
@@ -84,6 +101,12 @@ typedef struct GLAYPAINT_ContentImage {
   double resolution;
   /** A change to the picture is a change to this number (a frame of an animation, a reloaded file): equal keys are equal pictures. */
   uint64_t key;
+  /**
+   * An input, unlike the fields above: the painter sets it before the call to the `image` and `replaced` callbacks to the element's
+   * computed `image-animation` (a ::GLAYPAINT_Animation), and the caller answers with the frame that asks for. Added after the first
+   * version, as the fields of the options are: it is zero, `normal`, for a caller that does not read it.
+   */
+  int animation;
 } GLAYPAINT_ContentImage;
 
 /**

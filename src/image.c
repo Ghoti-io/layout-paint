@@ -173,6 +173,9 @@ const GLAYPAINT_ImageProps * glaypaint__image_props(GLAYPAINT_Painter * painter,
   FIND(p->image_rendering, "image-rendering");
   FIND(p->image_orientation, "image-orientation");
   FIND(p->image_resolution, "image-resolution");
+  FIND(p->list_style_image, "list-style-image");
+  FIND(p->image_animation, "image-animation");
+  FIND(p->content, "content");
   for (int i = 0; i < 4; i++) {
     FIND(p->padding[i], padding[i]);
   }
@@ -738,6 +741,74 @@ static bool fn_is(const GMARK_CSS_Value * f, const char * name) {
   return f->kind == GMARK_CSS_VAL_FUNCTION && f->text.data && f->text.length == strlen(name) && memcmp(f->text.data, name, f->text.length) == 0;
 }
 
+/** Whether a value of `content` is an `<image>`: a url() or an image function (and not a counter, a string, a quote or the like). */
+static bool is_image_item(const GMARK_CSS_Value * v) {
+  static const char * const names[] = {"image-set", "-webkit-image-set", "cross-fade", "-webkit-cross-fade", "image", "element", "-moz-element", "paint"};
+  if (v->kind == GMARK_CSS_VAL_URL) {
+    return true;
+  }
+  if (v->kind != GMARK_CSS_VAL_FUNCTION || !v->text.data) {
+    return false;
+  }
+  if (is_gradient_name(v)) {
+    return true;
+  }
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    if (fn_is(v, names[i])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const GMARK_CSS_Value * glaypaint__generated_image(const GLAYPAINT_ImageProps * P, const GMARK_CSS_Computed_Style * style, int pseudo, bool * several) {
+  const GMARK_CSS_Value * content = gmark_css_computed_root(style, P->content), * list, * found = NULL;
+  size_t n, count = 0;
+  *several = false;
+  if (pseudo == (int)GLAY_PSEUDO_MARKER && glaypaint__is_keyword(content, "normal")) {
+    /* Lists 3, 3.2: the marker is the image of `list-style-image`, followed by a space. */
+    const GMARK_CSS_Value * image = gmark_css_computed_root(style, P->list_style_image);
+    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;
+  }
+  if (!content || content->kind != GMARK_CSS_VAL_LIST || content->child_count == 0) {
+    return NULL;
+  }
+  /* The list, then an optional alternative text after a slash, which is for accessibility and never drawn (Generated Content 3, 2.1). */
+  list = &content->children[0];
+  n = list->kind == GMARK_CSS_VAL_LIST ? list->child_count : 1;
+  for (size_t i = 0; i < n; i++) {
+    const GMARK_CSS_Value * item = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;
+    if (is_image_item(item)) {
+      found = item;
+      count++;
+    }
+  }
+  if (pseudo == 0 && n != 1) {
+    return NULL; /* the element is replaced by its content only when the content is one image */
+  }
+  *several = count > 1;
+  return count == 1 ? found : NULL;
+}
+
+int glaypaint__animation_of(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style) {
+  const GLAYPAINT_ImageProps * P = glaypaint__image_props(s->painter, NULL);
+  const GMARK_CSS_Value * v;
+  if (s->animation_style) {
+    style = s->animation_style;
+  }
+  v = P && style ? gmark_css_computed_root(style, P->image_animation) : NULL;
+  if (glaypaint__is_keyword(v, "paused")) {
+    return GLAYPAINT_ANIMATION_PAUSED;
+  }
+  if (glaypaint__is_keyword(v, "stopped")) {
+    return GLAYPAINT_ANIMATION_STOPPED;
+  }
+  if (glaypaint__is_keyword(v, "running")) {
+    return GLAYPAINT_ANIMATION_RUNNING;
+  }
+  return GLAYPAINT_ANIMATION_NORMAL;
+}
+
 static GLAYPAINT_Result resolve_url(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, const GMARK_CSS_Value * v,
     GLAYPAINT_Picture * out) {
   const GLAYPAINT_Content * content = s->painter->content;
@@ -751,6 +822,7 @@ static GLAYPAINT_Result resolve_url(const GLAYPAINT_Surface * s, const GMARK_CSS
   }
   memset(&ci, 0, sizeof ci);
   ci.size = sizeof ci;
+  ci.animation = glaypaint__animation_of(s, style);
   if ((r = content->image(content->user, v->text.data, v->text.length, &ci, &found)) != GLAYPAINT_OK) {
     return r;
   }
@@ -853,7 +925,7 @@ static GLAYPAINT_Result resolve_image_fn(const GLAYPAINT_Surface * s, const GMAR
         have_color = true;
       }
       else {
-        glaypaint_report_refuse(s->report, "background-image", "5.4.1");
+        glaypaint_report_refuse(s->report, "background-image", "5.4.2");
       }
     }
   }
@@ -910,9 +982,9 @@ GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const G
     if (fn_is(v, "paint")) {
       return glaypaint_report_refuse(s->report, "paint()", "9");
     }
-    return glaypaint_report_refuse(s->report, "background-image", "5.4.1");
+    return glaypaint_report_refuse(s->report, "background-image", "5.4.2");
   }
-  return glaypaint_report_refuse(s->report, "background-image", "5.4.1");
+  return glaypaint_report_refuse(s->report, "background-image", "5.4.2");
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */

@@ -442,7 +442,7 @@ $(PIXEL_COMPARE): tools/pixels/compare.c $(FLAGS_STAMP) | $(LIBVER_GEN)
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(INCLUDE) $(pixel_cflags) -o $@ $< $(LDFLAGS) $(pixel_libs)
 
-$(PIXEL_RENDER): tools/pixels/render.c $(APP_DIR)/$(STATIC_TARGET) $(FLAGS_STAMP) | $(APP_DIR)/$(TARGET) $(LIBVER_GEN)
+$(PIXEL_RENDER): tools/pixels/render.c $(wildcard tools/pixels/render_*.h) $(APP_DIR)/$(STATIC_TARGET) $(FLAGS_STAMP) | $(APP_DIR)/$(TARGET) $(LIBVER_GEN)
 	@if [ -n "$(pixel_pc_missing)" ]; then printf '%s was not found by pkg-config. The pixel gate links image and shape-cpu; build and install them into the prefix (install.sh in the suite repository builds every library in order).\n' "$(pixel_pc_missing)" >&2; exit 1; fi
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(INCLUDE) $(pixel_cflags) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(pixel_libs)

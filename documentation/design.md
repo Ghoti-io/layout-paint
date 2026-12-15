@@ -223,7 +223,19 @@ reorders: stacking is layout's, tested there.
 * **Replaced content.** A box that layout gives as replaced content takes its picture from the content table, sizes it by
   `object-fit` (CSS Images 3, 5.5; `scale-down` is the smaller of `none` and `contain`), places it by `object-position` in
   the content box, puts its edges on device pixels, and clips it to the content box (rounded by the inner radii). With no
-  table, or no picture for the element, it is an empty box and a diagnostic.
+  table, or no picture for the element, it is an empty box and a diagnostic. `object-view-box` (CSS Images 5, 4), which
+  markup computes to an `inset()`, is read against the picture's natural size; the view box it gives replaces the natural size
+  and the ratio for `object-fit` and `object-position`, and the whole picture is drawn scaled so that the view box fills the
+  object rectangle, so that what lies outside the view box shows up to the content box (a view box that reaches outside the
+  picture shows the transparent space round it); a view box with no area draws nothing. A gradient has no natural size and
+  takes the content box for its object size, which is how a gradient marker is 1em square. The marker image of a list item
+  (`list-style-image`, the anonymous replaced box layout makes) is the image its style holds, asked of the content table as a
+  CSS `url()` is; the pinned browsers put a fixed gap after it where Lists 3 gives a space, so the cases are analytic.
+* **Animated images.** The painter draws the picture it is handed and the caller keeps the clock: before each call to the
+  content table it sets `GLAYPAINT_ContentImage::animation` to the element's computed `image-animation`, which affects every
+  declarative image of the element (a replaced picture, backgrounds, a border image, a marker). Only the root element's value
+  reaches the canvas background, even when the body gives the picture. The cases are analytic, because neither pinned
+  browser's still capture says what the caller's clock does; the harness answers each value with a different frame.
 * **Border images.** `border-image-source` takes the place of the border when its picture is valid (an invalid one is
   `none` and the border is drawn). The picture is cut by `border-image-slice` (numbers are texels for a raster and CSS px
   of the border image area for a gradient; percentages are of the picture), the corners are put in the corners of the area at the sizes

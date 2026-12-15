@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-style-image-gradient</title>
+<meta name="spec" content="css-lists-3 §image-markers">
+<meta name="assert" content="A gradient as list-style-image has no natural size, so the marker picture is 1em square (the default object size): 20px at a font size of 20px, one space before the list.">
+<meta name="oracle" content="analytic the spec: the browsers put a fixed gap after the marker picture, not the space the spec gives">
+<meta name="reference" content="list-style-image-gradient-reference">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; font: 20px/20px Ahem; }
+ul { position: absolute; left: 60px; top: 20px; margin: 0; padding: 0; list-style-image: linear-gradient(#3366cc, #cc3333); }
+li { color: #fff; }</style>
+<ul><li>x</li></ul>

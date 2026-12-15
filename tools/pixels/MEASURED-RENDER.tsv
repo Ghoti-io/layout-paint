@@ -74,4 +74,5 @@ group-opacity-root	ENVELOPE	1	40000	40000
 group-opacity-text	ENVELOPE	1	4000	40000
 group-opacity-twice-not	ENVELOPE	1	26200	40000
 image-rendering-bilinear-enlarge	FILTER	21	375	40000
+list-style-image-gradient-reference	ENVELOPE	0	0	40000
 object-fit-filter-fill	FILTER	21	375	40000

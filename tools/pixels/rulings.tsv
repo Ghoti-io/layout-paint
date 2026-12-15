@@ -6,6 +6,7 @@
 # section where there is one. A row for a case the two recordings do not split is an error; a split with no row is a
 # case that is not counted as determined-correct.
 color-gamut-*	text	ANALYTIC	PROBES.md §4	css-color-4 §css-gamut-mapping: an out-of-gamut color is gamut mapped for an RGB display; both browsers clip per channel
+list-style-image-gradient	text	ENVELOPE	PROBES.md §6	css-lists-3 §image-markers: the spec result is the reference page's box with the same gradient, which the browsers interpolate a few levels apart from one another; the envelope is the one measured for gradients
 scrollbar-buttons-block	text	TEXTINK	PROBES.md §6	css-scrollbars-1 §scrollbar-color: a scrollbar button is not specified; the reference draws the painter's arrows as borders and the thumb as boxes, whose rounded ends and slanted edges the browser antialiases a little differently
 scrollbar-buttons-both	text	TEXTINK	PROBES.md §6	css-scrollbars-1 §scrollbar-color: a scrollbar button is not specified; the reference draws the painter's arrows as borders and the thumb as boxes, whose rounded ends and slanted edges the browser antialiases a little differently
 scrollbar-buttons-inline	text	TEXTINK	PROBES.md §6	css-scrollbars-1 §scrollbar-color: a scrollbar button is not specified; the reference draws the painter's arrows as borders and the thumb as boxes, whose rounded ends and slanted edges the browser antialiases a little differently

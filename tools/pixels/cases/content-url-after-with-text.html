@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>content-url-after-with-text</title>
+<meta name="spec" content="css-content-3 §content-property">
+<meta name="assert" content="An image among strings in the content of a pseudo-element is the one picture of the box: it takes its place in the text that the strings make.">
+<meta name="oracle" content="analytic the spec: the pinned browsers disagree on where the picture goes in a content of strings and a picture (Chromium 20px early, Firefox 16px early)">
+<meta name="reference" content="content-url-after-with-text-reference">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; font: 20px/20px Ahem; }
+div { position: absolute; left: 20px; top: 20px; color: #fff; }
+div::after { content: "x" url(/images/quad-8x6.png) "x"; }</style>
+<div>x</div>

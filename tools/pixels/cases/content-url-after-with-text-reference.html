@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>content-url-after-with-text-reference</title>
+<meta name="spec" content="css-content-3 §content-property">
+<meta name="assert" content="The picture content-url-after-with-text must draw: the picture 8 by 6 after the box's own x and the content's first x, 60px from the left, on the baseline.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img { position: absolute; left: 60px; top: 30px; }
+</style>
+<img src="/images/quad-8x6.png">

@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>content-url-element</title>
+<meta name="spec" content="css-content-3 §content-property">
+<meta name="assert" content="An element whose content is a url() is replaced by the picture: it shows it at its natural size and none of its own children.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; font: 20px/20px Ahem; }
+div { position: absolute; left: 20px; top: 20px; color: #fff; content: url(/images/quad-8x6.png); }</style>
+<div>xxx</div>

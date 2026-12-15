@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-animation-stopped-first-frame</title>
+<meta name="spec" content="css-image-animation-1 §image-animation">
+<meta name="assert" content="image-animation: stopped on an animated image with no cover frame shows it in the initial state of the animation: the first frame.">
+<meta name="oracle" content="analytic neither pinned browser applies image-animation to a still capture the same way, and the clock of an animation is the caller's: the reference is the frame the harness's clock gives">
+<meta name="reference" content="image-animation-stopped-first-frame-reference">
+<meta name="pixel-image" content="anim-plain-4x4.png 1ae8135603987b12e37111e7ac79c39bfc2cdebcd0eebd08cf2508fd2ea1107d">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img { position: absolute; left: 20px; top: 20px; width: 32px; height: 32px; image-rendering: pixelated; image-animation: stopped; }
+</style>
+<img src="/images/anim-plain-4x4.png">

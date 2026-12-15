@@ -168,6 +168,9 @@ contain-content-clips	0	0	40000	0
 contain-paint-clips	48	250	40000	1
 contain-paint-margin	0	0	40000	0
 contain-strict-clips	0	0	40000	0
+content-url-after-with-text-reference	0	0	40000	0
+content-url-before	255	25	40000	0
+content-url-element	0	0	40000	0
 content-visibility-auto-relevant	43	157	40000	1
 content-visibility-hidden	0	0	40000	0
 corner-shape-opposite-ref	0	0	40000	0
@@ -277,6 +280,17 @@ group-opacity-sweep	3	25920	40000	16
 group-opacity-text	0	0	40000	0
 group-opacity-twice-not	1	7200	40000	0
 group-opacity-zero	0	0	40000	0
+image-animation-background-reference	0	0	40000	0
+image-animation-border-image-reference	0	0	40000	0
+image-animation-canvas-body-only-reference	0	0	40000	0
+image-animation-canvas-root-reference	0	0	40000	0
+image-animation-inherited-reference	0	0	40000	0
+image-animation-initial-reference	0	0	40000	0
+image-animation-normal-reference	0	0	40000	0
+image-animation-paused-reference	0	0	40000	0
+image-animation-running-reference	0	0	40000	0
+image-animation-stopped-cover-reference	0	0	40000	0
+image-animation-stopped-first-frame-reference	0	0	40000	0
 image-rendering-bilinear-enlarge	0	0	40000	0
 image-rendering-crisp-edges-enlarge	0	0	40000	0
 image-rendering-pixelated-enlarge	0	0	40000	0
@@ -284,6 +298,9 @@ image-rendering-pixelated-reduce	0	0	40000	0
 initial-letter-sink	255	17425	66000	-
 leader-fill-ref	0	0	13800	0
 line-clamp-ellipsis	0	0	36000	0
+list-style-image-gradient-reference	1	228	40000	1
+list-style-image-inside-reference	0	0	40000	0
+list-style-image-url-reference	0	0	40000	0
 object-fit-alpha	0	0	40000	0
 object-fit-contain	0	0	40000	0
 object-fit-contain-tall	0	0	40000	0

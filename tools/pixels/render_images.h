@@ -42,6 +42,10 @@ typedef struct RiImage {
   char name[96];
   GIMG_Doc * doc;
   GIMG_Raster * raster;
+  /** What `image-animation: stopped` shows (the cover frame, else the first frame) and what the others show (ri_animation_frames). All are `raster` for a picture that is not animated. */
+  GIMG_Raster * stopped, * paused, * playing, * running;
+  GIMG_Raster * extra[4]; ///< The rasters of the animation's own pictures, which `ri_free` destroys.
+  size_t extra_count;
   int orientation;
   double resolution; ///< Image pixels per CSS px, from the file's pixel density; 0 for none.
   bool loaded;
@@ -59,6 +63,51 @@ static void ri_set_directory(const char * case_path) {
   }
   memcpy(g_ri_dir, case_path, n);
   snprintf(g_ri_dir + n, sizeof g_ri_dir - n, "%s../images", n ? "/" : "");
+}
+
+/**
+ * An animated image's own pictures for the harness. The painter says which `image-animation` the element has; the caller answers with
+ * the frame, and this harness's clock is made so that each answer is told from the others: `stopped` takes the cover frame, else the
+ * first frame (CSS Image Animation 1), `paused` the first frame (the harness's animation had not been playing when it was paused),
+ * `normal` the second frame (the frame of the shared timeline now) and `running` the third (the element's own timeline, begun earlier).
+ */
+static void ri_animation_frames(RiImage * ri) {
+  size_t count = gimg_doc_item_count(ri->doc), frames = 0;
+  GIMG_Raster * frame[3] = {NULL, NULL, NULL}, * cover = NULL;
+  for (size_t i = 0; i < count; i++) {
+    GIMG_Item * item = gimg_doc_item(ri->doc, i);
+    GIMG_Item_Role role = gimg_item_role(item);
+    GIMG_Raster * r = NULL;
+    if (role != GIMG_ITEM_FRAME && role != GIMG_ITEM_STATIC_IMAGE) {
+      continue;
+    }
+    if (gimg_item_decode(item, NULL, &r) != GIMG_OK || !r) {
+      continue;
+    }
+    if (role == GIMG_ITEM_STATIC_IMAGE) {
+      cover = r;
+    }
+    else if (frames < 3) {
+      frame[frames++] = r;
+    }
+    else {
+      gimg_raster_destroy(r);
+    }
+  }
+  if (frames == 0) {
+    gimg_raster_destroy(cover);
+    return;
+  }
+  ri->stopped = cover ? cover : frame[0];
+  ri->paused = frame[0];
+  ri->playing = frames > 1 ? frame[1] : frame[0];
+  ri->running = frames > 2 ? frame[2] : ri->playing;
+  if (cover) {
+    ri->extra[ri->extra_count++] = cover;
+  }
+  for (size_t k = 0; k < frames; k++) {
+    ri->extra[ri->extra_count++] = frame[k];
+  }
 }
 
 /** The picture `/images/NAME` names, decoded once; NULL when it is not one of the corpus's files or fails to decode. */
@@ -113,6 +162,8 @@ static RiImage * ri_find(const char * url, size_t length) {
         ri->resolution = (double)dx / 96.0;
       }
       ri->loaded = true;
+      ri->stopped = ri->paused = ri->playing = ri->running = ri->raster;
+      ri_animation_frames(ri);
     }
     gimg_diagnostics_destroy(&diag);
     gimg_stream_destroy(stream);
@@ -201,9 +252,12 @@ static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_P
 }
 
 static void ri_fill(const RiImage * ri, GLAYPAINT_ContentImage * out) {
+  int animation = out->animation;
   memset(out, 0, sizeof *out);
   out->size = sizeof *out;
-  out->raster = ri->raster;
+  out->animation = animation;
+  out->raster = animation == GLAYPAINT_ANIMATION_STOPPED ? ri->stopped : animation == GLAYPAINT_ANIMATION_PAUSED ? ri->paused :
+      animation == GLAYPAINT_ANIMATION_RUNNING ? ri->running : ri->playing;
   out->orientation = ri->orientation;
   out->resolution = ri->resolution;
   out->key = 1;
@@ -239,6 +293,9 @@ static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, 
 static void ri_free(void) {
   for (size_t i = 0; i < g_ri_count; i++) {
     gimg_raster_destroy(g_ri[i].raster);
+    for (size_t k = 0; k < g_ri[i].extra_count; k++) {
+      gimg_raster_destroy(g_ri[i].extra[k]);
+    }
     gimg_doc_destroy(g_ri[i].doc);
   }
 }

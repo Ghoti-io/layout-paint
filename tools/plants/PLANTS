@@ -1,9 +1,18 @@
 # Planted defects of the painter: each edit, made to a scratch copy of the library, must make the named case of the pixel
 # corpus fail (tools/check-plants.sh), while the unedited copy passes it. Tab separated: name, case, source file, text, replacement;
 # `\n`, `\t` and `\\` stand for a newline, a tab and a backslash. tools/check-plant-anchors.py reads this in `make test`.
+animation-not-told-for-a-css-image	image-animation-background	src/image.c	  ci.animation = glaypaint__animation_of(s, style);	  ci.animation = 0;
+animation-not-told-for-a-replaced-element	image-animation-stopped-cover	src/layer.c	    ci.animation = glaypaint__animation_of(s, g->style);	    ci.animation = 0;
+animation-of-the-body-reaches-the-canvas	image-animation-canvas-body-only	src/lower.c	surface.animation_style = canvas ? style : NULL;	surface.animation_style = NULL;
+animation-of-the-root-not-given-to-the-canvas	image-animation-canvas-root	src/lower.c	surface.animation_style = canvas ? style : NULL;	surface.animation_style = NULL;
+animation-paused-read-as-running	image-animation-paused	src/image.c	    return GLAYPAINT_ANIMATION_PAUSED;	    return GLAYPAINT_ANIMATION_RUNNING;
+animation-running-read-as-normal	image-animation-running	src/image.c	    return GLAYPAINT_ANIMATION_RUNNING;	    return GLAYPAINT_ANIMATION_NORMAL;
+animation-stopped-read-as-normal	image-animation-stopped-cover	src/image.c	    return GLAYPAINT_ANIMATION_STOPPED;	    return GLAYPAINT_ANIMATION_NORMAL;
 border-join-to-a-transparent-side-is-square	border-join-transparent-neighbor	src/lower.c	side_joins(&sides[(s + 3) & 3]), side_joins(&sides[(s + n) & 3]), &wedge)	side_visible(&sides[(s + 3) & 3]), side_visible(&sides[(s + n) & 3]), &wedge)
 corner-join-side	border-widths-colors	src/lower.c	cut_end(oc[end_corner], ic[end_corner], center, pts[count]);	cut_end(oc[end_corner], ic[(end_corner + 3) & 3], center, pts[count]);
 double-middle-filled	border-double-9	src/lower.c	        at[k] = third;	        at[k] = w[k] - third;
+generated-image-asked-of-the-caller	content-url-before	src/layer.c	generated = glaypaint__generated_image(P, g->style, pseudo, &several);	generated = NULL;
+gradient-marker-has-no-object-size	list-style-image-gradient	src/layer.c	pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {	pic.kind == GLAYPAINT_PIC_NONE && box.r.w > 0 && box.r.h > 0) {
 groove-ridge-swapped	shaded-side-groove	src/lower.c	bool outer_dark = tl == (sides[s].style == BS_GROOVE);	bool outer_dark = tl == (sides[s].style == BS_RIDGE);
 limit-sides-extent-doubled	border-limit-sides	src/partial.c	half = dmin(len, hi - lo) / 2;	half = dmin(len, hi - lo);
 clip-implied-fr-dropped	border-clip-no-fr	src/partial.c	      share = rest;\n	      share = 0;\n
@@ -13,12 +22,18 @@ limit-entire-side-corner-dropped	border-limit-left	src/partial.c	    reach = ex1
 local-layer-drawn-under-the-border	background-attachment-local-gradient-block	src/layer.c	  visible->r.x = g->scrollport[0];\n  visible->r.y = g->scrollport[1];\n  visible->r.w = g->scrollport[2];\n  visible->r.h = g->scrollport[3];\n	  visible->r = g->border.r;\n
 local-layer-not-moved-by-the-offset	background-attachment-local-gradient-block	src/layer.c	glaypaint__aff_translate(g->scroll_dx, g->scroll_dy));	glaypaint__aff_translate(0 * g->scroll_dx, 0 * g->scroll_dy));
 local-size-percent-of-the-scrollport	background-attachment-local-percent	src/scroll.c	  area[2] = aw;\n  area[3] = ah;\n	  area[2] = port[2];\n  area[3] = port[3];\n
+marker-box-asked-as-the-element	list-style-image-inside	src/lower.c	return glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box));	return glaypaint__draw_replaced(&surface, &geometry, node, 0);
+marker-image-not-resolved-from-the-style	list-style-image-url	src/image.c	    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;	    return image && glaypaint__is_keyword(image, "none") ? image : NULL;
 radius-clip-on-border-edge	clip-overflow-hidden-radius	src/clip.c	      out->c[k].rx = glaypaint__adjusted_radius(coverage, base[k].rx, ox);\n      out->c[k].ry = glaypaint__adjusted_radius(coverage, base[k].ry, oy);	      out->c[k].rx = base[k].rx;\n      out->c[k].ry = base[k].ry;\n      (void)coverage;\n      (void)ox;\n      (void)oy;
 background-clip-ignored	bg-clip-padding-box	src/lower.c	            ins[k] = bw[k];	            ins[k] = 0;
 outline-in-borders-phase	outline-over-later-sibling	src/lower.c	        r = draw_decorations(c, it);\n        break;	        r = draw_decorations(c, it);\n        if (r == GLAYPAINT_OK && c->outline_count > 0) {\n          r = draw_outline(c, &c->outlines[--c->outline_count]);\n        }\n        break;
 scrollbar-button-arrow-missing	scrollbar-buttons-block	src/scrollbar.c	    triangle(out, count, x, y, rgba);	    if (end == 0) triangle(out, count, x, y, rgba);
 scrollbar-button-inside-the-track	scrollbar-buttons-both	src/scrollbar.c	avail = (b->hi - b->lo) - 2 * b->button - 2 * inset	avail = (b->hi - b->lo) - 2 * inset
 scrollbar-cut-at-the-rounded-corner	scrollbar-chromium-radius	src/lower.c	  for (size_t i = 0; i < count; i++) {\n    GSHGEOM_Path * path = NULL;\n    RRect shape;\n    memset(&shape, 0, sizeof shape);\n    shape.r.x = fills[i].x;	  if (count) {\n    GSHGEOM_Path * edge = NULL;\n    if (path_new(c, &edge) == GLAYPAINT_OK && path_add_rrect(edge, &padding) == GLAYPAINT_OK) {\n      clip_push_path(c, edge, map);\n    }\n  }\n  for (size_t i = 0; i < count; i++) {\n    GSHGEOM_Path * path = NULL;\n    RRect shape;\n    memset(&shape, 0, sizeof shape);\n    shape.r.x = fills[i].x;
+view-box-clips-the-picture	object-view-box-contain	src/layer.c	      region.x = rx0;\n      region.y = ry0;\n      region.w = rx1 - rx0;\n      region.h = ry1 - ry0;	      region.x = ox > rx0 ? ox : rx0;\n      region.y = oy > ry0 ? oy : ry0;\n      region.w = (ox + ow < rx1 ? ox + ow : rx1) - region.x;\n      region.h = (oy + oh < ry1 ? oy + oh : ry1) - region.y;
+view-box-origin-ignored	object-view-box-xywh	src/layer.c	double px0 = ox - view[0] * sx, py0 = oy - view[1] * sy,	double px0 = ox, py0 = oy - view[1] * sy,
+view-box-ratio-ignored	object-view-box-contain	src/layer.c	    nat_ratio = view[2] / view[3];	    nat_ratio = pic.ratio;
+view-box-scale-ignored	object-view-box-inset-fill	src/layer.c	double sx = ow / view[2], sy = oh / view[3];	double sx = ow / pic.w, sy = oh / pic.h;
 viewport-scrollbars-not-drawn	scrollbar-root-both-track	src/lower.c	  return draw_viewport_scrollbars(c);	  return GLAYPAINT_OK;
 viewport-start-gutter-ignored	scrollbar-root-gutter-both-edges	src/lower.c	glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));	0, 0);
 visibility-hides-descendants	visibility-hidden-child-visible	src/lower.c	  if (!is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  zoom =	  {\n    static int hidden_seen;\n    if (!is_visible(c, style)) {\n      hidden_seen = 1;\n    }\n    if (hidden_seen) {\n      return GLAYPAINT_OK;\n    }\n  }\n  zoom =
@@ -61,7 +76,7 @@ image-orientation-applied-twice	background-image-turned	src/image.c	glaypaint__a
 gradient-straight-not-premultiplied	gradient-smooth-linear-alpha	src/gradient.c	  sg.premultiplied = 1;	  sg.premultiplied = 0;
 gradient-hint-ignored	gradient-smooth-linear-hint	src/gradient.c	        else if (span > 0 && !(hp > 0.4999999999 && hp < 0.5000000001)) {	        else if (0 && span > 0 && !(hp > 0.4999999999 && hp < 0.5000000001)) {
 gradient-space-dropped	gradient-smooth-in-srgb-linear	src/gradient.c	  sg.space = g->space;\n	  memset(&sg.space, 0, sizeof sg.space);\n
-object-fit-contain-and-cover-swapped	object-fit-contain	src/layer.c	bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit == FIT_CONTAIN);	bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit != FIT_CONTAIN);
+object-fit-contain-and-cover-swapped	object-fit-contain	src/layer.c	bool by_height = (box.r.w > box.r.h * nat_ratio) == (fit == FIT_CONTAIN);	bool by_height = (box.r.w > box.r.h * nat_ratio) == (fit != FIT_CONTAIN);
 border-image-round-floors	border-image-round	src/borderimage.c	      double k = round_d(rl / t);	      double k = floor_d(rl / t);
 nearest-tie-goes-later	object-fit-fill	src/image.c	    m.e += 1.0 / 4096;\n    m.f += 1.0 / 4096;	    m.e -= 1.0 / 4096;\n    m.f -= 1.0 / 4096;
 corner-concave-centered-on-the-box	corner-shape-scoop	src/contour.c	const double * cc = K < 0 ? outer : center;	const double * cc = K < 0 ? center : outer;

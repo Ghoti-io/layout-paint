@@ -39,6 +39,10 @@ The pictures are small and asymmetric, so that a flip, a quarter turn, a wrong c
   turned-6x4.png   6 by 4 with an EXIF orientation of 6 (turned a quarter clockwise on show): quad-like quadrants
   dense-300x2.png  300 by 2: 2 dppx resolution tag (pHYs 2x): natural size 150 by 1 under `from-image`
   rgb16-4x4.png   4 by 4, 16 bits per sample, RGB: four flat steps whose low bytes differ
+  anim-cover-4x4.png  4 by 4, an animated PNG with a cover frame: the static image (what a viewer that does not play it shows) is
+                   green, and the three frames of the animation are red, blue, then yellow; each has a white pixel at its top-left
+  anim-plain-4x4.png  4 by 4, an animated PNG with no cover frame: its three frames are red, blue, then yellow, the first of them
+                   the image data itself
 """
 
 import os
@@ -47,7 +51,7 @@ import sys
 import zlib
 
 NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-1x1.png", "alpha-8x8.png", "ramp-16x16.png",
-         "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png")
+         "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png")
 
 
 def chunk(kind, data):
@@ -161,7 +165,38 @@ def nine():
     return png(12, 12, rows)
 
 
-MAKERS = {"nine-12x12.png": nine, "quad-8x6.png": quad, "wide-12x4.png": lambda: bands(12, 4, True), "tall-4x12.png": lambda: bands(4, 12, False),
+def solid4(color):
+    return [[(255, 255, 255) if (x, y) == (0, 0) else color for x in range(4)] for y in range(4)]
+
+
+def pixel_data(rows):
+    raw = bytearray()
+    for row in rows:
+        raw.append(0)
+        for px in row:
+            raw += bytes(px)
+    return zlib.compress(bytes(raw), 9)
+
+
+def frame_control(sequence):
+    # a 4 by 4 frame at the origin, shown for a second, disposed to none and blended over nothing
+    return chunk(b"fcTL", struct.pack(">IIIIIHHBB", sequence, 4, 4, 0, 0, 1, 1, 0, 0))
+
+
+def animated(cover):
+    red, green, blue, yellow = solid4((255, 0, 0)), solid4((0, 160, 0)), solid4((0, 0, 255)), solid4((255, 208, 0))
+    out = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0)) + chunk(b"acTL", struct.pack(">II", 3, 0))
+    if cover:
+        # the image data is not a frame: no frame control precedes it
+        return (out + chunk(b"IDAT", pixel_data(green)) + frame_control(0) + chunk(b"fdAT", struct.pack(">I", 1) + pixel_data(red)) +
+                frame_control(2) + chunk(b"fdAT", struct.pack(">I", 3) + pixel_data(blue)) + frame_control(4) +
+                chunk(b"fdAT", struct.pack(">I", 5) + pixel_data(yellow)) + chunk(b"IEND", b""))
+    return (out + frame_control(0) + chunk(b"IDAT", pixel_data(red)) + frame_control(1) +
+            chunk(b"fdAT", struct.pack(">I", 2) + pixel_data(blue)) + frame_control(3) + chunk(b"fdAT", struct.pack(">I", 4) + pixel_data(yellow)) +
+            chunk(b"IEND", b""))
+
+
+MAKERS = {"anim-cover-4x4.png": lambda: animated(True), "anim-plain-4x4.png": lambda: animated(False), "nine-12x12.png": nine, "quad-8x6.png": quad, "wide-12x4.png": lambda: bands(12, 4, True), "tall-4x12.png": lambda: bands(4, 12, False),
           "tile-4x4.png": tile, "dot-1x1.png": dot, "alpha-8x8.png": alpha, "ramp-16x16.png": ramp, "turned-6x4.png": turned,
           "dense-300x2.png": dense, "rgb16-4x4.png": rgb16}
 

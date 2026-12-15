@@ -43,7 +43,7 @@ typedef struct GLAYPAINT_ImageProps {
   GMARK_CSS_Property_Id bg_image, bg_repeat, bg_position, bg_repeat_x, bg_repeat_y, bg_size, bg_position_x, bg_position_y, bg_origin, bg_attachment,
       bg_clip;
   GMARK_CSS_Property_Id border_image_source, border_image_slice, border_image_width, border_image_outset, border_image_repeat;
-  GMARK_CSS_Property_Id object_fit, object_position, object_view_box, image_rendering, image_orientation, image_resolution;
+  GMARK_CSS_Property_Id object_fit, object_position, object_view_box, image_rendering, image_orientation, image_resolution, list_style_image, image_animation, content;
   GMARK_CSS_Property_Id padding[4];
 } GLAYPAINT_ImageProps;
 
@@ -82,6 +82,9 @@ typedef struct GLAYPAINT_Surface {
   GLAYPAINT_Result (*count)(void * ctx);
   void * ctx;
   double viewport_w, viewport_h; ///< The viewport in device pixels.
+  /** The style whose `image-animation` the images drawn through this surface take, or NULL for the style they are drawn for: the
+      canvas's images take the root element's, whichever element gives the background (CSS Image Animation 1). */
+  const GMARK_CSS_Computed_Style * animation_style;
 } GLAYPAINT_Surface;
 
 /** What is known of the box whose background and border image are drawn. */
@@ -160,6 +163,17 @@ GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const G
 
 /** Release what a picture holds (the interned raster, a parsed gradient). Safe on a zeroed picture. */
 void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture * pic);
+
+/** The `image-animation` of `style` as a ::GLAYPAINT_Animation, for the callbacks of the content table. */
+int glaypaint__animation_of(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style);
+
+/**
+ * The image a replaced box that layout made from generated content shows, which the style holds: the `list-style-image` of a marker
+ * whose `content` is `normal`, else the one image of the box's `content` (the whole list for the element itself, where `content` makes
+ * it replaced; an item of the list for a pseudo-element). NULL when there is none to be found there; `*several` says the content has
+ * more than one image, which layout does not say apart (the box does not name its own).
+ */
+const GMARK_CSS_Value * glaypaint__generated_image(const GLAYPAINT_ImageProps * P, const GMARK_CSS_Computed_Style * style, int pseudo, bool * several);
 
 /** Intern a picture's raster from the content table's answer (or take its natural size from it). */
 GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,

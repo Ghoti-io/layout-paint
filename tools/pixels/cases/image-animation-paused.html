@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-animation-paused</title>
+<meta name="spec" content="css-image-animation-1 §image-animation">
+<meta name="assert" content="image-animation: paused shows the frame the animation was at when the value began to apply; the harness had not been playing it, so the first frame: red.">
+<meta name="oracle" content="analytic neither pinned browser applies image-animation to a still capture the same way, and the clock of an animation is the caller's: the reference is the frame the harness's clock gives">
+<meta name="reference" content="image-animation-paused-reference">
+<meta name="pixel-image" content="anim-cover-4x4.png 3be8733d074ccd8fe957a32d734f4fc989431ebbdde210f2f0dc6f05440eef53">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img { position: absolute; left: 20px; top: 20px; width: 32px; height: 32px; image-rendering: pixelated; image-animation: paused; }
+</style>
+<img src="/images/anim-cover-4x4.png">
