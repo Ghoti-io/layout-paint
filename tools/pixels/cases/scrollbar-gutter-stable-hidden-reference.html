@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scrollbar-gutter-stable-hidden-reference</title>
+<meta name="spec" content="css-overflow-3 §scrollbar-gutter-property">
+<meta name="assert" content="The picture scrollbar-gutter-stable-hidden must draw: the gray box 100 by 80, the red content 85 wide from its left edge to the full height, and the 15px gutter on the right showing the gray.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 80px; background: #eee; }
+.k { position: absolute; left: 20px; top: 20px; width: 85px; height: 80px; background: #cc3333; }
+</style>
+<div class=s></div><div class=k></div>

@@ -1,41 +1,17 @@
 # Planted defects of the painter: each edit, made to a scratch copy of the library, must make the named case of the pixel
 # corpus fail (tools/check-plants.sh), while the unedited copy passes it. Tab separated: name, case, source file, text, replacement;
 # `\n`, `\t` and `\\` stand for a newline, a tab and a backslash. tools/check-plant-anchors.py reads this in `make test`.
-animation-not-told-for-a-css-image	image-animation-background	src/image.c	  ci.animation = glaypaint__animation_of(s, style);	  ci.animation = 0;
-animation-not-told-for-a-replaced-element	image-animation-stopped-cover	src/layer.c	    ci.animation = glaypaint__animation_of(s, g->style);	    ci.animation = 0;
-animation-of-the-body-reaches-the-canvas	image-animation-canvas-body-only	src/lower.c	surface.animation_style = canvas ? style : NULL;	surface.animation_style = NULL;
-animation-of-the-root-not-given-to-the-canvas	image-animation-canvas-root	src/lower.c	surface.animation_style = canvas ? style : NULL;	surface.animation_style = NULL;
-animation-paused-read-as-running	image-animation-paused	src/image.c	    return GLAYPAINT_ANIMATION_PAUSED;	    return GLAYPAINT_ANIMATION_RUNNING;
-animation-running-read-as-normal	image-animation-running	src/image.c	    return GLAYPAINT_ANIMATION_RUNNING;	    return GLAYPAINT_ANIMATION_NORMAL;
-animation-stopped-read-as-normal	image-animation-stopped-cover	src/image.c	    return GLAYPAINT_ANIMATION_STOPPED;	    return GLAYPAINT_ANIMATION_NORMAL;
-border-join-to-a-transparent-side-is-square	border-join-transparent-neighbor	src/lower.c	side_joins(&sides[(s + 3) & 3]), side_joins(&sides[(s + n) & 3]), &wedge)	side_visible(&sides[(s + 3) & 3]), side_visible(&sides[(s + n) & 3]), &wedge)
 corner-join-side	border-widths-colors	src/lower.c	cut_end(oc[end_corner], ic[end_corner], center, pts[count]);	cut_end(oc[end_corner], ic[(end_corner + 3) & 3], center, pts[count]);
 double-middle-filled	border-double-9	src/lower.c	        at[k] = third;	        at[k] = w[k] - third;
-generated-image-asked-of-the-caller	content-url-before	src/layer.c	generated = glaypaint__generated_image(P, g->style, pseudo, &several);	generated = NULL;
-gradient-marker-has-no-object-size	list-style-image-gradient	src/layer.c	pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {	pic.kind == GLAYPAINT_PIC_NONE && box.r.w > 0 && box.r.h > 0) {
 groove-ridge-swapped	shaded-side-groove	src/lower.c	bool outer_dark = tl == (sides[s].style == BS_GROOVE);	bool outer_dark = tl == (sides[s].style == BS_RIDGE);
 limit-sides-extent-doubled	border-limit-sides	src/partial.c	half = dmin(len, hi - lo) / 2;	half = dmin(len, hi - lo);
 clip-implied-fr-dropped	border-clip-no-fr	src/partial.c	      share = rest;\n	      share = 0;\n
 limit-percent-from-the-corner-edge	border-limit-corners-percent	src/partial.c	reach = dist < 0 ? dmax(ex0, -dist * side) : ex0 + dist;\n    }\n    a0 = 0;	reach = dist < 0 ? ex0 + -dist * side : ex0 + dist;\n    }\n    a0 = 0;
 clip-visible-parts-swapped	border-clip-physical	src/partial.c	if (i % 2 == 0 && dmin(to, side) > dmax(from, 0)) {	if (i % 2 == 1 && dmin(to, side) > dmax(from, 0)) {
 limit-entire-side-corner-dropped	border-limit-left	src/partial.c	    reach = ex1;\n    if (has && far_end) {	    reach = far_end ? ex1 : 0;\n    if (has && far_end) {
-local-layer-drawn-under-the-border	background-attachment-local-gradient-block	src/layer.c	  visible->r.x = g->scrollport[0];\n  visible->r.y = g->scrollport[1];\n  visible->r.w = g->scrollport[2];\n  visible->r.h = g->scrollport[3];\n	  visible->r = g->border.r;\n
-local-layer-not-moved-by-the-offset	background-attachment-local-gradient-block	src/layer.c	glaypaint__aff_translate(g->scroll_dx, g->scroll_dy));	glaypaint__aff_translate(0 * g->scroll_dx, 0 * g->scroll_dy));
-local-size-percent-of-the-scrollport	background-attachment-local-percent	src/scroll.c	  area[2] = aw;\n  area[3] = ah;\n	  area[2] = port[2];\n  area[3] = port[3];\n
-marker-box-asked-as-the-element	list-style-image-inside	src/lower.c	return glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box));	return glaypaint__draw_replaced(&surface, &geometry, node, 0);
-marker-image-not-resolved-from-the-style	list-style-image-url	src/image.c	    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;	    return image && glaypaint__is_keyword(image, "none") ? image : NULL;
 radius-clip-on-border-edge	clip-overflow-hidden-radius	src/clip.c	      out->c[k].rx = glaypaint__adjusted_radius(coverage, base[k].rx, ox);\n      out->c[k].ry = glaypaint__adjusted_radius(coverage, base[k].ry, oy);	      out->c[k].rx = base[k].rx;\n      out->c[k].ry = base[k].ry;\n      (void)coverage;\n      (void)ox;\n      (void)oy;
 background-clip-ignored	bg-clip-padding-box	src/lower.c	            ins[k] = bw[k];	            ins[k] = 0;
 outline-in-borders-phase	outline-over-later-sibling	src/lower.c	        r = draw_decorations(c, it);\n        break;	        r = draw_decorations(c, it);\n        if (r == GLAYPAINT_OK && c->outline_count > 0) {\n          r = draw_outline(c, &c->outlines[--c->outline_count]);\n        }\n        break;
-scrollbar-button-arrow-missing	scrollbar-buttons-block	src/scrollbar.c	    triangle(out, count, x, y, rgba);	    if (end == 0) triangle(out, count, x, y, rgba);
-scrollbar-button-inside-the-track	scrollbar-buttons-both	src/scrollbar.c	avail = (b->hi - b->lo) - 2 * b->button - 2 * inset	avail = (b->hi - b->lo) - 2 * inset
-scrollbar-cut-at-the-rounded-corner	scrollbar-chromium-radius	src/lower.c	  for (size_t i = 0; i < count; i++) {\n    GSHGEOM_Path * path = NULL;\n    RRect shape;\n    memset(&shape, 0, sizeof shape);\n    shape.r.x = fills[i].x;	  if (count) {\n    GSHGEOM_Path * edge = NULL;\n    if (path_new(c, &edge) == GLAYPAINT_OK && path_add_rrect(edge, &padding) == GLAYPAINT_OK) {\n      clip_push_path(c, edge, map);\n    }\n  }\n  for (size_t i = 0; i < count; i++) {\n    GSHGEOM_Path * path = NULL;\n    RRect shape;\n    memset(&shape, 0, sizeof shape);\n    shape.r.x = fills[i].x;
-view-box-clips-the-picture	object-view-box-contain	src/layer.c	      region.x = rx0;\n      region.y = ry0;\n      region.w = rx1 - rx0;\n      region.h = ry1 - ry0;	      region.x = ox > rx0 ? ox : rx0;\n      region.y = oy > ry0 ? oy : ry0;\n      region.w = (ox + ow < rx1 ? ox + ow : rx1) - region.x;\n      region.h = (oy + oh < ry1 ? oy + oh : ry1) - region.y;
-view-box-origin-ignored	object-view-box-xywh	src/layer.c	double px0 = ox - view[0] * sx, py0 = oy - view[1] * sy,	double px0 = ox, py0 = oy - view[1] * sy,
-view-box-ratio-ignored	object-view-box-contain	src/layer.c	    nat_ratio = view[2] / view[3];	    nat_ratio = pic.ratio;
-view-box-scale-ignored	object-view-box-inset-fill	src/layer.c	double sx = ow / view[2], sy = oh / view[3];	double sx = ow / pic.w, sy = oh / pic.h;
-viewport-scrollbars-not-drawn	scrollbar-root-both-track	src/lower.c	  return draw_viewport_scrollbars(c);	  return GLAYPAINT_OK;
-viewport-start-gutter-ignored	scrollbar-root-gutter-both-edges	src/lower.c	glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));	0, 0);
 visibility-hides-descendants	visibility-hidden-child-visible	src/lower.c	  if (!is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  zoom =	  {\n    static int hidden_seen;\n    if (!is_visible(c, style)) {\n      hidden_seen = 1;\n    }\n    if (hidden_seen) {\n      return GLAYPAINT_OK;\n    }\n  }\n  zoom =
 snapping-skipped	box-offset-half	src/lower.c	  x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);\n  y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);\n  x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);\n  y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK) {	  x0 = unit_px(it->rect.x) * c->dpr;\n  y0 = unit_px(it->rect.y) * c->dpr;\n  x1 = (unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr;\n  y1 = (unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr;\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK) {
 dpr-applied-twice	box-dpr-2	src/lower.c	? environment->device_pixel_ratio : 1.0;	? environment->device_pixel_ratio * environment->device_pixel_ratio : 1.0;
@@ -88,6 +64,9 @@ corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[
 padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	            pad[k] = unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];	            pad[k] = 0 * unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];
 slice-positioned-in-the-piece	bdb-slice-image	src/lower.c	          geometry.whole.w = piece_total;\n          geometry.whole.x = forward ? outer.r.x - piece_offset	          geometry.whole.w = piece_total;\n          geometry.whole.x = forward ? outer.r.x - 0 * piece_offset
 padding-percent-ignored-by-the-layers	background-origin-content-percent	src/layer.c	        px = g->pad[k];	        px = 0 * g->pad[k];
+local-layer-not-moved-by-the-offset	background-attachment-local-gradient-block	src/layer.c	glaypaint__aff_translate(g->scroll_dx, g->scroll_dy));	glaypaint__aff_translate(0 * g->scroll_dx, 0 * g->scroll_dy));
+local-layer-drawn-under-the-border	background-attachment-local-gradient-block	src/layer.c	  visible->r.x = g->scrollport[0];\n  visible->r.y = g->scrollport[1];\n  visible->r.w = g->scrollport[2];\n  visible->r.h = g->scrollport[3];\n	  visible->r = g->border.r;\n
+local-size-percent-of-the-scrollport	background-attachment-local-percent	src/scroll.c	  area[2] = aw;\n  area[3] = ah;\n	  area[2] = port[2];\n  area[3] = port[3];\n
 emphasis-mark-in-text-color	text-emphasis-marks	src/marks.c	emphasis ? style_color(t, style, t->p.emphasis_color, rgba, &ok) : glaypaint__text_fill(t, style, rgba, &ok);	glaypaint__text_fill(t, style, rgba, &ok);
 overflow-mark-at-line-start	text-overflow-marks	src/marks.c	      dx = m->pos;	      dx = 0.0;
 hyphen-not-drawn	text-hyphen-marks	src/marks.c	    if (run.kind != GLAY_TEXT_RUN_HYPHEN && run.kind != GLAY_TEXT_RUN_TRUNCATION	    if (run.kind != GLAY_TEXT_RUN_TRUNCATION
@@ -97,9 +76,10 @@ inset-percent-of-the-fragment	text-decoration-inset-forms	src/decor.c	  base = (
 spacers-not-skipped	text-decoration-skip-spaces	src/decor.c	    if (r == GLAYPAINT_OK && span_count && spaces) {	    if (r == GLAYPAINT_OK && span_count && spaces && 0) {
 skip-self-ignored	text-decoration-skip-self	src/decor.c	    skipped = skipped_kinds(t, run, td);	    skipped = 0;
 spelling-wave-too-thin	text-decoration-spelling-error	src/decor.c	d->spelling || d->grammar ? 0.73 * t_f :	d->spelling || d->grammar ? 0.50 * t_f :
-annotation-track-shifted	ruby-text	src/marks.c	a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx,	a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx + 4.0,
-leader-copies-off-grid	leader-fill	src/marks.c	copy.pos = run.run->leader_pos + (double)k * ll->extent;	copy.pos = run.run->leader_pos + (double)k * ll->extent + 0.5 * ll->extent;
-initial-letter-lowered	initial-letter-sink	src/text.c	glay_unit_to_px(item->rect.y), item->node);	glay_unit_to_px(item->rect.y) + 2.0, item->node);
+viewport-scrollbars-not-drawn	scrollbar-root-both-track	src/lower.c	  return draw_viewport_scrollbars(c);	  return GLAYPAINT_OK;
+viewport-start-gutter-ignored	scrollbar-root-gutter-both-edges	src/lower.c	glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));	0, 0);
+scrollbar-button-inside-the-track	scrollbar-buttons-both	src/scrollbar.c	avail = (b->hi - b->lo) - 2 * b->button - 2 * inset	avail = (b->hi - b->lo) - 2 * inset
+scrollbar-button-arrow-missing	scrollbar-buttons-block	src/scrollbar.c	    triangle(out, count, x, y, rgba);	    if (end == 0) triangle(out, count, x, y, rgba);
 group-blend-against-the-page	group-isolation-z-index	src/group.c	bool group = (flags[i] & F_OWN) || (!root && (flags[i] & F_CHILD));	bool group = (flags[i] & F_OWN) || ((!root && (flags[i] & F_CHILD)) && 0);
 group-not-isolated	group-blend-backdrop-group	src/group.c	g.isolation = GSHSCENE_ISOLATION_ISOLATED;	g.isolation = GSHSCENE_ISOLATION_NON_ISOLATED;
 group-opacity-applied-twice	group-opacity-twice-not	src/group.c	g.opacity = e->opacity;	g.opacity = e->opacity * e->opacity;
@@ -108,15 +88,26 @@ bbm-group-missing	group-bbm-layer-outside-color	src/lower.c	glaypaint__bbm_activ
 bbm-list-clamped-not-repeated	group-bbm-list-repeat	src/group.c	return mode_of(&v->children[index % v->child_count]);	return mode_of(&v->children[index < v->child_count ? index : v->child_count - 1]);
 crossfade-sum-over-100-kept	group-crossfade-over	src/group.c	  if (sum > 100.0) {\n    for	  if (sum > 1e9) {\n    for
 crossfade-omitted-not-shared	group-crossfade-omitted	src/group.c	out[i] = has[i] ? given[i] : rest / (double)omitted;	out[i] = has[i] ? given[i] : 100.0 * rest / (double)omitted;
-transform-composed-inside-out	transform-nested-scale	src/lower.c	c->map[i] = aff_compose(c->map[i], t);	c->map[i] = aff_compose(t, c->map[i]);
-transform-translation-in-css-pixels	transform-dpr2	src/lower.c	m[12] * c->dpr, m[13] * c->dpr};	m[12], m[13]};
-backface-read-from-the-front	backface-hidden-rotatey	src/lower.c	return glaypaint__matrix_back_faces(n->matrix.m);	return !glaypaint__matrix_back_faces(n->matrix.m);
-backface-subtree-drawn	backface-hidden-subtree	src/lower.c	    if ((it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) && back_hidden(c, it)) {\n      hidden = 1;	    if ((it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) && back_hidden(c, it)) {\n      hidden = 0;
-backface-mirror-is-a-back	backface-hidden-2d	src/transform.c	return cofactor * det < 0;	return cofactor * det < 0 || det < 0;
-canvas-turned-with-the-root	transform-root-canvas-image	src/lower.c	  while (node != 0) {\n    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);	  while (0) {\n    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);
-text-baseline-snapped-before-the-move	transform-text-fraction	src/text.c	chain.d == 1 ? chain.f : 0.0;	chain.d == 1 ? 0.0 : 0.0;
-flat-parent-keeps-its-depth	transform-3d-flat-nested	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && dpr < 0) {\n    out[2]
-fixed-background-kept-under-a-transform	transform-background-fixed	src/layer.c	if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {	if (attach == ATTACH_FIXED && !g->transformed && !g->canvas) {
+scrollbar-cut-at-the-rounded-corner	scrollbar-chromium-radius	src/lower.c	  for (size_t i = 0; i < count; i++) {\n    GSHGEOM_Path * path = NULL;\n    RRect shape;\n    memset(&shape, 0, sizeof shape);\n    shape.r.x = fills[i].x;	  if (count) {\n    GSHGEOM_Path * edge = NULL;\n    if (path_new(c, &edge) == GLAYPAINT_OK && path_add_rrect(edge, &padding) == GLAYPAINT_OK) {\n      clip_push_path(c, edge, map);\n    }\n  }\n  for (size_t i = 0; i < count; i++) {\n    GSHGEOM_Path * path = NULL;\n    RRect shape;\n    memset(&shape, 0, sizeof shape);\n    shape.r.x = fills[i].x;
+view-box-scale-ignored	object-view-box-inset-fill	src/layer.c	double sx = ow / view[2], sy = oh / view[3];	double sx = ow / pic.w, sy = oh / pic.h;
+view-box-ratio-ignored	object-view-box-contain	src/layer.c	    nat_ratio = view[2] / view[3];	    nat_ratio = pic.ratio;
+view-box-origin-ignored	object-view-box-xywh	src/layer.c	double px0 = ox - view[0] * sx, py0 = oy - view[1] * sy,	double px0 = ox, py0 = oy - view[1] * sy,
+view-box-clips-the-picture	object-view-box-contain	src/layer.c	      region.x = rx0;\n      region.y = ry0;\n      region.w = rx1 - rx0;\n      region.h = ry1 - ry0;	      region.x = ox > rx0 ? ox : rx0;\n      region.y = oy > ry0 ? oy : ry0;\n      region.w = (ox + ow < rx1 ? ox + ow : rx1) - region.x;\n      region.h = (oy + oh < ry1 ? oy + oh : ry1) - region.y;
+border-join-to-a-transparent-side-is-square	border-join-transparent-neighbor	src/lower.c	side_joins(&sides[(s + 3) & 3]), side_joins(&sides[(s + n) & 3]), &wedge)	side_visible(&sides[(s + 3) & 3]), side_visible(&sides[(s + n) & 3]), &wedge)
+annotation-track-shifted	ruby-text	src/marks.c	a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx,	a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx + 4.0,
+leader-copies-off-grid	leader-fill	src/marks.c	copy.pos = run.run->leader_pos + (double)k * ll->extent;	copy.pos = run.run->leader_pos + (double)k * ll->extent + 0.5 * ll->extent;
+initial-letter-lowered	initial-letter-sink	src/text.c	glay_unit_to_px(item->rect.y), item->node);	glay_unit_to_px(item->rect.y) + 2.0, item->node);
+marker-image-not-resolved-from-the-style	list-style-image-url	src/image.c	    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;	    return image && glaypaint__is_keyword(image, "none") ? image : NULL;
+gradient-marker-has-no-object-size	list-style-image-gradient	src/layer.c	pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {	pic.kind == GLAYPAINT_PIC_NONE && box.r.w > 0 && box.r.h > 0) {
+marker-box-asked-as-the-element	list-style-image-inside	src/lower.c	return glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box));	return glaypaint__draw_replaced(&surface, &geometry, node, 0);
+animation-not-told-for-a-css-image	image-animation-background	src/image.c	  ci.animation = glaypaint__animation_of(s, style);	  ci.animation = 0;
+animation-not-told-for-a-replaced-element	image-animation-stopped-cover	src/layer.c	    ci.animation = glaypaint__animation_of(s, g->style);	    ci.animation = 0;
+animation-of-the-body-reaches-the-canvas	image-animation-canvas-body-only	src/lower.c	surface.animation_style = canvas ? style : NULL;	surface.animation_style = NULL;
+animation-of-the-root-not-given-to-the-canvas	image-animation-canvas-root	src/lower.c	surface.animation_style = canvas ? style : NULL;	surface.animation_style = NULL;
+animation-paused-read-as-running	image-animation-paused	src/image.c	    return GLAYPAINT_ANIMATION_PAUSED;	    return GLAYPAINT_ANIMATION_RUNNING;
+animation-running-read-as-normal	image-animation-running	src/image.c	    return GLAYPAINT_ANIMATION_RUNNING;	    return GLAYPAINT_ANIMATION_NORMAL;
+animation-stopped-read-as-normal	image-animation-stopped-cover	src/image.c	    return GLAYPAINT_ANIMATION_STOPPED;	    return GLAYPAINT_ANIMATION_NORMAL;
+generated-image-asked-of-the-caller	content-url-before	src/layer.c	generated = glaypaint__generated_image(P, g->style, pseudo, &several);	generated = NULL;
 shadow-sigma-taken-as-radius	box-shadow-blur-large	src/shadow.c	return glaypaint__blur_filter(s->store, sigma * kx, sigma * ky, out);	return glaypaint__blur_filter(s->store, sigma * 2 * kx, sigma * 2 * ky, out);
 text-shadow-sigma-taken-as-radius	text-shadow-blur	src/text.c	glaypaint__blur_filter(t->h.store, sh->blur / 2 * kx, sh->blur / 2 * ky, &filter)	glaypaint__blur_filter(t->h.store, sh->blur * kx, sh->blur * ky, &filter)
 shadow-drawn-over-the-box	box-shadow-hidden-under-box	src/shadow.c	if ((r = clip_push(s, path, GSHGEOM_FILL_EVEN_ODD)) != GLAYPAINT_OK) {	if ((r = clip_push(s, path, GSHGEOM_FILL_NONZERO)) != GLAYPAINT_OK) {
@@ -133,6 +124,15 @@ grayscale-matrix-amount-for-remainder	filter-grayscale	src/filter.c	const double
 invert-table-swapped	filter-invert	src/filter.c	w[0] = a;\n      w[1] = 1.0 - a;	w[0] = 1.0 - a;\n      w[1] = a;
 backdrop-filter-on-own-picture	backdrop-filter-invert	src/shadow.c	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_BACKDROP : GSHSCENE_FILTER_MODE_OWN;	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_OWN : GSHSCENE_FILTER_MODE_OWN;
 backdrop-opacity-dropped	backdrop-filter-opacity	src/lower.c	r = glaypaint__filter_group_push(c->list, res, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);	r = glaypaint__filter_group_push(c->list, res, true, opacity * 0 + 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+transform-composed-inside-out	transform-nested-scale	src/lower.c	c->map[i] = aff_compose(c->map[i], t);	c->map[i] = aff_compose(t, c->map[i]);
+transform-translation-in-css-pixels	transform-dpr2	src/lower.c	m[12] * c->dpr, m[13] * c->dpr};	m[12], m[13]};
+backface-read-from-the-front	backface-hidden-rotatey	src/lower.c	return glaypaint__matrix_back_faces(n->matrix.m);	return !glaypaint__matrix_back_faces(n->matrix.m);
+backface-subtree-drawn	backface-hidden-subtree	src/lower.c	    if ((it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) && back_hidden(c, it)) {\n      hidden = 1;	    if ((it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) && back_hidden(c, it)) {\n      hidden = 0;
+backface-mirror-is-a-back	backface-hidden-2d	src/transform.c	return cofactor * det < 0;	return cofactor * det < 0 || det < 0;
+canvas-turned-with-the-root	transform-root-canvas-image	src/lower.c	  while (node != 0) {\n    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);	  while (0) {\n    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);
+text-baseline-snapped-before-the-move	transform-text-fraction	src/text.c	chain.d == 1 ? chain.f : 0.0;	chain.d == 1 ? 0.0 : 0.0;
+flat-parent-keeps-its-depth	transform-3d-flat-nested	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && dpr < 0) {\n    out[2]
+fixed-background-kept-under-a-transform	transform-background-fixed	src/layer.c	if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {	if (attach == ATTACH_FIXED && !g->transformed && !g->canvas) {
 marker-not-drawn	list-marker-types	src/text.c	  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(	  if (run.kind == GLAY_TEXT_RUN_MARKER) {\n    return GLAYPAINT_OK;\n  }\n  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(
 clip-text-mask-skipped	background-clip-text	src/layer.c	      r = s->clip_text(s->ctx);\n	      r = GLAYPAINT_OK;\n
 clip-text-abspos-included	background-clip-text-out-of-flow	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") && glaypaint__is_keyword(p, "fixed")) {
@@ -140,6 +140,11 @@ clip-text-emphasis-color-read	background-clip-text-decorations	src/text.c	  if (
 clip-text-shadow-drawn	background-clip-text	src/text.c	  if (t->mask_on) {\n    return GLAYPAINT_OK; /* a shadow is not the geometry of the text */	  if (t->mask_on && false) {\n    return GLAYPAINT_OK; /* a shadow is not the geometry of the text */
 clip-text-decorations-left-out	background-clip-text-decorations	src/decor.c	    skipped = skipped_kinds(t, run, td);\n	    skipped = skipped_kinds(t, run, td);\n    if (t->mask_on) {\n      continue;\n    }\n
 clip-text-color-clip-of-first-layer	background-clip-text-layers	src/lower.c	(layers - 1) % clip->child_count]	clip->child_count - 1 + 0 * layers]
+mask-subtract-as-intersect	mask-composite	src/mask.c	if (glaypaint__is_keyword(v, "subtract")) return GSHSCENE_COMPOSITE_SRC_OUT;	if (glaypaint__is_keyword(v, "subtract")) return GSHSCENE_COMPOSITE_SRC_IN;
+mask-exclude-as-add	mask-composite	src/mask.c	if (glaypaint__is_keyword(v, "exclude")) return GSHSCENE_COMPOSITE_XOR;	if (glaypaint__is_keyword(v, "exclude")) return GSHSCENE_COMPOSITE_SRC_OVER;
+mask-luminance-read-as-alpha	mask-mode-luminance	src/mask.c	m.mode = luminance ? GSHSCENE_MASK_LUMINANCE : GSHSCENE_MASK_ALPHA;	m.mode = luminance ? GSHSCENE_MASK_ALPHA : GSHSCENE_MASK_ALPHA;
+clip-path-evenodd-ignored	clip-path-polygon	src/clippath.c	  bool option = false;\n  if (eat(e, "evenodd")) {\n    *rule = GSHGEOM_FILL_EVEN_ODD;	  bool option = false;\n  if (eat(e, "evenodd")) {\n    *rule = GSHGEOM_FILL_NONZERO;
+clip-path-padding-box-as-border	clip-path-geometry-box	src/clippath.c	    return glaypaint__box_edge(s, g, 1, out);\n  }\n  if (strcmp(name, "content-box")	    return glaypaint__box_edge(s, g, 0, out);\n  }\n  if (strcmp(name, "content-box")
 emphasis-mark-size-grown	text-emphasis-size	src/marks.c	  g.size = run->size;\n	  g.size = run->size * 1.5;\n
 palette-override-first-wins	font-palette-values-override	src/colorglyph.c	    for (size_t i = 0; i < rule.override_count; i++) {	    for (size_t i = rule.override_count; i-- > 0;) {
 palette-light-is-dark	font-palette-keywords	src/colorglyph.c	case GLAYPAINT_PALETTE_BASE_LIGHT: return first_marked(face, count, GFNT_PALETTE_USABLE_ON_LIGHT);	case GLAYPAINT_PALETTE_BASE_LIGHT: return first_marked(face, count, GFNT_PALETTE_USABLE_ON_DARK);
@@ -157,8 +162,3 @@ sideways-orientation-takes-the-typographic-edge	text-decoration-vertical-lines	s
 stroked-column-through-not-moved-over	text-decoration-vertical-dotted	src/decor.c	      top -= 1.0;\n	      top -= 0.0;\n
 column-ink-gaps-left-fractional	text-decoration-vertical-skip-ink	src/decor.c	          gaps.a[k * 2] = fr->s > 0 ? floor(gaps.a[k * 2] + 0.5) : ceil(gaps.a[k * 2] - 0.5);\n          gaps.a[k * 2 + 1] = fr->s > 0 ? floor(gaps.a[k * 2 + 1] + 0.5) : ceil(gaps.a[k * 2 + 1] - 0.5);	          gaps.a[k * 2] = gaps.a[k * 2];\n          gaps.a[k * 2 + 1] = gaps.a[k * 2 + 1];
 column-ink-dilation-of-a-row	text-decoration-vertical-skip-ink	src/decor.c	(fr->vertical ? 0.0 : 0.2)	0.2
-mask-subtract-as-intersect	mask-composite	src/mask.c	if (glaypaint__is_keyword(v, "subtract")) return GSHSCENE_COMPOSITE_SRC_OUT;	if (glaypaint__is_keyword(v, "subtract")) return GSHSCENE_COMPOSITE_SRC_IN;
-mask-exclude-as-add	mask-composite	src/mask.c	if (glaypaint__is_keyword(v, "exclude")) return GSHSCENE_COMPOSITE_XOR;	if (glaypaint__is_keyword(v, "exclude")) return GSHSCENE_COMPOSITE_SRC_OVER;
-mask-luminance-read-as-alpha	mask-mode-luminance	src/mask.c	m.mode = luminance ? GSHSCENE_MASK_LUMINANCE : GSHSCENE_MASK_ALPHA;	m.mode = luminance ? GSHSCENE_MASK_ALPHA : GSHSCENE_MASK_ALPHA;
-clip-path-evenodd-ignored	clip-path-polygon	src/clippath.c	  bool option = false;\n  if (eat(e, "evenodd")) {\n    *rule = GSHGEOM_FILL_EVEN_ODD;	  bool option = false;\n  if (eat(e, "evenodd")) {\n    *rule = GSHGEOM_FILL_NONZERO;
-clip-path-padding-box-as-border	clip-path-geometry-box	src/clippath.c	    return glaypaint__box_edge(s, g, 1, out);\n  }\n  if (strcmp(name, "content-box")	    return glaypaint__box_edge(s, g, 0, out);\n  }\n  if (strcmp(name, "content-box")
