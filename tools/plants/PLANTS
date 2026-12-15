@@ -38,12 +38,12 @@ border-area-solid-whatever-the-style	bg-clip-border-area-styles	src/lower.c	    
 translucent-border-painted-per-side	bg-clip-border-area-dotted	src/lower.c	bool once = c->border_once || sides[first].rgba[3] < 1;	bool once = 0;
 round-and-space-swapped	background-repeat-round-both	src/layer.c	  if (rep_x == REPEAT_ROUND && tw > 0) {	  if (rep_x == REPEAT_SPACE && tw > 0) {
 cover-and-contain-swapped	background-size-cover	src/layer.c	bool fit_height = (aw > ah * pic->ratio) == contain;	bool fit_height = (aw > ah * pic->ratio) != contain;
-fixed-attachment-relative-to-the-box	background-attachment-fixed	src/layer.c	    fill_map = s->root_map;	    fill_map = s->map;
+fixed-attachment-relative-to-the-box	background-attachment-fixed	src/layer.c	  if (attach == ATTACH_FIXED) {\n    fill_map = s->root_map;	  if (attach == ATTACH_FIXED && s->dpr < 0) {\n    fill_map = s->root_map;
 repeat-origin-half-a-tile-off	background-repeat-offset-position	src/layer.c	      out[n].a = glaypaint__snap(p + k * t);\n      out[n].b = glaypaint__snap(p + (k + 1.0) * t);	      out[n].a = glaypaint__snap(p + k * t + t / 2);\n      out[n].b = glaypaint__snap(p + (k + 1.0) * t + t / 2);
 image-orientation-applied-twice	background-image-turned	src/image.c	glaypaint__aff_scale(size_w / dw, size_h / dh), orient(pic->orientation, w, h)));	glaypaint__aff_scale(size_w / dw, size_h / dh), glaypaint__aff_compose(orient(pic->orientation, w, h), orient(pic->orientation, w, h))));
 gradient-straight-not-premultiplied	gradient-smooth-linear-alpha	src/gradient.c	  sg.premultiplied = 1;	  sg.premultiplied = 0;
 gradient-hint-ignored	gradient-smooth-linear-hint	src/gradient.c	        else if (span > 0 && !(hp > 0.4999999999 && hp < 0.5000000001)) {	        else if (0 && span > 0 && !(hp > 0.4999999999 && hp < 0.5000000001)) {
-gradient-space-dropped	gradient-smooth-in-srgb-linear	src/gradient.c	  if (g->space_set) {\n    for (size_t i = 0; i < outn; i++) {	  if (0 && g->space_set) {\n    for (size_t i = 0; i < outn; i++) {
+gradient-space-dropped	gradient-smooth-in-srgb-linear	src/gradient.c	  sg.space = g->space;\n	  memset(&sg.space, 0, sizeof sg.space);\n
 object-fit-contain-and-cover-swapped	object-fit-contain	src/layer.c	bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit == FIT_CONTAIN);	bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit != FIT_CONTAIN);
 border-image-round-floors	border-image-round	src/borderimage.c	      double k = round_d(rl / t);	      double k = floor_d(rl / t);
 nearest-tie-goes-later	object-fit-fill	src/image.c	    m.e += 1.0 / 4096;\n    m.f += 1.0 / 4096;	    m.e -= 1.0 / 4096;\n    m.f -= 1.0 / 4096;
