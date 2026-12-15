@@ -36,8 +36,9 @@
  * of the page (each refusal is printed on standard error as "refused: PROPERTY (owner SLICE)" and nothing is written,
  * so a picture that is missing parts is never scored); 2 when the case, the arguments or a stage failed.
  *
- * A case declaring states (scroll, top layer, images, restyles) needs the readers layout's own corpus driver has; they
- * are added with the slice that draws what they decide.
+ * A case declaring states (scroll, images, restyles) needs the readers layout's own corpus driver has; they are added
+ * with the slice that draws what they decide. The top layer is read here: `<meta name="top-layer" content="modal ID">`
+ * (or `popover ID`) puts that element in it, as showModal() and showPopover() do in a browser.
  */
 
 #include <ghoti.io/font/blob.h>
@@ -103,6 +104,103 @@ static char * read_file(const char * path, size_t * len) {
 }
 
 /* ---- the fonts: the pinned families, by name ---- */
+/* ---- the top layer: what `<meta name="top-layer" content="modal ID">` (or `popover ID`) declares ---- */
+
+typedef struct TopEntry {
+  const GMARK_Tree_Node * node;
+  bool modal;
+} TopEntry;
+
+static TopEntry g_top[16];
+static size_t g_top_count;
+
+static const TopEntry * top_of(const GMARK_Tree_Node * n) {
+  for (size_t i = 0; i < g_top_count; i++) {
+    if (g_top[i].node == n) {
+      return &g_top[i];
+    }
+  }
+  return NULL;
+}
+
+/* An element of the top layer gets the `overlay: auto` of the user agent (CSS Positioned Layout 4). */
+static bool top_in_layer(void * user, GMARK_CSS_Element_Handle element) {
+  (void)user;
+  return top_of((const GMARK_Tree_Node *)element) != NULL;
+}
+
+/* The `:modal` and `:popover-open` states showModal() and showPopover() give. */
+static uint64_t top_state(void * user, const GMARK_Tree_Node * element) {
+  const TopEntry * t = top_of(element);
+  (void)user;
+  return !t ? 0 : t->modal ? GMARK_CSS_STATE_MODAL : GMARK_CSS_STATE_POPOVER_OPEN;
+}
+
+static const GMARK_Tree_Node * top_element(void * user, size_t index) {
+  (void)user;
+  return index < g_top_count ? g_top[index].node : NULL;
+}
+
+static GMARK_Tree_Node * next_in_document(GMARK_Tree_Node * n) {
+  GMARK_Tree_Node * next = gmark_tree_node_first_child(n);
+  while (!next && n) {
+    next = gmark_tree_node_next_sibling(n);
+    if (!next) {
+      n = gmark_tree_node_parent(n);
+    }
+  }
+  return next;
+}
+
+static GMARK_Tree_Node * element_by_id(GMARK_Tree_Document * markup, const char * id, size_t length) {
+  for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
+    GMARK_Tree_Attribute a;
+    if (gmark_tree_node_kind(n) == GMARK_TREE_KIND_ELEMENT && gmark_tree_element_get_attribute(n, NULL, "id", &a) &&
+        a.value_length == length && memcmp(a.value, id, length) == 0) {
+      return n;
+    }
+  }
+  return NULL;
+}
+
+#include "render_view.h"
+
+/* Shows what the case declares in the top layer, before any style is computed: a modal dialog gets the `open`
+   attribute showModal() sets; a popover needs none, its state is `:popover-open`. */
+static void read_top_layer(GMARK_Tree_Document * markup, const char * file) {
+  g_top_count = 0;
+  for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
+    GMARK_Tree_Attribute name, content;
+    const char * local;
+    char text[128], kind[16], id[64];
+    GMARK_Tree_Node * e;
+    if (gmark_tree_node_kind(n) != GMARK_TREE_KIND_ELEMENT) {
+      continue;
+    }
+    local = gmark_tree_element_local_name(n);
+    if (!local || strcmp(local, "meta") != 0 || !gmark_tree_element_get_attribute(n, NULL, "name", &name) ||
+        name.value_length != 9 || memcmp(name.value, "top-layer", 9) != 0 ||
+        !gmark_tree_element_get_attribute(n, NULL, "content", &content)) {
+      continue;
+    }
+    if (content.value_length >= sizeof text) {
+      die("a top-layer declaration is too long", file);
+    }
+    memcpy(text, content.value, content.value_length);
+    text[content.value_length] = '\0';
+    if (sscanf(text, "%15s %63s", kind, id) != 2 || (strcmp(kind, "modal") != 0 && strcmp(kind, "popover") != 0) ||
+        !(e = element_by_id(markup, id, strlen(id))) || g_top_count == sizeof g_top / sizeof g_top[0]) {
+      die("not a top-layer declaration", file);
+    }
+    g_top[g_top_count].node = e;
+    g_top[g_top_count].modal = strcmp(kind, "modal") == 0;
+    g_top_count++;
+    if (strcmp(kind, "modal") == 0 && gmark_tree_element_set_attribute(e, NULL, NULL, "open", "", 0) != GMARK_TREE_OK) {
+      die("could not open a dialog", file);
+    }
+  }
+}
+
 
 static struct {
   char family[64];
@@ -309,7 +407,9 @@ int main(int argc, char ** argv) {
   mode = gmark_tree_document_mode(markup);
 
   memset(&shown, 0, sizeof shown);
+  read_top_layer(markup, case_path);
   if (gmark_css_registry_new(NULL, &registry) != GMARK_CSS_OK || gmark_css_markup_adapter_new(markup, &shown, &css) != GMARK_CSS_OK) {
+  shown.state = top_state;
     die(case_path, "the CSS adapter");
   }
   mo = gmark_css_markup_match_options(css);
@@ -317,6 +417,7 @@ int main(int argc, char ** argv) {
   config.registry = registry;
   elements = *gmark_css_markup_interface(css);
   config.element_interface = &elements;
+  elements.top_layer = top_in_layer;
   config.match_options = &mo;
   config.tree_version = &gmark_cssom_markup_tree_version;
   config.tree_version_user = markup;
@@ -346,6 +447,7 @@ int main(int argc, char ** argv) {
   to.tree = markup;
   to.registry = registry;
   if (glay_markup_tree_create(&to, &adapter, &error) != GLAY_OK) {
+  to.top_layer = top_element;
     die(case_path, error.message);
   }
   co = glay_context_options_default();

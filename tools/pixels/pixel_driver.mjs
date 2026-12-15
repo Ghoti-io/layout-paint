@@ -284,6 +284,18 @@ const SETUP = `async function () {
   const declared = function (name) {
     return Array.from(document.querySelectorAll('meta[name="' + name + '"]'), function (m) { return m.content; });
   };
+  for (const content of declared('top-layer')) {
+    const m = /^(modal|popover) (\\S+)$/.exec(content);
+    const shown = m ? document.getElementById(m[2]) : null;
+    if (!shown) {
+      throw new Error('not a top-layer declaration: ' + content);
+    }
+    if (m[1] === 'modal') {
+      shown.showModal();
+    } else {
+      shown.showPopover();
+    }
+  }
   for (const content of declared('scroll')) {
     const m = /^(\\S+) (-?[0-9]+) (-?[0-9]+)$/.exec(content);
     if (!m) {

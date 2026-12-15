@@ -170,8 +170,19 @@ def classify(compare, name, case, rulings, tolerance, problems):
     engines = pixcase.engines_of(case)
     ruling = ruling_for(rulings, name)
     if case["oracle"] == "analytic":
-        problems.append("%s: an analytic case needs its reference, which is built with the slice that has such cases" % name)
-        return "ANALYTIC", None
+        if not case["reference"]:
+            problems.append("%s: an analytic case names its reference (<meta name=\"reference\">)" % name)
+            return "ANALYTIC", None
+        try:
+            ref_case = pixcase.read_case(os.path.join(CASES, case["reference"] + ".html"))
+        except pixcase.PixCaseError as error:
+            problems.append("%s: its reference: %s" % (name, error))
+            return "ANALYTIC", None
+        if ref_case["oracle"] == "analytic" or not pixcase.engines_of(ref_case):
+            problems.append("%s: its reference %s is compared with no recording" % (name, case["reference"]))
+            return "ANALYTIC", None
+        # The reference is a page of the same picture; the class is the ruling's, or EXACT.
+        return (ruling["class"] if ruling is not None and ruling["class"] != "ANALYTIC" else "EXACT"), "ref:" + case["reference"]
     if len(engines) == 1:
         return "EXACT" if ruling is None else ruling["class"], engines[0] if ruling is None or ruling["reference"] in ("text", "none") else ruling["reference"]
     a, b = recording("chromium", name), recording("firefox", name)
@@ -740,7 +751,8 @@ def command_score(args):
             cls, ref = classify(args.compare, name, case, rulings, tolerance, problems)
             out = os.path.join(tmp, name + ".pam")
             done = subprocess.run([args.render, FONTS_TABLE, args.fonts, os.path.join(CASES, name + ".html"),
-                                   str(case["viewport"][0]), str(case["viewport"][1]), repr(case["dpr"]), out],
+                                   str(case["viewport"][0]), str(case["viewport"][1]), repr(case["dpr"]), out,
+                                   case["oracle"] if case["oracle"] in pixcase.ENGINES else "none"],
                                   capture_output=True, text=True, timeout=300)
             if name in pending and done.returncode == 3:
                 owners = {l.split("(owner ")[-1].rstrip(")") for l in done.stderr.splitlines() if l.startswith("refused: ") for l in l[len("refused: "):].split("; ")}
@@ -770,6 +782,8 @@ def command_score(args):
             pics = [recording(e, name) for e in pixcase.engines_of(case)] if ref in ("both", "chromium", "firefox") or ref is None else []
             if ref in ("chromium", "firefox"):
                 pics = [recording(ref, name)]
+            if ref and ref.startswith("ref:"):
+                pics = [recording(e, ref[4:]) for e in pixcase.engines_of(cases[ref[4:]])]
             if not pics:
                 results["ERROR"] += 1
                 lines.append("ERROR   %s [%s] no picture to compare with" % (name, cls))

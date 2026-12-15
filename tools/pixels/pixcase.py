@@ -29,6 +29,11 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
   oracle          "both" (default), or "chromium REASON", "firefox REASON", "analytic REASON": which recordings the
                   case is compared with, and why when it is not both
   pixel-blank     "yes": the case's picture is one uniform color on purpose (the blank-page guard allows it)
+  reference       NAME: with an analytic oracle, the case whose recordings are this case's expected picture (a page of
+                  the same picture built from features the browsers draw, the way a specification's own examples are
+                  drawn: a border masked by boxes in the page's color). The case it names is an ordinary case.
+  top-layer       "modal ID" or "popover ID" (repeatable): the dialog or popover with that id is shown (showModal(),
+                  showPopover()) before the picture is taken, so that it is in the top layer
 
 Every function raises PixCaseError for what it cannot read; none skips.
 """
@@ -55,8 +60,10 @@ DECLARATIONS = {
     "scroll": re.compile(r"^(\S+) (-?[0-9]+) (-?[0-9]+)$"),
     "oracle": re.compile(r"^(both|chromium|firefox|analytic)( .+)?$"),
     "pixel-blank": re.compile(r"^yes$"),
+    "reference": re.compile(r"^[a-z0-9][a-z0-9-]*$"),
+    "top-layer": re.compile(r"^(modal|popover) [A-Za-z][A-Za-z0-9_-]*$"),
 }
-SINGLE = ("pixel-viewport", "pixel-dpr", "oracle", "pixel-blank")
+SINGLE = ("pixel-viewport", "pixel-dpr", "oracle", "pixel-blank", "reference")
 
 
 class PixCaseError(Exception):
@@ -125,9 +132,12 @@ def read_case(path):
         oracle, reason = m.group(1), (m.group(2) or "").strip()
         if oracle != "both" and not reason:
             raise PixCaseError("%s: an oracle of %s needs its reason" % (path, oracle))
+    reference = found["reference"][0] if "reference" in found else None
+    if reference is not None and (oracle != "analytic" or reference == name):
+        raise PixCaseError("%s: a reference belongs to an analytic case, and is another case" % path)
     return {"name": name, "sha256": sha256_bytes(raw), "text": text, "spec": found["spec"], "assert": found["assert"],
             "viewport": viewport, "dpr": dpr, "scrolls": scrolls, "oracle": oracle, "oracle_reason": reason,
-            "blank": "pixel-blank" in found}
+            "blank": "pixel-blank" in found, "reference": reference, "top_layer": found.get("top-layer", [])}
 
 
 def read_pending(path, cases):
