@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-linear-to-side</title>
+<meta name="spec" content="css-images-3 §linear-gradients">
+<meta name="assert" content="A side keyword gives the direction of that side; the default direction is to bottom.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 50px; background-image: linear-gradient(to right, #cc0000, #0000cc); }
+.c { position: absolute; left: 20px; top: 100px; width: 160px; height: 80px; background-image: linear-gradient(#cc0000, #0000cc); }
+</style>
+<div class=b></div><div class=c></div>

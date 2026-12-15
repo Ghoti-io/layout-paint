@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-radial-explicit</title>
+<meta name="spec" content="css-images-3 §radial-gradients">
+<meta name="assert" content="An explicit radius, one for a circle and two for an ellipse, and a position other than the center.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-image: radial-gradient(circle 30px at 20% 70%, #cc0000, #0000cc 30px, transparent 30px), radial-gradient(ellipse 60px 30px at 75% 30%, #00aa00, #ffffff);  }
+</style>
+<div class=b></div>

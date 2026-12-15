@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-image-16bit</title>
+<meta name="spec" content="css-backgrounds-3 §background-image">
+<meta name="assert" content="A 16-bit image is drawn as its 8-bit values.">
+<meta name="pixel-image" content="rgb16-4x4.png c4305fce4b2be96503164a792efb5f90453dfb8a4449b987c1003fe0d6404bb0">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 60px; height: 60px; background-image: url(/images/rgb16-4x4.png); background-repeat: no-repeat; background-size: 40px 40px; }
+</style>
+<div class=b></div>

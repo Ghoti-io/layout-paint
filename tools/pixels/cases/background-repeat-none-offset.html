@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-repeat-none-offset</title>
+<meta name="spec" content="css-backgrounds-3 §background-repeat">
+<meta name="assert" content="no-repeat draws one image at the position, and part of it outside the box is cut.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 60px; height: 40px; background-image: url(/images/quad-8x6.png); background-repeat: no-repeat; background-position: -4px 30px; image-rendering: pixelated; }
+</style>
+<div class=b></div>

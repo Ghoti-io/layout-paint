@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-image-dpr2</title>
+<meta name="spec" content="css-backgrounds-3 §background-size">
+<meta name="assert" content="At a device pixel ratio of 2 the natural size in CSS px is the same and drawn in twice the device pixels.">
+<meta name="pixel-dpr" content="2">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 50px; height: 30px; background-image: url(/images/quad-8x6.png); background-repeat: no-repeat; }
+</style>
+<div class=b></div>

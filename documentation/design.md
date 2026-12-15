@@ -67,6 +67,14 @@ text does not decide, a row of `tools/pixels/rulings.tsv` names the case, the re
 the class applied to it, the evidence and the reason. A ruling is never silent: a recording pair that differs beyond
 the envelope and has no ruling is a case that is not counted as correct.
 
+Two splits are measured and kept: Chromium dithers a smooth gradient and Firefox does not, which leaves the two within one
+level and our pixels within it too; and a raster scaled by a non-integer factor is filtered by each engine with its own
+arithmetic, which the two browsers share and the scene's filter does not (the largest difference is in
+`tools/pixels/MEASURED-RENDER.tsv`). The second is the class `FILTER`, a ruling that holds our pixels to a delta of the
+measured size even when the recordings are bit-identical; a case that does not need a filter uses `image-rendering:
+pixelated` and is exact. Where both browsers draw a color hint as a few straight pieces and the text gives the curve,
+the case is `ANALYTIC`, with a page of explicit stops as its reference.
+
 ## 7. The drawn-state table
 
 Layout's property ledger says which properties are painted; this library keeps a table of its own, one row per property
@@ -141,7 +149,39 @@ reorders: stacking is layout's, tested there.
   by one level (an alpha such as 0.35 over some colors) the corpus does not put a case, until the compositing slice (5.7)
   measures it.
 * **Backgrounds.** The color is filled in the shape `background-clip` names (border, padding or content box, rounded by the
-  radii for that edge; `border-area`). `background-clip: text` is refused (5.4).
+  radii for that edge; `border-area`). `background-clip: text` is refused (`background-clip`, 5.3).
+* **Background layers.** `background-image` is a list drawn last layer first. Each layer resolves its picture (a `url()`
+  asked of the content table, a gradient, `image-set()` by the device pixel ratio, `image()` with its color fallback),
+  takes its tile size from `background-size` (CSS Backgrounds 3, 2.9, with CSS Images 3, 5.3 for the default size), the
+  tiles from `background-repeat` and the position from `background-position` (the four-value forms, the logical
+  longhands, calculations), and is clipped to `background-clip` and placed in `background-origin`. `space` and `round` are
+  lowered, not approximated: a `round` tile is a fractional length and the picture is sampled at that length with the edges
+  of the tile covering the pixels they round to; `space` snaps each destination, as Firefox does (section 6). `fixed`
+  positions against the viewport through the root's chain; `local` on a box that scrolls is refused
+  (`background-attachment`, 5.5). A repeating layer has at most 65,536 tiles, and a diagnostic when it would have more.
+* **Pictures.** A raster is interned in the scene store as the caller decoded it (an orientation datum, a resolution and the
+  color space come with it) and sampled with the scene's bilinear filter when enlarged and its area filter when reduced, or
+  nearest-neighbor under `image-rendering: pixelated` and `crisp-edges`. A device pixel whose center is on the edge between
+  two texels takes the earlier, which is what both browsers do. `image-orientation` (`from-image`, `none`, angles and
+  `flip`) turns the picture before it is sized, so that a turned image has the shape its sizing uses.
+* **Gradients.** Linear, radial and conic, and their repeating forms, are scene gradients drawn at the size of their tile
+  (a conic one is a sweep repeated over one turn). Stops are fixed up as CSS Images 3, 3.4.3 says; a color hint is
+  subdivided into stops that follow the curve the text gives (packed near the start when the curve is steep there) and
+  the diagnostic of kind approximation says how far the segments are from it. Interpolation is premultiplied. A
+  gradient interpolated in a space the scene carries (`srgb-linear`, `display-p3`, `a98-rgb`, `rec2020`) is drawn in it;
+  any other is refused (`gradient-interpolation`, 5.7). The painter does not dither: Chromium does (by one level in a
+  smooth gradient) and Firefox does not, so a smooth gradient is an ENVELOPE case and a gradient with hard stops EXACT.
+* **Replaced content.** A box that layout gives as replaced content takes its picture from the content table, sizes it by
+  `object-fit` (CSS Images 3, 5.5; `scale-down` is the smaller of `none` and `contain`), places it by `object-position` in
+  the content box, puts its edges on device pixels, and clips it to the content box (rounded by the inner radii). With no
+  table, or no picture for the element, it is an empty box and a diagnostic.
+* **Border images.** `border-image-source` takes the place of the border when its picture is valid (an invalid one is
+  `none` and the border is drawn). The picture is cut by `border-image-slice` (numbers are texels for a raster and CSS px
+  of the border image area for a gradient; percentages are of the picture), the corners are put in the corners of the area at the sizes
+  `border-image-width` gives (numbers multiply the border widths, percentages are of the area, `auto` is the slice; sides
+  whose sum is more than the area are all reduced by one factor), the edges are stretched, repeated (centered and cut),
+  rounded or spaced at the scale of the side they lie on, and with `fill` the middle is drawn at the scale of the top
+  and the left. `border-image-outset` grows the area. The radii do not clip it.
 * **Borders.** Four sides of one solid or double style and color are one ring (an even-odd fill of the border edge and the
   padding edge), so no seam is left at a corner. Otherwise each run of adjacent sides alike in style and tone is clipped to
   the polygon that runs from the outer corners through the inner corners, extended to the middle of the box so that a

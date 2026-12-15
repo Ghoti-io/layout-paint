@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-rendering-bilinear-enlarge</title>
+<meta name="spec" content="css-images-3 §the-image-rendering">
+<meta name="assert" content="smooth and auto may filter when an image is scaled; the result is a smooth blend between source pixels.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 100px; height: 60px; background-image: url(/images/quad-8x6.png); background-repeat: no-repeat; background-size: 40px 30px; image-rendering: smooth; }
+</style>
+<div class=b></div>

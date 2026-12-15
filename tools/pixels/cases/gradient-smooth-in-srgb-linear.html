@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-in-srgb-linear</title>
+<meta name="spec" content="css-images-4 §linear-gradients">
+<meta name="assert" content="A gradient interpolated in linear-light sRGB is lighter at the middle than one in sRGB.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-image: linear-gradient(in srgb-linear 90deg, #cc0000, #0000cc);  }
+</style>
+<div class=b></div>

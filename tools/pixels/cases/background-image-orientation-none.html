@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-image-orientation-none</title>
+<meta name="spec" content="css-images-3 §the-image-orientation">
+<meta name="assert" content="image-orientation: none draws the samples as stored, whatever orientation the image states.">
+<meta name="pixel-image" content="turned-6x4.png 287830e25a373b403f64681076770e94260c48c61ca25efd5868cf73bef6b51f">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 60px; height: 60px; background-image: url(/images/turned-6x4.png); background-repeat: no-repeat; image-orientation: none; image-rendering: pixelated; }
+</style>
+<div class=b></div>

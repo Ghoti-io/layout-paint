@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-image-missing-source</title>
+<meta name="spec" content="css-backgrounds-3 §border-image-source">
+<meta name="assert" content="An image that is not valid is as none, and the border is drawn.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 12px solid #ccaa66; image-rendering: pixelated; border-image-source: url(/images/not-there.png); border-image-slice: 4; }
+</style>
+<div class=b></div>

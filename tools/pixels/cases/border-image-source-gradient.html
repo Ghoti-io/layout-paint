@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-image-source-gradient</title>
+<meta name="spec" content="css-backgrounds-3 §border-image-source">
+<meta name="assert" content="A gradient is a border image the size of the border image area; its slice is in CSS px.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 12px solid #ccaa66; image-rendering: pixelated; border-image-source: linear-gradient(90deg, #cc0000 50%, #0000cc 50%); border-image-slice: 10; border-image-width: 10px; border-image-repeat: stretch; }
+</style>
+<div class=b></div>

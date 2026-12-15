@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-canvas-body-own-image</title>
+<meta name="spec" content="css-backgrounds-3 §special-backgrounds">
+<meta name="assert" content="When the root has a background of its own the body keeps its image for its own box.">
+<meta name="pixel-viewport" content="80 80">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html, body { background: none; }
+html { background-color: #ffeecc; }
+body { margin: 10px; background-image: url(/images/tile-4x4.png); image-rendering: pixelated; background-repeat: no-repeat; }
+</style>
+<div style="height:30px"></div>

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-position-percent</title>
+<meta name="spec" content="css-images-3 §the-object-position">
+<meta name="assert" content="A percentage aligns that point of the image with that point of the box.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 60px; height: 40px;  }img.b { object-fit: fill; object-fit: none; object-position: 25% 80%; image-rendering: pixelated; }
+</style>
+<img class=b src="/images/quad-8x6.png" >

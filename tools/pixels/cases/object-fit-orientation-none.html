@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-fit-orientation-none</title>
+<meta name="spec" content="css-images-3 §the-image-orientation">
+<meta name="assert" content="image-orientation: none draws the samples as stored, and the box is as the stored shape.">
+<meta name="pixel-image" content="turned-6x4.png 287830e25a373b403f64681076770e94260c48c61ca25efd5868cf73bef6b51f">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 30px; height: 30px;  }img.b { object-fit: fill; object-fit: contain; image-rendering: pixelated; image-orientation: none; }
+</style>
+<img class=b src="/images/turned-6x4.png" >

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-image-shorthand</title>
+<meta name="spec" content="css-backgrounds-3 §border-image">
+<meta name="assert" content="The shorthand sets the source, the slice, the width, the outset and the repeat: slice / width / outset.">
+<meta name="pixel-image" content="nine-12x12.png 6e926d4e4c54815ecff1c5f995231d4af9441dbae9220736797efea2b6d5ba02">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 7px solid #ccaa66; image-rendering: pixelated; border-image: url(/images/nine-12x12.png) 4 fill / 7px / 3px round; }
+</style>
+<div class=b></div>

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-linear-alpha</title>
+<meta name="spec" content="css-images-3 §coloring-gradient-line">
+<meta name="assert" content="Colors are interpolated premultiplied: a fade to transparent does not pass through gray or black.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 50px; background: #ffffff linear-gradient(90deg, #cc0000, transparent); }
+.c { position: absolute; left: 20px; top: 100px; width: 160px; height: 50px; background: #ffffff linear-gradient(90deg, transparent, #0000cc); }
+</style>
+<div class=b></div><div class=c></div>

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-attachment-fixed</title>
+<meta name="spec" content="css-backgrounds-3 §background-attachment">
+<meta name="assert" content="A fixed background is positioned against the viewport, so it is cut by the box and not placed against it.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 60px; top: 60px; width: 80px; height: 60px; background-image: url(/images/quad-8x6.png); background-attachment: fixed; image-rendering: pixelated; background-repeat: no-repeat; background-position: 70px 70px; background-size: 64px 48px; image-rendering: pixelated; }
+</style>
+<div class=b></div>

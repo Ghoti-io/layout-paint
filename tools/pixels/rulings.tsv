@@ -40,3 +40,19 @@ border-limit-left	chromium	TEXTINK	PROBES.md §10	css-borders-4 §border-limit: 
 border-limit-right	chromium	TEXTINK	PROBES.md §10	css-borders-4 §border-limit: as border-limit-corners, the reference holds rounded corners
 border-limit-top	chromium	TEXTINK	PROBES.md §10	css-borders-4 §border-limit: as border-limit-corners, the reference holds rounded corners
 border-limit-bottom	chromium	TEXTINK	PROBES.md §10	css-borders-4 §border-limit: as border-limit-corners, the reference holds rounded corners
+background-repeat-round-*	firefox	EXACT	PROBES.md §8	css-backgrounds-3 §background-repeat: `round` does not say how a fractional tile is sampled or where its edges fall; Firefox samples the continuous pattern and covers the pixels the edges round to
+object-fit-cover	chromium	EXACT	PROBES.md §8	css-images-3 §the-object-fit: the text does not say how an object cut at fractional edges is sampled; the painter follows Chromium
+border-image-repeat*	chromium	EXACT	PROBES.md §8	css-backgrounds-3 §border-image-repeat: `repeat` leaves the phase of the tiles on a side to the user agent; the painter centers them as Chromium does
+border-image-round	chromium	EXACT	PROBES.md §8	css-backgrounds-3 §border-image-repeat: the pixel phase of a rounded tile is not given; the painter follows Chromium
+border-image-fill-repeat	chromium	EXACT	PROBES.md §8	css-backgrounds-3 §border-image-slice: the phase of the middle piece is not given; the painter follows Chromium
+border-image-space	firefox	EXACT	PROBES.md §8	css-backgrounds-3 §border-image-repeat: `space` does not say whether tiles are snapped; the painter snaps them, as it does for `background-repeat: space`
+background-size-enlarge-bilinear	chromium	FILTER	PROBES.md §8	css-images-3 §the-image-rendering: the filter of an enlargement is the UA's; both browsers share one, held to sixteenths, that the scene's bilinear filter is not
+background-image-dpr2	chromium	FILTER	PROBES.md §8	css-images-3 §the-image-rendering: the filter of an enlargement is the UA's; both browsers share one, held to sixteenths, that the scene's bilinear filter is not
+background-image-zoom	chromium	FILTER	PROBES.md §8	css-images-3 §the-image-rendering: the filter of an enlargement is the UA's; both browsers share one, held to sixteenths, that the scene's bilinear filter is not
+background-image-alpha	chromium	FILTER	PROBES.md §8	css-images-3 §the-image-rendering: the filter of an enlargement is the UA's; both browsers share one, held to sixteenths, that the scene's bilinear filter is not
+background-image-16bit	chromium	FILTER	PROBES.md §8	css-images-3 §the-image-rendering: the filter of an enlargement is the UA's; both browsers share one, held to sixteenths, that the scene's bilinear filter is not
+object-fit-filter-fill	chromium	FILTER	PROBES.md §8	css-images-3 §the-image-rendering: the filter of an enlargement is the UA's; both browsers share one, held to sixteenths, that the scene's bilinear filter is not
+image-rendering-bilinear-enlarge	chromium	FILTER	PROBES.md §8	css-images-3 §the-image-rendering: the filter of an enlargement is the UA's; both browsers share one, held to sixteenths, that the scene's bilinear filter is not
+gradient-smooth-linear-hint	text	ENVELOPE	PROBES.md §8	css-images-3 §color-stop-syntax: the curve of a hint is given by the text; the reference is the same curve written as stops, which the browsers draw within one level
+gradient-smooth-linear-hint-late	text	ENVELOPE	PROBES.md §8	css-images-3 §color-stop-syntax: the curve of a hint is given by the text; the reference is the same curve written as stops, which the browsers draw within one level
+background-attachment-fixed	firefox	EXACT	PROBES.md §8	css-backgrounds-3 §background-attachment: the text says only that a fixed image is placed against the viewport; Chromium also smooths it under `image-rendering: pixelated`, which the property does not allow, so the painter follows Firefox

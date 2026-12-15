@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-repeat-x-only</title>
+<meta name="spec" content="css-backgrounds-3 §background-repeat">
+<meta name="assert" content="repeat-x repeats along the inline axis only.">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 53px; height: 37px; background-image: url(/images/tile-4x4.png); background-repeat: repeat-x; background-position: 0 10px; image-rendering: pixelated; }
+</style>
+<div class=b></div>

@@ -473,6 +473,7 @@ check-refusals: $(PIXEL_RENDER) check-fonts ## Check that what the painter does 
 
 pixel-score: $(PIXEL_COMPARE) $(PIXEL_RENDER) check-fonts ## Render every case and score it against the recordings (fails on a refused or wrong case)
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py score --compare $(PIXEL_COMPARE) --render $(PIXEL_RENDER) --fonts $(FONTS_DIR)
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/measure_ours.py --compare $(PIXEL_COMPARE) --render $(PIXEL_RENDER) --fonts $(FONTS_DIR)
 
 ####################################################################
 # Symbols

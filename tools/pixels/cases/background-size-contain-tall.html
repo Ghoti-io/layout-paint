@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-size-contain-tall</title>
+<meta name="spec" content="css-backgrounds-3 §background-size">
+<meta name="assert" content="contain for a tall image in a wide box is limited by the height.">
+<meta name="pixel-image" content="tall-4x12.png 231c1392115fe6e9fbccf7bf162c6cd14048aa67d6c6a4435beff3a7066674c8">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 120px; height: 60px; background-image: url(/images/tall-4x12.png); background-size: contain; background-repeat: no-repeat; background-position: 50% 50%; image-rendering: pixelated; }
+</style>
+<div class=b></div>

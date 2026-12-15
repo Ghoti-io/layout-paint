@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-linear-hint</title>
+<meta name="spec" content="css-images-3 §color-stop-syntax">
+<meta name="assert" content="A color hint moves the midpoint of the transition to its position: the weight is the position raised to log(0.5) over log of the hint.">
+<meta name="oracle" content="analytic both pinned browsers draw a hint as a short run of straight pieces, up to 25 levels from the curve the text defines">
+<meta name="reference" content="gradient-smooth-linear-hint-stops">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-image: linear-gradient(90deg, #000000, 20%, #ffffff);  }
+</style>
+<div class=b></div>

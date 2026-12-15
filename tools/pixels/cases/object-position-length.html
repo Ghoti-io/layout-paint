@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-position-length</title>
+<meta name="spec" content="css-images-3 §the-object-position">
+<meta name="assert" content="Lengths offset the image from the top left of the box.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 60px; height: 40px;  }img.b { object-fit: fill; object-fit: none; object-position: 5px 7px; image-rendering: pixelated; }
+</style>
+<img class=b src="/images/quad-8x6.png" >

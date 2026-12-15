@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-image-outset</title>
+<meta name="spec" content="css-backgrounds-3 §border-image-outset">
+<meta name="assert" content="The outset moves the image area out from the border box, and the pieces with it.">
+<meta name="pixel-image" content="nine-12x12.png 6e926d4e4c54815ecff1c5f995231d4af9441dbae9220736797efea2b6d5ba02">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 8px solid #ccaa66; image-rendering: pixelated; border-image-source: url(/images/nine-12x12.png); border-image-slice: 4; border-image-width: 8px; border-image-outset: 8px; }
+</style>
+<div class=b></div>

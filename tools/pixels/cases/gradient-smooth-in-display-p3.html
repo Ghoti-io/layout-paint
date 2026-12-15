@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-in-display-p3</title>
+<meta name="spec" content="css-images-4 §linear-gradients">
+<meta name="assert" content="A gradient interpolated in Display P3 differs from one in sRGB between saturated colors.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-image: linear-gradient(in display-p3 90deg, #ff0000, #0000ff);  }
+</style>
+<div class=b></div>

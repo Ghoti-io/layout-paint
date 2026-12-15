@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-image-round</title>
+<meta name="spec" content="css-backgrounds-3 §border-image-repeat">
+<meta name="assert" content="round rescales the tiles so a whole number fit along each side.">
+<meta name="pixel-image" content="nine-12x12.png 6e926d4e4c54815ecff1c5f995231d4af9441dbae9220736797efea2b6d5ba02">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 103px; height: 61px; border: 12px solid #ccaa66; image-rendering: pixelated; border-image-source: url(/images/nine-12x12.png); border-image-slice: 4; border-image-width: 10px; border-image-repeat: round; }
+</style>
+<div class=b></div>

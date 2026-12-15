@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-exact-canvas-root</title>
+<meta name="spec" content="css-backgrounds-3 §special-backgrounds">
+<meta name="assert" content="A root gradient with hard stops fills the whole canvas, sized by the root element's box.">
+<meta name="pixel-viewport" content="80 80">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html, body { background: none; }
+html { background-image: linear-gradient(90deg, #cc0000 50%, #0000cc 50%); }
+body { margin: 0; }
+</style>
+<div style="height:30px"></div>

@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-bg-size-percent</title>
+<meta name="spec" content="css-backgrounds-3 §background-size">
+<meta name="assert" content="A gradient has no natural size, so a percentage size is of the positioning area.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-image: linear-gradient(#cc0000, #0000cc); background-size: 50% 50%; background-repeat: no-repeat; background-position: 100% 100%; }
+</style>
+<div class=b></div>

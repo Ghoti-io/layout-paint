@@ -1,0 +1,33 @@
+# How far our picture is from the recordings it is held to, per case whose class allows a difference: the class, the
+# largest channel difference from the nearest of those pictures, the pixels that differ from the nearer of them, and the
+# pixel count. TOLERANCE cites this file for the ENVELOPE and FILTER rows; `measure_ours.py --write` makes it.
+# case	class	max	differ	total
+background-image-16bit	FILTER	25	1446	40000
+background-image-alpha	FILTER	3	5280	40000
+background-image-dpr2	FILTER	1	45	160000
+background-image-zoom	FILTER	11	31	40000
+background-repeat-space-fits	ENVELOPE	0	0	40000
+background-size-enlarge-bilinear	FILTER	1	758	40000
+canvas-alpha-over-white	ENVELOPE	0	0	40000
+gradient-smooth-bg-size-percent	ENVELOPE	0	0	40000
+gradient-smooth-conic	ENVELOPE	1	126	40000
+gradient-smooth-in-display-p3	ENVELOPE	1	5300	40000
+gradient-smooth-in-srgb-linear	ENVELOPE	1	5000	40000
+gradient-smooth-linear-alpha	ENVELOPE	0	0	40000
+gradient-smooth-linear-angle	ENVELOPE	1	46	40000
+gradient-smooth-linear-double-position	ENVELOPE	0	0	40000
+gradient-smooth-linear-dpr2	ENVELOPE	1	84	160000
+gradient-smooth-linear-fixup	ENVELOPE	0	0	40000
+gradient-smooth-linear-hint-late-stops	ENVELOPE	1	1000	40000
+gradient-smooth-linear-hint-stops	ENVELOPE	0	0	40000
+gradient-smooth-linear-to-corner	ENVELOPE	1	185	40000
+gradient-smooth-linear-to-side	ENVELOPE	0	0	40000
+gradient-smooth-linear-zoom	ENVELOPE	0	0	40000
+gradient-smooth-radial-default	ENVELOPE	1	60	40000
+gradient-smooth-radial-explicit	ENVELOPE	0	0	40000
+gradient-smooth-radial-sizes	ENVELOPE	1	518	40000
+gradient-smooth-repeating-conic	ENVELOPE	1	332	40000
+gradient-smooth-repeating-linear	ENVELOPE	0	0	40000
+gradient-smooth-repeating-radial	ENVELOPE	1	236	40000
+image-rendering-bilinear-enlarge	FILTER	21	375	40000
+object-fit-filter-fill	FILTER	21	375	40000

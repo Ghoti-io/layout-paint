@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-exact-linear-hard-stops</title>
+<meta name="spec" content="css-images-3 §color-stop-syntax">
+<meta name="assert" content="Two stops at the same position make a hard edge, and the colors on each side are flat.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-image: linear-gradient(90deg, #cc0000 50%, #0000cc 50%);  }
+</style>
+<div class=b></div>

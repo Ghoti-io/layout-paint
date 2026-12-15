@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-image-fill-repeat</title>
+<meta name="spec" content="css-backgrounds-3 §border-image-slice">
+<meta name="assert" content="The middle piece takes the repeat modes, at the scale of the top and the left edges.">
+<meta name="pixel-image" content="nine-12x12.png 6e926d4e4c54815ecff1c5f995231d4af9441dbae9220736797efea2b6d5ba02">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 103px; height: 61px; border: 12px solid #ccaa66; image-rendering: pixelated; border-image-source: url(/images/nine-12x12.png); border-image-slice: fill 4; border-image-width: 8px; border-image-repeat: repeat; }
+</style>
+<div class=b></div>

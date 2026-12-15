@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-image-dpr2</title>
+<meta name="spec" content="css-backgrounds-3 §border-image-width">
+<meta name="assert" content="A border image at a device pixel ratio of 2 is drawn in device pixels.">
+<meta name="pixel-dpr" content="2">
+<meta name="pixel-image" content="nine-12x12.png 6e926d4e4c54815ecff1c5f995231d4af9441dbae9220736797efea2b6d5ba02">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 51px; height: 31px; border: 6px solid #ccaa66; image-rendering: pixelated; border-image-source: url(/images/nine-12x12.png); border-image-slice: 4; border-image-width: 6px; border-image-repeat: repeat; }
+</style>
+<div class=b></div>

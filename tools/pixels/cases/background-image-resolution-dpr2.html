@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-image-resolution-dpr2</title>
+<meta name="spec" content="css-images-4 §the-image-resolution">
+<meta name="assert" content="image-resolution: 2dppx at a device pixel ratio of 2 shows the image at its pixel size in device pixels.">
+<meta name="pixel-dpr" content="2">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="oracle" content="analytic neither pinned browser implements image-resolution">
+<meta name="reference" content="background-image-resolution-dpr2-sized">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 60px; height: 40px; background-image: url(/images/quad-8x6.png); background-repeat: no-repeat; image-resolution: 2dppx; image-rendering: pixelated; }
+</style>
+<div class=b></div>

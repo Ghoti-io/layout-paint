@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-rendering-pixelated-reduce</title>
+<meta name="spec" content="css-images-3 §the-image-rendering">
+<meta name="assert" content="pixelated reduces by nearest-neighbor sampling: one source pixel per device pixel.">
+<meta name="pixel-image" content="dense-300x2.png f029174042fad8095e890880fac40954cc56014f7d06b2d0e6c29c3bd50819c2">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 60px; height: 10px; background-image: url(/images/dense-300x2.png); background-repeat: no-repeat; background-size: 50px 3px; image-rendering: pixelated; }
+</style>
+<div class=b></div>

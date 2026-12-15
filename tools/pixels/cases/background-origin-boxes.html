@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-origin-boxes</title>
+<meta name="spec" content="css-backgrounds-3 §background-origin">
+<meta name="assert" content="The origin box sets where the position is counted from, and background-clip is separate: the image is drawn in the border box.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 80px; height: 40px; background-image: url(/images/quad-8x6.png); border: 10px solid rgba(0, 128, 0, 0.4); padding: 8px; background-repeat: no-repeat; background-origin: content-box; background-clip: border-box; image-rendering: pixelated; }
+</style>
+<div class=b></div>

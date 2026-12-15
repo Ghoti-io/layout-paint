@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-linear-zoom</title>
+<meta name="spec" content="css-images-3 §linear-gradients">
+<meta name="assert" content="A gradient with lengths scales with the zoom of its element.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 100px; height: 60px; background-image: repeating-linear-gradient(90deg, #cc0000, #0000cc 10px); zoom: 1.5; }
+</style>
+<div class=b></div>

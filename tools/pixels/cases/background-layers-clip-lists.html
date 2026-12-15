@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-layers-clip-lists</title>
+<meta name="spec" content="css-backgrounds-3 §layering">
+<meta name="assert" content="background-clip is per layer.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 120px; height: 80px; padding: 10px; border: 10px solid rgba(0, 0, 0, 0.3); background-image: linear-gradient(#cc0000, #cc0000), linear-gradient(#00aa00, #00aa00), linear-gradient(#0000cc, #0000cc); background-clip: content-box, padding-box, border-box; background-size: 100% 100%; }
+</style>
+<div class=b></div>

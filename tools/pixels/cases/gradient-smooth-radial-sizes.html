@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-radial-sizes</title>
+<meta name="spec" content="css-images-3 §radial-gradients">
+<meta name="assert" content="The four size keywords of a circle and of an ellipse differ for a center that is not in the middle.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s0 { position: absolute; left: 10px; top: 10px; width: 42px; height: 80px; background-image: radial-gradient(circle closest-side at 30% 40%, #cc0000, #00aa00 50%, #0000cc); }
+.s1 { position: absolute; left: 57px; top: 10px; width: 42px; height: 80px; background-image: radial-gradient(circle farthest-side at 30% 40%, #cc0000, #00aa00 50%, #0000cc); }
+.s2 { position: absolute; left: 104px; top: 10px; width: 42px; height: 80px; background-image: radial-gradient(circle closest-corner at 30% 40%, #cc0000, #00aa00 50%, #0000cc); }
+.s3 { position: absolute; left: 151px; top: 10px; width: 42px; height: 80px; background-image: radial-gradient(circle farthest-corner at 30% 40%, #cc0000, #00aa00 50%, #0000cc); }
+.s4 { position: absolute; left: 10px; top: 100px; width: 42px; height: 80px; background-image: radial-gradient(ellipse closest-side at 30% 40%, #cc0000, #00aa00 50%, #0000cc); }
+.s5 { position: absolute; left: 57px; top: 100px; width: 42px; height: 80px; background-image: radial-gradient(ellipse farthest-side at 30% 40%, #cc0000, #00aa00 50%, #0000cc); }
+.s6 { position: absolute; left: 104px; top: 100px; width: 42px; height: 80px; background-image: radial-gradient(ellipse closest-corner at 30% 40%, #cc0000, #00aa00 50%, #0000cc); }
+.s7 { position: absolute; left: 151px; top: 100px; width: 42px; height: 80px; background-image: radial-gradient(ellipse farthest-corner at 30% 40%, #cc0000, #00aa00 50%, #0000cc); }
+</style>
+<div class=s0></div><div class=s1></div><div class=s2></div><div class=s3></div><div class=s4></div><div class=s5></div><div class=s6></div><div class=s7></div>

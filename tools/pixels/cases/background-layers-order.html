@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-layers-order</title>
+<meta name="spec" content="css-backgrounds-3 §layering">
+<meta name="assert" content="The first layer is on top; each layer has its own image, size, position and repeat, and a short list is repeated.">
+<meta name="pixel-image" content="dot-1x1.png 725b05b136cf45fcb902e4ddac1b23cf23a25041c462197aab1d1e48974e9ee9">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-color: #ffcc00; background-image: url(/images/dot-1x1.png), url(/images/quad-8x6.png), linear-gradient(90deg, #00aa00, #ffffff); background-size: 20px 20px, 32px 24px; background-repeat: no-repeat, repeat-x; background-position: 10px 10px, 0 50%; image-rendering: pixelated; }
+</style>
+<div class=b></div>

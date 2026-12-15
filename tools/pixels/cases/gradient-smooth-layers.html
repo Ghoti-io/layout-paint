@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-layers</title>
+<meta name="spec" content="css-backgrounds-3 §layering">
+<meta name="assert" content="Gradients layer: the first layer is on top, over the ones after it and the color.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-color: #ffcc00; background-image: linear-gradient(90deg, rgba(204, 0, 0, 0.7), transparent), radial-gradient(circle at 80% 50%, rgba(0, 0, 204, 0.6), transparent 60px); }
+</style>
+<div class=b></div>
