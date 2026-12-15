@@ -22,22 +22,662 @@
  * @file
  *
  * Background layers: the images and gradients of `background-image` and the area, size, position and repeat they are
- * drawn with (CSS Backgrounds 3, 2.1 to 2.10).
+ * drawn with (CSS Backgrounds 3, 2.1 to 2.10), last layer first, each under the clip of its own `background-clip`.
  */
 
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "paintimg.h"
 
-void glaypaint__images_free(GLAYPAINT_Painter * painter) {
-  if (painter && painter->images) {
-    painter->allocator.free_fn(painter->allocator.ctx, painter->images);
-    painter->images = NULL;
+#include <stdint.h>
+#include <string.h>
+
+enum { REPEAT_REPEAT, REPEAT_SPACE, REPEAT_ROUND, REPEAT_NONE };
+enum { AREA_BORDER, AREA_PADDING, AREA_CONTENT, AREA_TEXT, AREA_BORDER_AREA };
+enum { ATTACH_SCROLL, ATTACH_LOCAL, ATTACH_FIXED };
+enum { TILES_MAX = 1u << 16 };
+
+static double floor_d(double v) {
+  if (!(v > -4.0e15 && v < 4.0e15)) {
+    return v;
+  }
+  {
+    long long i = (long long)v;
+    return (double)(i > v ? i - 1 : i);
   }
 }
 
+/** Item `i` (modulo the list) of a comma list, or the value itself when it is not one. */
+static const GMARK_CSS_Value * layer_at(const GMARK_CSS_Value * v, size_t i, size_t * count) {
+  if (v && v->kind == GMARK_CSS_VAL_LIST && v->separator == GMARK_CSS_SEP_COMMA && v->child_count > 0) {
+    if (count) {
+      *count = v->child_count;
+    }
+    return &v->children[i % v->child_count];
+  }
+  if (count) {
+    *count = 1;
+  }
+  return v;
+}
+
+static int read_repeat(const GMARK_CSS_Value * v) {
+  if (glaypaint__is_keyword(v, "space")) return REPEAT_SPACE;
+  if (glaypaint__is_keyword(v, "round")) return REPEAT_ROUND;
+  if (glaypaint__is_keyword(v, "no-repeat")) return REPEAT_NONE;
+  return REPEAT_REPEAT;
+}
+
+static int read_area(const GMARK_CSS_Value * v) {
+  if (glaypaint__is_keyword(v, "padding-box")) return AREA_PADDING;
+  if (glaypaint__is_keyword(v, "content-box")) return AREA_CONTENT;
+  if (glaypaint__is_keyword(v, "text")) return AREA_TEXT;
+  if (glaypaint__is_keyword(v, "border-area")) return AREA_BORDER_AREA;
+  return AREA_BORDER;
+}
+
+static GLAYPAINT_RoundRect inset(const GLAYPAINT_RoundRect * o, const double ins[4]) {
+  GLAYPAINT_RoundRect i = *o;
+  double w = o->r.w - ins[GLAYPAINT_LEFT] - ins[GLAYPAINT_RIGHT], h = o->r.h - ins[GLAYPAINT_TOP] - ins[GLAYPAINT_BOTTOM];
+  i.r.x += ins[GLAYPAINT_LEFT];
+  i.r.y += ins[GLAYPAINT_TOP];
+  i.r.w = w > 0 ? w : 0;
+  i.r.h = h > 0 ? h : 0;
+#define SHRINK(corner, field, amount) i.c[corner].field = o->c[corner].field - (amount) > 0 ? o->c[corner].field - (amount) : 0
+  SHRINK(GLAYPAINT_TL, rx, ins[GLAYPAINT_LEFT]);
+  SHRINK(GLAYPAINT_TL, ry, ins[GLAYPAINT_TOP]);
+  SHRINK(GLAYPAINT_TR, rx, ins[GLAYPAINT_RIGHT]);
+  SHRINK(GLAYPAINT_TR, ry, ins[GLAYPAINT_TOP]);
+  SHRINK(GLAYPAINT_BR, rx, ins[GLAYPAINT_RIGHT]);
+  SHRINK(GLAYPAINT_BR, ry, ins[GLAYPAINT_BOTTOM]);
+  SHRINK(GLAYPAINT_BL, rx, ins[GLAYPAINT_LEFT]);
+  SHRINK(GLAYPAINT_BL, ry, ins[GLAYPAINT_BOTTOM]);
+#undef SHRINK
+  return i;
+}
+
+/**
+ * The area `which` names, from the border box. False when it cannot be found: a percentage padding, whose basis is the
+ * containing block's width, which this file is not given.
+ */
+static bool area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, GLAYPAINT_RoundRect * out) {
+  const GLAYPAINT_ImageProps * P = s->painter->images;
+  double ins[4] = {0, 0, 0, 0};
+  if (which == AREA_BORDER || which == AREA_TEXT) {
+    *out = g->border;
+    return true;
+  }
+  for (int k = 0; k < 4; k++) {
+    ins[k] = g->bw[k];
+  }
+  if (which == AREA_CONTENT) {
+    for (int k = 0; k < 4; k++) {
+      const GMARK_CSS_Value * pv = gmark_css_computed_root(g->style, P->padding[k]);
+      double px;
+      if (!pv || pv->kind == GMARK_CSS_VAL_PERCENTAGE || !glaypaint__read_length(pv, g->zoom, s->dpr, 0, &px)) {
+        return false;
+      }
+      ins[k] += px;
+    }
+  }
+  *out = inset(&g->border, ins);
+  return true;
+}
+
+/* ---- size -------------------------------------------------------------------------------------------------------- */
+
+typedef struct Size {
+  double w, h;
+  bool w_auto, h_auto;
+} Size;
+
+/** The tile size of CSS Backgrounds 3, 2.9 and the default sizing algorithm of CSS Images 3, 5.3. */
+static bool resolve_size(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_Picture * pic,
+    const GLAYPAINT_Tok * toks, size_t n, double aw, double ah, Size * out) {
+  bool contain = false, cover = false, w_auto = true, h_auto = true;
+  double ew = 0, eh = 0, w, h;
+  size_t count = 0;
+  for (size_t i = 0; i < n && count < 2; i++) {
+    const GLAYPAINT_Tok * t = &toks[i];
+    if (!t->v) {
+      continue;
+    }
+    if (glaypaint__tok_is(t, "contain")) {
+      contain = true;
+    }
+    else if (glaypaint__tok_is(t, "cover")) {
+      cover = true;
+    }
+    else if (glaypaint__tok_is(t, "auto")) {
+      count++;
+    }
+    else {
+      double px;
+      if (!glaypaint__read_length(t->v, g->zoom, s->dpr, count == 0 ? aw : ah, &px) || px < 0) {
+        return false;
+      }
+      if (count == 0) {
+        ew = px;
+        w_auto = false;
+      }
+      else {
+        eh = px;
+        h_auto = false;
+      }
+      count++;
+    }
+  }
+  if (contain || cover) {
+    if (!pic->has_ratio || !(pic->ratio > 0)) {
+      w = aw;
+      h = ah;
+    }
+    else {
+      /* The box is proportionally wider than the image when aw / ah is above the ratio: contain then fits the height and
+         cover the width; a taller box is the other way round. */
+      bool fit_height = (aw > ah * pic->ratio) == contain;
+      if (fit_height) {
+        h = ah;
+        w = ah * pic->ratio;
+      }
+      else {
+        w = aw;
+        h = aw / pic->ratio;
+      }
+    }
+    out->w = w;
+    out->h = h;
+    out->w_auto = out->h_auto = false;
+    return true;
+  }
+  if (!w_auto && !h_auto) {
+    w = ew;
+    h = eh;
+  }
+  else if (!w_auto) {
+    w = ew;
+    h = pic->has_ratio && pic->ratio > 0 ? ew / pic->ratio : (pic->has_h ? pic->h : ah);
+  }
+  else if (!h_auto) {
+    h = eh;
+    w = pic->has_ratio && pic->ratio > 0 ? eh * pic->ratio : (pic->has_w ? pic->w : aw);
+  }
+  else if (pic->has_w && pic->has_h) {
+    w = pic->w;
+    h = pic->h;
+  }
+  else if (pic->has_w) {
+    w = pic->w;
+    h = pic->has_ratio && pic->ratio > 0 ? w / pic->ratio : ah;
+  }
+  else if (pic->has_h) {
+    h = pic->h;
+    w = pic->has_ratio && pic->ratio > 0 ? h * pic->ratio : aw;
+  }
+  else if (pic->has_ratio && pic->ratio > 0) {
+    /* No natural size, a ratio: as `contain`. */
+    if (aw > ah * pic->ratio) {
+      h = ah;
+      w = ah * pic->ratio;
+    }
+    else {
+      w = aw;
+      h = aw / pic->ratio;
+    }
+  }
+  else {
+    w = aw;
+    h = ah;
+  }
+  out->w = w;
+  out->h = h;
+  out->w_auto = w_auto;
+  out->h_auto = h_auto;
+  return true;
+}
+
+/* ---- tiles ------------------------------------------------------------------------------------------------------- */
+
+typedef struct Span {
+  double a, b; ///< The tile, snapped: from `a` to `b`.
+  double x;    ///< Where the tile starts before snapping.
+} Span;
+
+/**
+ * The tiles of one axis. `area0` and `alen` are the positioning area, `t` the tile length, `p` where the first tile
+ * starts (the position), `c0` and `c1` the painting area. Writes at most TILES_MAX spans; false when there would be more.
+ */
+static bool axis_tiles(int mode, double area0, double alen, double t, double p, double c0, double c1, Span * out, size_t * count) {
+  size_t n = 0;
+  if (mode == REPEAT_SPACE) {
+    double fit = floor_d(alen / t + 1e-9);
+    if (fit >= 2) {
+      double gap = (alen - fit * t) / (fit - 1);
+      if (fit > (double)TILES_MAX) {
+        return false;
+      }
+      for (long i = 0; i < (long)fit; i++) {
+        double x = area0 + (double)i * (t + gap);
+        out[n].a = glaypaint__snap(x);
+        out[n].b = glaypaint__snap(x + t);
+        out[n].x = x;
+        n++;
+      }
+      *count = n;
+      return true;
+    }
+    mode = REPEAT_NONE; /* fewer than two fit: one image, at the position */
+  }
+  if (mode == REPEAT_NONE) {
+    out[0].a = glaypaint__snap(p);
+    out[0].b = glaypaint__snap(p + t);
+    out[0].x = p;
+    *count = 1;
+    return true;
+  }
+  {
+    double k0 = floor_d((c0 - p) / t);
+    for (double k = k0; p + k * t < c1; k += 1.0) {
+      if (n == TILES_MAX) {
+        return false;
+      }
+      out[n].a = glaypaint__snap(p + k * t);
+      out[n].b = glaypaint__snap(p + (k + 1.0) * t);
+      out[n].x = p + k * t;
+      n++;
+    }
+  }
+  *count = n;
+  return true;
+}
+
+/* ---- one layer --------------------------------------------------------------------------------------------------- */
+
+static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, size_t index) {
+  const GLAYPAINT_ImageProps * P = s->painter->images;
+  const GMARK_CSS_Computed_Style * style = g->style;
+  const GMARK_CSS_Value * imgv = layer_at(gmark_css_computed_root(style, P->bg_image), index, NULL);
+  GLAYPAINT_Picture pic;
+  GLAYPAINT_Result r;
+  GLAYPAINT_RoundRect clip_area, origin_area;
+  GLAYPAINT_Tok * size_toks = NULL, * px_toks = NULL, * py_toks = NULL, * pos = NULL;
+  size_t size_n = 0, px_n = 0, py_n = 0, pos_n = 0, at = 0;
+  int rep_x, rep_y, clip_kind, origin_kind, attach;
+  Size size;
+  GLAYPAINT_Axis posn[2];
+  double tw, th, aw, ah, basis[2], ox, oy;
+  GLAYPAINT_Aff fill_map;
+  bool clipped = false;
+  Span * xs = NULL, * ys = NULL;
+  size_t xn = 0, yn = 0;
+  GLAYPAINT_Painter * pa = s->painter;
+
+  if ((r = glaypaint__picture_resolve(s, style, g->zoom, imgv, &pic)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (pic.kind == GLAYPAINT_PIC_NONE) {
+    return GLAYPAINT_OK;
+  }
+  {
+    /* `background-repeat` holds the pair a declaration of the shorthand gave; -x and -y hold what a longhand gave. */
+    const GMARK_CSS_Value * pair = layer_at(gmark_css_computed_root(style, P->bg_repeat), index, NULL);
+    const GMARK_CSS_Value * px = pair && pair->kind == GMARK_CSS_VAL_LIST && pair->child_count > 0 ? &pair->children[0] : pair;
+    const GMARK_CSS_Value * py = pair && pair->kind == GMARK_CSS_VAL_LIST && pair->child_count > 1 ? &pair->children[1] : px;
+    if (!gmark_css_computed_is_initial(style, P->bg_repeat_x)) {
+      px = layer_at(gmark_css_computed_root(style, P->bg_repeat_x), index, NULL);
+    }
+    if (!gmark_css_computed_is_initial(style, P->bg_repeat_y)) {
+      py = layer_at(gmark_css_computed_root(style, P->bg_repeat_y), index, NULL);
+    }
+    rep_x = read_repeat(px);
+    rep_y = read_repeat(py);
+  }
+  clip_kind = read_area(layer_at(gmark_css_computed_root(style, P->bg_clip), index, NULL));
+  origin_kind = read_area(layer_at(gmark_css_computed_root(style, P->bg_origin), index, NULL));
+  {
+    const GMARK_CSS_Value * a = layer_at(gmark_css_computed_root(style, P->bg_attachment), index, NULL);
+    attach = glaypaint__is_keyword(a, "fixed") ? ATTACH_FIXED : glaypaint__is_keyword(a, "local") ? ATTACH_LOCAL : ATTACH_SCROLL;
+  }
+  if (clip_kind == AREA_TEXT) {
+    r = glaypaint_report_refuse(s->report, "background-clip", "5.3");
+    goto done;
+  }
+  if (clip_kind == AREA_BORDER_AREA) {
+    r = glaypaint_report_refuse(s->report, "background-clip", "5.2.1");
+    goto done;
+  }
+  if (g->sliced) {
+    r = glaypaint_report_refuse(s->report, "box-decoration-break", "5.2.1");
+    goto done;
+  }
+  if (attach == ATTACH_LOCAL && g->scroll_container) {
+    r = glaypaint_report_refuse(s->report, "background-attachment", "5.5");
+    goto done;
+  }
+  if (!area_of(s, g, clip_kind, &clip_area) || !area_of(s, g, origin_kind, &origin_area)) {
+    r = glaypaint_report_refuse(s->report, "padding", "5.2.1");
+    goto done;
+  }
+  if (g->canvas) {
+    /* The painting area of the canvas is all of it, square. */
+    memset(&clip_area, 0, sizeof clip_area);
+    clip_area.r = g->canvas_rect;
+  }
+
+  /* The positioning area: the viewport for `fixed`, else the origin area. */
+  fill_map = s->map;
+  if (attach == ATTACH_FIXED) {
+    fill_map = s->root_map;
+    origin_area.r.x = 0;
+    origin_area.r.y = 0;
+    origin_area.r.w = s->viewport_w;
+    origin_area.r.h = s->viewport_h;
+  }
+  aw = origin_area.r.w;
+  ah = origin_area.r.h;
+
+  if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_size), index, NULL), &size_toks, &size_n)) != GLAYPAINT_OK) {
+    goto done;
+  }
+  if (!resolve_size(s, g, &pic, size_toks, size_n, aw, ah, &size)) {
+    r = glaypaint_report_refuse(s->report, "background-size", "5.7");
+    goto done;
+  }
+  tw = size.w;
+  th = size.h;
+  /* `round`: the tile is scaled to a whole number of repeats; the other dimension follows when it was `auto` (step three). */
+  if (rep_x == REPEAT_ROUND && tw > 0) {
+    double k = floor_d(aw / tw + 0.5), nw;
+    nw = aw / (k < 1 ? 1 : k);
+    if (rep_y != REPEAT_ROUND && size.h_auto) {
+      th = th * nw / tw;
+    }
+    tw = nw;
+  }
+  if (rep_y == REPEAT_ROUND && th > 0) {
+    double k = floor_d(ah / th + 0.5), nh;
+    nh = ah / (k < 1 ? 1 : k);
+    if (rep_x != REPEAT_ROUND && size.w_auto) {
+      tw = tw * nh / th;
+    }
+    th = nh;
+  }
+  if (!(tw > 0 && th > 0) || !(aw > 0 && ah > 0)) {
+    goto done;
+  }
+
+  /* The position: the pair of `background-position`, with an axis a longhand set replaced. */
+  basis[0] = aw - tw;
+  basis[1] = ah - th;
+  {
+    bool xi = gmark_css_computed_is_initial(style, P->bg_position_x), yi = gmark_css_computed_is_initial(style, P->bg_position_y);
+    if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position), index, NULL), &pos, &pos_n)) != GLAYPAINT_OK) {
+      goto done;
+    }
+    posn[0].pct = posn[0].len = posn[1].pct = posn[1].len = 0;
+    if ((xi || yi) && pos_n > 0) {
+      if (!glaypaint__read_position(pos, pos_n, &at, g->zoom, s->dpr, basis, posn) || at != pos_n) {
+        r = glaypaint_report_refuse(s->report, "background-position", "5.7");
+        goto done;
+      }
+    }
+    if (!xi || !yi) {
+      if (!xi) {
+        if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position_x), index, NULL), &px_toks, &px_n)) != GLAYPAINT_OK ||
+            !glaypaint__read_axis(px_toks, px_n, false, g->zoom, s->dpr, basis[0], &posn[0])) {
+          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-x", "5.7");
+          goto done;
+        }
+      }
+      if (!yi) {
+        if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position_y), index, NULL), &py_toks, &py_n)) != GLAYPAINT_OK ||
+            !glaypaint__read_axis(py_toks, py_n, true, g->zoom, s->dpr, basis[1], &posn[1])) {
+          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-y", "5.7");
+          goto done;
+        }
+      }
+    }
+  }
+  ox = origin_area.r.x + posn[0].pct * (aw - tw) + posn[0].len;
+  oy = origin_area.r.y + posn[1].pct * (ah - th) + posn[1].len;
+
+  /* The painting area is the clip's box; the clip is pushed through the box's chain. */
+  if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
+    goto done;
+  }
+  clipped = true;
+  {
+    /* `fixed` draws through the viewport's chain; its tiles lie in the viewport's space, the clip in the box's. The clip
+       box in the tiles' space is only needed to leave out the tiles that cannot show. */
+    double c0x = clip_area.r.x, c1x = c0x + clip_area.r.w, c0y = clip_area.r.y, c1y = c0y + clip_area.r.h;
+    if (attach == ATTACH_FIXED) {
+      /* The tiles cover the viewport only as far as the repeat takes them: the viewport rectangle is the area. */
+      c0x = origin_area.r.x;
+      c1x = c0x + origin_area.r.w;
+      c0y = origin_area.r.y;
+      c1y = c0y + origin_area.r.h;
+      if (rep_x == REPEAT_REPEAT || rep_x == REPEAT_ROUND) {
+        c0x = -1.0e6 > c0x ? c0x : c0x;
+      }
+    }
+    xs = pa->allocator.calloc_fn(pa->allocator.ctx, TILES_MAX, sizeof *xs);
+    ys = pa->allocator.calloc_fn(pa->allocator.ctx, TILES_MAX, sizeof *ys);
+    if (!xs || !ys) {
+      r = GLAYPAINT_ERR_OOM;
+      goto done;
+    }
+    if (!axis_tiles(rep_x, origin_area.r.x, aw, tw, ox, c0x, c1x, xs, &xn) || !axis_tiles(rep_y, origin_area.r.y, ah, th, oy, c0y, c1y, ys, &yn)) {
+      glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_LIMIT, 0, "a background has more tiles than a layer may draw");
+      r = GLAYPAINT_OK;
+      goto done;
+    }
+    for (size_t j = 0; j < yn; j++) {
+      for (size_t i = 0; i < xn; i++) {
+        GLAYPAINT_Rect tile;
+        tile.x = xs[i].a;
+        tile.y = ys[j].a;
+        tile.w = xs[i].b - xs[i].a;
+        tile.h = ys[j].b - ys[j].a;
+        if (!(tile.w > 0 && tile.h > 0)) {
+          continue;
+        }
+        if (attach != ATTACH_FIXED && (tile.x >= c1x || tile.x + tile.w <= c0x || tile.y >= c1y || tile.y + tile.h <= c0y)) {
+          continue;
+        }
+        /* A `round` tile is a fractional length by construction (and the other axis follows it when that was `auto`), and the
+           browsers sample the picture at that length (the pixel pattern is continuous); the tile's edges still cover whole pixels. */
+        {
+          bool exact = rep_x == REPEAT_ROUND || rep_y == REPEAT_ROUND;
+          double pw = exact ? tw : tile.w, ph = exact ? th : tile.h;
+          double px0 = exact ? xs[i].x : tile.x, py0 = exact ? ys[j].x : tile.y;
+          r = glaypaint__picture_draw(s, fill_map, &pic, pw, ph, glaypaint__aff_translate(px0, py0), tile, NULL);
+        }
+        if (r != GLAYPAINT_OK) {
+          goto done;
+        }
+      }
+    }
+  }
+done:
+  if (clipped) {
+    GLAYPAINT_Result q = glaypaint__clip_pop(s);
+    r = r == GLAYPAINT_OK ? q : r;
+  }
+  pa->allocator.free_fn(pa->allocator.ctx, xs);
+  pa->allocator.free_fn(pa->allocator.ctx, ys);
+  if (pos) glaypaint__toks_free(pa, pos);
+  if (size_toks) glaypaint__toks_free(pa, size_toks);
+  if (px_toks) glaypaint__toks_free(pa, px_toks);
+  if (py_toks) glaypaint__toks_free(pa, py_toks);
+  glaypaint__picture_release(s, &pic);
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g) {
-  (void)s;
-  (void)g;
+  const char * missing = NULL;
+  const GLAYPAINT_ImageProps * P = glaypaint__image_props(s->painter, &missing);
+  const GMARK_CSS_Value * bg;
+  size_t count = 0;
+  GLAYPAINT_Result r;
+  if (!P) {
+    return missing ? GLAYPAINT_ERR_INVALID : GLAYPAINT_ERR_OOM;
+  }
+  bg = gmark_css_computed_root(g->style, P->bg_image);
+  if (!bg) {
+    return GLAYPAINT_OK;
+  }
+  (void)layer_at(bg, 0, &count);
+  for (size_t i = count; i-- > 0;) {
+    if ((r = draw_one(s, g, i)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
   return GLAYPAINT_OK;
+}
+
+/** `object-fit` values. */
+enum { FIT_FILL, FIT_CONTAIN, FIT_COVER, FIT_NONE, FIT_SCALE_DOWN };
+
+static int read_fit(const GMARK_CSS_Value * v) {
+  static const char * const names[] = {"fill", "contain", "cover", "none", "scale-down"};
+  for (int i = 0; i < 5; i++) {
+    if (glaypaint__is_keyword(v, names[i])) {
+      return i;
+    }
+  }
+  return FIT_FILL;
+}
+
+/**
+ * A replaced element's picture (CSS Images 3, 5.5): the concrete object size from `object-fit`, the object placed in the content
+ * box by `object-position`, and everything outside the content box clipped.
+ */
+GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo) {
+  const char * missing = NULL;
+  const GLAYPAINT_ImageProps * P = glaypaint__image_props(s->painter, &missing);
+  const GLAYPAINT_Content * content = s->painter->content;
+  GLAYPAINT_ContentImage ci;
+  GLAYPAINT_Picture pic;
+  GLAYPAINT_RoundRect box;
+  GLAYPAINT_Tok * toks = NULL;
+  GLAYPAINT_Axis posn[2];
+  GLAYPAINT_Result r;
+  bool found = false, clipped = false;
+  size_t n = 0, at = 0;
+  double ow, oh, basis[2], ox, oy;
+  int fit;
+  if (!P) {
+    return GLAYPAINT_ERR_INVALID;
+  }
+  if (!content || !content->replaced || content->size < offsetof(GLAYPAINT_Content, replaced) + sizeof content->replaced) {
+    glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "a replaced element has no content table to ask");
+    return GLAYPAINT_OK;
+  }
+  memset(&ci, 0, sizeof ci);
+  ci.size = sizeof ci;
+  if ((r = content->replaced(content->user, element, pseudo, &ci, &found)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (!found) {
+    glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no picture for a replaced element");
+    return GLAYPAINT_OK;
+  }
+  if ((r = glaypaint__picture_from_content(s, g->style, g->zoom, &ci, &pic)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (pic.kind == GLAYPAINT_PIC_NONE) {
+    return GLAYPAINT_OK;
+  }
+  if (!area_of(s, g, AREA_CONTENT, &box)) {
+    glaypaint__picture_release(s, &pic);
+    return glaypaint_report_refuse(s->report, "padding", "5.2.1");
+  }
+  if (!(box.r.w > 0 && box.r.h > 0) || !(pic.w > 0 && pic.h > 0)) {
+    glaypaint__picture_release(s, &pic);
+    return GLAYPAINT_OK;
+  }
+  fit = read_fit(gmark_css_computed_root(g->style, P->object_fit));
+  if (fit == FIT_SCALE_DOWN) {
+    /* The smaller of `none` and `contain`. */
+    fit = pic.w <= box.r.w && pic.h <= box.r.h ? FIT_NONE : FIT_CONTAIN;
+  }
+  switch (fit) {
+    case FIT_NONE:
+      ow = pic.w;
+      oh = pic.h;
+      break;
+    case FIT_CONTAIN:
+    case FIT_COVER: {
+      bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit == FIT_CONTAIN);
+      if (by_height) {
+        oh = box.r.h;
+        ow = oh * pic.ratio;
+      }
+      else {
+        ow = box.r.w;
+        oh = ow / pic.ratio;
+      }
+      break;
+    }
+    default:
+      ow = box.r.w;
+      oh = box.r.h;
+      break;
+  }
+  basis[0] = box.r.w - ow;
+  basis[1] = box.r.h - oh;
+  posn[0].pct = posn[1].pct = 0.5;
+  posn[0].len = posn[1].len = 0;
+  if (!gmark_css_computed_is_initial(g->style, P->object_position)) {
+    if ((r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->object_position), &toks, &n)) != GLAYPAINT_OK) {
+      glaypaint__picture_release(s, &pic);
+      return r;
+    }
+    if (!glaypaint__read_position(toks, n, &at, g->zoom, s->dpr, basis, posn)) {
+      glaypaint__toks_free(s->painter, toks);
+      glaypaint__picture_release(s, &pic);
+      return glaypaint_report_refuse(s->report, "object-position", "5.4.1");
+    }
+    glaypaint__toks_free(s->painter, toks);
+  }
+  ox = box.r.x + basis[0] * posn[0].pct + posn[0].len;
+  oy = box.r.y + basis[1] * posn[1].pct + posn[1].len;
+  /* The object's edges are put on device pixels, as the boxes' are: it covers the pixels its edges round to. */
+  {
+    double x1 = glaypaint__snap(ox + ow), y1 = glaypaint__snap(oy + oh);
+    ox = glaypaint__snap(ox);
+    oy = glaypaint__snap(oy);
+    ow = x1 - ox;
+    oh = y1 - oy;
+  }
+  if (!(ow > 0 && oh > 0)) {
+    glaypaint__picture_release(s, &pic);
+    return GLAYPAINT_OK;
+  }
+  /* The element's content is clipped to its content box, as the `overflow: clip` of the user agent's style for replaced elements. */
+  if ((r = glaypaint__clip_round_rect(s, s->map, &box)) != GLAYPAINT_OK) {
+    glaypaint__picture_release(s, &pic);
+    return r;
+  }
+  clipped = true;
+  {
+    /* Only the picture itself is drawn: the part of the content box it covers. */
+    GLAYPAINT_Rect region = box.r;
+    double x1 = region.x + region.w, y1 = region.y + region.h;
+    if (ox > region.x) region.x = ox;
+    if (oy > region.y) region.y = oy;
+    if (ox + ow < x1) x1 = ox + ow;
+    if (oy + oh < y1) y1 = oy + oh;
+    region.w = x1 - region.x;
+    region.h = y1 - region.y;
+    r = glaypaint__picture_draw(s, s->map, &pic, ow, oh, glaypaint__aff_translate(ox, oy), region, NULL);
+  }
+  if (clipped) {
+    GLAYPAINT_Result r2 = glaypaint__clip_pop(s);
+    if (r == GLAYPAINT_OK) {
+      r = r2;
+    }
+  }
+  glaypaint__picture_release(s, &pic);
+  return r;
 }

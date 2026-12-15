@@ -27,8 +27,11 @@
 
 #ifndef GHOTI_IO_GLAYPAINT_PAINTIMG_H
 #define GHOTI_IO_GLAYPAINT_PAINTIMG_H
+#include <ghoti.io/layout-paint/macros.h>
 
 #include "internal.h"
+
+#include <ghoti.io/layout-paint/painter.h>
 
 #include <ghoti.io/layout/layout.h>
 #include <ghoti.io/shape-geometry/map.h>
@@ -37,11 +40,11 @@
 
 /** The properties of images and layers, found on first use. */
 typedef struct GLAYPAINT_ImageProps {
-  GMARK_CSS_Property_Id bg_image, bg_repeat_x, bg_repeat_y, bg_size, bg_position_x, bg_position_y, bg_origin, bg_attachment,
-      bg_clip, bg_blend_mode;
+  GMARK_CSS_Property_Id bg_image, bg_repeat, bg_position, bg_repeat_x, bg_repeat_y, bg_size, bg_position_x, bg_position_y, bg_origin, bg_attachment,
+      bg_clip;
   GMARK_CSS_Property_Id border_image_source, border_image_slice, border_image_width, border_image_outset, border_image_repeat;
   GMARK_CSS_Property_Id object_fit, object_position, object_view_box, image_rendering, image_orientation, image_resolution;
-  GMARK_CSS_Property_Id overflow_x_unused;
+  GMARK_CSS_Property_Id padding[4];
 } GLAYPAINT_ImageProps;
 
 /** An axis-aligned rectangle in device pixels. */
@@ -55,6 +58,11 @@ typedef struct GLAYPAINT_RoundRect {
   GSHGEOM_Corner c[4];
 } GLAYPAINT_RoundRect;
 
+/** An affine map: x' = a x + c y + e, y' = b x + d y + f. */
+typedef struct GLAYPAINT_Aff {
+  double a, b, c, d, e, f;
+} GLAYPAINT_Aff;
+
 /**
  * What the lowering lends the files that draw images: where the item is drawn through (the chain's map to device
  * pixels) and the scene it is drawn into.
@@ -65,8 +73,8 @@ typedef struct GLAYPAINT_Surface {
   GSHSCENE_List * list;
   GLAYPAINT_Report * report;
   double dpr;
-  double map[6];      ///< The item's chain: x' = a x + c y + e, y' = b x + d y + f as a, b, c, d, e, f.
-  double root_map[6]; ///< The viewport's chain (node 0), which a `fixed` background is drawn through.
+  GLAYPAINT_Aff map;      ///< The item's chain.
+  GLAYPAINT_Aff root_map; ///< The viewport's chain (node 0), which a `fixed` background is drawn through.
   /** Counts one more scene item against the limit; not OK when it is past. */
   GLAYPAINT_Result (*count)(void * ctx);
   void * ctx;
@@ -81,18 +89,139 @@ typedef struct GLAYPAINT_BoxGeometry {
   double scroll_dx, scroll_dy; ///< The box's own scroll offset in device pixels (for `background-attachment: local`).
   bool is_root;                ///< The root element's background (its positioning area under `fixed` is the viewport; unused by `scroll`).
   bool first, last;            ///< The first and last fragment of a box broken over several.
+  bool sliced;                 ///< The box is broken over several fragments and each is a slice of one box (`box-decoration-break: slice`).
+  bool scroll_container;       ///< The box clips and scrolls its content.
+  bool canvas;                 ///< The layers are the canvas's: painted over `canvas_rect` whatever `background-clip` says.
+  GLAYPAINT_Rect canvas_rect;  ///< The viewport in the box's own space.
   double zoom;
 } GLAYPAINT_BoxGeometry;
 
-/** Free what a painter keeps of its image properties. */
+/* ---- pictures: a CSS <image> made ready to draw ---------------------------------------------------------------- */
+
+typedef enum GLAYPAINT_PictureKind {
+  GLAYPAINT_PIC_NONE = 0, ///< Nothing: `none`, an image that did not load, an `image()` with no usable source and no color.
+  GLAYPAINT_PIC_RASTER,   ///< A decoded raster the caller gave.
+  GLAYPAINT_PIC_GRADIENT, ///< A gradient function, sized when it is drawn.
+  GLAYPAINT_PIC_COLOR     ///< A flat color: `image(<color>)`.
+} GLAYPAINT_PictureKind;
+
+typedef struct GLAYPAINT_GradientSpec GLAYPAINT_GradientSpec;
+
+/**
+ * A resolved CSS `<image>`. The natural dimensions are in device pixels (the image's own pixels at its resolution, times the
+ * element's effective zoom times the device pixel ratio); a gradient and a flat color have none and no ratio.
+ */
+typedef struct GLAYPAINT_Picture {
+  GLAYPAINT_PictureKind kind;
+  bool has_w, has_h, has_ratio;
+  double w, h, ratio;
+  const GSHSCENE_Resource * image; ///< A raster: the interned samples, which the picture holds a reference to.
+  uint32_t iw, ih;                 ///< A raster: the stored size in texels.
+  int orientation;                 ///< A raster: the EXIF orientation to apply, 1 to 8.
+  GLAYPAINT_GradientSpec * gradient;
+  double rgba[4];                  ///< A flat color.
+  int rendering;                   ///< The `image-rendering` mode: 0 auto, 1 smooth, 2 pixelated, 3 crisp-edges.
+  const GSHSCENE_Resource * prep;  ///< The gradient made for `prep_w` by `prep_h`, kept while tiles are drawn.
+  double prep_w, prep_h;
+} GLAYPAINT_Picture;
 
 /** The properties, found on first use. NULL on out of memory; sets `*missing` to a property the registry lacks. */
 const GLAYPAINT_ImageProps * glaypaint__image_props(GLAYPAINT_Painter * painter, const char ** missing);
+
+GLAYPAINT_Aff glaypaint__aff_identity(void);
+GLAYPAINT_Aff glaypaint__aff_compose(GLAYPAINT_Aff outer, GLAYPAINT_Aff inner);
+GLAYPAINT_Aff glaypaint__aff_translate(double x, double y);
+GLAYPAINT_Aff glaypaint__aff_scale(double x, double y);
+GSHGEOM_Map glaypaint__aff_map(GLAYPAINT_Aff m);
+
+/** The square root, without libm (check-libm): Newton's method in doubles, within an ulp. */
+double glaypaint__sqrt(double v);
+
+/**
+ * Resolve the computed value `v` of an `<image>` for the element `style` belongs to. A failure to load is
+ * ::GLAYPAINT_PIC_NONE with a diagnostic, not an error; a form the painter does not draw is a refusal
+ * (and ::GLAYPAINT_PIC_NONE).
+ */
+GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
+    const GMARK_CSS_Value * v, GLAYPAINT_Picture * out);
+
+/** Release what a picture holds (the interned raster, a parsed gradient). Safe on a zeroed picture. */
+void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture * pic);
+
+/** Intern a picture's raster from the content table's answer (or take its natural size from it). */
+GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
+    const struct GLAYPAINT_ContentImage * content, GLAYPAINT_Picture * out);
+
+/**
+ * Draw `pic` in a region.
+ *
+ * The picture is first put at `size` (the concrete object size, device px: a raster is scaled to it, a gradient is
+ * resolved against it), then `to_local` takes that sized picture's own space (origin at its top-left corner) to the local
+ * space of `fill_map`, and the region `clip` of the local space is filled with it. The picture does not repeat or extend:
+ * what the region shows outside the sized picture is nothing, except that a raster edge pixel is not sampled past its edge.
+ * `window`, when not NULL, is a sub-rectangle of the sized picture (x, y, w, h) that is all the picture is sampled from: the
+ * caller's `clip` is the region filled, and the caller puts it where the window lands.
+ */
+GLAYPAINT_Result glaypaint__picture_draw(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, GLAYPAINT_Picture * pic,
+    double size_w, double size_h, GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip, const GLAYPAINT_Rect * window);
+
+/** Fill a rectangle with a solid color through `map`. */
+GLAYPAINT_Result glaypaint__fill_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GLAYPAINT_Rect r, const double rgba[4]);
+
+/** Push, and pop, a clip of a rounded rectangle through `map`. */
+GLAYPAINT_Result glaypaint__clip_round_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, const GLAYPAINT_RoundRect * rr);
+GLAYPAINT_Result glaypaint__clip_pop(const GLAYPAINT_Surface * s);
+
+/** The CSS `position` machinery shared by backgrounds, object-position and gradients (see image.c). */
+typedef struct GLAYPAINT_Axis {
+  double pct;     ///< Fraction (0 to 1) of the free space (or of the box, for a gradient's center).
+  double len;     ///< Plus this many device pixels.
+} GLAYPAINT_Axis;
+
+/** A token of a flattened computed value: the leaves of a function's or list's arguments, in order, commas made explicit. */
+typedef struct GLAYPAINT_Tok {
+  const GMARK_CSS_Value * v;
+  bool comma;
+} GLAYPAINT_Tok;
+
+/** Flatten a computed value into tokens (allocated with the painter's allocator; free with glaypaint__toks_free). */
+GLAYPAINT_Result glaypaint__toks_make(GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v, GLAYPAINT_Tok ** out, size_t * count);
+void glaypaint__toks_free(GLAYPAINT_Painter * painter, GLAYPAINT_Tok * toks);
+
+/** Whether a token is the keyword `word`. */
+bool glaypaint__tok_is(const GLAYPAINT_Tok * t, const char * word);
+
+/**
+ * Read a `<position>` (one to four tokens, CSS Values 4, 7.3) starting at `toks[*at]` into the two axes, advancing `*at`.
+ * `zoom` and `dpr` scale lengths; `basis` gives each axis' percentage basis for calculations. False if the tokens are not one.
+ */
+bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t * at, double zoom, double dpr, const double basis[2],
+    GLAYPAINT_Axis out[2]);
+
+/** One axis of a position from one or two tokens (`left`, `right 10px`, `25%`, `10px`): x when `vertical` is false. */
+bool glaypaint__read_axis(const GLAYPAINT_Tok * toks, size_t count, bool vertical, double zoom, double dpr, double basis, GLAYPAINT_Axis * out);
+
+/** The angle in degrees of a dimension or `0`; false for anything else. */
+bool glaypaint__read_angle_degrees(const GMARK_CSS_Value * v, double * deg);
+
+/** A parsed gradient: its function name is one of linear-gradient, radial-gradient, conic-gradient and their repeating forms. */
+GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
+    const GMARK_CSS_Value * fn, GLAYPAINT_GradientSpec ** out, bool * refused);
+void glaypaint__gradient_free(const GLAYPAINT_Surface * s, GLAYPAINT_GradientSpec * g);
+/** Intern the scene gradient of `g` for a box of `w` by `h` device px. `*res` is released by the caller. */
+GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLAYPAINT_GradientSpec * g, double w, double h,
+    const GSHSCENE_Resource ** res);
 
 /**
  * Draw the background layers of a box, last layer first (below), each in the area its `background-clip` names, over the
  * color the caller has already drawn (CSS Backgrounds 3, 2.1: the color is below every layer).
  */
 GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g);
+
+/** Draw a box's `border-image` in place of its border; sets `*drawn` when it did (the border style is then not drawn). */
+GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool * drawn);
+
+/** Draw a replaced element's picture in its content box, with `object-fit`, `object-position` and the box's radii. */
+GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo);
 
 #endif // GHOTI_IO_GLAYPAINT_PAINTIMG_H

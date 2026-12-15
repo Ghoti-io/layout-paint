@@ -1,0 +1,1048 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * Pictures: a CSS `<image>` made ready to draw (a raster the caller decoded, a gradient, a flat color), the one function
+ * that draws a sized picture into a region (CSS Images 3, 5), the reading of `<position>`, and replaced content with
+ * `object-fit` and `object-position` (CSS Images 3, 5.5 and 5.6).
+ *
+ * No libm (check-libm): the few square roots are the Newton iteration below, the angles are the shape waist's.
+ */
+
+#include <ghoti.io/layout-paint/macros.h>
+
+#include "paintimg.h"
+
+#include <ghoti.io/image/ops.h>
+#include <ghoti.io/layout/paint.h>
+#include <ghoti.io/shape-geometry/path.h>
+#include <ghoti.io/shape-scene/image.h>
+#include <ghoti.io/shape-scene/image_paint.h>
+
+#include <stdint.h>
+#include <string.h>
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Small things                                                                                                      */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+GLAYPAINT_Aff glaypaint__aff_identity(void) {
+  GLAYPAINT_Aff m = {1, 0, 0, 1, 0, 0};
+  return m;
+}
+
+GLAYPAINT_Aff glaypaint__aff_compose(GLAYPAINT_Aff o, GLAYPAINT_Aff i) {
+  GLAYPAINT_Aff m;
+  m.a = o.a * i.a + o.c * i.b;
+  m.b = o.b * i.a + o.d * i.b;
+  m.c = o.a * i.c + o.c * i.d;
+  m.d = o.b * i.c + o.d * i.d;
+  m.e = o.a * i.e + o.c * i.f + o.e;
+  m.f = o.b * i.e + o.d * i.f + o.f;
+  return m;
+}
+
+GLAYPAINT_Aff glaypaint__aff_translate(double x, double y) {
+  GLAYPAINT_Aff m = {1, 0, 0, 1, x, y};
+  return m;
+}
+
+GLAYPAINT_Aff glaypaint__aff_scale(double x, double y) {
+  GLAYPAINT_Aff m = {x, 0, 0, y, 0, 0};
+  return m;
+}
+
+GSHGEOM_Map glaypaint__aff_map(GLAYPAINT_Aff m) {
+  GSHGEOM_Map map;
+  const double lin[4] = {m.a, m.c, m.b, m.d};
+  const double t[2] = {m.e, m.f};
+  if (gshgeom_map_from_matrix(2, lin, t, &map) != GSHGEOM_OK) {
+    gshgeom_map_identity(2, &map);
+  }
+  return map;
+}
+
+double glaypaint__sqrt(double v) {
+  double scale = 1, x = 1;
+  if (!(v > 0) || v > 1.0e300) {
+    return 0;
+  }
+  while (v > 4) {
+    v *= 0.25;
+    scale *= 2;
+  }
+  while (v < 0.25) {
+    v *= 4;
+    scale *= 0.5;
+  }
+  for (int i = 0; i < 12; i++) {
+    x = 0.5 * (x + v / x);
+  }
+  return x * scale;
+}
+
+static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
+  switch (r) {
+    case GSHSCENE_OK: return GLAYPAINT_OK;
+    case GSHSCENE_ERR_LIMIT: return GLAYPAINT_ERR_LIMIT;
+    case GSHSCENE_ERR_OOM: return GLAYPAINT_ERR_OOM;
+    default: return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+static GLAYPAINT_Result from_geom(GSHGEOM_Result r) {
+  switch (r) {
+    case GSHGEOM_OK: return GLAYPAINT_OK;
+    case GSHGEOM_ERR_LIMIT: return GLAYPAINT_ERR_LIMIT;
+    case GSHGEOM_ERR_OOM: return GLAYPAINT_ERR_OOM;
+    default: return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The properties                                                                                                    */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+void glaypaint__images_free(GLAYPAINT_Painter * painter) {
+  if (painter && painter->images) {
+    painter->allocator.free_fn(painter->allocator.ctx, painter->images);
+    painter->images = NULL;
+  }
+}
+
+const GLAYPAINT_ImageProps * glaypaint__image_props(GLAYPAINT_Painter * painter, const char ** missing) {
+  static const char * const padding[4] = {"padding-top", "padding-right", "padding-bottom", "padding-left"};
+  GLAYPAINT_ImageProps * p;
+  if (painter->images) {
+    return painter->images;
+  }
+  p = painter->allocator.calloc_fn(painter->allocator.ctx, 1, sizeof *p);
+  if (!p) {
+    return NULL;
+  }
+#define FIND(field, name)                                                                                            \
+  do {                                                                                                               \
+    if (!((field) = gmark_css_registry_find_property(painter->registry, (name), strlen(name)))) {                    \
+      if (missing) {                                                                                                 \
+        *missing = (name);                                                                                           \
+      }                                                                                                              \
+      painter->allocator.free_fn(painter->allocator.ctx, p);                                                         \
+      return NULL;                                                                                                   \
+    }                                                                                                                \
+  } while (0)
+  FIND(p->bg_image, "background-image");
+  FIND(p->bg_repeat, "background-repeat");
+  FIND(p->bg_position, "background-position");
+  FIND(p->bg_repeat_x, "background-repeat-x");
+  FIND(p->bg_repeat_y, "background-repeat-y");
+  FIND(p->bg_size, "background-size");
+  FIND(p->bg_position_x, "background-position-x");
+  FIND(p->bg_position_y, "background-position-y");
+  FIND(p->bg_origin, "background-origin");
+  FIND(p->bg_attachment, "background-attachment");
+  FIND(p->bg_clip, "background-clip");
+  FIND(p->border_image_source, "border-image-source");
+  FIND(p->border_image_slice, "border-image-slice");
+  FIND(p->border_image_width, "border-image-width");
+  FIND(p->border_image_outset, "border-image-outset");
+  FIND(p->border_image_repeat, "border-image-repeat");
+  FIND(p->object_fit, "object-fit");
+  FIND(p->object_position, "object-position");
+  FIND(p->object_view_box, "object-view-box");
+  FIND(p->image_rendering, "image-rendering");
+  FIND(p->image_orientation, "image-orientation");
+  FIND(p->image_resolution, "image-resolution");
+  for (int i = 0; i < 4; i++) {
+    FIND(p->padding[i], padding[i]);
+  }
+#undef FIND
+  painter->images = p;
+  return p;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Tokens: a value's leaves in order                                                                                  */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+typedef struct TokBuf {
+  GLAYPAINT_Painter * painter;
+  GLAYPAINT_Tok * t;
+  size_t n, cap;
+  bool oom;
+} TokBuf;
+
+static void tok_push(TokBuf * b, const GMARK_CSS_Value * v, bool comma) {
+  if (b->oom) {
+    return;
+  }
+  if (b->n == b->cap) {
+    size_t ncap = b->cap ? b->cap * 2 : 32;
+    GLAYPAINT_Tok * q = b->painter->allocator.realloc_fn(b->painter->allocator.ctx, b->t, ncap * sizeof *q);
+    if (!q) {
+      b->oom = true;
+      return;
+    }
+    b->t = q;
+    b->cap = ncap;
+  }
+  b->t[b->n].v = v;
+  b->t[b->n].comma = comma;
+  b->n++;
+}
+
+enum { TOK_DEPTH_MAX = 48 };
+
+static void tok_flatten(TokBuf * b, const GMARK_CSS_Value * v, int depth) {
+  if (depth > TOK_DEPTH_MAX) {
+    b->oom = true; /* a value this deep is refused like running out of room */
+    return;
+  }
+  if (v->kind == GMARK_CSS_VAL_LIST) {
+    for (size_t i = 0; i < v->child_count; i++) {
+      if (i > 0 && v->separator == GMARK_CSS_SEP_COMMA) {
+        tok_push(b, NULL, true);
+      }
+      tok_flatten(b, &v->children[i], depth + 1);
+    }
+    return;
+  }
+  if (v->kind == GMARK_CSS_VAL_TOKEN && v->text.length == 1 && v->text.data && v->text.data[0] == ',') {
+    tok_push(b, NULL, true);
+    return;
+  }
+  tok_push(b, v, false);
+}
+
+GLAYPAINT_Result glaypaint__toks_make(GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v, GLAYPAINT_Tok ** out, size_t * count) {
+  TokBuf b;
+  memset(&b, 0, sizeof b);
+  b.painter = painter;
+  if (!v) {
+    *out = NULL;
+    *count = 0;
+    return GLAYPAINT_OK;
+  }
+  if (v->kind == GMARK_CSS_VAL_FUNCTION) {
+    for (size_t i = 0; i < v->child_count; i++) {
+      tok_flatten(&b, &v->children[i], 1);
+    }
+  }
+  else {
+    tok_flatten(&b, v, 0);
+  }
+  if (b.oom) {
+    painter->allocator.free_fn(painter->allocator.ctx, b.t);
+    return GLAYPAINT_ERR_OOM;
+  }
+  *out = b.t;
+  *count = b.n;
+  return GLAYPAINT_OK;
+}
+
+void glaypaint__toks_free(GLAYPAINT_Painter * painter, GLAYPAINT_Tok * toks) {
+  painter->allocator.free_fn(painter->allocator.ctx, toks);
+}
+
+bool glaypaint__tok_is(const GLAYPAINT_Tok * t, const char * word) {
+  return t && !t->comma && t->v && t->v->kind == GMARK_CSS_VAL_KEYWORD && glaypaint__is_keyword(t->v, word);
+}
+
+bool glaypaint__read_angle_degrees(const GMARK_CSS_Value * v, double * deg) {
+  if (!v) {
+    return false;
+  }
+  if (v->kind == GMARK_CSS_VAL_ZERO) {
+    *deg = 0;
+    return true;
+  }
+  if (v->kind != GMARK_CSS_VAL_DIMENSION) {
+    return false;
+  }
+  switch (v->unit) {
+    case GMARK_CSS_UNIT_DEG: *deg = v->number; return true;
+    case GMARK_CSS_UNIT_GRAD: *deg = v->number * 0.9; return true;
+    case GMARK_CSS_UNIT_TURN: *deg = v->number * 360.0; return true;
+    case GMARK_CSS_UNIT_RAD: *deg = v->number * 57.29577951308232; return true;
+    default: return false;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* <position>                                                                                                         */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+typedef enum PosWord { PW_NONE, PW_LEFT, PW_RIGHT, PW_TOP, PW_BOTTOM, PW_CENTER } PosWord;
+
+static PosWord pos_word(const GLAYPAINT_Tok * t) {
+  if (!t || t->comma || !t->v || t->v->kind != GMARK_CSS_VAL_KEYWORD) {
+    return PW_NONE;
+  }
+  if (glaypaint__is_keyword(t->v, "left")) return PW_LEFT;
+  if (glaypaint__is_keyword(t->v, "right")) return PW_RIGHT;
+  if (glaypaint__is_keyword(t->v, "top")) return PW_TOP;
+  if (glaypaint__is_keyword(t->v, "bottom")) return PW_BOTTOM;
+  if (glaypaint__is_keyword(t->v, "center")) return PW_CENTER;
+  return PW_NONE;
+}
+
+static bool is_lp(const GLAYPAINT_Tok * t) {
+  if (!t || t->comma || !t->v) {
+    return false;
+  }
+  return t->v->kind == GMARK_CSS_VAL_PERCENTAGE || t->v->kind == GMARK_CSS_VAL_DIMENSION || t->v->kind == GMARK_CSS_VAL_ZERO ||
+      (t->v->flags & GMARK_CSS_VFLAG_MATH);
+}
+
+/** A length-percentage as an axis value measured from the start edge. */
+static bool lp_axis(const GLAYPAINT_Tok * t, double zoom, double dpr, double basis, GLAYPAINT_Axis * out) {
+  double px;
+  if (basis < 0 && (t->v->flags & (GMARK_CSS_VFLAG_MATH_PERCENT | GMARK_CSS_VFLAG_MATH))) {
+    return false; /* a calculation with a percentage needs the box, which the caller does not have yet */
+  }
+  if (t->v->kind == GMARK_CSS_VAL_PERCENTAGE && !(t->v->flags & GMARK_CSS_VFLAG_MATH)) {
+    out->pct = t->v->number / 100.0;
+    out->len = 0;
+    return true;
+  }
+  if (!glaypaint__read_length(t->v, zoom, dpr, basis, &px)) {
+    return false;
+  }
+  out->pct = 0;
+  out->len = px;
+  return true;
+}
+
+/** One axis from an edge word and an optional offset. `vertical` selects which words it may be. */
+static bool edge_axis(PosWord w, const GLAYPAINT_Tok * offset, double zoom, double dpr, double basis, GLAYPAINT_Axis * out) {
+  GLAYPAINT_Axis o = {0, 0};
+  if (offset && !lp_axis(offset, zoom, dpr, basis, &o)) {
+    return false;
+  }
+  switch (w) {
+    case PW_LEFT:
+    case PW_TOP:
+      out->pct = o.pct;
+      out->len = o.len;
+      return true;
+    case PW_RIGHT:
+    case PW_BOTTOM:
+      out->pct = 1.0 - o.pct;
+      out->len = -o.len;
+      return true;
+    case PW_CENTER:
+      out->pct = 0.5;
+      out->len = 0;
+      return !offset;
+    default:
+      return false;
+  }
+}
+
+bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t * at, double zoom, double dpr, const double basis[2],
+    GLAYPAINT_Axis out[2]) {
+  size_t i = *at, n = 0;
+  const GLAYPAINT_Tok * t[4];
+  while (n < 4 && i + n < count && (pos_word(&toks[i + n]) != PW_NONE || is_lp(&toks[i + n]))) {
+    t[n] = &toks[i + n];
+    n++;
+  }
+  if (n == 0) {
+    return false;
+  }
+  if (n == 1) {
+    PosWord w = pos_word(t[0]);
+    GLAYPAINT_Axis center = {0.5, 0};
+    if (w == PW_NONE) {
+      if (!lp_axis(t[0], zoom, dpr, basis[0], &out[0])) return false;
+      out[1] = center;
+    }
+    else if (w == PW_TOP || w == PW_BOTTOM) {
+      out[0] = center;
+      if (!edge_axis(w, NULL, zoom, dpr, basis[1], &out[1])) return false;
+    }
+    else {
+      if (!edge_axis(w, NULL, zoom, dpr, basis[0], &out[0])) return false;
+      out[1] = center;
+    }
+  }
+  else if (n == 2) {
+    PosWord a = pos_word(t[0]), b = pos_word(t[1]);
+    if (a == PW_TOP || a == PW_BOTTOM || b == PW_LEFT || b == PW_RIGHT) {
+      /* `top left`: the vertical word first. */
+      const GLAYPAINT_Tok * x = t[1], * y = t[0];
+      PosWord wx = b, wy = a;
+      if ((wy == PW_NONE && !is_lp(y)) || (wx == PW_NONE && !is_lp(x)) || wx == PW_TOP || wx == PW_BOTTOM || wy == PW_LEFT || wy == PW_RIGHT) {
+        return false;
+      }
+      if (wx == PW_NONE ? !lp_axis(x, zoom, dpr, basis[0], &out[0]) : !edge_axis(wx, NULL, zoom, dpr, basis[0], &out[0])) return false;
+      if (wy == PW_NONE ? !lp_axis(y, zoom, dpr, basis[1], &out[1]) : !edge_axis(wy, NULL, zoom, dpr, basis[1], &out[1])) return false;
+    }
+    else {
+      if (b == PW_LEFT || b == PW_RIGHT || a == PW_TOP || a == PW_BOTTOM) return false;
+      if (a == PW_NONE ? !lp_axis(t[0], zoom, dpr, basis[0], &out[0]) : !edge_axis(a, NULL, zoom, dpr, basis[0], &out[0])) return false;
+      if (b == PW_NONE ? !lp_axis(t[1], zoom, dpr, basis[1], &out[1]) : !edge_axis(b, NULL, zoom, dpr, basis[1], &out[1])) return false;
+    }
+  }
+  else {
+    /* Edge offsets: WORD [LP] WORD [LP]. */
+    size_t k = 0;
+    PosWord w[2] = {PW_NONE, PW_NONE};
+    const GLAYPAINT_Tok * off[2] = {NULL, NULL};
+    for (int part = 0; part < 2; part++) {
+      if (k >= n || (w[part] = pos_word(t[k])) == PW_NONE) {
+        return false;
+      }
+      k++;
+      if (k < n && is_lp(t[k]) && pos_word(t[k]) == PW_NONE) {
+        off[part] = t[k++];
+      }
+    }
+    if (k != n) {
+      return false;
+    }
+    {
+      int xi = (w[0] == PW_LEFT || w[0] == PW_RIGHT) ? 0 : (w[1] == PW_LEFT || w[1] == PW_RIGHT) ? 1 : (w[0] == PW_CENTER ? 1 : 0);
+      int yi = 1 - xi;
+      if ((w[xi] == PW_TOP || w[xi] == PW_BOTTOM) || (w[yi] == PW_LEFT || w[yi] == PW_RIGHT)) {
+        return false;
+      }
+      if (!edge_axis(w[xi], off[xi], zoom, dpr, basis[0], &out[0]) || !edge_axis(w[yi], off[yi], zoom, dpr, basis[1], &out[1])) {
+        return false;
+      }
+    }
+  }
+  *at = i + n;
+  return true;
+}
+
+bool glaypaint__read_axis(const GLAYPAINT_Tok * toks, size_t count, bool vertical, double zoom, double dpr, double basis, GLAYPAINT_Axis * out) {
+  PosWord w;
+  if (count == 1) {
+    w = pos_word(&toks[0]);
+    if (w == PW_NONE) {
+      return is_lp(&toks[0]) && lp_axis(&toks[0], zoom, dpr, basis, out);
+    }
+  }
+  else if (count == 2) {
+    w = pos_word(&toks[0]);
+    if (w == PW_NONE || !is_lp(&toks[1])) {
+      return false;
+    }
+  }
+  else {
+    return false;
+  }
+  if (vertical ? (w == PW_LEFT || w == PW_RIGHT) : (w == PW_TOP || w == PW_BOTTOM)) {
+    return false;
+  }
+  return edge_axis(w, count == 2 ? &toks[1] : NULL, zoom, dpr, basis, out);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Scene helpers                                                                                                      */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static GLAYPAINT_Result rect_path(GLAYPAINT_Rect r, GSHGEOM_Path ** out) {
+  GSHGEOM_Result g = gshgeom_path_create(NULL, NULL, 2, out);
+  if (g != GSHGEOM_OK) {
+    return from_geom(g);
+  }
+  g = gshgeom_path_add_rect(*out, r.x, r.y, r.w, r.h, 0, 0);
+  if (g != GSHGEOM_OK) {
+    gshgeom_path_destroy(*out);
+    *out = NULL;
+  }
+  return from_geom(g);
+}
+
+/** Fill `r` through `map` with `paint`. */
+static GLAYPAINT_Result fill_rect_paint(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GLAYPAINT_Rect r, const GSHSCENE_Paint * paint) {
+  GSHGEOM_Path * path = NULL;
+  const GSHSCENE_Resource * res = NULL;
+  GSHGEOM_Map m = glaypaint__aff_map(map);
+  GLAYPAINT_Result rr;
+  GSHSCENE_Result sr;
+  if (!(r.w > 0 && r.h > 0)) {
+    return GLAYPAINT_OK;
+  }
+  if ((rr = rect_path(r, &path)) != GLAYPAINT_OK) {
+    return rr;
+  }
+  sr = gshscene_store_intern_path(s->store, path, &res);
+  gshgeom_path_destroy(path);
+  if (sr != GSHSCENE_OK) {
+    return from_scene(sr);
+  }
+  if ((rr = s->count(s->ctx)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return rr;
+  }
+  sr = gshscene_list_fill(s->list, res, &m, GSHGEOM_FILL_NONZERO, paint, 0, 0.0);
+  gshscene_resource_release(res);
+  return from_scene(sr);
+}
+
+GLAYPAINT_Result glaypaint__fill_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GLAYPAINT_Rect r, const double rgba[4]) {
+  GSHSCENE_Paint paint;
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_SOLID;
+  memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  return fill_rect_paint(s, map, r, &paint);
+}
+
+GLAYPAINT_Result glaypaint__clip_round_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, const GLAYPAINT_RoundRect * rr) {
+  GSHGEOM_Path * path = NULL;
+  const GSHSCENE_Resource * res = NULL;
+  GSHGEOM_Map m = glaypaint__aff_map(map);
+  GSHGEOM_Corner c[4];
+  GSHGEOM_Result g;
+  GLAYPAINT_Result r;
+  GSHSCENE_Result sr;
+  bool square = true;
+  memcpy(c, rr->c, sizeof c);
+  for (int k = 0; k < 4; k++) {
+    if (c[k].rx <= 0 || c[k].ry <= 0) {
+      c[k].rx = c[k].ry = 0;
+    }
+    square = square && c[k].rx == 0;
+  }
+  if (!square && gshgeom_rounded_rect_check(rr->r.w, rr->r.h, c) != GSHGEOM_OK) {
+    for (int k = 0; k < 4; k++) {
+      c[k].rx *= 1.0 - 9.094947017729282e-13;
+      c[k].ry *= 1.0 - 9.094947017729282e-13;
+    }
+  }
+  if ((g = gshgeom_path_create(NULL, NULL, 2, &path)) != GSHGEOM_OK) {
+    return from_geom(g);
+  }
+  g = square ? gshgeom_path_add_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, 0, 0)
+             : gshgeom_path_add_rounded_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, 0, 0);
+  if (g != GSHGEOM_OK) {
+    gshgeom_path_destroy(path);
+    return from_geom(g);
+  }
+  sr = gshscene_store_intern_path(s->store, path, &res);
+  gshgeom_path_destroy(path);
+  if (sr != GSHSCENE_OK) {
+    return from_scene(sr);
+  }
+  if ((r = s->count(s->ctx)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  sr = gshscene_list_clip_push(s->list, res, &m, GSHGEOM_FILL_NONZERO, 0, 0.0);
+  gshscene_resource_release(res);
+  return from_scene(sr);
+}
+
+GLAYPAINT_Result glaypaint__clip_pop(const GLAYPAINT_Surface * s) {
+  return from_scene(gshscene_list_clip_pop(s->list));
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Pictures                                                                                                           */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static double read_resolution(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_ContentImage * c) {
+  const GLAYPAINT_ImageProps * P = s->painter->images;
+  GLAYPAINT_Tok * toks = NULL;
+  size_t n = 0;
+  double fixed = 1, own = c ? c->resolution : 0;
+  bool from_image = false, have_fixed = false;
+  if (glaypaint__toks_make(s->painter, gmark_css_computed_root(style, P->image_resolution), &toks, &n) != GLAYPAINT_OK) {
+    return 1;
+  }
+  for (size_t i = 0; i < n; i++) {
+    const GMARK_CSS_Value * v = toks[i].v;
+    if (!v) {
+      continue;
+    }
+    if (glaypaint__tok_is(&toks[i], "from-image")) {
+      from_image = true;
+    }
+    else if (v->kind == GMARK_CSS_VAL_DIMENSION && v->number > 0) {
+      switch (v->unit) {
+        case GMARK_CSS_UNIT_DPPX:
+        case GMARK_CSS_UNIT_X: fixed = v->number; have_fixed = true; break;
+        case GMARK_CSS_UNIT_DPI: fixed = v->number / 96.0; have_fixed = true; break;
+        case GMARK_CSS_UNIT_DPCM: fixed = v->number * 2.54 / 96.0; have_fixed = true; break;
+        default: break;
+      }
+    }
+  }
+  glaypaint__toks_free(s->painter, toks);
+  if (from_image && own > 0) {
+    return own;
+  }
+  return have_fixed ? fixed : 1;
+}
+
+static int read_rendering(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style) {
+  const GMARK_CSS_Value * v = gmark_css_computed_root(style, s->painter->images->image_rendering);
+  if (glaypaint__is_keyword(v, "pixelated")) return 2;
+  if (glaypaint__is_keyword(v, "crisp-edges")) return 3;
+  if (glaypaint__is_keyword(v, "smooth") || glaypaint__is_keyword(v, "high-quality")) return 1;
+  return 0;
+}
+
+static int read_orientation(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_ContentImage * c) {
+  const GMARK_CSS_Value * v = gmark_css_computed_root(style, s->painter->images->image_orientation);
+  int o = c->orientation >= 1 && c->orientation <= 8 ? c->orientation : 1;
+  if (glaypaint__is_keyword(v, "none")) {
+    return 1;
+  }
+  if (glaypaint__is_keyword(v, "from-image")) {
+    return o;
+  }
+  /* The forms of CSS Images 4, `<angle> || flip`, ignore the image's own datum. */
+  {
+    GLAYPAINT_Tok * toks = NULL;
+    size_t n = 0;
+    double deg = 0;
+    bool flip = false;
+    if (glaypaint__toks_make(s->painter, v, &toks, &n) != GLAYPAINT_OK) {
+      return o;
+    }
+    for (size_t i = 0; i < n; i++) {
+      double d;
+      if (glaypaint__tok_is(&toks[i], "flip")) {
+        flip = true;
+      }
+      else if (toks[i].v && glaypaint__read_angle_degrees(toks[i].v, &d)) {
+        deg = d;
+      }
+    }
+    glaypaint__toks_free(s->painter, toks);
+    {
+      /* Round to the nearest quarter turn, as the specification does, then: 0 -> 1, 90 -> 6, 180 -> 3, 270 -> 8; flip is a
+         horizontal mirror after the turn. */
+      double q = deg / 90.0;
+      long k = (long)(q + (q < 0 ? -0.5 : 0.5));
+      k = ((k % 4) + 4) % 4;
+      {
+        static const int turned[4] = {1, 6, 3, 8};
+        static const int turned_flipped[4] = {2, 5, 4, 7};
+        return flip ? turned_flipped[k] : turned[k];
+      }
+    }
+  }
+}
+
+GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
+    const GLAYPAINT_ContentImage * content, GLAYPAINT_Picture * out) {
+  GSHSCENE_Image_Params params;
+  GSHSCENE_Result sr;
+  GIMG_Raster * converted = NULL;
+  const GIMG_Raster * raster = content->raster;
+  double res;
+  memset(out, 0, sizeof *out);
+  if (!raster) {
+    return GLAYPAINT_OK;
+  }
+  memset(&params, 0, sizeof params);
+  params.space = content->space;
+  sr = gshscene_store_intern_image(s->store, raster, &params, &out->image);
+  if (sr == GSHSCENE_ERR_UNSUPPORTED) {
+    /* Not a layout the scene carries (indexed, planar, 10 bit...): take it to 16 bit RGBA, which loses nothing it can hold. */
+    if (gimg_ops_convert_pixel_format(raster, &GIMG_PIXEL_RGBA16, &converted) != GIMG_OK) {
+      glaypaint_report_refuse(s->report, "image-format", "5.7");
+      return GLAYPAINT_OK;
+    }
+    sr = gshscene_store_intern_image(s->store, converted, &params, &out->image);
+    gimg_raster_destroy(converted);
+  }
+  if (sr == GSHSCENE_ERR_UNSUPPORTED && (content->space.primaries != 0 || content->space.transfer != 0)) {
+    glaypaint_report_refuse(s->report, "image-color", "5.7");
+    out->image = NULL;
+    return GLAYPAINT_OK;
+  }
+  if (sr != GSHSCENE_OK) {
+    out->image = NULL;
+    return from_scene(sr);
+  }
+  out->kind = GLAYPAINT_PIC_RASTER;
+  out->iw = gimg_raster_width(raster);
+  out->ih = gimg_raster_height(raster);
+  out->orientation = read_orientation(s, style, content);
+  out->rendering = read_rendering(s, style);
+  res = read_resolution(s, style, content);
+  {
+    double w = (double)out->iw, h = (double)out->ih;
+    if (out->orientation >= 5) {
+      double t = w;
+      w = h;
+      h = t;
+    }
+    out->has_w = out->has_h = out->has_ratio = true;
+    out->w = w / res * zoom * s->dpr;
+    out->h = h / res * zoom * s->dpr;
+    out->ratio = h > 0 ? w / h : 0;
+  }
+  return GLAYPAINT_OK;
+}
+
+void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture * pic) {
+  if (pic->image) {
+    gshscene_resource_release(pic->image);
+  }
+  if (pic->prep) {
+    gshscene_resource_release(pic->prep);
+  }
+  if (pic->gradient) {
+    glaypaint__gradient_free(s, pic->gradient);
+  }
+  memset(pic, 0, sizeof *pic);
+}
+
+static bool is_gradient_name(const GMARK_CSS_Value * f) {
+  static const char * const names[] = {"linear-gradient", "radial-gradient", "conic-gradient", "repeating-linear-gradient",
+      "repeating-radial-gradient", "repeating-conic-gradient"};
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    if (f->text.length == strlen(names[i]) && memcmp(f->text.data, names[i], f->text.length) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool fn_is(const GMARK_CSS_Value * f, const char * name) {
+  return f->kind == GMARK_CSS_VAL_FUNCTION && f->text.data && f->text.length == strlen(name) && memcmp(f->text.data, name, f->text.length) == 0;
+}
+
+static GLAYPAINT_Result resolve_url(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, const GMARK_CSS_Value * v,
+    GLAYPAINT_Picture * out) {
+  const GLAYPAINT_Content * content = s->painter->content;
+  GLAYPAINT_ContentImage ci;
+  bool found = false;
+  GLAYPAINT_Result r;
+  memset(out, 0, sizeof *out);
+  if (!content || !content->image || content->size < offsetof(GLAYPAINT_Content, image) + sizeof content->image) {
+    glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "an image url() has no content table to ask");
+    return GLAYPAINT_OK;
+  }
+  memset(&ci, 0, sizeof ci);
+  ci.size = sizeof ci;
+  if ((r = content->image(content->user, v->text.data, v->text.length, &ci, &found)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (!found) {
+    glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no picture for an image url()");
+    return GLAYPAINT_OK;
+  }
+  return glaypaint__picture_from_content(s, style, zoom, &ci, out);
+}
+
+/** The `image-set()` candidate for the device pixel ratio: the smallest resolution at or above it, else the largest. */
+static GLAYPAINT_Result resolve_image_set(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, const GMARK_CSS_Value * f,
+    GLAYPAINT_Picture * out) {
+  GLAYPAINT_Tok * toks = NULL;
+  size_t n = 0, i = 0;
+  const GMARK_CSS_Value * best = NULL;
+  double best_res = 0;
+  GLAYPAINT_Result r;
+  if ((r = glaypaint__toks_make(s->painter, f, &toks, &n)) != GLAYPAINT_OK) {
+    return r;
+  }
+  while (i < n) {
+    const GMARK_CSS_Value * src = NULL;
+    double res = 1;
+    bool have_res = false;
+    while (i < n && !toks[i].comma) {
+      const GMARK_CSS_Value * v = toks[i].v;
+      if (v && (v->kind == GMARK_CSS_VAL_URL || v->kind == GMARK_CSS_VAL_FUNCTION || v->kind == GMARK_CSS_VAL_STRING)) {
+        src = v;
+      }
+      else if (v && v->kind == GMARK_CSS_VAL_DIMENSION && !have_res) {
+        switch (v->unit) {
+          case GMARK_CSS_UNIT_DPPX:
+          case GMARK_CSS_UNIT_X: res = v->number; have_res = true; break;
+          case GMARK_CSS_UNIT_DPI: res = v->number / 96.0; have_res = true; break;
+          case GMARK_CSS_UNIT_DPCM: res = v->number * 2.54 / 96.0; have_res = true; break;
+          default: break;
+        }
+      }
+      i++;
+    }
+    if (i < n) {
+      i++; /* the comma */
+    }
+    if (src && res > 0) {
+      bool better = !best || (best_res < s->dpr ? res > best_res : (res >= s->dpr && res < best_res));
+      if (better) {
+        best = src;
+        best_res = res;
+      }
+    }
+  }
+  if (best) {
+    r = glaypaint__picture_resolve(s, style, zoom, best, out);
+    /* The image is shown at its chosen resolution: its natural size is divided by it (CSS Images 4, 2.3). */
+    if (r == GLAYPAINT_OK && out->kind == GLAYPAINT_PIC_RASTER && best_res > 0 && best->kind != GMARK_CSS_VAL_FUNCTION) {
+      out->w /= best_res;
+      out->h /= best_res;
+    }
+  }
+  else {
+    memset(out, 0, sizeof *out);
+    r = GLAYPAINT_OK;
+  }
+  glaypaint__toks_free(s->painter, toks);
+  return r;
+}
+
+/** `image( <url> , <color> )`: the first source that loads, else the color (CSS Images 4, 3.3). */
+static GLAYPAINT_Result resolve_image_fn(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, const GMARK_CSS_Value * f,
+    GLAYPAINT_Picture * out) {
+  GLAYPAINT_Tok * toks = NULL;
+  size_t n = 0;
+  GLAYPAINT_Result r;
+  double rgba[4];
+  bool have_color = false;
+  memset(out, 0, sizeof *out);
+  if ((r = glaypaint__toks_make(s->painter, f, &toks, &n)) != GLAYPAINT_OK) {
+    return r;
+  }
+  for (size_t i = 0; i < n && out->kind == GLAYPAINT_PIC_NONE; i++) {
+    const GMARK_CSS_Value * v = toks[i].v;
+    if (!v) {
+      continue;
+    }
+    if (v->kind == GMARK_CSS_VAL_URL || (v->kind == GMARK_CSS_VAL_STRING)) {
+      GLAYPAINT_Picture p;
+      GMARK_CSS_Value as_url = *v;
+      as_url.kind = GMARK_CSS_VAL_URL;
+      if ((r = resolve_url(s, style, zoom, &as_url, &p)) != GLAYPAINT_OK) {
+        glaypaint__toks_free(s->painter, toks);
+        return r;
+      }
+      if (p.kind != GLAYPAINT_PIC_NONE) {
+        *out = p;
+      }
+    }
+    else if (v->kind == GMARK_CSS_VAL_COLOR || (v->kind == GMARK_CSS_VAL_KEYWORD && glaypaint__is_keyword(v, "currentcolor"))) {
+      if (glaypaint__read_color(style, v, rgba) == GLAYPAINT_COLOR_OK) {
+        have_color = true;
+      }
+      else {
+        glaypaint_report_refuse(s->report, "background-image", "5.4.1");
+      }
+    }
+  }
+  glaypaint__toks_free(s->painter, toks);
+  if (out->kind == GLAYPAINT_PIC_NONE && have_color) {
+    out->kind = GLAYPAINT_PIC_COLOR;
+    memcpy(out->rgba, rgba, sizeof out->rgba);
+  }
+  return GLAYPAINT_OK;
+}
+
+GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
+    const GMARK_CSS_Value * v, GLAYPAINT_Picture * out) {
+  GLAYPAINT_Result r;
+  bool refused = false;
+  memset(out, 0, sizeof *out);
+  if (!v) {
+    return GLAYPAINT_OK;
+  }
+  if (v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1) {
+    v = &v->children[0];
+  }
+  if (glaypaint__is_keyword(v, "none")) {
+    return GLAYPAINT_OK;
+  }
+  if (v->kind == GMARK_CSS_VAL_URL) {
+    return resolve_url(s, style, zoom, v, out);
+  }
+  if (v->kind == GMARK_CSS_VAL_FUNCTION) {
+    if (is_gradient_name(v)) {
+      GLAYPAINT_Picture pic;
+      memset(&pic, 0, sizeof pic);
+      if ((r = glaypaint__gradient_parse(s, style, zoom, v, &pic.gradient, &refused)) != GLAYPAINT_OK) {
+        return r;
+      }
+      if (pic.gradient) {
+        pic.kind = GLAYPAINT_PIC_GRADIENT;
+        *out = pic;
+      }
+      return GLAYPAINT_OK;
+    }
+    if (fn_is(v, "image-set")) {
+      return resolve_image_set(s, style, zoom, v, out);
+    }
+    if (fn_is(v, "image")) {
+      return resolve_image_fn(s, style, zoom, v, out);
+    }
+    if (fn_is(v, "cross-fade")) {
+      return glaypaint_report_refuse(s->report, "cross-fade()", "5.8");
+    }
+    if (fn_is(v, "element") || fn_is(v, "-moz-element")) {
+      return glaypaint_report_refuse(s->report, "element()", "5.13");
+    }
+    if (fn_is(v, "paint")) {
+      return glaypaint_report_refuse(s->report, "paint()", "9");
+    }
+    return glaypaint_report_refuse(s->report, "background-image", "5.4.1");
+  }
+  return glaypaint_report_refuse(s->report, "background-image", "5.4.1");
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Drawing a picture                                                                                                  */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** The matrix that takes a stored texel position to the displayed picture of `dw` by `dh` texels (EXIF orientation 1 to 8). */
+static GLAYPAINT_Aff orient(int o, double w, double h) {
+  GLAYPAINT_Aff m = glaypaint__aff_identity();
+  switch (o) {
+    case 2: m.a = -1; m.e = w; break;                                     /* mirror horizontally */
+    case 3: m.a = -1; m.d = -1; m.e = w; m.f = h; break;                  /* turn 180 */
+    case 4: m.d = -1; m.f = h; break;                                     /* mirror vertically */
+    case 5: m.a = 0; m.b = 1; m.c = 1; m.d = 0; break;                    /* transpose */
+    case 6: m.a = 0; m.b = 1; m.c = -1; m.d = 0; m.e = h; break;          /* a quarter turn clockwise */
+    case 7: m.a = 0; m.b = -1; m.c = -1; m.d = 0; m.e = h; m.f = w; break; /* transverse */
+    case 8: m.a = 0; m.b = -1; m.c = 1; m.d = 0; m.f = w; break;          /* a quarter turn counterclockwise */
+    default: break;
+  }
+  return m;
+}
+
+static GLAYPAINT_Result draw_raster(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, GLAYPAINT_Picture * pic, double size_w, double size_h,
+    GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip, const GLAYPAINT_Rect * window) {
+  GSHSCENE_Image_Paint ip;
+  GSHSCENE_Paint paint;
+  const GSHSCENE_Resource * res = NULL;
+  GLAYPAINT_Result r;
+  GSHSCENE_Result sr;
+  double w = (double)pic->iw, h = (double)pic->ih, dw = pic->orientation >= 5 ? h : w, dh = pic->orientation >= 5 ? w : h;
+  GLAYPAINT_Aff m;
+  if (!(size_w > 0 && size_h > 0)) {
+    return GLAYPAINT_OK;
+  }
+  m = glaypaint__aff_compose(to_local, glaypaint__aff_compose(glaypaint__aff_scale(size_w / dw, size_h / dh), orient(pic->orientation, w, h)));
+  if (pic->rendering >= 2) {
+    /* A device pixel whose center falls exactly on the edge between two texels takes the earlier one, as the browsers do. */
+    m.e += 1.0 / 4096;
+    m.f += 1.0 / 4096;
+  }
+  gshscene_image_paint_init(&ip);
+  ip.image = pic->image;
+  ip.map = glaypaint__aff_map(m);
+  ip.extend_x = ip.extend_y = GSHSCENE_IMAGE_EXTEND_PAD;
+  ip.magnify = ip.minify = pic->rendering >= 2 ? GSHSCENE_IMAGE_FILTER_NEAREST : GSHSCENE_IMAGE_FILTER_LINEAR;
+  if (pic->rendering < 2) {
+    ip.minify = GSHSCENE_IMAGE_FILTER_AREA;
+  }
+  if (window && pic->orientation == 1) {
+    double x0 = window->x * dw / size_w, y0 = window->y * dh / size_h, x1 = (window->x + window->w) * dw / size_w,
+           y1 = (window->y + window->h) * dh / size_h;
+    int64_t ix0 = (int64_t)(x0 + 0.5), iy0 = (int64_t)(y0 + 0.5), ix1 = (int64_t)(x1 + 0.5), iy1 = (int64_t)(y1 + 0.5);
+    if (ix0 < 0) ix0 = 0;
+    if (iy0 < 0) iy0 = 0;
+    if (ix1 > (int64_t)pic->iw) ix1 = (int64_t)pic->iw;
+    if (iy1 > (int64_t)pic->ih) iy1 = (int64_t)pic->ih;
+    if (ix1 <= ix0 || iy1 <= iy0) {
+      return GLAYPAINT_OK;
+    }
+    ip.window[0] = (uint32_t)ix0;
+    ip.window[1] = (uint32_t)iy0;
+    ip.window[2] = (uint32_t)ix1;
+    ip.window[3] = (uint32_t)iy1;
+  }
+  if ((sr = gshscene_store_intern_image_paint(s->store, &ip, &res)) != GSHSCENE_OK) {
+    return from_scene(sr);
+  }
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_IMAGE;
+  paint.rgba[3] = 1.0;
+  paint.resource = res;
+  r = fill_rect_paint(s, fill_map, clip, &paint);
+  gshscene_resource_release(res);
+  return r;
+}
+
+static GLAYPAINT_Result draw_gradient(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, GLAYPAINT_Picture * pic, double size_w, double size_h,
+    GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip, const GLAYPAINT_Rect * window) {
+  GSHSCENE_Paint paint;
+  GLAYPAINT_Rect region, back;
+  double x0, y0, x1, y1;
+  GLAYPAINT_Result r;
+  if (!(size_w > 0 && size_h > 0)) {
+    return GLAYPAINT_OK;
+  }
+  /* The gradient lives in its own space, the sized picture's, with its top-left corner at the origin. */
+  if (!pic->prep || pic->prep_w != size_w || pic->prep_h != size_h) {
+    if (pic->prep) {
+      gshscene_resource_release(pic->prep);
+      pic->prep = NULL;
+    }
+    if ((r = glaypaint__gradient_make(s, pic->gradient, size_w, size_h, &pic->prep)) != GLAYPAINT_OK) {
+      return r;
+    }
+    pic->prep_w = size_w;
+    pic->prep_h = size_h;
+  }
+  if (!pic->prep) {
+    return GLAYPAINT_OK; /* a degenerate gradient draws nothing, as the scene says */
+  }
+  /* to_local is a scale and a translation: the clip region's preimage is a rectangle of the picture's space. */
+  if (!(to_local.a > 0 && to_local.d > 0 && to_local.b == 0 && to_local.c == 0)) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  x0 = (clip.x - to_local.e) / to_local.a;
+  y0 = (clip.y - to_local.f) / to_local.d;
+  x1 = (clip.x + clip.w - to_local.e) / to_local.a;
+  y1 = (clip.y + clip.h - to_local.f) / to_local.d;
+  back.x = x0;
+  back.y = y0;
+  back.w = x1 - x0;
+  back.h = y1 - y0;
+  region = back;
+  if (window) {
+    double wx1 = window->x + window->w, wy1 = window->y + window->h;
+    region.x = back.x > window->x ? back.x : window->x;
+    region.y = back.y > window->y ? back.y : window->y;
+    region.w = (x1 < wx1 ? x1 : wx1) - region.x;
+    region.h = (y1 < wy1 ? y1 : wy1) - region.y;
+  }
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_GRADIENT;
+  paint.rgba[3] = 1.0;
+  paint.resource = pic->prep;
+  return fill_rect_paint(s, glaypaint__aff_compose(fill_map, to_local), region, &paint);
+}
+
+GLAYPAINT_Result glaypaint__picture_draw(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, GLAYPAINT_Picture * pic, double size_w,
+    double size_h, GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip, const GLAYPAINT_Rect * window) {
+  if (!(clip.w > 0 && clip.h > 0)) {
+    return GLAYPAINT_OK;
+  }
+  switch (pic->kind) {
+    case GLAYPAINT_PIC_COLOR:
+      return glaypaint__fill_rect(s, fill_map, clip, pic->rgba);
+    case GLAYPAINT_PIC_RASTER:
+      return draw_raster(s, fill_map, pic, size_w, size_h, to_local, clip, window);
+    case GLAYPAINT_PIC_GRADIENT:
+      return draw_gradient(s, fill_map, pic, size_w, size_h, to_local, clip, NULL);
+    default:
+      return GLAYPAINT_OK;
+  }
+}
