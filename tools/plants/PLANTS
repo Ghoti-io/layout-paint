@@ -61,3 +61,6 @@ corner-opposite-scale-dropped	corner-shape-opposite	src/contour.c	return a < b ?
 corner-clip-edge-ignores-the-shape	corner-shape-overflow-bevel	src/clip.c	      memcpy(out->c, base, sizeof out->c);	memset(out->c, 0, sizeof out->c);
 corner-notch-and-square-swapped	corner-shape-notch	src/style.c	return a->text.data[0] == '-' ? -1e308 : 1e308;	return a->text.data[0] == '-' ? 1e308 : -1e308;
 corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[0] = sN[0] * wx;      adjS[1] = er + sN[1] * wx;	adjS[0] = wx;              adjS[1] = er;
+padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	            pad[k] = unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];	            pad[k] = 0 * unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];
+slice-positioned-in-the-piece	bdb-slice-image	src/lower.c	          geometry.whole.w = piece_total;\n          geometry.whole.x = forward ? outer.r.x - piece_offset	          geometry.whole.w = piece_total;\n          geometry.whole.x = forward ? outer.r.x - 0 * piece_offset
+padding-percent-ignored-by-the-layers	background-origin-content-percent	src/layer.c	        px = g->pad[k];	        px = 0 * g->pad[k];

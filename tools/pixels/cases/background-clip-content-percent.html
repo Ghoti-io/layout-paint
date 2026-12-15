@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-content-percent</title>
+<meta name="spec" content="css-backgrounds-3 §background-clip">
+<meta name="assert" content="background-clip: content-box with a percentage padding: the padding is a percentage of the containing block's width (the 200 pixel viewport), and the color stops at the content box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 100px; height: 40px; padding: 10% 5% 15% 20%; border: 6px solid rgba(0, 0, 0, 0.4); background: #cc3333; background-clip: content-box; }
+</style>
+<div class=b></div>

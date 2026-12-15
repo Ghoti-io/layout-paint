@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bdb-slice-image</title>
+<meta name="spec" content="css-backgrounds-3 §background-origin">
+<meta name="assert" content="box-decoration-break: slice: a background image of an inline box broken over three lines is laid out as if the box were one long line, then cut at the breaks, so the gradient runs on across them and the border at a break is not drawn.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+span { background-color: #ffe9a8; background-image: linear-gradient(in srgb-linear 90deg, #cc0000, #0000cc); background-repeat: no-repeat; border: 4px solid #339966; padding: 0 6px; box-decoration-break: slice; -webkit-box-decoration-break: slice; }
+body { margin: 20px; width: 100px; font: 20px/20px Ahem; }
+i { display: inline-block; width: 60px; height: 20px; }
+</style><span><i></i><i></i><i></i></span>

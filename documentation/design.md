@@ -202,14 +202,18 @@ reorders: stacking is layout's, tested there.
   rounded corner's material is covered, and the ring is filled in it. Where the neighbor draws nothing (style `none` or
   `hidden`, or no width) the side takes the whole corner. A double border is three parts, `floor((w + 1) / 3)` each, and
   solid under 3 device pixels; groove, ridge, inset and outset use Chromium's darkening and lightening of the color (the
-  pinned browsers split here, `tools/pixels/rulings.tsv`). Dotted and dashed are refused (`border-style`, 5.2.1).
+  pinned browsers split here, `tools/pixels/rulings.tsv`).
 * **Radii.** Eight radii from the longhands (physical or logical), percentages of the border box, and the scaling of
   CSS Backgrounds 3, 5.5 when curves would overlap.
 * **Outlines.** An outline is queued when its box's decorations are drawn and painted when the group's outlines item
   comes, after the group's content, as one uniform border around the border edge grown by the offset and the width, its
   radii grown with it.
 * **`box-decoration-break`.** A box with more than one decorations item is `slice` (the sides at a cut have no border and
-  the corners at it are square) or `clone` (each piece is a whole box).
+  the corners at it are square) or `clone` (each piece is a whole box). Under `slice` the background's positioning area is the
+  unbroken box: its border box is this piece's, moved back by the inline extents of the pieces before it and as long as
+  all of them together, and its clip is the piece's own.
+* **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
+  `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment.
 * **Refusals.** After each distinct style, the painter checks the table of section 7: any property whose computed value
   is not its initial one and whose row is still `refused` is reported, with the slice that owns it. `check-refusals` shows
   that a page using each of a set of such properties is refused by name and that a page using none is drawn.

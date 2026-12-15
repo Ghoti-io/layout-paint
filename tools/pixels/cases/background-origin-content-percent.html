@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-origin-content-percent</title>
+<meta name="spec" content="css-backgrounds-3 §background-origin">
+<meta name="assert" content="A background image with background-origin and background-clip of content-box, under a percentage padding: the gradient spans the content box, whose edges come from the padding as a percentage of the containing block width.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 100px; height: 40px; padding: 10% 5% 15% 20%; border: 6px solid rgba(0, 0, 0, 0.4); background-color: #ffe9a8; background-image: linear-gradient(in srgb-linear 90deg, #cc0000, #0000cc); background-repeat: no-repeat; background-origin: content-box; background-clip: content-box; }
+</style>
+<div class=b></div>

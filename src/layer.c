@@ -83,6 +83,9 @@ static GLAYPAINT_RoundRect inset(const GLAYPAINT_RoundRect * o, const double ins
   i.r.y += ins[GLAYPAINT_TOP];
   i.r.w = w > 0 ? w : 0;
   i.r.h = h > 0 ? h : 0;
+  if (o->shaped) {
+    return i; /* a shaped box keeps the radii of the box it was cut from; its corners follow from how far in the edge lies */
+  }
 #define SHRINK(corner, field, amount) i.c[corner].field = o->c[corner].field - (amount) > 0 ? o->c[corner].field - (amount) : 0
   SHRINK(GLAYPAINT_TL, rx, ins[GLAYPAINT_LEFT]);
   SHRINK(GLAYPAINT_TL, ry, ins[GLAYPAINT_TOP]);
@@ -97,30 +100,39 @@ static GLAYPAINT_RoundRect inset(const GLAYPAINT_RoundRect * o, const double ins
 }
 
 /**
- * The area `which` names, from the border box. False when it cannot be found: a percentage padding, whose basis is the
- * containing block's width, which this file is not given.
+ * The area `which` names, from the border box: the piece's own (`whole` false: what is painted) or, for a box cut by a line
+ * break under `slice`, the unbroken box's (`whole`: what the positioning area is made from). False when it cannot be
+ * found: a percentage padding that layout did not report.
  */
-static bool area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, GLAYPAINT_RoundRect * out) {
+static bool area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, bool whole, GLAYPAINT_RoundRect * out) {
   const GLAYPAINT_ImageProps * P = s->painter->images;
+  const double * bw = whole && g->sliced ? g->bw_full : g->bw;
+  GLAYPAINT_RoundRect base = g->border;
   double ins[4] = {0, 0, 0, 0};
+  if (whole && g->sliced) {
+    base.r = g->whole;
+  }
   if (which == AREA_BORDER || which == AREA_TEXT) {
-    *out = g->border;
+    *out = base;
     return true;
   }
   for (int k = 0; k < 4; k++) {
-    ins[k] = g->bw[k];
+    ins[k] = bw[k];
   }
   if (which == AREA_CONTENT) {
     for (int k = 0; k < 4; k++) {
       const GMARK_CSS_Value * pv = gmark_css_computed_root(g->style, P->padding[k]);
       double px;
-      if (!pv || pv->kind == GMARK_CSS_VAL_PERCENTAGE || !glaypaint__read_length(pv, g->zoom, s->dpr, 0, &px)) {
+      if (g->pad_used) {
+        px = g->pad[k];
+      }
+      else if (!pv || pv->kind == GMARK_CSS_VAL_PERCENTAGE || !glaypaint__read_length(pv, g->zoom, s->dpr, 0, &px)) {
         return false;
       }
       ins[k] += px;
     }
   }
-  *out = inset(&g->border, ins);
+  *out = inset(&base, ins);
   return true;
 }
 
@@ -343,19 +355,15 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     goto done;
   }
   if (clip_kind == AREA_BORDER_AREA) {
-    r = glaypaint_report_refuse(s->report, "background-clip", "5.2.1");
-    goto done;
-  }
-  if (g->sliced) {
-    r = glaypaint_report_refuse(s->report, "box-decoration-break", "5.2.1");
+    r = glaypaint_report_refuse(s->report, "background-clip", "5.2.2");
     goto done;
   }
   if (attach == ATTACH_LOCAL && g->scroll_container) {
     r = glaypaint_report_refuse(s->report, "background-attachment", "5.5.1");
     goto done;
   }
-  if (!area_of(s, g, clip_kind, &clip_area) || !area_of(s, g, origin_kind, &origin_area)) {
-    r = glaypaint_report_refuse(s->report, "padding", "5.2.1");
+  if (!area_of(s, g, clip_kind, false, &clip_area) || !area_of(s, g, origin_kind, true, &origin_area)) {
+    r = glaypaint_report_refuse(s->report, "padding", "5.2.2");
     goto done;
   }
   if (g->canvas) {
@@ -588,9 +596,9 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   if (pic.kind == GLAYPAINT_PIC_NONE) {
     return GLAYPAINT_OK;
   }
-  if (!area_of(s, g, AREA_CONTENT, &box)) {
+  if (!area_of(s, g, AREA_CONTENT, false, &box)) {
     glaypaint__picture_release(s, &pic);
-    return glaypaint_report_refuse(s->report, "padding", "5.2.1");
+    return glaypaint_report_refuse(s->report, "padding", "5.2.2");
   }
   if (!(box.r.w > 0 && box.r.h > 0) || !(pic.w > 0 && pic.h > 0)) {
     glaypaint__picture_release(s, &pic);

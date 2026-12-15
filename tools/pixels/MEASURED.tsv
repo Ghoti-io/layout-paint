@@ -13,6 +13,7 @@ background-canvas-body-image	0	0	6400	0
 background-canvas-body-own-image	0	0	6400	0
 background-canvas-root-image	0	0	6400	0
 background-clip-content-box	0	0	40000	0
+background-clip-content-percent	0	0	40000	0
 background-clip-image-radius	54	355	40000	2
 background-image-16bit	0	0	40000	0
 background-image-alpha	0	0	40000	0
@@ -30,6 +31,7 @@ background-layers-clip-lists	0	0	40000	0
 background-layers-order	0	0	40000	0
 background-origin-border	0	0	40000	0
 background-origin-boxes	0	0	40000	0
+background-origin-content-percent	1	1900	40000	0
 background-origin-padding	0	0	40000	0
 background-origin-size-percent	0	0	40000	0
 background-position-calc	0	0	40000	0
@@ -61,7 +63,9 @@ background-size-percent-auto	0	0	40000	0
 background-size-zero	0	0	40000	0
 background-webkit-origin-size	0	0	40000	0
 bdb-clone	0	0	40000	0
+bdb-clone-image	1	2235	40000	0
 bdb-slice	0	0	40000	0
+bdb-slice-image	1	1912	40000	0
 bg-clip-border-box	0	0	40000	0
 bg-clip-content-box	0	0	40000	0
 bg-clip-padding-box	0	0	40000	0

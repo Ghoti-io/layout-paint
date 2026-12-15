@@ -43,6 +43,7 @@
 #include "text.h"
 
 #include <ghoti.io/layout/paint.h>
+#include <ghoti.io/layout/paint_box.h>
 #include <ghoti.io/layout/paint_text.h>
 #include <ghoti.io/markup/css/css_logical.h>
 #include <ghoti.io/math/basic.h>
@@ -118,6 +119,8 @@ typedef struct Piece {
   const GLAY_Box * box; ///< Hash key; NULL for a free slot.
   size_t count;         ///< Its DECORATIONS items in the list.
   size_t seen;          ///< How many the walk has passed.
+  double total;         ///< The inline extents of all its pieces, in device pixels: the unbroken box's inline size.
+  double offset;        ///< The inline extents of the pieces the walk has passed.
 } Piece;
 
 typedef struct Ctx {
@@ -1321,6 +1324,19 @@ static Piece * piece_find(Ctx * c, const GLAY_Box * box, bool insert) {
   return NULL;
 }
 
+/** The inline extent of the piece of a box that `it` is, in device pixels, snapped by its edges like the border box. */
+static double piece_extent(const Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, bool * forward) {
+  GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
+  GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false);
+  bool horizontal = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT;
+  double a = horizontal ? unit_px(it->rect.x) : unit_px(it->rect.y);
+  double l = horizontal ? unit_px(it->rect.width) : unit_px(it->rect.height);
+  if (forward) {
+    *forward = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_TOP;
+  }
+  return dmax(0, glaypaint__snap((a + l) * c->dpr) - glaypaint__snap(a * c->dpr));
+}
+
 static GLAYPAINT_Result pieces_make(Ctx * c) {
   size_t n = glay_paint_list_count(c->plist), want = 16;
   size_t decorations = 0;
@@ -1343,6 +1359,12 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
         return GLAYPAINT_ERR_INTERNAL;
       }
       p->count++;
+      {
+        const GMARK_CSS_Computed_Style * st = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
+        if (st) {
+          p->total += piece_extent(c, it, st, NULL);
+        }
+      }
     }
   }
   return GLAYPAINT_OK;
@@ -1439,8 +1461,13 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
   geometry->border.r.w = outer->r.w;
   geometry->border.r.h = outer->r.h;
   memcpy(geometry->border.c, outer->c, sizeof geometry->border.c);
+  geometry->border.shaped = outer->shaped;
+  memcpy(geometry->border.k, outer->k, sizeof geometry->border.k);
+  memcpy(geometry->border.ax, outer->ax, sizeof geometry->border.ax);
+  memcpy(geometry->border.ay, outer->ay, sizeof geometry->border.ay);
   for (int k = 0; k < 4; k++) {
     geometry->bw[k] = bw[k];
+    geometry->bw_full[k] = bw[k];
   }
   geometry->first = geometry->last = true;
   geometry->scroll_container = sc && sc->scroll_container;
@@ -1464,7 +1491,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   double zoom, pad[4], bw[4];
   bool first = true, last = true, cloned = false, ok;
   Piece * piece;
-  double x0, y0, x1, y1;
+  double x0, y0, x1, y1, piece_offset = 0, piece_total = 0, bw_full[4];
   const GMARK_CSS_Value * v;
 
   if (!box || !style || glay_box_force_hidden(box)) {
@@ -1475,6 +1502,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     first = piece->seen == 0;
     last = piece->seen + 1 == piece->count;
     piece->seen++;
+    piece_offset = piece->offset;
+    piece_total = piece->total;
+    piece->offset += piece_extent(c, it, style, NULL);
   }
   if (!is_visible(c, style)) {
     return GLAYPAINT_OK;
@@ -1519,6 +1549,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     }
   }
 
+  memcpy(bw_full, bw, sizeof bw_full);
   /* box-decoration-break: a box broken over lines is drawn as one box that was cut (slice), or each piece whole (clone). */
   v = gmark_css_computed_root(style, c->painter->props.box_sizing); /* placeholder read keeps P used on every path */
   (void)v;
@@ -1624,13 +1655,15 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           }
         }
         if (glaypaint__is_keyword(lastv, "content-box")) {
-          for (int k = 0; k < 4; k++) {
-            pad_ok = pad_ok && glaypaint__read_length(gmark_css_computed_root(style, P->padding[k]), zoom, c->dpr, 0, &pad[k]) &&
-                gmark_css_computed_root(style, P->padding[k])->kind != GMARK_CSS_VAL_PERCENTAGE;
-            ins[k] += pad_ok ? pad[k] : 0;
+          /* The padding layout used, so that a percentage (of the containing block's width) is already a length. */
+          GLAY_Unit used[4];
+          pad_ok = it->fragment && glay_fragment_padding(it->fragment, used);
+          for (int k = 0; pad_ok && k < 4; k++) {
+            pad[k] = unit_px(used[k]) * zoom * c->dpr;
+            ins[k] += pad[k];
           }
           if (!pad_ok) {
-            if ((r = refuse(c, "background-clip", "5.2.1")) != GLAYPAINT_OK) {
+            if ((r = refuse(c, "background-clip", "5.2.2")) != GLAYPAINT_OK) {
               return r;
             }
           }
@@ -1664,6 +1697,36 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       geometry.first = first;
       geometry.last = last;
       geometry.sliced = (!first || !last) && !cloned;
+      memcpy(geometry.bw_full, bw_full, sizeof bw_full);
+      if (geometry.sliced) {
+        /* The positioning area is the unbroken box: this piece's border box moved back by the pieces before it, and as long as all. */
+        bool forward = true;
+        GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
+        GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false);
+        bool horizontal = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT;
+        (void)piece_extent(c, it, style, &forward);
+        geometry.whole.x = outer.r.x;
+        geometry.whole.y = outer.r.y;
+        geometry.whole.w = outer.r.w;
+        geometry.whole.h = outer.r.h;
+        if (horizontal) {
+          geometry.whole.w = piece_total;
+          geometry.whole.x = forward ? outer.r.x - piece_offset : outer.r.x + outer.r.w + piece_offset - piece_total;
+        }
+        else {
+          geometry.whole.h = piece_total;
+          geometry.whole.y = forward ? outer.r.y - piece_offset : outer.r.y + outer.r.h + piece_offset - piece_total;
+        }
+      }
+      {
+        GLAY_Unit used[4];
+        if (it->fragment && glay_fragment_padding(it->fragment, used)) {
+          geometry.pad_used = true;
+          for (int k = 0; k < 4; k++) {
+            geometry.pad[k] = unit_px(used[k]) * zoom * c->dpr;
+          }
+        }
+      }
       geometry.is_root = box == c->root_box;
       if (canvas) {
         /* The canvas is the viewport, in the box's own space: a map that turns anything is refused. */

@@ -56,6 +56,9 @@ typedef struct GLAYPAINT_Rect {
 typedef struct GLAYPAINT_RoundRect {
   GLAYPAINT_Rect r;
   GSHGEOM_Corner c[4];
+  bool shaped;         ///< Some corner is not round (`corner-shape`): `c` are the radii of the box it was cut from, and the corners follow from `k` and the anchors.
+  double k[4];         ///< The `K` of each corner's superellipse, when `shaped`.
+  double ax[4], ay[4]; ///< The corner of the box each corner was cut from, when `shaped`.
 } GLAYPAINT_RoundRect;
 
 /** An affine map: x' = a x + c y + e, y' = b x + d y + f. */
@@ -90,6 +93,10 @@ typedef struct GLAYPAINT_BoxGeometry {
   bool is_root;                ///< The root element's background (its positioning area under `fixed` is the viewport; unused by `scroll`).
   bool first, last;            ///< The first and last fragment of a box broken over several.
   bool sliced;                 ///< The box is broken over several fragments and each is a slice of one box (`box-decoration-break: slice`).
+  GLAYPAINT_Rect whole;        ///< When `sliced`: the border box of the unbroken box, in the same space as `border`.
+  double bw_full[4];           ///< The border widths of the unbroken box (the same as `bw` unless `sliced`).
+  bool pad_used;               ///< `pad` is what layout used.
+  double pad[4];               ///< The used padding in device pixels, top, right, bottom, left; layout's, so a percentage is already resolved.
   bool scroll_container;       ///< The box clips and scrolls its content.
   bool canvas;                 ///< The layers are the canvas's: painted over `canvas_rect` whatever `background-clip` says.
   GLAYPAINT_Rect canvas_rect;  ///< The viewport in the box's own space.

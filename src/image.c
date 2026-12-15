@@ -30,6 +30,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "contour.h"
 #include "paintimg.h"
 
 #include <ghoti.io/image/ops.h>
@@ -525,7 +526,7 @@ GLAYPAINT_Result glaypaint__clip_round_rect(const GLAYPAINT_Surface * s, GLAYPAI
     }
     square = square && c[k].rx == 0;
   }
-  if (!square && gshgeom_rounded_rect_check(rr->r.w, rr->r.h, c) != GSHGEOM_OK) {
+  if (!rr->shaped && !square && gshgeom_rounded_rect_check(rr->r.w, rr->r.h, c) != GSHGEOM_OK) {
     for (int k = 0; k < 4; k++) {
       c[k].rx *= 1.0 - 9.094947017729282e-13;
       c[k].ry *= 1.0 - 9.094947017729282e-13;
@@ -534,8 +535,13 @@ GLAYPAINT_Result glaypaint__clip_round_rect(const GLAYPAINT_Surface * s, GLAYPAI
   if ((g = gshgeom_path_create(NULL, NULL, 2, &path)) != GSHGEOM_OK) {
     return from_geom(g);
   }
-  g = square ? gshgeom_path_add_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, 0, 0)
-             : gshgeom_path_add_rounded_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, 0, 0);
+  if (rr->shaped) {
+    g = glaypaint__path_add_shaped(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, rr->c, rr->k, rr->ax, rr->ay);
+  }
+  else {
+    g = square ? gshgeom_path_add_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, 0, 0)
+               : gshgeom_path_add_rounded_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, 0, 0);
+  }
   if (g != GSHGEOM_OK) {
     gshgeom_path_destroy(path);
     return from_geom(g);
