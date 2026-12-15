@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>top-layer-popover</title>
+<meta name="spec" content="css-position-4 §top-layer; HTML §popover">
+<meta name="assert" content="A popover (overlay: auto) is painted over a later sibling with a higher z-index, and is not clipped by an ancestor with overflow hidden; it has no backdrop.">
+<meta name="top-layer" content="popover p">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 20px; top: 20px; width: 60px; height: 60px; overflow: hidden; background: #cc9933; }
+#p { position: absolute; left: 40px; top: 40px; width: 100px; height: 50px; margin: 0; padding: 0; border: 0; background: #339966; }
+.z { position: absolute; left: 60px; top: 60px; width: 80px; height: 80px; background: #cc3333; z-index: 99; }
+</style>
+<div class=c><div id=p popover></div></div>
+<div class=z></div>
