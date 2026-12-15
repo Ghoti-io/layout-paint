@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-overflow-radius</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A rounded overflow clip is turned with its box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 50px; top: 40px; width: 90px; height: 70px; background: #ddbb22; overflow: hidden; border-radius: 30px; border: 6px solid #222222; transform: rotate(-20deg); }
+.a div { position: absolute; left: 40px; top: 20px; width: 120px; height: 100px; background: #3355cc; }
+</style>
+<div class=a><div></div></div>

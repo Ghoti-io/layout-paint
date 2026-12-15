@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-scale</title>
+<meta name="spec" content="css-transforms-1 §two-d-transform-functions">
+<meta name="assert" content="scale() multiplies about the origin; scaleX() and scaleY() act on one axis; a negative factor flips the box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c { position: absolute; width: 20px; height: 20px; }
+.a { left: 30px; top: 30px; background: #cc3333; transform: scale(2); }
+.b { left: 100px; top: 40px; background: #33aa55; transform: scale(2, 0.5); transform-origin: 0 0; }
+.c { left: 120px; top: 120px; background: #3355cc; transform: scaleX(-3); transform-origin: 0 0; border-left: 8px solid #ddbb22; width: 12px; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

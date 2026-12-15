@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backface-hidden-2d</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="assert" content="A rotation in the plane, a scale and a translation show the front, so a box with them is drawn; a mirror (a negative scale) is a flip in the plane and leaves the front facing the viewer.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c, .d { position: absolute; width: 50px; height: 30px; backface-visibility: hidden; background: #3355cc; border-left: 12px solid #222222; }
+.a { left: 20px; top: 20px; transform: rotate(180deg); }
+.b { left: 110px; top: 20px; transform: scaleX(-1); }
+.c { left: 20px; top: 110px; transform: scale(-1, -1) translate(10px, 0); }
+.d { left: 110px; top: 110px; transform: none; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div><div class=d></div>

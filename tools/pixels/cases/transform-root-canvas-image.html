@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-root-canvas-image</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="The image the root gives the canvas is not turned with the root, and is placed against the root's box where it is without the transformation.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+html { margin: 0; padding: 20px; background: #ffd url(/images/quad-8x6.png) no-repeat 30px 40px / 64px 48px; image-rendering: pixelated; transform: rotate(10deg); }
+body { margin: 0; height: 100px; border: 2px solid #222222; }
+.a { width: 40px; height: 40px; background: #cc3333; }
+</style>
+<div class=a></div>

@@ -42,6 +42,7 @@
 #include "partial.h"
 #include "text.h"
 #include "group.h"
+#include "transform.h"
 
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/layout/paint_box.h>
@@ -139,6 +140,8 @@ typedef struct Ctx {
 
   /* The chain. */
   Aff * map;              ///< Per node, the map to device pixels: scroll offsets, sticky shifts and transforms of the chain.
+  unsigned char * chain_kind; ///< Per node, what its map is the whole of: CHAIN_2D, CHAIN_PLANE or CHAIN_PROJECTIVE.
+  double (*chain_m4)[16]; ///< Per node that is not CHAIN_2D, the chain as a 4 by 4 matrix in device pixels (transform.h).
   double * shift_x, * shift_y; ///< Per node, what a scroll, sticky or anchor node shifts its content by, in CSS px (scroll.c).
   size_t * clip_parent;   ///< Per node, the nearest ancestor node (not itself) that is a clip.
   size_t * clip_depth;    ///< Per node, how many clips are in its chain, itself included.
@@ -388,15 +391,84 @@ static void scroll_offset(Ctx * c, const GLAY_Fragment * fragment, double * dx, 
   }
 }
 
-static bool matrix_is_2d(const double * m) {
-  return m[2] == 0 && m[3] == 0 && m[6] == 0 && m[7] == 0 && m[8] == 0 && m[9] == 0 && m[10] == 1 && m[11] == 0 &&
-      m[14] == 0 && m[15] == 1;
+/* What the map of a node is the whole of (transform.h). A chain of two dimensional matrices is a map of the plane, `map`. A matrix with
+   a third dimension keeps the chain as a 4 by 4 matrix, which is a map of the plane when it does not make a perspective of it
+   (an element turned about an axis with no perspective, seen from above). A chain that makes one is a planar projective map, which
+   the scene has no primitive for until the rendering contexts of 5.11b: it is refused by name and its `map` is the identity. */
+enum { CHAIN_2D = 0, CHAIN_PLANE, CHAIN_PROJECTIVE };
+
+/** Node `i`'s map from its 4 by 4 matrix. */
+static void chain_derive(Ctx * c, size_t i) {
+  double a[6];
+  if (glaypaint__matrix_plane_affine(c->chain_m4[i], a)) {
+    c->chain_kind[i] = CHAIN_PLANE;
+    c->map[i].a = a[0];
+    c->map[i].b = a[1];
+    c->map[i].c = a[2];
+    c->map[i].d = a[3];
+    c->map[i].e = a[4];
+    c->map[i].f = a[5];
+  }
+  else {
+    c->chain_kind[i] = CHAIN_PROJECTIVE;
+    c->map[i] = aff_identity();
+  }
+}
+
+/** Node `i` takes its parent `p`'s chain, which it then adds to. */
+static void chain_inherit(Ctx * c, size_t i, size_t p) {
+  c->map[i] = c->map[p];
+  c->chain_kind[i] = c->chain_kind[p];
+  if (c->chain_kind[p] != CHAIN_2D) {
+    memcpy(c->chain_m4[i], c->chain_m4[p], sizeof c->chain_m4[i]);
+  }
+}
+
+/** Node `i`, which has inherited its parent's chain, adds a shift of `(x, y)` device pixels inside it. */
+static void chain_shift(Ctx * c, size_t i, double x, double y) {
+  if (c->chain_kind[i] == CHAIN_2D) {
+    c->map[i] = aff_compose(c->map[i], aff_translate(x, y));
+    return;
+  }
+  {
+    double t[16];
+    glaypaint__matrix_translate(t, x, y);
+    glaypaint__matrix_multiply(c->chain_m4[i], c->chain_m4[i], t);
+  }
+  chain_derive(c, i);
+}
+
+/** Node `i`, which has inherited its parent's chain, adds the matrix `m` of a transform node (in CSS pixels) inside it. */
+static void chain_transform(Ctx * c, size_t i, const GLAY_PaintNode * n) {
+  double a[16];
+  if (c->chain_kind[i] == CHAIN_2D && glaypaint__matrix_is_2d(n->matrix.m)) {
+    const double * m = n->matrix.m;
+    Aff t = {m[0], m[1], m[4], m[5], m[12] * c->dpr, m[13] * c->dpr};
+    c->map[i] = aff_compose(c->map[i], t);
+    return;
+  }
+  if (c->chain_kind[i] == CHAIN_2D) {
+    const Aff * p = &c->map[i];
+    memset(c->chain_m4[i], 0, sizeof c->chain_m4[i]);
+    c->chain_m4[i][0] = p->a;
+    c->chain_m4[i][1] = p->b;
+    c->chain_m4[i][4] = p->c;
+    c->chain_m4[i][5] = p->d;
+    c->chain_m4[i][10] = c->chain_m4[i][15] = 1;
+    c->chain_m4[i][12] = p->e;
+    c->chain_m4[i][13] = p->f;
+  }
+  glaypaint__matrix_device(a, n->matrix.m, c->dpr, n->flattens);
+  glaypaint__matrix_multiply(c->chain_m4[i], c->chain_m4[i], a);
+  chain_derive(c, i);
 }
 
 /** Work every node's map and clip chain out, once, in the order the list gives them (a parent comes first). */
 static GLAYPAINT_Result chain_make(Ctx * c) {
   c->node_count = glay_paint_list_node_count(c->plist);
   c->map = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->map);
+  c->chain_kind = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->chain_kind);
+  c->chain_m4 = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->chain_m4);
   /* A scroll container with scrollbars cuts twice: its padding edge, rounded, and its scrollport, a rectangle inside it. The
      second cut is a clip of its own in the chain, numbered node_count + the node's, so the arrays below hold both. */
   c->clip_parent = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->clip_parent);
@@ -406,7 +478,7 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
   c->pending = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->pending);
   c->shift_x = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_x);
   c->shift_y = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_y);
-  if (!c->map || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending || !c->shift_x || !c->shift_y) {
+  if (!c->map || !c->chain_kind || !c->chain_m4 || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending || !c->shift_x || !c->shift_y) {
     return GLAYPAINT_ERR_OOM;
   }
   {
@@ -434,7 +506,7 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
     if (p >= i) {
       return GLAYPAINT_ERR_INTERNAL; /* the list says a parent comes first */
     }
-    c->map[i] = c->map[p];
+    chain_inherit(c, i, p);
     c->clip_parent[i] = c->is_clip[p] ? p : c->clip_parent[p];
     c->clip_depth[i] = c->clip_depth[p];
     switch (n->kind) {
@@ -456,7 +528,7 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
           c->clip_parent[i] = v;
           c->clip_depth[i]++;
         }
-        c->map[i] = aff_compose(c->map[p], aff_translate(c->shift_x[i] * c->dpr, c->shift_y[i] * c->dpr));
+        chain_shift(c, i, c->shift_x[i] * c->dpr, c->shift_y[i] * c->dpr);
         break;
       }
       case GLAY_PAINT_NODE_CLIP:
@@ -464,13 +536,11 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
         c->clip_depth[i]++;
         break;
       case GLAY_PAINT_NODE_TRANSFORM:
-        if (matrix_is_2d(n->matrix.m)) {
-          const double * m = n->matrix.m;
-          Aff a = {m[0], m[1], m[4], m[5], m[12] * c->dpr, m[13] * c->dpr};
-          c->map[i] = aff_compose(c->map[p], a);
-        }
-        else {
-          GLAYPAINT_Result r = refuse(c, "transform-3d", "5.11");
+        chain_transform(c, i, n);
+        if (!n->flattens || c->chain_kind[i] == CHAIN_PROJECTIVE) {
+          /* What this node is under keeps its depth (it is in a 3D rendering context) or is seen in perspective: the planes of a
+             context, and the map of a plane that is not affine, are 5.11b's. */
+          GLAYPAINT_Result r = refuse(c, "transform-3d", "5.11b");
           if (r != GLAYPAINT_OK) {
             return r;
           }
@@ -478,7 +548,7 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
         break;
       case GLAY_PAINT_NODE_STICKY:
       case GLAY_PAINT_NODE_ANCHOR:
-        c->map[i] = aff_compose(c->map[p], aff_translate(c->shift_x[i] * c->dpr, c->shift_y[i] * c->dpr));
+        chain_shift(c, i, c->shift_x[i] * c->dpr, c->shift_y[i] * c->dpr);
         break;
       default:
         return GLAYPAINT_ERR_INTERNAL;
@@ -1517,6 +1587,14 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
     geometry->bw_full[k] = bw[k];
   }
   geometry->first = geometry->last = true;
+  for (size_t n = it->node; n != 0;) {
+    const GLAY_PaintNode * node = glay_paint_list_node(c->plist, n);
+    if (node->kind == GLAY_PAINT_NODE_TRANSFORM) {
+      geometry->transformed = true;
+      break;
+    }
+    n = node->parent;
+  }
   geometry->scroll_container = sc && sc->scroll_container;
   geometry->zoom = zoom;
   if (it->fragment) {
@@ -1533,12 +1611,26 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
 
 static GLAYPAINT_Result canvas_group_end(Ctx * c);
 
+/** The node a root's canvas layers are drawn under: the root's chain without the transform nodes of the root's own fragment. */
+static size_t canvas_node(const Ctx * c, const GLAY_PaintItem * it) {
+  size_t node = it->node;
+  while (node != 0) {
+    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);
+    if (n->kind != GLAY_PAINT_NODE_TRANSFORM || n->fragment != it->fragment) {
+      break;
+    }
+    node = n->parent;
+  }
+  return node;
+}
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
   const GLAYPAINT_Props * P = &c->painter->props;
   GLAYPAINT_Result r;
-  Aff map;
+  Aff map, cmap = {1, 0, 0, 1, 0, 0};
+  size_t cnode = 0;
   Rect border;
   RRect outer;
   Side sides[4];
@@ -1759,7 +1851,17 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     if (canvas || !(box == c->root_box ? c->root_propagates : box == c->body)) {
       GLAYPAINT_Surface surface;
       GLAYPAINT_BoxGeometry geometry;
-      surface_make(c, map, &surface);
+      if (canvas) {
+        /* The canvas is the viewport's, whatever the root is drawn under (CSS Transforms 1, "transform-property": the canvas
+           background of a transformed root is not transformed): its layers are positioned against the root's box where it is
+           with no transform of its own, in the chain without the root's own transform nodes. */
+        cnode = canvas_node(c, it);
+        cmap = c->map[cnode];
+        if ((r = activate(c, cnode)) != GLAYPAINT_OK) {
+          return r;
+        }
+      }
+      surface_make(c, canvas ? cmap : map, &surface);
       surface.animation_style = canvas ? style : NULL; /* only the root's image-animation reaches the canvas */
       geometry_make(c, it, canvas ? c->canvas_style : style, &outer, bw, zoom, &geometry);
       geometry.first = first;
@@ -1797,19 +1899,24 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       }
       geometry.is_root = box == c->root_box;
       if (canvas) {
-        /* The canvas is the viewport, in the box's own space: a map that turns anything is refused. */
-        if (map.b != 0 || map.c != 0 || map.a == 0 || map.d == 0) {
-          r = refuse(c, "transform", "5.11");
+        /* The canvas is the viewport, in the box's own space. What is above the root is a scroll, which is a shift, and a zoom of
+           the viewport as a whole; a chain that turns, or that is flat, cannot be here (its transform nodes are the root's own,
+           which `canvas_node` left out), so that is an error of the caller. */
+        if (cmap.b != 0 || cmap.c != 0 || cmap.a == 0 || cmap.d == 0) {
+          r = GLAYPAINT_ERR_INTERNAL;
         }
         else {
           double vw = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr), vh = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
-          double x0c = -map.e / map.a, y0c = -map.f / map.d;
+          double x0c = -cmap.e / cmap.a, y0c = -cmap.f / cmap.d;
           geometry.canvas = true;
           geometry.canvas_rect.x = x0c;
           geometry.canvas_rect.y = y0c;
-          geometry.canvas_rect.w = vw / map.a;
-          geometry.canvas_rect.h = vh / map.d;
+          geometry.canvas_rect.w = vw / cmap.a;
+          geometry.canvas_rect.h = vh / cmap.d;
           r = glaypaint__draw_layers(&surface, &geometry);
+        }
+        if (r == GLAYPAINT_OK) {
+          r = activate(c, it->node);
         }
       }
       else {
@@ -2310,11 +2417,50 @@ static GLAYPAINT_Result text_line(Ctx * c, const GLAY_PaintItem * it) {
   return glaypaint__text_item(c->text, it);
 }
 
+/**
+ * Whether the stacking context or container that begins with `it` is hidden by `backface-visibility: hidden` (CSS Transforms 2,
+ * "backface-visibility-property"): its own transformation turns its back to the viewer. A box is judged by its own matrix, relative to
+ * the plane its parent flattens it into (the text: "relative to the parent of the element that establishes the 3D rendering
+ * context"), so a flat parent that is turned over does not hide a child whose own matrix does not. A box in a rendering context
+ * (its node does not flatten) is 5.11b's, which the property `transform-style` is refused for until then.
+ */
+static bool back_hidden(const Ctx * c, const GLAY_PaintItem * it) {
+  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+  const GLAY_PaintNode * n;
+  if (!style || !glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.backface_visibility), "hidden")) {
+    return false;
+  }
+  n = glay_paint_list_node(c->plist, it->node);
+  if (!n || n->kind != GLAY_PAINT_NODE_TRANSFORM || !n->flattens || !n->fragment || glay_fragment_box(n->fragment) != it->box) {
+    return false;
+  }
+  return glaypaint__matrix_back_faces(n->matrix.m);
+}
+
 static GLAYPAINT_Result walk(Ctx * c) {
   size_t n = glay_paint_list_count(c->plist);
+  size_t hidden = 0; /* how deep inside a box whose back is toward the viewer the walk is: its whole subtree is skipped */
   GLAYPAINT_Result r;
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    if (hidden) {
+      if (it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) {
+        hidden++;
+      }
+      else if (it->kind == GLAY_PAINT_CONTEXT_END || it->kind == GLAY_PAINT_CONTAINER_END) {
+        hidden--;
+      }
+      continue;
+    }
+    if ((it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) && back_hidden(c, it)) {
+      hidden = 1;
+      continue;
+    }
+    /* Under a chain whose map is a perspective (refused by name, 5.11b) nothing is drawn: it would be drawn in the wrong place. */
+    if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT) &&
+        it->node < c->node_count && c->chain_kind[it->node] == CHAIN_PROJECTIVE) {
+      continue;
+    }
     if (it->box && (r = sweep(c, (const GMARK_CSS_Computed_Style *)glay_box_style(it->box))) != GLAYPAINT_OK) {
       return r;
     }
@@ -2430,6 +2576,8 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
   {
     const GLAYPAINT_Allocator * a = &painter->allocator;
     a->free_fn(a->ctx, c.map);
+    a->free_fn(a->ctx, c.chain_kind);
+    a->free_fn(a->ctx, c.chain_m4);
     a->free_fn(a->ctx, c.clip_parent);
     a->free_fn(a->ctx, c.clip_depth);
     a->free_fn(a->ctx, c.is_clip);

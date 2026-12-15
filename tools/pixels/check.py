@@ -838,7 +838,7 @@ def command_score(args):
 
 
 REFUSE = os.path.join(HERE, "refuse")
-REFUSES = re.compile(r'<meta name="refuses" content="([a-z0-9-]+) ([0-9.]+)">')
+REFUSES = re.compile(r'<meta name="refuses" content="([a-z0-9-]+) ([0-9][0-9.]*[a-z]?)">')
 
 
 def refusal_verdict(wanted, code, stderr):
@@ -849,7 +849,7 @@ def refusal_verdict(wanted, code, stderr):
     for line in stderr.splitlines():
         if line.startswith("refused: "):
             for part in line[len("refused: "):].split("; "):
-                m = re.fullmatch(r"(\S+) \(owner ([0-9.]+)\)", part.strip())
+                m = re.fullmatch(r"(\S+) \(owner ([0-9][0-9.]*[a-z]?)\)", part.strip())
                 if m:
                     named.add((m.group(1), m.group(2)))
     if not wanted:

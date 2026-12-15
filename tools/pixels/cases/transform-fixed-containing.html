@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-fixed-containing</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A transformed box is the containing block of its fixed-position descendants, which move and turn with it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 40px; top: 40px; width: 100px; height: 80px; background: #ddbb22; transform: rotate(10deg); }
+.f { position: fixed; left: 10px; top: 20px; width: 40px; height: 30px; background: #cc3333; }
+</style>
+<div class=a><div class=f></div></div>

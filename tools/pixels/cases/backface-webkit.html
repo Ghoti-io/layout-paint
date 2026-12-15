@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backface-webkit</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="assert" content="The prefixed -webkit-backface-visibility is an alias of backface-visibility.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #cc3333; -webkit-backface-visibility: hidden; transform: rotateY(180deg); }
+.b { position: absolute; left: 30px; top: 110px; width: 60px; height: 40px; background: #3355cc; -webkit-backface-visibility: hidden; transform: rotateY(30deg); }
+</style>
+<div class=a></div><div class=b></div>

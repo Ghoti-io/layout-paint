@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-nested</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="Transformations are cumulative: an element makes its local coordinate system inside that of its parent.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 40px; top: 40px; width: 120px; height: 100px; background: #ddbb22; transform: rotate(20deg); }
+.c { position: absolute; left: 20px; top: 20px; width: 50px; height: 30px; background: #cc3333; transform: rotate(-20deg) translate(30px, 20px); }
+</style>
+<div class=p><div class=c></div></div>

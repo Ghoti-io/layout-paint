@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offset-anchor</title>
+<meta name="spec" content="motion-1 §offset-anchor-property">
+<meta name="assert" content="offset-anchor is the point of the box that sits on the path and the one it turns about; the default is the transform-origin.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; left: 0; top: 0; width: 40px; height: 20px; offset-distance: 50%; offset-rotate: 40deg; }
+.a { background: #cc3333; offset-anchor: left top; offset-path: path('M 40 50 L 140 50'); }
+.b { background: #3355cc; offset-anchor: 100% 100%; offset-path: path('M 40 130 L 140 130'); }
+.m { position: absolute; left: 88px; top: 48px; width: 4px; height: 4px; background: #222222; }
+.n { position: absolute; left: 88px; top: 128px; width: 4px; height: 4px; background: #222222; }
+</style>
+<div class=a></div><div class=b></div><div class=m></div><div class=n></div>

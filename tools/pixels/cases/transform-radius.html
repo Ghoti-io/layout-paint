@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-radius</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A rounded box is turned with its corners, the border and the clip of the background following the curve.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 40px; top: 50px; width: 120px; height: 70px; background: #ddbb22; border: 10px solid #3355cc; border-radius: 24px 8px 40px 0; transform: rotate(18deg); }
+</style>
+<div class=a></div>

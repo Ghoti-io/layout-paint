@@ -181,7 +181,7 @@ def read_pending(path, cases):
         if not line.strip() or line.startswith("#"):
             continue
         cols = line.split("\t")
-        if len(cols) != 3 or not all(c.strip() for c in cols) or not re.fullmatch(r"[0-9]+(\.[0-9]+)*", cols[1]):
+        if len(cols) != 3 or not all(c.strip() for c in cols) or not re.fullmatch(r"[0-9]+(\.[0-9]+)*[a-z]?", cols[1]):
             raise PixCaseError("%s:%d: a row is `case<TAB>owner slice<TAB>reason`" % (path, number))
         if cols[0] not in cases:
             raise PixCaseError("%s:%d: %s is not a case" % (path, number, cols[0]))

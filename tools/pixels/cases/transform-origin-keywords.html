@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-origin-keywords</title>
+<meta name="spec" content="css-transforms-1 §transform-origin-property">
+<meta name="assert" content="Keywords and lengths give the origin from the top left corner of the box; the rotation turns about it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c, .d { position: absolute; width: 40px; height: 30px; background: #3355cc; }
+.m { position: absolute; width: 4px; height: 4px; background: #222222; }
+.a { left: 30px; top: 30px; transform: rotate(30deg); transform-origin: top left; }
+.b { left: 120px; top: 30px; transform: rotate(30deg); transform-origin: right bottom; }
+.c { left: 30px; top: 120px; transform: rotate(30deg); transform-origin: 10px 20px; }
+.d { left: 120px; top: 120px; transform: rotate(30deg); transform-origin: -20px 50%; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div><div class=d></div>

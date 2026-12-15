@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-text-fraction</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="Text in a box moved by a fraction of a pixel is drawn at that fraction in the box's own space.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+body { font: 20px/20px Ahem; letter-spacing: 4px; color: #222222; }
+.a { position: absolute; left: 20px; top: 20px; transform: translate(0.5px, 0.5px); }
+.b { position: absolute; left: 20px; top: 70px; transform: translate(0.25px, 0.25px); }
+.c { position: absolute; left: 20px; top: 120px; }
+</style>
+<div class=a>XX</div><div class=b>XX</div><div class=c>XX</div>

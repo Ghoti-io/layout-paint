@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-overflow-clip</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="overflow: hidden clips to the padding box in the box's own coordinates, so a turned box clips its content with turned edges.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 50px; top: 40px; width: 90px; height: 60px; background: #ddbb22; overflow: hidden; transform: rotate(20deg); }
+.a div { position: absolute; left: 50px; top: 30px; width: 120px; height: 100px; background: #cc3333; }
+</style>
+<div class=a><div></div></div>

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-list-order</title>
+<meta name="spec" content="css-transforms-1 §transform-property">
+<meta name="assert" content="The functions of a list are multiplied left to right, so each acts in the coordinate system the earlier ones made: translate then rotate is not rotate then translate.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; left: 30px; width: 40px; height: 20px; }
+.a { top: 50px; background: #cc3333; transform: translate(50px, 0) rotate(40deg); }
+.b { top: 130px; background: #3355cc; transform: rotate(40deg) translate(50px, 0); }
+</style>
+<div class=a></div><div class=b></div>

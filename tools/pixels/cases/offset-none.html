@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offset-none</title>
+<meta name="spec" content="motion-1 §offset-path-property">
+<meta name="assert" content="offset-distance and offset-rotate do nothing while offset-path is none.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 30px; top: 30px; width: 50px; height: 30px; background: #33aa55; offset-distance: 40px; offset-rotate: 40deg; offset-anchor: 100% 100%; }
+</style>
+<div class=a></div>

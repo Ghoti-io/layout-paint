@@ -93,6 +93,7 @@ typedef struct GLAYPAINT_BoxGeometry {
   GLAYPAINT_RoundRect border;  ///< The border box, rounded by the radii as they stand (after a cut of `box-decoration-break`).
   double bw[4];                ///< The used border widths in device pixels: top, right, bottom, left.
   double scroll_dx, scroll_dy; ///< The box's own scroll offset in device pixels (for `background-attachment: local`).
+  bool transformed;            ///< A transform node is in the element's chain: `background-attachment: fixed` is then `scroll` (CSS Transforms 1).
   bool is_root;                ///< The root element's background (its positioning area under `fixed` is the viewport; unused by `scroll`).
   bool first, last;            ///< The first and last fragment of a box broken over several.
   bool sliced;                 ///< The box is broken over several fragments and each is a slice of one box (`box-decoration-break: slice`).

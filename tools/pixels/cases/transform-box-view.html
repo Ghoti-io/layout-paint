@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-box-view</title>
+<meta name="spec" content="css-transforms-1 §transform-box">
+<meta name="assert" content="The initial transform-box, view-box, is the border box for a box with a CSS layout box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; width: 40px; height: 20px; padding: 10px 40px 10px 10px; border: 10px solid #222222; background: #cc3333; transform: rotate(-30deg); }
+.a { left: 20px; top: 40px; }
+.b { left: 20px; top: 120px; transform-box: view-box; }
+</style>
+<div class=a></div><div class=b></div>

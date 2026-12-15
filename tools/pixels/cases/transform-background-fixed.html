@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-background-fixed</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A background-attachment of fixed is treated as scroll for an element that a transform affects: the image is placed in the element and turned with it.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 40px; top: 50px; width: 110px; height: 70px; background: url(/images/quad-8x6.png) fixed 0 0 / 64px 48px no-repeat; image-rendering: pixelated; transform: rotate(12deg); }
+</style>
+<div class=a></div>

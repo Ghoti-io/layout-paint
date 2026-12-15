@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-outline</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="An outline is drawn in the coordinates of its element, so a turned box has a turned outline.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 50px; top: 50px; width: 90px; height: 50px; background: #ddbb22; outline: 4px solid #cc3333; outline-offset: 6px; transform: rotate(-12deg); }
+</style>
+<div class=a></div>

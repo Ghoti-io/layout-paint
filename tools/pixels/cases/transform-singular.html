@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-singular</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A transformation matrix that cannot be inverted draws nothing, the box and what is inside it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 20px; top: 20px; width: 40px; height: 40px; background: #cc3333; transform: scale(0); }
+.a div { width: 20px; height: 20px; background: #3355cc; }
+.b { position: absolute; left: 100px; top: 20px; width: 40px; height: 40px; background: #33aa55; transform: matrix(1, 1, 2, 2, 0, 0); }
+.c { position: absolute; left: 20px; top: 120px; width: 40px; height: 40px; background: #ddbb22; }
+</style>
+<div class=a><div></div></div><div class=b></div><div class=c></div>

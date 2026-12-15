@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backface-hidden-rotatey</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="assert" content="backface-visibility: hidden hides a box whose back faces the viewer, here turned half a turn about y, and shows one whose front still does.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c, .d { position: absolute; width: 60px; height: 40px; backface-visibility: hidden; }
+.a { left: 20px; top: 20px; background: #cc3333; transform: rotateY(180deg); }
+.b { left: 110px; top: 20px; background: #33aa55; transform: rotateY(80deg); }
+.c { left: 20px; top: 110px; background: #3355cc; transform: rotateY(100deg); }
+.d { left: 110px; top: 110px; background: #ee8822; transform: rotateY(260deg); }
+</style>
+<div class=a></div><div class=b></div><div class=c></div><div class=d></div>

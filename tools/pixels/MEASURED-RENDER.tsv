@@ -76,3 +76,7 @@ group-opacity-twice-not	ENVELOPE	1	26200	40000
 image-rendering-bilinear-enlarge	FILTER	21	375	40000
 list-style-image-gradient-reference	ENVELOPE	0	0	40000
 object-fit-filter-fill	FILTER	21	375	40000
+offset-path-shape	ENVELOPE	0	0	40000
+transform-border-fraction-scale	ENVELOPE	1	152	40000
+transform-border-fraction-translate	ENVELOPE	1	226	40000
+transform-text-fraction	ENVELOPE	1	40	40000

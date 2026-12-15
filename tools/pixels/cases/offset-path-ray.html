@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offset-path-ray</title>
+<meta name="spec" content="motion-1 §offset-path-property">
+<meta name="assert" content="ray() is a half line from the box's offset-position (its own place for auto) at an angle clockwise from up; the distance is along it.">
+<meta name="oracle" content="chromium Firefox 158 draws neither box for ray()">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 20px; top: 150px; width: 30px; height: 20px; background: #cc3333; offset-path: ray(60deg closest-side); offset-distance: 80px; offset-rotate: 0deg; offset-anchor: left top; }
+.b { position: absolute; left: 150px; top: 150px; width: 30px; height: 20px; background: #3355cc; offset-path: ray(-45deg); offset-distance: 70px; offset-rotate: 0deg; offset-anchor: left top; }
+</style>
+<div class=a></div><div class=b></div>

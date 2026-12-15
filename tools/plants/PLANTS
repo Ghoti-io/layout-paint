@@ -108,3 +108,12 @@ bbm-group-missing	group-bbm-layer-outside-color	src/lower.c	glaypaint__bbm_activ
 bbm-list-clamped-not-repeated	group-bbm-list-repeat	src/group.c	return mode_of(&v->children[index % v->child_count]);	return mode_of(&v->children[index < v->child_count ? index : v->child_count - 1]);
 crossfade-sum-over-100-kept	group-crossfade-over	src/group.c	  if (sum > 100.0) {\n    for	  if (sum > 1e9) {\n    for
 crossfade-omitted-not-shared	group-crossfade-omitted	src/group.c	out[i] = has[i] ? given[i] : rest / (double)omitted;	out[i] = has[i] ? given[i] : 100.0 * rest / (double)omitted;
+transform-composed-inside-out	transform-nested-scale	src/lower.c	c->map[i] = aff_compose(c->map[i], t);	c->map[i] = aff_compose(t, c->map[i]);
+transform-translation-in-css-pixels	transform-dpr2	src/lower.c	m[12] * c->dpr, m[13] * c->dpr};	m[12], m[13]};
+backface-read-from-the-front	backface-hidden-rotatey	src/lower.c	return glaypaint__matrix_back_faces(n->matrix.m);	return !glaypaint__matrix_back_faces(n->matrix.m);
+backface-subtree-drawn	backface-hidden-subtree	src/lower.c	    if ((it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) && back_hidden(c, it)) {\n      hidden = 1;	    if ((it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) && back_hidden(c, it)) {\n      hidden = 0;
+backface-mirror-is-a-back	backface-hidden-2d	src/transform.c	return cofactor * det < 0;	return cofactor * det < 0 || det < 0;
+canvas-turned-with-the-root	transform-root-canvas-image	src/lower.c	  while (node != 0) {\n    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);	  while (0) {\n    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);
+text-baseline-snapped-before-the-move	transform-text-fraction	src/text.c	chain.d == 1 ? chain.f : 0.0;	chain.d == 1 ? 0.0 : 0.0;
+flat-parent-keeps-its-depth	transform-3d-flat-nested	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && dpr < 0) {\n    out[2]
+fixed-background-kept-under-a-transform	transform-background-fixed	src/layer.c	if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {	if (attach == ATTACH_FIXED && !g->transformed && !g->canvas) {

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-blend</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A blend mode on a transformed box blends the box as drawn, turned, with what is behind it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 100px; background: #40c0ff; }
+.a { position: absolute; left: 50px; top: 40px; width: 100px; height: 100px; background: #ff8040; mix-blend-mode: multiply; transform: rotate(30deg); }
+</style>
+<div class=s></div><div class=a></div>

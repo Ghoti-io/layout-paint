@@ -58,7 +58,9 @@ unconverted. A form of color not yet converted is a refusal by name, never a wro
 The scene's maps are affine, so `perspective` and `preserve-3d` cannot be expressed in them. Layout hands each item's
 matrix; the painter does the geometry (depth sort and splitting of the planes of one rendering context, as CSS
 Transforms 2 requires and one of the two pinned browsers does) and draws each convex piece through a planar projective
-map. Until the scene has that primitive, the 3D half is a refusal by name.
+map. Until the scene has that primitive, the 3D half is a refusal by name, owned by 5.11b: `perspective`,
+`perspective-origin`, `transform-style` and the `-webkit-` forms of the three, and a chain that is not a map of the plane
+(section 17). A 3D matrix in a flat context is not part of it; section 17 says what is drawn.
 
 ## 6. Where the browsers split
 
@@ -140,8 +142,9 @@ reorders: stacking is layout's, tested there.
 
 * **The chain.** Each node of the list's chain (scroll, clip, transform, sticky) has an affine map in device pixels; a
   clip node is a rectangle rounded by the padding edge's radii (the border radii less the border widths); a switch from one
-  node to another pops and pushes the clips of the two chains down to their common ancestor. A 3D transform is refused
-  (`transform-3d`, 5.11). Scrolling, sticky and anchor nodes are maps too (section 14).
+  node to another pops and pushes the clips of the two chains down to their common ancestor. A transform node is a map of the
+  plane (section 17); a chain that is not one is refused (`transform-3d`, 5.11b). Scrolling, sticky and anchor nodes are maps too
+  (section 14).
 * **The canvas.** The root's background color paints the canvas; a root with none and no image hands it to the `body`
   (CSS Backgrounds 3, 2.11.2), which then paints no background of its own. The canvas covers the viewport.
 * **Colors.** A computed color is converted once, to the way a browser holds it: an alpha rounded to a byte, and each channel
@@ -431,7 +434,47 @@ is the pin: `tools/pixels/MEASURED-RENDER.tsv` shows the largest difference of e
 A case that is exact stays exact. The measurement, its formula and the candidates it rejected are `PROBES.md` 13.
 
 **Not built.** `filter`, `mask`, `clip-path` and `backdrop-filter` on a context that is also a group are drawn by 5.9 and 5.10
-and refused by name until then, as is any transform (5.11): the context they make is still a group here. `backface-visibility`
-belongs to 5.11. The painter groups exactly the contexts that layout's paint list has. `container-type` and `offset-path` are
+and refused by name until then: the context they make is still a group here. A transform makes a context and a group
+(section 17). The painter groups exactly the contexts that layout's paint list has. `container-type` and `offset-path` are
 stacking contexts in the text of their drafts and in neither pinned browser, whose blending children blend with the page past
 them; no case asserts either, and the difference is a question for the text.
+
+## 17. Transforms
+
+Layout does all the matrix arithmetic. For each element it composes `translate`, `rotate`, `scale`, the offset transform of
+Motion Path 1 (`offset-path`, `offset-distance`, `offset-rotate`, `offset-anchor`, `offset-position`) and the `transform`
+list, about the transform origin and the reference box `transform-box` names, into one column-major 4 by 4 matrix on a
+transform node of the chain, and says whether the node *flattens*: its parent does not preserve 3D, so the depth of the points
+it maps is dropped. The painter composes the nodes and draws; it does not read these properties (`src/transform.c`, `src/lower.c`).
+
+* **The map of a node.** The chain is a product `T = T_parent * M`, with `M` the node's matrix in device pixels (a translation
+  grows by the pixel ratio) and, for a flattening node, with the third row of `M` and its third entry of the last column zero,
+  so that what a parent's depth would give a child is not carried. A chain of matrices of the plane stays six numbers, which is
+  what the scene takes, and its arithmetic is the same as it was before 3D matrices were allowed. A chain that has a depth keeps
+  its 4 by 4 matrix, and is drawn when the matrix maps the plane z = 0 to the plane by an affine map: the points are
+  `(x, y, 0, 1)`, so only the first two columns and the last count, and the map is the one they give when the matrix does not
+  vary `w` with `x` or `y`. A `rotateY(40deg)` or a `translateZ()` with no perspective is therefore a narrower box or a box
+  that has not moved, as both pinned browsers draw it, and `matrix3d()` with a zero fourth row likewise.
+* **What is refused, and who owns it.** A chain that varies `w` with a point of the plane (a `perspective()` function, a
+  parent's `perspective`), a node that does not flatten (a box in a 3D rendering context: `transform-style: preserve-3d` or a
+  child of one), and the properties `perspective`, `perspective-origin` and `transform-style` are refused by name with the
+  owner 5.11b, which needs a planar projective primitive of the scene (section 5). Nothing under such a chain is drawn.
+* **Boxes are snapped in their own space.** A box's edges are rounded to device pixels before its map, as with every
+  box (`PROBES.md` section 2), so a box that is moved by a fraction of a pixel keeps the edges it has and is moved by the
+  fraction, and a box that is turned has its rounded edges turned. Text keeps its pen position along the line and rounds its
+  baseline where it lands on the device, so a box moved by half a pixel has its text a whole pixel lower (`PROBES.md` section 15).
+  Text under a map that scales or turns is not asserted by a case for a real face: its outlines differ from the browsers'
+  in the rows a hinted outline takes and in the coverage of the edges (`PROBES.md` section 15).
+* **The canvas.** The background of the root goes to the canvas, and the canvas is the viewport's: it is not moved by the
+  transform of the root element. Its color is the viewport's, and its layers (images, gradients) are positioned against the root's
+  box where it is without its own transform, in the chain without the transform nodes of the root's own fragment. A transformed
+  `body` whose background went to the canvas likewise does not turn it. The root's border and its descendants are drawn turned.
+* **`backface-visibility`.** A box with `hidden` whose own transform node flattens, and whose matrix turns the back of its plane
+  toward the viewer, is not drawn with its whole subtree: what it holds is flattened into its plane, so nothing of it faces the
+  viewer. The test is geometric, the sign of the z of the plane's normal taken through the inverse of the matrix, which both pinned
+  browsers apply; the text's own steps give the sign of the third diagonal entry and its note says that is not sufficient. A
+  mirror (`scaleX(-1)`) is not a back; a matrix that cannot be inverted has none. A child is judged by its own matrix, in the plane its
+  parent flattens it into. A box in a 3D rendering context is judged against the planes of its context, which is 5.11b.
+* **Not built (5.11b).** The 3D rendering context: `perspective`, `perspective-origin`, `transform-style: preserve-3d`, the depth
+  sort and splitting of the planes of one context and `backface-visibility` for a plane in one. The matrices layout hands for them
+  are already complete; what is missing is the scene's planar projective map.

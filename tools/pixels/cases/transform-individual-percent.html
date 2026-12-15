@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-individual-percent</title>
+<meta name="spec" content="css-transforms-2 §individual-transforms">
+<meta name="assert" content="A percentage in translate is of the reference box, and scale takes a percentage as a number.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; width: 50px; height: 30px; padding: 5px; background: #33aa55; }
+.a { left: 20px; top: 30px; translate: 50% 100%; }
+.b { left: 20px; top: 130px; scale: 150% 100%; transform-origin: 0 0; }
+</style>
+<div class=a></div><div class=b></div>

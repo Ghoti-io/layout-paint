@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-rotate-quarter</title>
+<meta name="spec" content="css-transforms-1 §two-d-transform-functions">
+<meta name="assert" content="A rotation by a quarter, a half or three quarters of a turn about the center of the box puts every edge on a pixel boundary.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c { position: absolute; width: 60px; height: 30px; }
+.a { left: 20px; top: 20px; background: #cc3333; transform: rotate(90deg); border-left: 10px solid #222222; width: 50px; }
+.b { left: 110px; top: 20px; background: #33aa55; transform: rotate(180deg); border-left: 10px solid #222222; width: 50px; }
+.c { left: 20px; top: 120px; background: #3355cc; transform: rotate(-90deg); border-left: 10px solid #222222; width: 50px; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

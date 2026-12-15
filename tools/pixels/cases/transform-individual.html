@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-individual</title>
+<meta name="spec" content="css-transforms-2 §individual-transforms">
+<meta name="assert" content="translate, rotate and scale are separate properties that each move or turn or size the box about the origin.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c { position: absolute; width: 36px; height: 24px; }
+.a { left: 20px; top: 20px; background: #cc3333; translate: 30px 15px; }
+.b { left: 110px; top: 20px; background: #33aa55; rotate: 35deg; }
+.c { left: 40px; top: 110px; background: #3355cc; scale: 2 1.5; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

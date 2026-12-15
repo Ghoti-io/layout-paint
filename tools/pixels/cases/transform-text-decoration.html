@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-text-decoration</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A text decoration is a line of the text's box and is turned with it.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+body { font: 20px/24px Ahem; color: #222222; }
+.a { position: absolute; left: 20px; top: 30px; transform: rotate(-20deg); text-decoration: underline #cc3333; }
+.b { position: absolute; left: 20px; top: 110px; transform: skewX(-25deg); text-decoration: line-through #3355cc; }
+</style>
+<div class=a>XXXX</div><div class=b>XXX</div>

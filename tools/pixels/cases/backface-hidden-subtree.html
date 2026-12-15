@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backface-hidden-subtree</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="assert" content="A box whose back is hidden is hidden with everything flattened into it: its children, their own transforms and positioned descendants, though they say backface-visibility: visible.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 20px; top: 20px; width: 100px; height: 80px; background: #ddbb22; backface-visibility: hidden; transform: rotateY(160deg); }
+.a .c { position: absolute; left: 10px; top: 10px; width: 30px; height: 30px; background: #cc3333; transform: rotate(10deg); }
+.a .d { position: absolute; left: 50px; top: 30px; width: 30px; height: 30px; background: #3355cc; z-index: 2; }
+.q { position: absolute; left: 130px; top: 20px; width: 40px; height: 40px; background: #33aa55; }
+</style>
+<div class=a><div class=c></div><div class=d></div></div><div class=q></div>

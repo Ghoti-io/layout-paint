@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-border-fraction-translate</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A one pixel border keeps its width when the box is moved by a fraction of a pixel, drawn where the translation puts it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; border: 1px solid #222222; background: #ddbb22; transform: translate(0.3px, 0.5px); }
+.b { position: absolute; left: 30px; top: 110px; width: 60px; height: 40px; border: 1px solid #222222; background: #ddbb22; transform: translate(0.5px, 0); }
+</style>
+<div class=a></div><div class=b></div>

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-scroll-container</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="The content of a scroll container is moved by its scroll position inside the box's turned coordinates and clipped to the turned scrollport.">
+<meta name="scroll" content="sc 0 30">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 40px; top: 30px; width: 100px; height: 80px; overflow: auto; scrollbar-width: none; background: #ddbb22; transform: rotate(15deg); }
+.a div { width: 100px; height: 40px; }
+</style>
+<div class=a id=sc><div style="background:#cc3333"></div><div style="background:#33aa55"></div><div style="background:#3355cc"></div><div style="background:#8844aa"></div></div>

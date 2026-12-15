@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offset-position</title>
+<meta name="spec" content="motion-1 §offset-position-property">
+<meta name="assert" content="offset-position is the starting point of a ray and of a shape that names none: the box is moved from there and not from its own place.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 10px; top: 10px; width: 24px; height: 12px; background: #cc3333; offset-position: 120px 120px; offset-path: ray(90deg); offset-distance: 40px; offset-rotate: 0deg; offset-anchor: 0 0; }
+.m { position: absolute; left: 118px; top: 118px; width: 4px; height: 4px; background: #222222; }
+</style>
+<div class=a></div><div class=m></div>

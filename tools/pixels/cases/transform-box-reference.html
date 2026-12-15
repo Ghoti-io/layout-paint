@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-box-reference</title>
+<meta name="spec" content="css-transforms-1 §transform-box">
+<meta name="assert" content="The reference box of a CSS box is its border box for border-box, and its content box for content-box and fill-box: the same rotation turns about two different centers.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c { position: absolute; width: 30px; height: 20px; padding: 10px 30px 10px 10px; border: 10px solid #222222; background: #ddbb22; transform: rotate(40deg); }
+.a { left: 15px; top: 15px; transform-box: content-box; }
+.b { left: 110px; top: 15px; transform-box: border-box; }
+.c { left: 15px; top: 110px; transform-box: fill-box; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

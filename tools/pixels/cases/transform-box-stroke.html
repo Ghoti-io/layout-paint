@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-box-stroke</title>
+<meta name="spec" content="css-transforms-1 §transform-box">
+<meta name="assert" content="stroke-box is the border box for a box with a CSS layout box: the same rotation turns about the center the border-box keyword gives.">
+<meta name="oracle" content="chromium Firefox 158 draws a box with stroke-box away from where the border box's center puts it">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; width: 30px; height: 20px; padding: 10px 30px 10px 10px; border: 10px solid #222222; background: #ddbb22; transform: rotate(40deg); }
+.a { left: 15px; top: 15px; transform-box: border-box; }
+.b { left: 110px; top: 110px; transform-box: stroke-box; }
+</style>
+<div class=a></div><div class=b></div>

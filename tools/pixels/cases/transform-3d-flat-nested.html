@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-flat-nested</title>
+<meta name="spec" content="css-transforms-2 §three-d-transform-functions">
+<meta name="assert" content="A parent that does not preserve 3D flattens what is in it into its plane: a child's depth is dropped before the parent's own rotation, so it neither moves nor foreshortens by it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 90px; background: #ddbb22; transform: rotateY(40deg); transform-origin: 0 0; }
+.c, .d { position: absolute; width: 40px; height: 30px; }
+.c { left: 10px; top: 10px; background: #cc3333; transform: translateZ(120px); }
+.d { left: 80px; top: 30px; background: #3355cc; transform: rotateX(50deg) translateZ(-90px); }
+</style>
+<div class=p><div class=c></div><div class=d></div></div>

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backface-hidden-untransformed</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="assert" content="A box that is not transformed has its front toward the viewer, so hiding its back hides nothing.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #33aa55; backface-visibility: hidden; }
+.a div { width: 20px; height: 20px; background: #cc3333; backface-visibility: hidden; }
+</style>
+<div class=a><div></div></div>

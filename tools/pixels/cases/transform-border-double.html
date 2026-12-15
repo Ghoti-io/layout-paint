@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-border-double</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A double border is drawn in the turned box: two lines and the gap between them, turned with it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 40px; top: 50px; width: 90px; height: 50px; border: 9px double #3355cc; transform: rotate(15deg); }
+</style>
+<div class=a></div>

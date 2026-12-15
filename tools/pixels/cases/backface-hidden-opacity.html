@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backface-hidden-opacity</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="assert" content="A box with its back toward the viewer is hidden whatever else is asked of it: opacity, a blend mode or a clip do not bring it back.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #ddbb22; }
+.a, .b, .c { position: absolute; width: 50px; height: 40px; backface-visibility: hidden; transform: rotateY(180deg); background: #cc3333; }
+.a { left: 20px; top: 20px; opacity: 0.5; }
+.b { left: 100px; top: 20px; mix-blend-mode: multiply; }
+.c { left: 20px; top: 110px; overflow: hidden; }
+.d { position: absolute; left: 100px; top: 110px; width: 50px; height: 40px; background: #3355cc; backface-visibility: hidden; transform: rotateY(30deg); opacity: 0.5; }
+</style>
+<div class=s></div><div class=a></div><div class=b></div><div class=c></div><div class=d></div>

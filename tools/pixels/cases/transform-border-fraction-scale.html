@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-border-fraction-scale</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A one pixel border scaled by one and a half is one and a half pixels wide.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; border: 1px solid #222222; background: #ddbb22; transform: scale(1.5); transform-origin: 0 0; }
+</style>
+<div class=a></div>

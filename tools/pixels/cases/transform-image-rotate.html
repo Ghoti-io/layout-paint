@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-image-rotate</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="An image turned by an angle that is not a quarter turn is resampled in the turned box and its corners are the box's.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.b { position: absolute; left: 50px; top: 50px; width: 80px; height: 60px; image-rendering: pixelated; transform: rotate(30deg); }
+</style>
+<img class=b src="/images/quad-8x6.png">

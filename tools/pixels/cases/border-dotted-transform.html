@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dotted-transform</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A dotted border is drawn in the turned box, its dots turned with it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 40px; top: 50px; width: 90px; height: 50px; border: 6px dotted #33aa55; transform: rotate(15deg); }
+</style>
+<div class=a></div>

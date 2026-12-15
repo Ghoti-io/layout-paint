@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-text-lato</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="Text of a real face in a box that is only moved is drawn as it is unmoved, its outlines hinted, with its baseline on a whole pixel where it lands.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+body { font: 24px/30px Lato; color: #000; }
+.a { position: absolute; left: 20px; top: 20px; transform: translate(10.5px, 7.25px); }
+.b { position: absolute; left: 20px; top: 110px; transform: translate(0.3px, 0.6px); }
+</style>
+<div class=a>Hamburg 42</div><div class=b>Wave</div>

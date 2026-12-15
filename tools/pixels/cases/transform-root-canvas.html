@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-root-canvas</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A transform on the root element does not move the canvas: the background the root gives the canvas covers the viewport, and the root's box is turned.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+html { background: #ddbb22; transform: rotate(10deg); }
+.a { position: absolute; left: 60px; top: 60px; width: 80px; height: 60px; background: #3355cc; }
+</style>
+<div class=a></div>

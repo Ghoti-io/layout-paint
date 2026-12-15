@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-image-pixelated</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="An image is turned and scaled with its box; with image-rendering: pixelated each source pixel stays a square.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; width: 64px; height: 48px; image-rendering: pixelated; }
+.a { left: 20px; top: 40px; background: url(/images/quad-8x6.png) 0 0 / 64px 48px; transform: rotate(90deg); }
+.b { left: 110px; top: 50px; transform: scale(1.5, 1); transform-origin: 0 0; }
+</style>
+<div class=a></div><img class=b src="/images/quad-8x6.png">

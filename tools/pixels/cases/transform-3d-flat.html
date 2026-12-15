@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-flat</title>
+<meta name="spec" content="css-transforms-2 §three-d-transform-functions">
+<meta name="assert" content="Without a perspective, a rotation about the x or y axis is a projection onto the page along z: the box is narrower by the cosine, and a translation along z moves nothing.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c, .d { position: absolute; width: 60px; height: 40px; }
+.a { left: 20px; top: 20px; background: #cc3333; transform: rotateY(50deg); }
+.b { left: 110px; top: 20px; background: #33aa55; transform: rotateX(60deg); }
+.c { left: 20px; top: 110px; background: #3355cc; transform: translateZ(80px) rotate3d(1, 1, 0, 40deg); }
+.d { left: 110px; top: 110px; background: #ee8822; transform: scale3d(1, 1, 3) translate3d(10px, 5px, 70px); }
+</style>
+<div class=a></div><div class=b></div><div class=c></div><div class=d></div>

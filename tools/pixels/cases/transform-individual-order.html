@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-individual-order</title>
+<meta name="spec" content="css-transforms-2 §individual-transforms">
+<meta name="assert" content="The individual properties apply in the order translate, rotate, scale, and then the transform list, whatever the order they are written in.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; width: 30px; height: 20px; }
+.a { left: 30px; top: 40px; background: #8844aa; scale: 1.5; transform: translate(40px, 10px) rotate(20deg); rotate: 30deg; translate: 20px 0; }
+.b { left: 30px; top: 120px; background: #ee8822; transform: translate(20px, 0) rotate(30deg) scale(1.5) translate(40px, 10px) rotate(20deg); }
+</style>
+<div class=a></div><div class=b></div>

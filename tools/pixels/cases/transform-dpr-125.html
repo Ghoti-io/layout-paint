@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-dpr-125</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="At a device pixel ratio of one and a quarter the box's edges are laid out on device pixels and the transform acts on them.">
+<meta name="pixel-viewport" content="160 160">
+<meta name="pixel-dpr" content="1.25">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 20px; top: 20px; width: 60px; height: 40px; background: #cc3333; border: 1px solid #222222; transform: rotate(30deg); }
+.b { position: absolute; left: 100px; top: 40px; width: 40px; height: 40px; background: #3355cc; transform: translate(10px, 5px) scale(1.5); transform-origin: 0 0; }
+</style>
+<div class=a></div><div class=b></div>

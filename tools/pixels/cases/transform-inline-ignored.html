@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-inline-ignored</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A non-replaced inline box is not a transformable element and keeps its place; an inline-block is, and moves.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+body { font: 20px/20px Ahem; color: #222222; }
+.p { position: absolute; left: 10px; top: 20px; }
+.p span { background: #ddbb22; transform: translate(0, 30px); }
+.p b { font-weight: normal; display: inline-block; background: #3355cc; color: #fff; transform: translate(0, 30px); }
+</style>
+<div class=p>X<span>XX</span>X<b>XX</b>X</div>

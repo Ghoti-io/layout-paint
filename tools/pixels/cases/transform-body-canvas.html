@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-body-canvas</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A transform on the body, whose background went to the canvas, turns the body's content and not the canvas.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+body { background: #ddbb22; transform: rotate(10deg); height: 200px; }
+.a { position: absolute; left: 60px; top: 60px; width: 80px; height: 60px; background: #3355cc; }
+</style>
+<div class=a></div>

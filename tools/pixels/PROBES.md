@@ -387,6 +387,37 @@ whose 50% mix of two flat colors is their average.
   weight as opacity, which both browsers draw. The weights follow css-images-4 "Normalize mix percentages": omitted percentages share
   what the given ones leave, a sum over 100% is scaled to 100%, one under it leaves the rest transparent.
 
+## 15. Transforms: 2D, the offset transform and `backface-visibility`
+
+Probed on the pinned Chromium and Firefox with the cases `transform-*`, `backface-*` and `offset-*`.
+
+* **A transformed root does not move the canvas.** A root with `transform: rotate(10deg)` and a background image: in both browsers
+  the image is not turned, it sits in the viewport, positioned against the root's box where it is without the transformation
+  (`transform-root-canvas-image`). The color is the viewport's. The root's own border and its descendants are turned. A transformed
+  `body` whose background went to the canvas turns its content and not the canvas (`transform-body-canvas`).
+* **Slanted edges.** Where the two browsers draw the same pixels (a matrix, the individual properties in their order, a rotated
+  root), the scene's anti-aliasing of a slanted edge differs from theirs by up to 27 levels on edge pixels and not elsewhere; the
+  class `TEXTINK` holds that to the same ink and mass, and its ruling is honored for a case the browsers do not split (the rulings
+  of `transform-matrix`, `transform-individual-order`, `transform-root-canvas`, `transform-3d-matrix3d`).
+* **Text.** The baseline is rounded to a whole device pixel where it lands: a box moved by `translate(0.5px, 0.5px)` has its text one
+  pixel lower and its pen half a pixel to the right, in both browsers (`transform-text-fraction`; ours drew half coverage on the row
+  above before the baseline was rounded in device space). Glyphs of Ahem that abut each other under a turn show a faint seam in both
+  browsers (the glyphs are composited one after the other) and have none in the scene, so cases of turned text use `letter-spacing`.
+  A real face under a scale or a turn is not asserted: the rows a hinted outline takes (a capital's top row is full in Chromium,
+  a quarter covered in ours) and the coverage of its edges differ in ways that no class of the gate holds.
+* **`transform-box: stroke-box`.** The text makes it the border box for a box with a CSS layout box, and Chromium does; Firefox 158
+  turns the box about another point (`transform-box-stroke`, a Chromium-only case; `transform-box-reference` holds the other
+  keywords, on which the browsers agree).
+* **Dashed and dotted borders** differ between the browsers as unturned ones do (section 10); the painter follows Chromium, and
+  the cases are named `border-dashed-transform` and `border-dotted-transform` to take those rulings.
+* **Motion path.** `offset-path: path()` starts the path at the box's own place in both browsers, and layout puts it at the
+  reference box's origin; the cases keep every box at `left: 0; top: 0` of its containing block and differ in the paths.
+  `ray()` is drawn by Chromium and not by Firefox 158, which draws neither box (`offset-path-ray`, a Chromium-only case).
+* **`backface-visibility: hidden`** draws nothing of a box whose back faces the viewer, with its descendants flattened into it, in
+  both browsers; a mirror (`scaleX(-1)`) is not a back; `opacity`, a blend mode and a clip do not bring it back
+  (`backface-hidden-opacity`); a child is judged by its own matrix in a flat parent that is turned (`backface-hidden-parent-turned`).
+  The sign that both apply is that of the plane's normal through the inverse of the matrix, not of the third diagonal entry.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backface-visible-rotatey</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="assert" content="A box whose back faces the viewer is drawn, mirrored, when backface-visibility is visible, which is the initial value.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 30px; top: 30px; width: 70px; height: 40px; background: #cc3333; border-left: 20px solid #222222; transform: rotateY(180deg); }
+.b { position: absolute; left: 30px; top: 110px; width: 70px; height: 40px; background: #3355cc; border-left: 20px solid #222222; backface-visibility: visible; transform: rotateX(180deg); }
+</style>
+<div class=a></div><div class=b></div>

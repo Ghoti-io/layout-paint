@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-translate-fraction</title>
+<meta name="spec" content="css-transforms-1 §transform-property">
+<meta name="assert" content="A translation by a fraction of a pixel moves the box by that much; the box is laid out first and then moved.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; width: 50px; height: 40px; }
+.a { left: 20px; top: 20px; background: #cc3333; transform: translate(10.5px, 3.25px); }
+.b { left: 20px; top: 100px; background: #3355cc; transform: translate(0.3px, 0.7px); }
+</style>
+<div class=a></div><div class=b></div>

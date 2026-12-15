@@ -494,7 +494,10 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
     if (g->snap_baseline) {
       /* The run's baseline (its pen's y) to a whole device pixel; the glyphs keep their offsets from it. */
       double base = (g->glyphs[first].pen_y + g->y) * dpr;
-      snap_dy = snap(base) - base;
+      /* Under a chain that only moves the text (no turn, scale or flip) the baseline is rounded where it lands on the device,
+         as both pinned browsers do (PROBES.md, section 15): a box moved by half a pixel has its text a whole pixel lower. */
+      double moved = chain.a == 1 && chain.b == 0 && chain.c == 0 && chain.d == 1 ? chain.f : 0.0;
+      snap_dy = snap(base + moved) - (base + moved);
     }
     for (size_t i = first; i < end; i++) {
       double px, py, lx, ly;

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offset-path-path</title>
+<meta name="spec" content="motion-1 §offset-path-property">
+<meta name="assert" content="A box with an offset-path is moved to the point of the path offset-distance names, its anchor on it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 0; top: 0; width: 30px; height: 20px; background: #cc3333; offset-path: path('M 20 20 L 100 20 L 100 100'); offset-distance: 50%; offset-rotate: 0deg; }
+.b { position: absolute; left: 0; top: 0; width: 30px; height: 20px; background: #3355cc; offset-path: path('M 20 20 L 100 20 L 100 100'); offset-distance: 100%; offset-rotate: 0deg; }
+.c { position: absolute; left: 0; top: 0; width: 6px; height: 6px; background: #222222; offset-path: path('M 20 20 L 100 20 L 100 100'); offset-distance: 0px; offset-rotate: 0deg; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

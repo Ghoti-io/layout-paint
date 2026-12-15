@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-origin-forms</title>
+<meta name="spec" content="css-transforms-1 §transform-origin-property">
+<meta name="assert" content="One value gives the horizontal position and the vertical one is center; a third value is a depth that a flat drawing does not show; a percentage is of the box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c { position: absolute; width: 50px; height: 30px; background: #33aa55; transform: rotate(25deg); }
+.a { left: 30px; top: 30px; transform-origin: left; }
+.b { left: 110px; top: 30px; transform-origin: 100% 100% 40px; }
+.c { left: 60px; top: 120px; transform-origin: 25% top; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

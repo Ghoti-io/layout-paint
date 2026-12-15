@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-singular-descendant</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A descendant of a box whose matrix cannot be inverted draws nothing either, though its own matrix is fine.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 80px; height: 80px; background: #ddbb22; transform: scaleX(0); }
+.c { position: absolute; left: 10px; top: 10px; width: 20px; height: 20px; background: #cc3333; transform: rotate(10deg); }
+.q { position: absolute; left: 110px; top: 20px; width: 60px; height: 60px; background: #33aa55; }
+</style>
+<div class=p><div class=c></div></div><div class=q></div>

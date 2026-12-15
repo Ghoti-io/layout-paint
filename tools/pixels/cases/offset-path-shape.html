@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offset-path-shape</title>
+<meta name="spec" content="motion-1 §offset-path-property">
+<meta name="assert" content="A basic shape is a path: a circle is followed clockwise from its top, and the box is turned to the direction of travel by auto.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 0; top: 0; width: 24px; height: 12px; background: #33aa55; offset-path: circle(60px at 100px 100px); offset-distance: 25%; offset-anchor: 50% 50%; }
+.b { position: absolute; left: 0; top: 0; width: 24px; height: 12px; background: #ddbb22; offset-path: circle(60px at 100px 100px); offset-distance: 75%; offset-anchor: 50% 50%; }
+</style>
+<div class=a></div><div class=b></div>

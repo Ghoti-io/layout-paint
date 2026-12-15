@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-skew</title>
+<meta name="spec" content="css-transforms-1 §two-d-transform-functions">
+<meta name="assert" content="skewX() shears along x by the tangent of the angle, skewY() along y, and skew() does both with the x angle first.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c { position: absolute; width: 50px; height: 40px; }
+.a { left: 30px; top: 20px; background: #cc3333; transform: skewX(30deg); }
+.b { left: 110px; top: 20px; background: #33aa55; transform: skewY(20deg); }
+.c { left: 50px; top: 110px; background: #3355cc; transform: skew(15deg, 10deg); }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

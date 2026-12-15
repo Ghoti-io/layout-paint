@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-webkit</title>
+<meta name="spec" content="css-transforms-1 §transform-property">
+<meta name="assert" content="The prefixed -webkit-transform and -webkit-transform-origin are aliases of the unprefixed properties.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 50px; top: 50px; width: 80px; height: 40px; background: #3355cc; -webkit-transform: rotate(20deg) translate(10px, 5px); -webkit-transform-origin: 0 0; }
+.b { position: absolute; left: 50px; top: 50px; width: 80px; height: 40px; border: 1px solid #222222; box-sizing: border-box; }
+</style>
+<div class=b></div><div class=a></div>

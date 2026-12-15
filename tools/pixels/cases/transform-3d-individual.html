@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-individual</title>
+<meta name="spec" content="css-transforms-2 §individual-transforms">
+<meta name="assert" content="The individual properties take an axis and a depth: rotate about y and scale and translate along z are as their transform() forms.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c { position: absolute; width: 50px; height: 40px; }
+.a { left: 20px; top: 30px; background: #cc3333; rotate: y 50deg; }
+.b { left: 100px; top: 30px; background: #33aa55; rotate: 1 1 0 45deg; translate: 10px 10px 90px; }
+.c { left: 40px; top: 110px; background: #3355cc; scale: 1.5 1 4; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

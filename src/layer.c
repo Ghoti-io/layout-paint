@@ -424,6 +424,11 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   {
     const GMARK_CSS_Value * a = layer_at(gmark_css_computed_root(style, P->bg_attachment), index, NULL);
     attach = glaypaint__is_keyword(a, "fixed") ? ATTACH_FIXED : glaypaint__is_keyword(a, "local") ? ATTACH_LOCAL : ATTACH_SCROLL;
+    /* CSS Transforms 1, "transform-rendering": for an element a transform affects, `fixed` is treated as `scroll`, unless the
+       background went to the canvas, which no transform affects. */
+    if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {
+      attach = ATTACH_SCROLL;
+    }
   }
   if (clip_kind == AREA_TEXT) {
     r = glaypaint_report_refuse(s->report, "background-clip", "5.3.2");

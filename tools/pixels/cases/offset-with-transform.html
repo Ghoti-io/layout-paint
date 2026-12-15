@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offset-with-transform</title>
+<meta name="spec" content="motion-1 §transform">
+<meta name="assert" content="The offset transform comes after translate, rotate and scale and before the transform property: they apply in that order about the origin.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; left: 0; top: 0; width: 30px; height: 16px; offset-distance: 50%; offset-rotate: 0deg; offset-anchor: 0 0; }
+.a { background: #cc3333; offset-path: path('M 30 40 L 130 40'); scale: 1.5; transform: rotate(20deg); }
+.b { background: #3355cc; offset-path: path('M 30 120 L 130 120'); translate: 20px 0; rotate: 30deg; }
+</style>
+<div class=a></div><div class=b></div>

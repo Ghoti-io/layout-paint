@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-rotate-45</title>
+<meta name="spec" content="css-transforms-1 §two-d-transform-functions">
+<meta name="assert" content="A rotation by an angle that is not a quarter turn draws the box turned, its edges anti-aliased.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a { position: absolute; left: 50px; top: 60px; width: 100px; height: 80px; background: #cc3333; border: 8px solid #222222; box-sizing: border-box; transform: rotate(45deg); }
+</style>
+<div class=a></div>

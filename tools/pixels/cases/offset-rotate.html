@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offset-rotate</title>
+<meta name="spec" content="motion-1 §offset-rotate-property">
+<meta name="assert" content="offset-rotate: auto turns the box to the direction of the path, reverse turns it the other way, and an angle after auto adds to it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c { position: absolute; left: 0; top: 0; width: 40px; height: 16px; offset-distance: 50%; }
+.a { background: #cc3333; offset-rotate: auto; offset-path: path('M 20 20 L 160 60'); }
+.b { background: #33aa55; offset-rotate: reverse; offset-path: path('M 20 80 L 160 120'); }
+.c { background: #3355cc; offset-rotate: auto 45deg; offset-path: path('M 20 140 L 160 180'); }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

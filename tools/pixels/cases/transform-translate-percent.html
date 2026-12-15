@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-translate-percent</title>
+<meta name="spec" content="css-transforms-1 §transform-property">
+<meta name="assert" content="A percentage in translate() is of the reference box, the border box by default and the content box for transform-box: content-box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b { position: absolute; box-sizing: content-box; width: 40px; height: 20px; padding: 10px; border: 6px solid #222222; background: #ddbb22; }
+.a { left: 10px; top: 20px; transform: translate(50%, 100%); }
+.b { left: 10px; top: 110px; transform-box: content-box; transform: translate(50%, 100%); }
+</style>
+<div class=a></div><div class=b></div>

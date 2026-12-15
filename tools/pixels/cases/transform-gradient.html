@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-gradient</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A gradient is laid out in the box and drawn through its transformation: a linear, a radial and a conic gradient turned with their box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.a, .b, .c { position: absolute; width: 70px; height: 50px; transform: rotate(20deg); }
+.a { left: 20px; top: 20px; background: linear-gradient(90deg, #cc3333, #3355cc); }
+.b { left: 110px; top: 20px; background: radial-gradient(circle at 30% 40%, #ddbb22, #33aa55 60%, #222222); }
+.c { left: 60px; top: 110px; background: conic-gradient(from 45deg, #cc3333, #ddbb22, #33aa55, #3355cc, #cc3333); }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>
