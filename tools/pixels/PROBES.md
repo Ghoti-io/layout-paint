@@ -214,6 +214,13 @@ cases of that name:
   side, clockwise: a 100 by 60 box, 6 px dashed under a radius of 30, has a line of 297.65 and 17 dashes of 12
   under gaps of 5.51. Each side is clipped to its miter wedge, with the pattern running on across the corners. A
   dotted line has a dot at both ends of the closed line, which meet: that dot is drawn twice.
+* **A translucent color** is composited once for the whole border: where two dots or dashes overlap (at a corner) the color
+  of one shows, not the color twice over (`border-dotted-alpha`, the corner dot has the color of the others); an opaque color
+  shows only the double anti-aliasing there. The area `background-clip: border-area` clips to is the same one shape: the
+  border's dots, dashes, double stripes and solid bands whatever the border color is (a transparent border still clips
+  the background), no side that is `none` or `hidden`, and the whole band for groove, ridge, inset and outset
+  (`bg-clip-border-area-styles`, `bg-clip-border-area-dotted`; Firefox clips to nothing, the pinned version has no
+  border-area).
 * **Outlines** follow the same layout as the border of the box grown by the offset and the width.
 * Firefox places the dots of a straight side where Chromium does and differs in the anti-aliasing of their edge; it
   lays dashes and rounded borders out differently. `MEASURED.tsv` has how far apart the two are per case.

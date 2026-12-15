@@ -19,3 +19,5 @@ dotted-seam-dot-single	border-dotted-radius	src/lower.c	!= GLAYPAINT_OK || !dott
 radius-border-not-one-line	border-dashed-radius	src/lower.c	  if (rrect_is_round(outer)) {\n    double w = sides[first].w,	  if (0) {\n    double w = sides[first].w,
 focus-ring-wider-than-two-pixels	outline-auto-width	src/lower.c	return focus_band(c, map, &mid, u, u, rgba);	return focus_band(c, map, &mid, 3 * u, 3 * u, rgba);
 focus-ring-ignores-the-border	outline-auto-border	src/lower.c	expand = offset - dmin(thinnest, u);	expand = offset - dmin(thinnest, 4 * u);
+border-area-solid-whatever-the-style	bg-clip-border-area-styles	src/lower.c	          area_sides[k] = sides[k];\n	          area_sides[k] = sides[k];\n          area_sides[k].style = sides[k].style == BS_NONE ? BS_NONE : BS_SOLID;\n
+translucent-border-painted-per-side	bg-clip-border-area-dotted	src/lower.c	bool once = c->border_once || sides[first].rgba[3] < 1;	bool once = 0;

@@ -128,6 +128,7 @@ typedef struct Ctx {
   const GLAY_PaintList * plist;
   double dpr;
   size_t items_made;
+  bool border_once; ///< A border is being drawn as an area to clip to (background-clip: border-area): each dot and dash once.
 
   /* The chain. */
   Aff * map;              ///< Per node, the map to device pixels: scroll offsets, sticky shifts and transforms of the chain.
@@ -890,6 +891,44 @@ static GLAYPAINT_Result side_ring(Ctx * c, Aff map, const RRect * outer, const S
 static bool side_merges(const Side sides[4], int a, int b);
 
 static bool side_visible(const Side * s) {
+/** The dots or dashes of one straight side, as closed shapes added to `path` (the area a border paints, when it is a clip). */
+static GLAYPAINT_Result add_side_shapes(GSHGEOM_Path * path, const RRect * outer, const Side sides[4], int s) {
+  double w = sides[s].w, x = outer->r.x, y = outer->r.y, len;
+  bool horizontal = s == GLAYPAINT_TOP || s == GLAYPAINT_BOTTOM, dotted = sides[s].style == BS_DOTTED;
+  GLAYPAINT_DashPlan plan;
+  double band_x, band_y, period;
+  len = horizontal ? outer->r.w : outer->r.h;
+  band_x = horizontal ? x : s == GLAYPAINT_LEFT ? x : x + outer->r.w - w;
+  band_y = horizontal ? (s == GLAYPAINT_TOP ? y : y + outer->r.h - w) : y;
+  if (w <= 0 || len <= 0) {
+    return GLAYPAINT_OK;
+  }
+  plan = glaypaint__dash_plan(dotted, w, dotted && !glaypaint__dash_square(dotted, w) ? len - w : len, false);
+  if (plan.solid) {
+    return gshgeom_path_add_rect(path, band_x, band_y, horizontal ? len : w, horizontal ? w : len, 0, 0) == GSHGEOM_OK
+        ? GLAYPAINT_OK : GLAYPAINT_ERR_INTERNAL;
+  }
+  period = plan.dash + plan.gap;
+  if (dotted && !plan.square) {
+    for (double k = 0; k * period <= len - w + 1.0e-9; k++) {
+      double at = k * period + w / 2;
+      if (gshgeom_path_add_ellipse(path, horizontal ? x + at : band_x + w / 2, horizontal ? band_y + w / 2 : y + at, w / 2, w / 2,
+              0, 0) != GSHGEOM_OK) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+    }
+    return GLAYPAINT_OK;
+  }
+  for (double k = 0; k * period <= len - plan.dash + 1.0e-9; k++) {
+    double at = plan.square ? gmath_floor((horizontal ? x : y) + k * period) - (horizontal ? x : y) : k * period;
+    if (gshgeom_path_add_rect(path, horizontal ? x + at : band_x, horizontal ? band_y : y + at, horizontal ? plan.dash : w,
+            horizontal ? w : plan.dash, 0, 0) != GSHGEOM_OK) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
   return s->w > 0 && s->style != BS_NONE && s->style != BS_HIDDEN && s->rgba[3] > 0;
 }
 
@@ -898,6 +937,8 @@ static bool side_merges(const Side sides[4], int ia, int ib) {
   bool shaded = a->style >= BS_GROOVE;
   if (!side_visible(a) || !side_visible(b) || a->style != b->style || memcmp(a->rgba, b->rgba, sizeof a->rgba) != 0) {
     return false;
+  /* A translucent border is one layer, composited once (Chromium opens a layer for it), so what its sides overlap shows once. */
+  bool once = c->border_once || sides[first].rgba[3] < 1;
   }
   if (shaded) {
     /* The top and left are one tone and the bottom and right the other: only those pairs are alike. */
@@ -938,6 +979,21 @@ static GLAYPAINT_Result stroke_dashed(Ctx * c, Aff map, GSHGEOM_Path * path, dou
   if ((s = gshscene_store_intern_stroke_style(c->store, &style, &style_res)) != GSHSCENE_OK) {
     gshscene_resource_release(centerline);
     return from_scene(s);
+  }
+  if (once) {
+    /* As an area the dots and dashes are one shape, whatever they overlap at the corners: painted once, they do not darken a
+     * translucent color there. */
+    GSHGEOM_Path * all = NULL;
+    if ((r = path_new(c, &all)) != GLAYPAINT_OK) {
+      return r;
+    }
+    for (int k = 0; k < n; k++) {
+      if ((r = add_side_shapes(all, outer, sides, (first + k) & 3)) != GLAYPAINT_OK) {
+        gshgeom_path_destroy(all);
+        return r;
+      }
+    }
+    return fill_path(c, all, GSHGEOM_FILL_NONZERO, sides[first].rgba, map);
   }
   if ((r = count_item(c)) != GLAYPAINT_OK) {
     gshscene_resource_release(centerline);
@@ -1009,7 +1065,8 @@ static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const 
     gshgeom_measured_destroy(measured);
     path = probe;
     plan = glaypaint__dash_plan(dotted, w, length, true);
-    if ((r = stroke_dashed(c, map, path, w, dotted, plan, sides[first].rgba)) != GLAYPAINT_OK || !dotted || plan.solid) {
+    if ((r = stroke_dashed(c, map, path, w, dotted, plan, sides[first].rgba)) != GLAYPAINT_OK || !dotted || plan.solid ||
+        once) {
       return r;
     }
     /* The pattern ends where it began and Chromium puts a dot at both ends: the dot at the start of the line is drawn twice. */
@@ -1349,14 +1406,27 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     if (!propagated && ok && rgba[3] > 0) {
       const GMARK_CSS_Value * clip = gmark_css_computed_root(style, P->background_clip);
       const GMARK_CSS_Value * lastv = clip && clip->kind == GMARK_CSS_VAL_LIST && clip->child_count ? &clip->children[clip->child_count - 1] : clip;
-      static const double zero[4] = {0, 0, 0, 0};
       if (glaypaint__is_keyword(lastv, "text")) {
         if ((r = refuse(c, "background-clip", "5.4")) != GLAYPAINT_OK) {
           return r;
         }
       }
       else if (glaypaint__is_keyword(lastv, "border-area")) {
-        r = ring(c, map, &outer, zero, bw, rgba);
+        /* The area the border paints (CSS Backgrounds 4, background-clip), whatever its colors: the border drawn in the background's
+         * color, with the gap of a double, the holes of dots and dashes, and no side that is none or hidden. A groove, a ridge, an
+         * inset and an outset paint both of their halves, which together are the whole band. */
+        Side area_sides[4];
+        for (int k = 0; k < 4; k++) {
+          area_sides[k] = sides[k];
+          memcpy(area_sides[k].rgba, rgba, sizeof area_sides[k].rgba);
+          if (area_sides[k].style == BS_GROOVE || area_sides[k].style == BS_RIDGE || area_sides[k].style == BS_INSET ||
+              area_sides[k].style == BS_OUTSET) {
+            area_sides[k].style = BS_SOLID;
+          }
+        }
+        c->border_once = true;
+        r = draw_border(c, map, &outer, area_sides);
+        c->border_once = false;
         if (r != GLAYPAINT_OK) {
           return r;
         }
