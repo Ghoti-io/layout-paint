@@ -155,7 +155,7 @@ reorders: stacking is layout's, tested there.
 * **Backgrounds.** The color is filled in the shape `background-clip` names (border, padding or content box, rounded by the
   radii for that edge; `border-area` is the border itself drawn in the background's color as one shape, so the gap of a
   double border, the holes of dots and dashes and a hidden side are not painted, and a translucent color shows once where
-  dots overlap). `background-clip: text` is refused (`background-clip`, 5.3.1).
+  dots overlap). `background-clip: text` is the text's geometry (section 13.4).
 * **Borders.** Four sides of one solid or double style and color are one ring (an even-odd fill of the border edge and the
   padding edge), so no seam is left at a corner. Otherwise each run of adjacent sides alike in style and tone is clipped to
   the polygon that runs from the outer corners through the inner corners, extended to the middle of the box so that a
@@ -308,7 +308,7 @@ them with the first item of the line, once. A hyphen has the style of the text i
 mark that stands apart from the text is drawn from a whole device pixel. An emphasis mark is a glyph of its font at half the
 size, centered on the character; ruby text and emphasis marks are drawn where layout puts their tracks. An initial letter's
 glyphs are its own paragraph's, drawn with its box's decorations. A face with color layers (`font-palette`) is drawn from
-its outlines meanwhile, and is owned by step 5.3.2 with `background-clip: text`.
+its outlines meanwhile, and is owned by step 5.3.2.
 
 ### 13.3 List markers
 
@@ -325,6 +325,30 @@ both pinned browsers (`PROBES.md`, section 16). Two things are decided here:
 * **A marker with a half-leading of its own** (smaller than the item's text, with a fixed `line-height`) grows the first line
   by its descent below the text's, as Firefox's does and layout's marker model has it; Chromium leaves the line alone
   (`list-marker-small`, ruled for Firefox). A marker larger than its text gives the same picture in both.
+
+### 13.4 `background-clip: text`
+
+A layer, or the color, whose clip is `text` is painted over the border box in a group of its own and the group is cut to the
+text (CSS Backgrounds 4, `background-clip`: "the intersection of the border box and the geometry of the text including any
+decorations and emphasis marks in the element and its in-flow and floated descendants"). The cut is a second group composited
+with destination-in, in which the same text lowering that draws the page draws the text of the element's subtree in opaque
+black: the text color has no effect, a shadow is not geometry and is left out, decorations, emphasis marks and ruby come as they
+do with the text, and a glyph goes through the same chain of clips and transforms as the text it stands for. The list is scanned
+whole, because a descendant's text can come before the element's own background (a context of negative `z-index` in an
+ancestor) or after it. Where the browsers split, the decisions are:
+
+* **Decorations and emphasis marks are in the geometry,** as the text says (Chromium; Firefox leaves them out).
+* **Only the border box's part of the text** is shown, so a translucent border shows none of the background under it
+  (Chromium; Firefox shows the background under the ring).
+* **An absolutely positioned or fixed descendant's text is not in the geometry,** neither being in-flow or floated (Firefox;
+  Chromium includes it). A relatively positioned one is in-flow and is.
+* **A descendant's transform carries its text's place** (Firefox; Chromium cuts to the untransformed place), and **its opacity
+  does not thin the background** (Chromium; Firefox applies it): the geometry is where the text is, not how it is painted.
+* **The color takes the clip of the last layer,** after the list is repeated or cut to the number of layers; a list longer than
+  the layers does not reach it.
+* **The root's, or the body's, background that went to the canvas** is the canvas's whatever the clip says: it fills the viewport.
+
+Floats are the layout's step 7; the painter takes the text of a floated descendant like any other's.
 
 ## 14. Clips, scrolling and scrollbars
 

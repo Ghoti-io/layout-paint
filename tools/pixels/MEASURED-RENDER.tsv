@@ -13,6 +13,12 @@ backdrop-filter-opacity	ENVELOPE	1	2400	9600
 backdrop-filter-translucent-bg	ENVELOPE	1	1200	9600
 background-attachment-local-clip-border	ENVELOPE	0	0	40000
 background-attachment-local-clip-content	ENVELOPE	0	0	40000
+background-clip-text	ENVELOPE	0	0	28600
+background-clip-text-canvas	ENVELOPE	0	0	20000
+background-clip-text-descendant-opacity	ENVELOPE	1	581	20000
+background-clip-text-inline	ENVELOPE	1	80	18000
+background-clip-text-layer-list	ENVELOPE	1	387	20000
+background-clip-text-layers	ENVELOPE	0	0	20000
 background-image-16bit	FILTER	25	1446	40000
 background-image-alpha	FILTER	3	5280	40000
 background-image-dpr2	FILTER	1	45	160000

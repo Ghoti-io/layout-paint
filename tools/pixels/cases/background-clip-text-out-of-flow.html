@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-text-out-of-flow</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="Text of a descendant that is positioned absolutely is not in the geometry">
+<meta name="oracle" content="firefox Chromium includes the text of an absolutely positioned descendant; the pinned text names in-flow and floated descendants only">
+<meta name="pixel-viewport" content="240 120">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; background: linear-gradient(90deg, #c00, #00c); background-clip: text; color: transparent; font: 20px/30px Ahem; }
+
+</style>
+<div class=b style="width:200px">A<div style="position:absolute;left:100px;top:0">ABS</div><div style="position:relative;left:60px;top:0px">REL</div></div>
+<div class=b style="top:60px;width:200px">B<div style="position:fixed;left:100px;top:60px">FIX</div></div>

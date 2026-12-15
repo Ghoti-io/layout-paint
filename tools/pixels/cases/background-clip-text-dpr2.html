@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-text-dpr2</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="A background cut to text at a device pixel ratio of two">
+<meta name="oracle" content="chromium Firefox leaves decorations out">
+<meta name="pixel-viewport" content="160 100">
+<meta name="pixel-dpr" content="2">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; background: linear-gradient(90deg, #c00, #00c); background-clip: text; color: transparent; font: 20px/30px Ahem; }
+
+</style>
+<div class=b style="width:120px;text-decoration:underline">XX X<br>XXXX</div>

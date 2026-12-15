@@ -172,6 +172,9 @@ typedef struct Ctx {
   const GLAY_Box * root_box;
 
   GLAYPAINT_Text * text; ///< The text lowering's state for this paint (text.c).
+  const GLAY_Box * mask_box; ///< The box whose `background-clip: text` is being drawn: its text is the mask.
+  bool mask_lock;            ///< The mask is being drawn: the clip state is not changed by the items, whose own clips are pushed round each.
+
 
   /* The groups (group.c): which stacking contexts are scene groups, and which of the open ones are. */
   GLAYPAINT_GroupPlan plan;
@@ -596,6 +599,9 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
 
 /** Put the scene list in the clip state of `node`: pop the clips it is not inside and push the ones it is. */
 static GLAYPAINT_Result activate(Ctx * c, size_t node) {
+  if (c->mask_lock) {
+    return GLAYPAINT_OK; /* inside a group the clips below it cannot be popped (text_mask) */
+  }
   size_t b = c->is_clip[node] ? node : c->clip_parent[node]; /* 0: no clip */
   size_t db = c->clip_depth[node], da = c->open_count, pending = 0;
   GLAYPAINT_Result r;
@@ -1553,6 +1559,8 @@ static GLAYPAINT_Result draw_viewport_scrollbars(Ctx * c) {
   return draw_scrollbars(c, icb, (const GMARK_CSS_Computed_Style *)glay_box_style(c->root_box), aff_identity(), &outer, none);
 }
 
+static GLAYPAINT_Result text_mask(void * user);
+
 /** The surface the files that draw images are lent: the scene, the chain of the item and the viewport's. */
 static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   memset(surface, 0, sizeof *surface);
@@ -1565,6 +1573,7 @@ static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   memcpy(&surface->root_map, &c->map[0], sizeof surface->root_map);
   surface->count = &count_item_cb;
   surface->ctx = c;
+  surface->clip_text = &text_mask;
   surface->viewport_w = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
   surface->viewport_h = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
 }
@@ -1639,6 +1648,29 @@ static GLAYPAINT_Result draw_box_shadows(Ctx * c, const GLAY_PaintItem * it, con
   return glaypaint__box_shadows_draw(&surface, &geometry, inset);
 }
 
+/** What fills the border box in the `background-color` of a box whose `background-clip` is `text`. */
+typedef struct TextColor {
+  Ctx * c;
+  const RRect * outer;
+  const double * rgba;
+  Aff map;
+} TextColor;
+
+static GLAYPAINT_Result paint_text_color(const GLAYPAINT_Surface * surface, void * arg) {
+  const TextColor * tc = arg;
+  GSHGEOM_Path * path = NULL;
+  GLAYPAINT_Result r;
+  (void)surface;
+  if ((r = path_new(tc->c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = path_add_rrect(path, tc->outer)) != GLAYPAINT_OK) {
+    gshgeom_path_destroy(path);
+    return r;
+  }
+  return fill_path(tc->c, path, GSHGEOM_FILL_NONZERO, tc->rgba, tc->map);
+}
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
@@ -1675,6 +1707,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
     return r;
   }
+  c->mask_box = box; /* what a `background-clip: text` layer of this box is cut to (text_mask) */
 
   /* The border box, rounded to device pixels by its edges. */
   x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
@@ -1797,9 +1830,24 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     }
     if (!propagated && ok && rgba[3] > 0) {
       const GMARK_CSS_Value * clip = gmark_css_computed_root(style, P->background_clip);
-      const GMARK_CSS_Value * lastv = clip && clip->kind == GMARK_CSS_VAL_LIST && clip->child_count ? &clip->children[clip->child_count - 1] : clip;
+      /* The color is painted in the clip of the last layer (CSS Backgrounds 3, `background-color`); the list is repeated or cut to the
+         number of layers (`background-clip`: "the list is repeated or truncated to fit"). */
+      const GMARK_CSS_Value * images = gmark_css_computed_root(style, P->background_image);
+      size_t layers = images && images->kind == GMARK_CSS_VAL_LIST && images->separator == GMARK_CSS_SEP_COMMA && images->child_count ? images->child_count : 1;
+      const GMARK_CSS_Value * lastv =
+          clip && clip->kind == GMARK_CSS_VAL_LIST && clip->child_count ? &clip->children[(layers - 1) % clip->child_count] : clip;
       if (glaypaint__is_keyword(lastv, "text")) {
-        if ((r = refuse(c, "background-clip", "5.3.1")) != GLAYPAINT_OK) {
+        /* The color is cut to the text, as a layer is (layer.c): the border box in a group of its own, cut by the text's geometry. */
+        TextColor tc;
+        GLAYPAINT_Surface surface;
+        tc.c = c;
+        tc.outer = &outer;
+        tc.rgba = rgba;
+        tc.map = map;
+        surface_make(c, map, &surface);
+        c->mask_box = box;
+        r = glaypaint__text_clipped(&surface, paint_text_color, &tc);
+        if (r != GLAYPAINT_OK) {
           return r;
         }
       }
@@ -2500,6 +2548,63 @@ static GLAYPAINT_Result text_count(void * user) {
 
 static GLAYPAINT_Result text_refuse(void * user, const char * property, const char * owner) {
   return refuse((Ctx *)user, property, owner);
+}
+
+/**
+ * The geometry of the text of `c->mask_box` and its in-flow and floated descendants, in opaque black, drawn in the clip state the
+ * scene list is in (CSS Backgrounds 4, `background-clip`: "the geometry of the text including any decorations and emphasis marks").
+ * The paint list is scanned whole: a descendant's text may come before the box's own background (a negative z-index context of the
+ * ancestor) or after (a later context). The clips an item is inside that are not open are pushed for it and popped after.
+ */
+static GLAYPAINT_Result text_mask(void * user) {
+  Ctx * c = user;
+  size_t n = glay_paint_list_count(c->plist);
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  if (!c->mask_box) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  glaypaint__text_mask_begin(c->text, c->mask_box);
+  c->mask_lock = true;
+  for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    size_t pushed = 0, b;
+    if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_DECORATIONS) || !it->box || !glaypaint__text_in_mask(c->text, it->box)) {
+      continue;
+    }
+    if (it->node < c->node_count && c->chain_kind[it->node] == CHAIN_PROJECTIVE) {
+      continue;
+    }
+    /* The clips of the item's chain that are not open, outermost first. */
+    b = it->node < c->node_count && c->is_clip[it->node] ? it->node : c->clip_parent[it->node];
+    for (size_t k = 0; b != 0 && r == GLAYPAINT_OK; k++) {
+      bool is_open = false;
+      for (size_t o = 0; o < c->open_count && !is_open; o++) {
+        is_open = c->open[o] == b;
+      }
+      if (is_open) {
+        break;
+      }
+      c->pending[k] = b;
+      pushed = k + 1;
+      b = c->clip_parent[b];
+    }
+    for (size_t k = pushed, done = 0; k-- > 0 && r == GLAYPAINT_OK; done++) {
+      r = clip_node_push(c, c->pending[k]);
+      if (r != GLAYPAINT_OK) {
+        pushed = done; /* the ones pushed are popped below */
+      }
+    }
+    if (r == GLAYPAINT_OK) {
+      r = it->kind == GLAY_PAINT_TEXT ? glaypaint__text_item(c->text, it) : glaypaint__text_letter(c->text, it);
+    }
+    for (size_t k = 0; k < pushed; k++) {
+      GLAYPAINT_Result q = clip_pop(c);
+      r = r != GLAYPAINT_OK ? r : q;
+    }
+  }
+  c->mask_lock = false;
+  glaypaint__text_mask_end(c->text);
+  return r;
 }
 
 /** A line's run, drawn with what goes with it (text.c). */

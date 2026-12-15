@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-text-canvas</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="The background of the root element is the canvas: its clip is not applied">
+<meta name="pixel-viewport" content="200 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+
+</style>
+<style>html{background:linear-gradient(90deg,#c00,#00c);background-clip:text;font:20px/30px Ahem;color:transparent} body{margin:10px}</style><body>XX X</body>

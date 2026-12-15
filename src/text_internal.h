@@ -55,7 +55,7 @@ typedef struct TextProps {
       underline_position, decoration_skip_ink, decoration_skip_spaces, decoration_skip_box, decoration_skip_self,
       decoration_inset;
   GMARK_CSS_Property_Id emphasis_style, emphasis_color, emphasis_position, emphasis_skip;
-  GMARK_CSS_Property_Id text_overflow, font_palette, text_rendering, writing_mode, display, break_decoration;
+  GMARK_CSS_Property_Id text_overflow, font_palette, text_rendering, writing_mode, display, break_decoration, position;
 } TextProps;
 
 /** A face the paint has made a scene resource of: its scene font, and the resource at its variation. */
@@ -84,6 +84,15 @@ struct GLAYPAINT_Text {
   bool shadow_on;
   double shadow_rgba[4];
   double shadow_dx, shadow_dy;
+  /**
+   * The text is the mask of `background-clip: text` (CSS Backgrounds 4): only the geometry of the text of `mask_root` and its in-flow and
+   * floated descendants is wanted, so every shape is drawn opaque black, shadows are left out, and the items made on the way are
+   * counted apart from the ones the walk makes (`taken` is the walk's, kept here meanwhile).
+   */
+  bool mask_on;
+  const GLAY_Box * mask_root;
+  TextTaken * walk_taken;
+  size_t walk_taken_cap, walk_taken_count;
 };
 
 /** What a run of glyphs is drawn from (a line's run, a mark, an annotation's run). */

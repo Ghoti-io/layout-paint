@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-text-descendant-opacity</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="The geometry of a descendant's text is the same whatever its opacity">
+<meta name="oracle" content="chromium Firefox applies the opacity of the descendant to the background there">
+<meta name="pixel-viewport" content="200 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; background: linear-gradient(90deg, #c00, #00c); background-clip: text; color: transparent; font: 20px/30px Ahem; }
+
+</style>
+<div class=b style="width:140px">X<div style="opacity:.5">XX</div></div>

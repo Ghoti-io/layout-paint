@@ -122,6 +122,10 @@ static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
   if (k != GLAYPAINT_COLOR_OK) {
     return GLAYPAINT_ERR_INTERNAL;
   }
+  if (t->mask_on) {
+    d->rgba[0] = d->rgba[1] = d->rgba[2] = 0.0; /* the text color has no effect on `background-clip: text` (a mask is opaque) */
+    d->rgba[3] = 1.0;
+  }
   v = gmark_css_computed_root(style, p->decoration_thickness);
   if (glaypaint__is_keyword(v, "auto")) {
     d->thick_auto = true;

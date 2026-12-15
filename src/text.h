@@ -35,6 +35,7 @@
 
 #include <ghoti.io/layout/paint.h>
 
+#include <stdbool.h>
 #include <stddef.h>
 
 /** What the walker lends the text lowering for one paint. */
@@ -63,6 +64,16 @@ GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAIN
 
 /** Draw the item of a ::GLAY_PAINT_TEXT: one run of a line, with what is drawn with it. */
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * text, const GLAY_PaintItem * item);
+/**
+ * The text lowering draws the geometry of a box's text, in opaque black: begin it for `root` (the box whose `background-clip` is `text`),
+ * draw the ::GLAY_PAINT_TEXT items of its subtree with glaypaint__text_item(), and end it. Items of boxes that are not `root` or an
+ * in-flow or floated descendant of it draw nothing, and the items made meanwhile are counted apart from the walk's.
+ */
+void glaypaint__text_mask_begin(GLAYPAINT_Text * text, const GLAY_Box * root);
+void glaypaint__text_mask_end(GLAYPAINT_Text * text);
+/** Whether `box` is in the mask begun: `root` or an in-flow or floated descendant of it; always true outside a mask. */
+bool glaypaint__text_in_mask(GLAYPAINT_Text * text, const GLAY_Box * box);
+
 /** An initial letter's glyphs, drawn with its box's decorations: nothing for a box that is not one. */
 GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * text, const GLAY_PaintItem * item);
 

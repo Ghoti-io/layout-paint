@@ -229,6 +229,9 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     if (run.style && run.kind == GLAY_TEXT_RUN_TEXT) {
       previous = (const GMARK_CSS_Computed_Style *)run.style;
     }
+    if (t->mask_on && run.box && !glaypaint__text_in_mask(t, run.box)) {
+      continue;
+    }
     if (run.kind == GLAY_TEXT_RUN_LEADER && have_base) {
       /* The copies of a leader's string stand along the line from `leader_pos`, one advance apart. */
       const GLAYINLINE_Line * ll = NULL;
@@ -271,6 +274,17 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     GLAY_TextAnnotation a;
     if (!glay_text_annotation(item->fragment, i, &a)) {
       return GLAYPAINT_ERR_INTERNAL;
+    }
+    if (t->mask_on) {
+      /* A track belongs to the box it annotates: a mask holds the marks and ruby of its own subtree's text only. */
+      GLAY_TextSource src;
+      const GLAY_Box * owner = a.box;
+      if (!owner && glay_text_source(item->fragment, a.annotation->base_start, &src)) {
+        owner = src.box;
+      }
+      if (owner && !glaypaint__text_in_mask(t, owner)) {
+        continue;
+      }
     }
     if ((r = draw_track(t, (const GMARK_CSS_Computed_Style *)a.style, a.annotation, a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx,
              ty + a.dy, item->node)) != GLAYPAINT_OK) {

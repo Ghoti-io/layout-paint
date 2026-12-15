@@ -467,6 +467,25 @@ Measured with `list-marker-*` pages in Ahem (the boxes of its glyphs show the ma
   its descent 3px below the text's, and leaves it alone in Chromium. A marker larger than the item's text gives the same
   picture in both. CSS Lists 3 section 3.5 says the effect is not defined.
 
+## 17. `background-clip: text`
+
+Measured with `background-clip-text*` pages in Ahem, a gradient under transparent text, which makes the geometry visible.
+
+* **Agreed:** the text of the box and of in-flow descendants (a span, a block, a relatively positioned box), whatever the text color;
+  a `text-shadow` is drawn as usual and is not part of the cut; several layers each in their own clip; the color cut as the
+  last layer is; an inline box cutting its own background to its own text; the root's and the body's, which reach the canvas
+  and fill it whole.
+* **Decorations and emphasis marks:** Chromium includes the underline, the line-through and the emphasis marks in the geometry,
+  as CSS Backgrounds 4 says; Firefox draws the background under the glyphs only.
+* **The border ring:** Chromium cuts to the border box and the text, so a translucent border shows no background under it;
+  Firefox shows the background under the ring.
+* **An absolutely positioned descendant:** Chromium includes its text; Firefox does not, as the text says (in-flow and floated).
+* **A transformed descendant:** Firefox carries the cut with the descendant, Chromium cuts to where it would be untransformed.
+* **A descendant with `opacity: .5`:** Chromium's background is whole, Firefox's is thinned by the opacity.
+* **A list of clips longer than the layers** (`text, padding-box` over one gradient and a color): Chromium takes the first for
+  the gradient and the color's clip from the list cut to the layers (so `text`); Firefox cuts to the text the layers below
+  as well.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

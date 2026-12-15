@@ -430,10 +430,6 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       attach = ATTACH_SCROLL;
     }
   }
-  if (clip_kind == AREA_TEXT) {
-    r = glaypaint_report_refuse(s->report, "background-clip", "5.3.2");
-    goto done;
-  }
   if (clip_kind == AREA_BORDER_AREA) {
     r = glaypaint_report_refuse(s->report, "background-clip", "5.2.2");
     goto done;
@@ -637,6 +633,54 @@ done:
   return r;
 }
 
+/**
+ * A layer whose `background-clip` is `text` (CSS Backgrounds 4): it is painted over the border box into a group of its own, and the
+ * group is cut to the text: a second group, composited with the destination-in operator, holds the geometry of the text in opaque
+ * black, so that what is left is the layer where there is text and nothing elsewhere.
+ */
+GLAYPAINT_Result glaypaint__text_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg) {
+  GLAYPAINT_GroupEffect e;
+  GLAYPAINT_Result r, q;
+  memset(&e, 0, sizeof e);
+  e.opacity = 1.0;
+  e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
+  if (!s->clip_text) {
+    return glaypaint_report_refuse(s->report, "background-clip", "5.3.2");
+  }
+  if ((r = s->count(s->ctx)) != GLAYPAINT_OK || (r = glaypaint__group_push(s->list, &e)) != GLAYPAINT_OK) {
+    return r;
+  }
+  r = paint(s, arg);
+  if (r == GLAYPAINT_OK) {
+    e.blend = GSHSCENE_COMPOSITE_DEST_IN;
+    if ((r = s->count(s->ctx)) == GLAYPAINT_OK && (r = glaypaint__group_push(s->list, &e)) == GLAYPAINT_OK) {
+      r = s->clip_text(s->ctx);
+      q = glaypaint__group_pop(s->list);
+      r = r != GLAYPAINT_OK ? r : q;
+    }
+  }
+  q = glaypaint__group_pop(s->list);
+  return r != GLAYPAINT_OK ? r : q;
+}
+
+typedef struct OneLayer {
+  const GLAYPAINT_BoxGeometry * g;
+  size_t index;
+} OneLayer;
+
+static GLAYPAINT_Result paint_one(const GLAYPAINT_Surface * s, void * arg) {
+  const OneLayer * o = arg;
+  return draw_one(s, o->g, o->index);
+}
+
+static GLAYPAINT_Result draw_layer_masked(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, size_t index) {
+  OneLayer o = {g, index};
+  if (!g->canvas && read_area(layer_at(gmark_css_computed_root(g->style, s->painter->images->bg_clip), index, NULL)) == AREA_TEXT) {
+    return glaypaint__text_clipped(s, paint_one, &o);
+  }
+  return draw_one(s, g, index);
+}
+
 GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g) {
   const char * missing = NULL;
   const GLAYPAINT_ImageProps * P = glaypaint__image_props(s->painter, &missing);
@@ -663,7 +707,7 @@ GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYP
         return r;
       }
     }
-    r = draw_one(s, g, i);
+    r = draw_layer_masked(s, g, i);
     if (mode != GSHSCENE_COMPOSITE_SRC_OVER) {
       GLAYPAINT_Result p = glaypaint__group_pop(s->list);
       r = r != GLAYPAINT_OK ? r : p;

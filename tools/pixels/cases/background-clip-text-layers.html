@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-text-layers</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="The color is cut as the last layer is; each layer has its own clip">
+<meta name="pixel-viewport" content="200 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; background: linear-gradient(90deg, #c00, #00c); background-clip: text; color: transparent; font: 20px/30px Ahem; }
+
+</style>
+<div class=b style="background-image:linear-gradient(90deg,#c00,#00c),linear-gradient(0deg,rgba(255,255,255,.5),rgba(255,255,255,.5));background-color:#0a0;background-clip:text">XX X</div>
+<div class=b style="top:50px;background-image:linear-gradient(90deg,#c00,#00c);background-color:#0a0;background-clip:text,border-box;width:120px;height:30px;">XX X</div>

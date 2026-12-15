@@ -146,7 +146,8 @@ GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAIN
       !find(t, &p->emphasis_color, "text-emphasis-color") || !find(t, &p->emphasis_position, "text-emphasis-position") ||
       !find(t, &p->emphasis_skip, "text-emphasis-skip") || !find(t, &p->text_overflow, "text-overflow") ||
       !find(t, &p->font_palette, "font-palette") || !find(t, &p->text_rendering, "text-rendering") ||
-      !find(t, &p->writing_mode, "writing-mode") || !find(t, &p->display, "display") || !find(t, &p->break_decoration, "box-decoration-break")) {
+      !find(t, &p->writing_mode, "writing-mode") || !find(t, &p->display, "display") || !find(t, &p->break_decoration, "box-decoration-break") ||
+      !find(t, &p->position, "position")) {
     mem_free(t, t);
     return GLAYPAINT_ERR_INTERNAL;
   }
@@ -249,6 +250,9 @@ GLAYPAINT_Result glaypaint__text_path_new(GLAYPAINT_Text * t, GSHGEOM_Path ** ou
   return g == GSHGEOM_OK ? GLAYPAINT_OK : g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
 }
 
+/** What every shape of a `background-clip: text` mask is drawn in. */
+static const double mask_rgba[4] = {0.0, 0.0, 0.0, 1.0};
+
 static void paint_of(const double rgba[4], GSHSCENE_Paint * paint) {
   memset(paint, 0, sizeof *paint);
   paint->kind = GSHSCENE_PAINT_SOLID;
@@ -266,7 +270,7 @@ GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHG
   TAff shift = {1, 0, 0, 1, offset_x, offset_y};
   m = taff_compose(m, shift);
   map = taff_map(m);
-  paint_of(t->shadow_on ? t->shadow_rgba : rgba, &paint);
+  paint_of(t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);
   s = gshscene_store_intern_path(t->h.store, path, &res);
   gshgeom_path_destroy(path);
   if (s != GSHSCENE_OK) {
@@ -291,7 +295,7 @@ GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GS
   GSHGEOM_Map map = taff_map(chain_of(t, node));
   GSHSCENE_Result s;
   GLAYPAINT_Result r;
-  paint_of(t->shadow_on ? t->shadow_rgba : rgba, &paint);
+  paint_of(t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);
   s = gshscene_store_intern_path(t->h.store, path, &res);
   gshgeom_path_destroy(path);
   if (s != GSHSCENE_OK) {
@@ -452,6 +456,9 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
   double qa = 1, qb = 0, qc = 0, qd = 1; /* Rq */
   double ia = 1, ib = 0, ic = 0, id = 1; /* Rq inverse */
   double tn = synth && synth->oblique ? synth->tan_angle : 0.0;
+  if (t->mask_on) {
+    rgba = mask_rgba;
+  }
   if (!g->count || rgba[3] <= 0) {
     return GLAYPAINT_OK;
   }
@@ -696,7 +703,14 @@ uint32_t glaypaint__text_hint(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style
 
 /** The text color of a run: `-webkit-text-fill-color`, whose initial value is `currentcolor`. */
 GLAYPAINT_Result glaypaint__text_fill(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, double rgba[4], bool * ok) {
-  GLAYPAINT_ColorKind k = glaypaint__read_color(style, gmark_css_computed_root(style, t->p.fill_color), rgba);
+  GLAYPAINT_ColorKind k;
+  if (t->mask_on) {
+    /* "The text color has no effect on the painting of the background." */
+    memcpy(rgba, mask_rgba, sizeof mask_rgba);
+    *ok = true;
+    return GLAYPAINT_OK;
+  }
+  k = glaypaint__read_color(style, gmark_css_computed_root(style, t->p.fill_color), rgba);
   *ok = false;
   if (k == GLAYPAINT_COLOR_OK) {
     *ok = true;
@@ -731,6 +745,9 @@ static GLAYPAINT_Result shadows_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * 
   size_t n = 0;
   GLAYPAINT_Result r;
   GMARK_CSS_Property_Id marks;
+  if (t->mask_on) {
+    return GLAYPAINT_OK; /* a shadow is not the geometry of the text */
+  }
   if ((r = glaypaint__shadows_read(t->h.painter, t->h.dpr, style, gmark_css_computed_effective_zoom(style), true, NULL, t->h.refuse, t->h.user,
            &list, &n)) != GLAYPAINT_OK || !n) {
     return r;
@@ -789,6 +806,49 @@ static GLAYPAINT_Result shadows_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * 
   return r;
 }
 
+bool glaypaint__text_in_mask(GLAYPAINT_Text * t, const GLAY_Box * box) {
+  if (!t->mask_on) {
+    return true;
+  }
+  /* The element and its in-flow and floated descendants (CSS Backgrounds 4, `background-clip`): a box that is positioned absolutely or
+     fixed, and what is inside it, is out of flow. */
+  for (const GLAY_Box * b = box; b; b = glay_box_parent(b)) {
+    const GMARK_CSS_Computed_Style * s = (const GMARK_CSS_Computed_Style *)glay_box_style(b);
+    if (b == t->mask_root) {
+      return true;
+    }
+    /* A text node's box and an anonymous box take their parent's style whole, `position` included: only an element's own counts. */
+    if (s && !glay_box_anonymous(b) && !glay_box_text_source(b, NULL, NULL)) {
+      const GMARK_CSS_Value * p = gmark_css_computed_root(s, t->p.position);
+      if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {
+        return false;
+      }
+    }
+  }
+  return false;
+}
+
+void glaypaint__text_mask_begin(GLAYPAINT_Text * t, const GLAY_Box * root) {
+  t->walk_taken = t->taken;
+  t->walk_taken_cap = t->taken_cap;
+  t->walk_taken_count = t->taken_count;
+  t->taken = NULL;
+  t->taken_cap = 0;
+  t->taken_count = 0;
+  t->mask_on = true;
+  t->mask_root = root;
+}
+
+void glaypaint__text_mask_end(GLAYPAINT_Text * t) {
+  mem_free(t, t->taken);
+  t->taken = t->walk_taken;
+  t->taken_cap = t->walk_taken_cap;
+  t->taken_count = t->walk_taken_count;
+  t->walk_taken = NULL;
+  t->mask_on = false;
+  t->mask_root = NULL;
+}
+
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
   GLAY_LineText line;
   GLAY_TextRun run;
@@ -805,6 +865,9 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     return t->h.refuse(t->h.user, "text", "5.3.1");
   }
   if (line.suppressed || line.phantom) {
+    return GLAYPAINT_OK;
+  }
+  if (t->mask_on && !glaypaint__text_in_mask(t, item->box)) {
     return GLAYPAINT_OK;
   }
   if ((r = taken_next(t, item->fragment, item->box, &want)) != GLAYPAINT_OK) {

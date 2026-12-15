@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-text-layer-list</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="Each layer has its own clip: the top layer is cut to the text and the one under it is not">
+<meta name="oracle" content="chromium Firefox draws the whole list as if it were cut to the text">
+<meta name="pixel-viewport" content="200 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; background: linear-gradient(90deg, #c00, #00c); background-clip: text; color: transparent; font: 20px/30px Ahem; }
+
+</style>
+<div class=b style="background-image:linear-gradient(90deg,#c00,#00c),linear-gradient(0deg,#0a0,#0a0);background-clip:text,padding-box;width:120px;height:30px;padding:10px;border:5px solid #ccc">XX</div>

@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-text-border</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="The background is cut to the intersection of the border box and the text: the border area, which is not text, shows none">
+<meta name="oracle" content="chromium Firefox shows the background under the border, where there is no text">
+<meta name="pixel-viewport" content="200 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; background: linear-gradient(90deg, #c00, #00c); background-clip: text; color: transparent; font: 20px/30px Ahem; }
+
+</style>
+<div class=b style="width:50px;height:30px;padding:5px;border:4px solid rgba(0,0,0,.3);border-radius:12px;white-space:nowrap">XXXXXX</div>
+<div class=b style="top:80px;left:10px;border:4px solid rgba(0,0,0,.3);margin:0">XX</div>

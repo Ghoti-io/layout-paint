@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-text-decorations</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="The decorations and emphasis marks of the text are part of the geometry the background is cut to">
+<meta name="oracle" content="chromium Firefox leaves decorations and emphasis marks out of the geometry; Text Decoration 4 includes them">
+<meta name="pixel-viewport" content="200 170">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; background: linear-gradient(90deg, #c00, #00c); background-clip: text; color: transparent; font: 20px/30px Ahem; }
+
+</style>
+<div class=b style="text-decoration:underline">XX X</div>
+<div class=b style="top:50px;text-decoration:line-through">XX X</div>
+<div class=b style="left:100px;top:50px;text-decoration:underline dotted;text-decoration-thickness:3px">XX</div>
+<div class=b style="top:90px;text-emphasis:filled dot;line-height:60px">XX X</div>

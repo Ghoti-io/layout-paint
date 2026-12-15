@@ -81,6 +81,9 @@ typedef struct GLAYPAINT_Surface {
   /** Counts one more scene item against the limit; not OK when it is past. */
   GLAYPAINT_Result (*count)(void * ctx);
   void * ctx;
+  /** Draw the geometry of the box's text (opaque black, in this surface's clip state): the mask a layer of `background-clip: text` is
+      cut to. NULL where there is no text to follow; such a layer is then refused. */
+  GLAYPAINT_Result (*clip_text)(void * ctx);
   double viewport_w, viewport_h; ///< The viewport in device pixels.
   /** The style whose `image-animation` the images drawn through this surface take, or NULL for the style they are drawn for: the
       canvas's images take the root element's, whichever element gives the background (CSS Image Animation 1). */
@@ -244,6 +247,12 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
  * Draw the background layers of a box, last layer first (below), each in the area its `background-clip` names, over the
  * color the caller has already drawn (CSS Backgrounds 3, 2.1: the color is below every layer).
  */
+/**
+ * Run `paint` (which draws what a `background-clip: text` layer or color shows) cut to the geometry of the box's text: the surface's
+ * `clip_text` draws the text. Refused as `background-clip` (5.3.2) when the surface has none.
+ */
+GLAYPAINT_Result glaypaint__text_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg);
+
 GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g);
 
 /** Draw a box's `border-image` in place of its border; sets `*drawn` when it did (the border style is then not drawn). */

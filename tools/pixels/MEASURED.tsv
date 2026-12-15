@@ -35,6 +35,10 @@ background-canvas-root-image	0	0	6400	0
 background-clip-content-box	0	0	40000	0
 background-clip-content-percent	0	0	40000	0
 background-clip-image-radius	54	355	40000	2
+background-clip-text	1	1940	28600	0
+background-clip-text-canvas	1	7466	20000	6
+background-clip-text-inline	1	988	18000	0
+background-clip-text-layers	1	1167	20000	0
 background-image-16bit	0	0	40000	0
 background-image-alpha	0	0	40000	0
 background-image-dpr-fractional-tile	255	45	22500	0
