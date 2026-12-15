@@ -12,6 +12,12 @@ bg-clip-webkit-alias	0	0	40000	0
 bg-color-alpha	0	0	40000	0
 bg-color-radius-clip	55	208	40000	1
 border-alpha	0	0	40000	0
+border-clip-leading-zero-ref	0	0	40000	0
+border-clip-logical-ref	0	0	40000	0
+border-clip-no-fr-ref	0	0	40000	0
+border-clip-overlong-ref	0	0	40000	0
+border-clip-percent-ref	0	0	40000	0
+border-clip-physical-ref	0	0	40000	0
 border-currentcolor	3	12	40000	1
 border-dashed-radius	204	1172	40000	-
 border-dashed-thin	255	1164	40000	-
@@ -32,6 +38,14 @@ border-dpr-2-fractional	0	0	40000	0
 border-groove	85	2816	40000	39
 border-hidden-keeps-width	0	0	40000	0
 border-inset	85	2816	40000	39
+border-limit-bottom-ref	64	224	40000	2
+border-limit-corners-length-ref	64	224	40000	6
+border-limit-corners-percent-ref	64	224	40000	4
+border-limit-corners-ref	64	224	40000	10
+border-limit-left-ref	64	224	40000	4
+border-limit-right-ref	64	224	40000	3
+border-limit-sides-ref	0	0	40000	0
+border-limit-top-ref	64	224	40000	2
 border-logical	63	32	40000	3
 border-logical-styles	101	20	40000	3
 border-logical-vertical	4	39	40000	1

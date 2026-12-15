@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-clip-overlong-ref</title>
+<meta name="spec" content="css-borders-4 §border-clip">
+<meta name="assert" content="Parts longer than the side run to the end of the border: 100px 100px on a 160px side shows 100px and hides the other 60px. (the reference: the full border with boxes in the page color over the hidden parts)">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; box-sizing: border-box; border: 6px solid #204080; border-radius: 0; border-width: 6px 0 0 0; }
+.m { position: absolute; background: #fff; }
+</style>
+<div class=b></div>
+<div class=m style="left: 120px; top: 30px; width: 80px; height: 20px"></div>

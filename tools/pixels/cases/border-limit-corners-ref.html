@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-limit-corners-ref</title>
+<meta name="spec" content="css-borders-4 §border-limit">
+<meta name="assert" content="border-limit: corners draws the corner areas (the curved parts) and none of the straight sides. (the reference: the full border with boxes in the page color over what the limit leaves out)">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; box-sizing: border-box; border: 6px solid #204080; border-radius: 20px; }
+.m { position: absolute; background: #fff; }
+</style>
+<div class=b></div>
+<div class=m style="left: 40px; top: 30px; width: 120px; height: 20px"></div>
+<div class=m style="left: 40px; top: 130px; width: 120px; height: 20px"></div>
+<div class=m style="left: 10px; top: 60px; width: 30px; height: 60px"></div>
+<div class=m style="left: 160px; top: 60px; width: 30px; height: 60px"></div>

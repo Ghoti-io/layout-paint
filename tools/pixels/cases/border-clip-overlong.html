@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-clip-overlong</title>
+<meta name="spec" content="css-borders-4 §border-clip">
+<meta name="assert" content="Parts longer than the side run to the end of the border: 100px 100px on a 160px side shows 100px and hides the other 60px.">
+<meta name="oracle" content="analytic neither pinned browser implements border-clip (the draft is marked not ready for implementation)">
+<meta name="reference" content="border-clip-overlong-ref">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; box-sizing: border-box; border: 6px solid #204080; border-radius: 0; border-width: 6px 0 0 0; border-top-clip: 100px 100px; }
+.m { position: absolute; background: #fff; }
+</style>
+<div class=b></div>

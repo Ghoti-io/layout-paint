@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-clip-no-fr-ref</title>
+<meta name="spec" content="css-borders-4 §border-clip">
+<meta name="assert" content="With no flexible part the list behaves as if 1fr ended it: 30px 20px shows 30px, hides 20px, and shows the rest. (the reference: the full border with boxes in the page color over the hidden parts)">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; box-sizing: border-box; border: 6px solid #204080; border-radius: 0; }
+.m { position: absolute; background: #fff; }
+</style>
+<div class=b></div>
+<div class=m style="left: 50px; top: 30px; width: 20px; height: 20px"></div>

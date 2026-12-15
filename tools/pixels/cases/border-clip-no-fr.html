@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-clip-no-fr</title>
+<meta name="spec" content="css-borders-4 §border-clip">
+<meta name="assert" content="With no flexible part the list behaves as if 1fr ended it: 30px 20px shows 30px, hides 20px, and shows the rest.">
+<meta name="oracle" content="analytic neither pinned browser implements border-clip (the draft is marked not ready for implementation)">
+<meta name="reference" content="border-clip-no-fr-ref">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; box-sizing: border-box; border: 6px solid #204080; border-radius: 0; border-top-clip: 30px 20px; }
+.m { position: absolute; background: #fff; }
+</style>
+<div class=b></div>

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-limit-corners-length</title>
+<meta name="spec" content="css-borders-4 §border-limit">
+<meta name="assert" content="border-limit: corners with a length draws the corner areas and that distance into each side, measured from the edge of the corner area.">
+<meta name="oracle" content="analytic neither pinned browser implements border-limit (the draft is marked not ready for implementation)">
+<meta name="reference" content="border-limit-corners-length-ref">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; box-sizing: border-box; border: 6px solid #204080; border-radius: 20px; border-limit: corners 10px; }
+.m { position: absolute; background: #fff; }
+</style>
+<div class=b></div>
