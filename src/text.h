@@ -1,0 +1,70 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * What the text of a line needs of the walker (lower.c), and the entry points text.c gives it. The walker owns the scene
+ * list, the chain of maps and the clip state; the text lowering draws through the functions of ::GLAYPAINT_TextHost and
+ * keeps nothing of its own between two paints.
+ */
+
+#ifndef GHOTI_IO_GLAYPAINT_TEXT_H
+#define GHOTI_IO_GLAYPAINT_TEXT_H
+
+#include <ghoti.io/layout-paint/macros.h>
+
+#include "internal.h"
+
+#include <ghoti.io/layout/paint.h>
+
+#include <stddef.h>
+
+/** What the walker lends the text lowering for one paint. */
+typedef struct GLAYPAINT_TextHost {
+  GLAYPAINT_Painter * painter;
+  GLAY_Context * context;
+  GSHSCENE_Store * store;
+  GSHSCENE_List * list;
+  double dpr;
+  void * user;
+  /** Put the scene list in the clip state of chain node `node`. */
+  GLAYPAINT_Result (*activate)(void * user, size_t node);
+  /** The map of chain node `node` to device pixels: x' = m[0] x + m[2] y + m[4], y' = m[1] x + m[3] y + m[5]. */
+  void (*node_map)(void * user, size_t node, double m[6]);
+  /** Count one item made against the painter's limit. */
+  GLAYPAINT_Result (*count_item)(void * user);
+  /** Report what is not drawn: the property's ledger name and the slice that will. */
+  GLAYPAINT_Result (*refuse)(void * user, const char * property, const char * owner);
+} GLAYPAINT_TextHost;
+
+/** The text lowering's state for one paint. */
+typedef struct GLAYPAINT_Text GLAYPAINT_Text;
+
+/** Begin: resolve the properties text reads. Fails with ::GLAYPAINT_ERR_INTERNAL naming the property the registry lacks. */
+GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAINT_Text ** out);
+
+/** Draw the item of a ::GLAY_PAINT_TEXT: one run of a line, with what is drawn with it. */
+GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * text, const GLAY_PaintItem * item);
+
+/** End: free the state, and release the face resources it holds. NULL is accepted. */
+void glaypaint__text_end(GLAYPAINT_Text * text);
+
+#endif // GHOTI_IO_GLAYPAINT_TEXT_H

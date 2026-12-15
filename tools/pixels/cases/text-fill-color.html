@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-fill-color</title>
+<meta name="spec" content="css-color-4 §the-color-property">
+<meta name="assert" content="-webkit-text-fill-color overrides color for the glyph fill in both browsers; its initial value is currentcolor, so a box that does not set it takes color.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/20px Ahem; }
+div { position: absolute; left: 10px; }
+.a { top: 10px; color: red; -webkit-text-fill-color: #080; }
+.b { top: 40px; color: #408; }
+.c { top: 70px; color: red; -webkit-text-fill-color: rgba(0, 0, 0, 0.25); }
+.d { top: 100px; color: #c04010; -webkit-text-fill-color: currentcolor; }
+</style>
+<div class=a>XX</div>
+<div class=b>XX</div>
+<div class=c>XX</div>
+<div class=d>XX</div>

@@ -10,7 +10,7 @@ PROJECT := layout-paint
 # The libraries this one depends on.  Each is found by pkg-config and is a hard
 # error when it is not.  `layout` and `shape-scene` are what the lowering is written
 # between; `shape-geometry` builds its paths and `markup` is where its computed values are read.
-DEPS := cutil layout shape-scene shape-geometry markup image
+DEPS := cutil layout layout-inline font math shape-scene shape-geometry markup image
 
 # No exemption from check-libm: every function of <math.h> comes from the math library, so a result is the same bits on
 # every host (the lowering's doubles are goldens). tools/check-gates.sh requires this to be no.
@@ -18,7 +18,7 @@ LIBM_EXEMPT := no
 
 # The Ghoti libraries this one may include or link (check-edges): exactly DEPS, so an edge is
 # allowed only once the suite manifest declares it.
-EDGES_ALLOWED := cutil|layout|shape-scene|shape-geometry|markup|image
+EDGES_ALLOWED := cutil|layout|layout-inline|font|math|shape-scene|shape-geometry|markup|image
 
 BUILD ?= release
 MAJOR_VERSION := 0

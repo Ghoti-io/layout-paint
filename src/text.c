@@ -1,0 +1,727 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * The text of a line: its glyph runs, in the color the style gives, through the chain the paint list names. A run is
+ * drawn where layout set it, moved by what `position: relative` moved it by, with its baseline rounded to a device pixel
+ * and its pen position not (tools/pixels/PROBES.md, section 2). A face that lacks the weight or the slant asked for is
+ * drawn emboldened or slanted (font's gfnt_fontmatch_synthesis()): the bold is a stroke along each outline, the slant a
+ * shear of each glyph about its origin, and neither changes an advance.
+ *
+ * The decorations, the marks and the rest of what a line draws are in decor.c and marks.c; this file is the run and the
+ * primitives they draw with.
+ */
+
+#include <ghoti.io/layout-paint/macros.h>
+
+#include "text_internal.h"
+
+#include <ghoti.io/font/match.h>
+#include <ghoti.io/font/shape.h>
+#include <ghoti.io/font/metrics.h>
+#include <ghoti.io/font/variation.h>
+#include <ghoti.io/math/elementary.h>
+#include <ghoti.io/shape-scene/glyph_provider.h>
+#include <ghoti.io/shape-scene/stroke.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Small helpers                                                                                                      */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
+  switch (r) {
+    case GSHSCENE_OK: return GLAYPAINT_OK;
+    case GSHSCENE_ERR_LIMIT: return GLAYPAINT_ERR_LIMIT;
+    case GSHSCENE_ERR_OOM: return GLAYPAINT_ERR_OOM;
+    default: return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+static GLAYPAINT_Result from_font(GFNT_Result r) {
+  switch (r) {
+    case GFNT_OK: return GLAYPAINT_OK;
+    case GFNT_ERR_LIMIT: return GLAYPAINT_ERR_LIMIT;
+    case GFNT_ERR_OOM: return GLAYPAINT_ERR_OOM;
+    default: return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+static TAff taff_compose(TAff o, TAff i) {
+  TAff m;
+  m.a = o.a * i.a + o.c * i.b;
+  m.b = o.b * i.a + o.d * i.b;
+  m.c = o.a * i.c + o.c * i.d;
+  m.d = o.b * i.c + o.d * i.d;
+  m.e = o.a * i.e + o.c * i.f + o.e;
+  m.f = o.b * i.e + o.d * i.f + o.f;
+  return m;
+}
+
+static GSHGEOM_Map taff_map(TAff m) {
+  GSHGEOM_Map map;
+  const double lin[4] = {m.a, m.c, m.b, m.d};
+  const double t[2] = {m.e, m.f};
+  if (gshgeom_map_from_matrix(2, lin, t, &map) != GSHGEOM_OK) {
+    gshgeom_map_identity(2, &map);
+  }
+  return map;
+}
+
+static void * mem_calloc(GLAYPAINT_Text * t, size_t n, size_t size) {
+  const GLAYPAINT_Allocator * a = &t->h.painter->allocator;
+  return a->calloc_fn(a->ctx, n, size);
+}
+
+static void * mem_realloc(GLAYPAINT_Text * t, void * p, size_t size) {
+  const GLAYPAINT_Allocator * a = &t->h.painter->allocator;
+  return a->realloc_fn(a->ctx, p, size);
+}
+
+static void mem_free(GLAYPAINT_Text * t, void * p) {
+  const GLAYPAINT_Allocator * a = &t->h.painter->allocator;
+  a->free_fn(a->ctx, p);
+}
+
+const GMARK_CSS_Value * glaypaint__text_value(const GMARK_CSS_Computed_Style * style, GMARK_CSS_Property_Id property) {
+  return gmark_css_computed_root(style, property);
+}
+
+bool glaypaint__text_visible(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style) {
+  const GMARK_CSS_Value * v = gmark_css_computed_root(style, t->h.painter->props.visibility);
+  return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Begin and end                                                                                                      */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static bool find(GLAYPAINT_Text * t, GMARK_CSS_Property_Id * out, const char * name) {
+  *out = gmark_css_registry_find_property(t->h.painter->registry, name, strlen(name));
+  return *out != 0;
+}
+
+GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAINT_Text ** out) {
+  GLAYPAINT_Text * t = host->painter->allocator.calloc_fn(host->painter->allocator.ctx, 1, sizeof *t);
+  TextProps * p;
+  if (!t) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  t->h = *host;
+  p = &t->p;
+  if (!find(t, &p->fill_color, "-webkit-text-fill-color") || !find(t, &p->font_weight, "font-weight") ||
+      !find(t, &p->font_style, "font-style") || !find(t, &p->font_size, "font-size") ||
+      !find(t, &p->font_synthesis_weight, "font-synthesis-weight") ||
+      !find(t, &p->font_synthesis_style, "font-synthesis-style") || !find(t, &p->decoration_line, "text-decoration-line") ||
+      !find(t, &p->decoration_style, "text-decoration-style") || !find(t, &p->decoration_color, "text-decoration-color") ||
+      !find(t, &p->decoration_thickness, "text-decoration-thickness") || !find(t, &p->underline_offset, "text-underline-offset") ||
+      !find(t, &p->underline_position, "text-underline-position") || !find(t, &p->decoration_skip_ink, "text-decoration-skip-ink") ||
+      !find(t, &p->decoration_skip_spaces, "text-decoration-skip-spaces") ||
+      !find(t, &p->decoration_skip_box, "text-decoration-skip-box") || !find(t, &p->decoration_skip_self, "text-decoration-skip-self") ||
+      !find(t, &p->decoration_inset, "text-decoration-inset") || !find(t, &p->emphasis_style, "text-emphasis-style") ||
+      !find(t, &p->emphasis_color, "text-emphasis-color") || !find(t, &p->emphasis_position, "text-emphasis-position") ||
+      !find(t, &p->emphasis_skip, "text-emphasis-skip") || !find(t, &p->text_overflow, "text-overflow") ||
+      !find(t, &p->font_palette, "font-palette") || !find(t, &p->text_rendering, "text-rendering") ||
+      !find(t, &p->writing_mode, "writing-mode")) {
+    mem_free(t, t);
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  *out = t;
+  return GLAYPAINT_OK;
+}
+
+void glaypaint__text_end(GLAYPAINT_Text * t) {
+  if (!t) {
+    return;
+  }
+  for (size_t i = 0; i < t->face_count; i++) {
+    gshscene_resource_release(t->faces[i].resource);
+    gfnt_scene_font_destroy(t->faces[i].font);
+  }
+  mem_free(t, t->faces);
+  mem_free(t, t->taken);
+  mem_free(t, t);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Faces                                                                                                              */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+GLAYPAINT_Result glaypaint__text_face(GLAYPAINT_Text * t, const GFNT_Face * face, const GFNT_Variation * variation, TextFace ** out) {
+  TextFace * f;
+  GFNT_SceneFont * font = NULL;
+  const GSHSCENE_Resource * res = NULL;
+  GFNT_Result g;
+  for (size_t i = 0; i < t->face_count; i++) {
+    if (t->faces[i].face == face && t->faces[i].variation == variation) {
+      *out = &t->faces[i];
+      return GLAYPAINT_OK;
+    }
+  }
+  if (t->face_count == t->face_cap) {
+    size_t cap = t->face_cap ? t->face_cap * 2 : 8;
+    TextFace * grown = mem_realloc(t, t->faces, cap * sizeof *grown);
+    if (!grown) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    t->faces = grown;
+    t->face_cap = cap;
+  }
+  /* A face at another variation shares the scene font of the same face. */
+  for (size_t i = 0; i < t->face_count && !font; i++) {
+    if (t->faces[i].face == face) {
+      font = t->faces[i].font;
+    }
+  }
+  if (!font) {
+    if ((g = gfnt_scene_font_create(face, &font, NULL)) != GFNT_OK) {
+      return from_font(g);
+    }
+  }
+  if ((g = gfnt_scene_intern_face(font, t->h.store, variation, &res, NULL)) != GFNT_OK) {
+    bool shared = false;
+    for (size_t i = 0; i < t->face_count; i++) {
+      shared = shared || t->faces[i].font == font;
+    }
+    if (!shared) {
+      gfnt_scene_font_destroy(font);
+    }
+    return from_font(g);
+  }
+  f = &t->faces[t->face_count++];
+  f->face = face;
+  f->variation = variation;
+  f->font = font;
+  f->resource = res;
+  *out = f;
+  return GLAYPAINT_OK;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Drawing: paths and glyph runs                                                                                      */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static TAff chain_of(GLAYPAINT_Text * t, size_t node) {
+  double m[6];
+  TAff a;
+  t->h.node_map(t->h.user, node, m);
+  a.a = m[0];
+  a.b = m[1];
+  a.c = m[2];
+  a.d = m[3];
+  a.e = m[4];
+  a.f = m[5];
+  return a;
+}
+
+GLAYPAINT_Result glaypaint__text_path_new(GLAYPAINT_Text * t, GSHGEOM_Path ** out) {
+  GSHGEOM_Result g = gshgeom_path_create(NULL, NULL, 2, out);
+  (void)t;
+  return g == GSHGEOM_OK ? GLAYPAINT_OK : g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+}
+
+static void paint_of(const double rgba[4], GSHSCENE_Paint * paint) {
+  memset(paint, 0, sizeof *paint);
+  paint->kind = GSHSCENE_PAINT_SOLID;
+  memcpy(paint->rgba, rgba, sizeof paint->rgba);
+}
+
+GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule,
+    const double rgba[4], double offset_x, double offset_y) {
+  const GSHSCENE_Resource * res = NULL;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map map;
+  GSHSCENE_Result s;
+  GLAYPAINT_Result r;
+  TAff m = chain_of(t, node);
+  TAff shift = {1, 0, 0, 1, offset_x, offset_y};
+  m = taff_compose(m, shift);
+  map = taff_map(m);
+  paint_of(rgba, &paint);
+  s = gshscene_store_intern_path(t->h.store, path, &res);
+  gshgeom_path_destroy(path);
+  if (s != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  if ((r = t->h.activate(t->h.user, node)) != GLAYPAINT_OK || (r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  s = gshscene_list_fill(t->h.list, res, &map, rule, &paint, 0, 0.0);
+  gshscene_resource_release(res);
+  return from_scene(s);
+}
+
+/** Whether `a` and `b` are the same glyph scale: the run's synthetic small capitals and its sub- and superscripts, and a composition's. */
+static double glyph_scale(const TextGlyphs * g, const GLAYINLINE_PlacedGlyph * p) {
+  double s = 1.0;
+  if ((p->synthetic & GFNT_SYNTHETIC_SMALL_CAP) && g->small_caps_scale > 0) {
+    s *= g->small_caps_scale;
+  }
+  if ((p->synthetic & GFNT_SYNTHETIC_POSITION) && g->position_scale > 0) {
+    s *= g->position_scale;
+  }
+  if (g->combine_scale > 0) {
+    s *= g->combine_scale;
+  }
+  return s;
+}
+
+/** The device-pixel snap of the baseline: the nearest whole pixel, a half going up. */
+static double snap(double v) {
+  return glaypaint__snap(v);
+}
+
+/** One run of glyphs of one scale, filled (and stroked, for a synthetic bold) in `rgba`. */
+static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, uint32_t hint, double size, const GSHSCENE_Glyph * glyphs, size_t count,
+    TAff map, const TextSynth * synth, const double rgba[4], size_t node) {
+  GSHSCENE_Glyph_Run run;
+  const GSHSCENE_Resource * res = NULL;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map m = taff_map(map);
+  GSHSCENE_Result s;
+  GLAYPAINT_Result r;
+  bool bold = synth && synth->bold;
+  bool group = false;
+  memset(&run, 0, sizeof run);
+  run.source = GSHSCENE_GLYPHS_FROM_FONT;
+  run.face = face->resource;
+  run.size = size;
+  run.hint_mode = hint;
+  run.glyph_count = count;
+  run.glyphs = glyphs;
+  if ((s = gshscene_store_intern_glyph_run(t->h.store, &run, &res)) != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  if ((r = t->h.activate(t->h.user, node)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  /* A translucent bold is the union of the fill and the stroke, not their overlap twice: drawn opaque in a group that takes the alpha. */
+  if (bold && rgba[3] < 1.0) {
+    GSHSCENE_Group grp;
+    memset(&grp, 0, sizeof grp);
+    grp.opacity = rgba[3];
+    if ((r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
+      gshscene_resource_release(res);
+      return r;
+    }
+    if ((s = gshscene_list_group_push(t->h.list, &grp, 0, 0.0)) != GSHSCENE_OK) {
+      gshscene_resource_release(res);
+      return from_scene(s);
+    }
+    group = true;
+  }
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_SOLID;
+  paint.rgba[0] = rgba[0];
+  paint.rgba[1] = rgba[1];
+  paint.rgba[2] = rgba[2];
+  paint.rgba[3] = group ? 1.0 : rgba[3];
+  if ((r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  s = gshscene_list_fill(t->h.list, res, &m, GSHGEOM_FILL_NONZERO, &paint, 0, 0.0);
+  if (s == GSHSCENE_OK && bold) {
+    /* Skia's fake bold: the outline is stroked by the width font gives for the size, centered on it, and filled. */
+    GSHSCENE_Stroke_Style style;
+    const GSHSCENE_Resource * sres = NULL;
+    double size16 = size * 65536.0;
+    GFNT_F16Dot16 w = gfnt_fontsynthesis_embolden(size16 > 2147483647.0 ? 2147483647 : (GFNT_F16Dot16)size16);
+    gshscene_stroke_style_init(&style);
+    style.width = (double)w / 65536.0;
+    if (style.width > 0) {
+      s = gshscene_store_intern_stroke_style(t->h.store, &style, &sres);
+      if (s == GSHSCENE_OK) {
+        if ((r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
+          gshscene_resource_release(sres);
+          gshscene_resource_release(res);
+          return r;
+        }
+        s = gshscene_list_stroke(t->h.list, res, sres, &m, &paint, 0, 0.0);
+        gshscene_resource_release(sres);
+      }
+    }
+  }
+  if (group && s == GSHSCENE_OK) {
+    s = gshscene_list_group_pop(t->h.list);
+  }
+  gshscene_resource_release(res);
+  return from_scene(s);
+}
+
+GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, const TextSynth * synth, const double rgba[4]) {
+  TextFace * face = NULL;
+  GLAYPAINT_Result r;
+  GSHSCENE_Glyph * out = NULL;
+  size_t at = 0;
+  TAff chain;
+  double dpr = t->h.dpr;
+  /* Rq: the quarter turn a sideways run's glyphs are drawn at, about each glyph's origin; its inverse takes page offsets to glyph space. */
+  double qa = 1, qb = 0, qc = 0, qd = 1; /* Rq */
+  double ia = 1, ib = 0, ic = 0, id = 1; /* Rq inverse */
+  double tn = synth && synth->oblique ? synth->tan_angle : 0.0;
+  if (!g->count || rgba[3] <= 0) {
+    return GLAYPAINT_OK;
+  }
+  if (g->quarter_turns == 1) {
+    qa = 0; qb = 1; qc = -1; qd = 0;
+    ia = 0; ib = -1; ic = 1; id = 0;
+  }
+  else if (g->quarter_turns == 3) {
+    qa = 0; qb = -1; qc = 1; qd = 0;
+    ia = 0; ib = 1; ic = -1; id = 0;
+  }
+  if ((r = glaypaint__text_face(t, g->face, g->variation, &face)) != GLAYPAINT_OK) {
+    return r;
+  }
+  out = mem_calloc(t, g->count, sizeof *out);
+  if (!out) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  chain = chain_of(t, g->node);
+  while (at < g->count) {
+    size_t first, n = 0, end;
+    double scale, dx0, dy0, snap_dy = 0.0;
+    TAff placed, turn, shear, m;
+    /* The next glyph that is drawn, and the glyphs after it of the same scale. */
+    while (at < g->count && g->skip && g->skip[at]) {
+      at++;
+    }
+    if (at >= g->count) {
+      break;
+    }
+    first = at;
+    scale = glyph_scale(g, &g->glyphs[first]);
+    end = first;
+    while (end < g->count) {
+      if (g->skip && g->skip[end]) {
+        end++;
+        continue;
+      }
+      if (glyph_scale(g, &g->glyphs[end]) != scale) {
+        break;
+      }
+      end++;
+    }
+    dx0 = (g->glyphs[first].x + g->x) * dpr;
+    dy0 = (g->glyphs[first].y + g->y) * dpr;
+    if (g->snap_baseline) {
+      /* The run's baseline (its pen's y) to a whole device pixel; the glyphs keep their offsets from it. */
+      double base = (g->glyphs[first].pen_y + g->y) * dpr;
+      snap_dy = snap(base) - base;
+    }
+    for (size_t i = first; i < end; i++) {
+      double px, py, lx, ly;
+      if (g->skip && g->skip[i]) {
+        continue;
+      }
+      px = (g->glyphs[i].x + g->x) * dpr - dx0;
+      py = (g->glyphs[i].y + g->y) * dpr - dy0;
+      lx = ia * px + ic * py;
+      ly = ib * px + id * py;
+      out[n].id = g->glyphs[i].glyph;
+      out[n].x = lx + tn * ly;
+      out[n].y = ly;
+      n++;
+    }
+    placed.a = 1; placed.b = 0; placed.c = 0; placed.d = 1;
+    placed.e = dx0;
+    placed.f = dy0 + snap_dy;
+    turn.a = qa; turn.b = qb; turn.c = qc; turn.d = qd; turn.e = 0; turn.f = 0;
+    shear.a = 1; shear.b = 0; shear.c = -tn; shear.d = 1; shear.e = 0; shear.f = 0;
+    m = taff_compose(chain, taff_compose(placed, taff_compose(turn, shear)));
+    if (n) {
+      r = emit_run(t, face, g->hint, g->size * scale * dpr, out, n, m, synth, rgba, g->node);
+      if (r != GLAYPAINT_OK) {
+        mem_free(t, out);
+        return r;
+      }
+    }
+    at = end;
+  }
+  mem_free(t, out);
+  return GLAYPAINT_OK;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* What a style asks of a face: bold and slant                                                                        */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** The weight and slant `style` asks for, as font's query has them. */
+static void query_of(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, GFNT_FontQuery * q) {
+  const GMARK_CSS_Value * w = gmark_css_computed_root(style, t->p.font_weight);
+  const GMARK_CSS_Value * st = gmark_css_computed_root(style, t->p.font_style);
+  gfnt_fontquery_init(q);
+  if (w && (w->kind == GMARK_CSS_VAL_NUMBER || w->kind == GMARK_CSS_VAL_INTEGER)) {
+    q->weight = (GFNT_F16Dot16)(w->number * 65536.0 + 0.5);
+  }
+  if (st) {
+    const GMARK_CSS_Value * s0 = st->kind == GMARK_CSS_VAL_LIST && st->child_count ? &st->children[0] : st;
+    if (glaypaint__is_keyword(s0, "italic")) {
+      q->slant = GFNT_SLANT_ITALIC;
+    }
+    else if (glaypaint__is_keyword(s0, "oblique")) {
+      q->slant = GFNT_SLANT_OBLIQUE;
+      if (st->kind == GMARK_CSS_VAL_LIST && st->child_count > 1 && st->children[1].kind == GMARK_CSS_VAL_DIMENSION) {
+        double deg = 0;
+        if (gmark_css_unit_to_canonical(st->children[1].unit, st->children[1].number, &deg)) {
+          q->oblique_angle = (GFNT_F16Dot16)(deg * 65536.0 + (deg < 0 ? -0.5 : 0.5));
+          q->oblique_angle_set = true;
+        }
+      }
+    }
+  }
+}
+
+/** What the face a run is set in is, as a match: its weight, and whether it is an italic or an oblique (variable axes taken as the range they cover). */
+static void applied_of(const GFNT_Face * face, const GFNT_FontQuery * q, GFNT_FontMatch * m) {
+  const GFNT_Os2 * os2 = NULL;
+  const GFNT_Head * head = NULL;
+  const GFNT_Post * post = NULL;
+  GFNT_F16Dot16 wanted = q->weight ? q->weight : 400 * 65536;
+  size_t axes = 0;
+  bool wght = false, ital = false, slnt = false;
+  memset(m, 0, sizeof *m);
+  m->weight = 400 * 65536;
+  if (gfnt_face_is_variable(face) && gfnt_face_axis_count(face, &axes, NULL) == GFNT_OK) {
+    for (size_t i = 0; i < axes; i++) {
+      GFNT_Axis ax;
+      if (gfnt_face_axis_at(face, i, &ax, NULL) != GFNT_OK) {
+        continue;
+      }
+      if (ax.tag == GFNT_TAG('w', 'g', 'h', 't')) {
+        wght = true;
+        m->weight = wanted < ax.min ? ax.min : wanted > ax.max ? ax.max : wanted;
+      }
+      else if (ax.tag == GFNT_TAG('i', 't', 'a', 'l')) {
+        ital = true;
+      }
+      else if (ax.tag == GFNT_TAG('s', 'l', 'n', 't')) {
+        slnt = true;
+      }
+    }
+  }
+  if (gfnt_face_os2(face, &os2, NULL) != GFNT_OK) {
+    os2 = NULL;
+  }
+  if (!wght && os2 && os2->weight_class) {
+    m->weight = (GFNT_F16Dot16)os2->weight_class * 65536;
+  }
+  if (ital) {
+    m->italic = 65536;
+  }
+  else if (slnt) {
+    m->oblique = q->oblique_angle_set ? q->oblique_angle : GFNT_OBLIQUE_DEFAULT_ANGLE;
+  }
+  else {
+    bool italic = os2 && (os2->fs_selection & 1u) != 0;
+    bool oblique = os2 && (os2->fs_selection & (1u << 9)) != 0;
+    if (!italic && gfnt_face_head(face, &head, NULL) == GFNT_OK) {
+      italic = (head->mac_style & 2u) != 0;
+    }
+    if (italic) {
+      m->italic = 65536;
+    }
+    else if (oblique) {
+      m->oblique = GFNT_OBLIQUE_DEFAULT_ANGLE;
+    }
+    else if (gfnt_face_post(face, &post, NULL) == GFNT_OK && post->italic_angle != 0) {
+      m->oblique = -post->italic_angle;
+    }
+  }
+}
+
+static void synthesis_of(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GFNT_Face * face, TextSynth * out) {
+  GFNT_FontQuery q;
+  GFNT_FontMatch m;
+  GFNT_FontSynthesis s;
+  bool allow_weight = !glaypaint__is_keyword(gmark_css_computed_root(style, t->p.font_synthesis_weight), "none");
+  bool allow_style = !glaypaint__is_keyword(gmark_css_computed_root(style, t->p.font_synthesis_style), "none");
+  memset(out, 0, sizeof *out);
+  query_of(t, style, &q);
+  applied_of(face, &q, &m);
+  gfnt_fontmatch_synthesis(&q, &m, allow_weight, allow_style, &s);
+  out->bold = s.bold;
+  if (s.oblique) {
+    double degrees = (double)s.oblique_angle / 65536.0;
+    out->oblique = true;
+    out->tan_angle = gmath_tan(degrees * 3.14159265358979323846 / 180.0);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The items of a line                                                                                                */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** How many items of `fragment` for `box` came before this one: the index of the run this item is, among the box's runs with glyphs. */
+static GLAYPAINT_Result taken_next(GLAYPAINT_Text * t, const void * fragment, const void * box, size_t * index) {
+  size_t mask, h;
+  if (t->taken_count * 2 >= t->taken_cap) {
+    size_t ncap = t->taken_cap ? t->taken_cap * 2 : 64;
+    TextTaken * n = mem_calloc(t, ncap, sizeof *n);
+    if (!n) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    for (size_t i = 0; i < t->taken_cap; i++) {
+      if (t->taken[i].fragment) {
+        size_t k = (size_t)((((uintptr_t)t->taken[i].fragment >> 4) ^ ((uintptr_t)t->taken[i].box >> 5)) * 11400714819323198485ull) & (ncap - 1);
+        while (n[k].fragment) {
+          k = (k + 1) & (ncap - 1);
+        }
+        n[k] = t->taken[i];
+      }
+    }
+    mem_free(t, t->taken);
+    t->taken = n;
+    t->taken_cap = ncap;
+  }
+  mask = t->taken_cap - 1;
+  h = (size_t)((((uintptr_t)fragment >> 4) ^ ((uintptr_t)box >> 5)) * 11400714819323198485ull) & mask;
+  while (t->taken[h].fragment) {
+    if (t->taken[h].fragment == fragment && t->taken[h].box == box) {
+      *index = t->taken[h].count++;
+      return GLAYPAINT_OK;
+    }
+    h = (h + 1) & mask;
+  }
+  t->taken[h].fragment = fragment;
+  t->taken[h].box = box;
+  t->taken[h].count = 1;
+  t->taken_count++;
+  *index = 0;
+  return GLAYPAINT_OK;
+}
+
+/** The hinting a run asks of the scene: the automatic light hinter, which is what both pinned browsers apply (a case, text-lato, is
+    where they do), and none under `text-rendering: geometricPrecision`, which asks for unhinted outlines. */
+static uint32_t hint_of(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style) {
+  return glaypaint__is_keyword(gmark_css_computed_root(style, t->p.text_rendering), "geometricprecision") ? GSHSCENE_HINT_NONE
+                                                                                                         : GSHSCENE_HINT_AUTO;
+}
+
+/** The text color of a run: `-webkit-text-fill-color`, whose initial value is `currentcolor`. */
+static GLAYPAINT_Result fill_color(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, double rgba[4], bool * ok) {
+  GLAYPAINT_ColorKind k = glaypaint__read_color(style, gmark_css_computed_root(style, t->p.fill_color), rgba);
+  *ok = false;
+  if (k == GLAYPAINT_COLOR_OK) {
+    *ok = true;
+    return GLAYPAINT_OK;
+  }
+  if (k == GLAYPAINT_COLOR_NOT_SRGB) {
+    return t->h.refuse(t->h.user, "color-space", "5.7");
+  }
+  return GLAYPAINT_ERR_INTERNAL;
+}
+
+GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
+  GLAY_LineText line;
+  GLAY_TextRun run;
+  GLAYPAINT_Result r;
+  size_t want = 0, seen = 0;
+  bool found = false;
+  const GMARK_CSS_Computed_Style * style;
+  double rgba[4];
+  bool ok;
+  bool * skip = NULL;
+  TextSynth synth;
+  TextGlyphs g;
+  if (!item->fragment || !glay_fragment_line_text(item->fragment, &line)) {
+    return t->h.refuse(t->h.user, "text", "5.3");
+  }
+  if (line.suppressed || line.phantom) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = taken_next(t, item->fragment, item->box, &want)) != GLAYPAINT_OK) {
+    return r;
+  }
+  for (size_t i = 0; i < line.run_count && !found; i++) {
+    if (!glay_text_run(item->fragment, i, &run)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if (run.box == item->box && run.run->glyph_count && !run.run->ellipsis && !run.run->hyphen && seen++ == want) {
+      found = true;
+    }
+  }
+  if (!found) {
+    return GLAYPAINT_OK;
+  }
+  style = (const GMARK_CSS_Computed_Style *)run.style;
+  if (!style || run.hidden || run.kind == GLAY_TEXT_RUN_ATOMIC || run.kind == GLAY_TEXT_RUN_OTHER) {
+    return GLAYPAINT_OK;
+  }
+  if (!glaypaint__text_visible(t, style)) {
+    return GLAYPAINT_OK;
+  }
+  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {
+    return t->h.refuse(t->h.user, "text", "5.3");
+  }
+  if ((r = fill_color(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
+    return r;
+  }
+  memset(&g, 0, sizeof g);
+  g.face = run.run->face;
+  g.variation = run.run->variation;
+  g.glyphs = run.run->glyphs;
+  g.count = run.run->glyph_count;
+  g.size = run.run->size;
+  g.small_caps_scale = run.run->small_caps_scale;
+  g.position_scale = run.run->position_scale;
+  g.combine_scale = run.run->combine_scale;
+  g.quarter_turns = run.quarter_turns;
+  g.snap_baseline = !run.vertical && run.quarter_turns == 0;
+  /* The glyphs are in the paragraph's coordinates: the fragment's place less the run's own is where they begin. */
+  g.x = glay_unit_to_px(item->rect.x) - run.x - run.origin_x + run.dx;
+  g.y = glay_unit_to_px(item->rect.y) - run.y - run.origin_y + run.dy;
+  g.node = item->node;
+  g.hint = hint_of(t, style);
+  synthesis_of(t, style, run.run->face, &synth);
+  /* The clusters text-overflow hides. */
+  if (line.text_overflow) {
+    GLAY_TextOverflow ov;
+    if (glay_text_overflow(item->fragment, &ov) && ov.hidden_count) {
+      for (size_t i = 0; i < ov.hidden_count; i++) {
+        const GLAYINLINE_HiddenCluster * h = &ov.hidden[i];
+        if (h->run != run.index) {
+          continue;
+        }
+        if (!skip) {
+          skip = mem_calloc(t, run.run->glyph_count, sizeof *skip);
+          if (!skip) {
+            return GLAYPAINT_ERR_OOM;
+          }
+        }
+        for (size_t k = h->first_glyph; k < h->first_glyph + h->glyph_count && k < run.run->glyph_count; k++) {
+          skip[k] = true;
+        }
+      }
+    }
+  }
+  g.skip = skip;
+  r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+  mem_free(t, skip);
+  return r;
+}

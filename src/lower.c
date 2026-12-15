@@ -36,6 +36,7 @@
 
 #include "internal.h"
 #include "paintimg.h"
+#include "text.h"
 
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/layout/paint_text.h>
@@ -149,6 +150,8 @@ typedef struct Ctx {
   bool root_propagates;          ///< The root's own background went to the canvas.
   const GLAY_Box * root_box;
 
+  GLAYPAINT_Text * text; ///< The text lowering's state for this paint (text.c).
+
   /* Styles already checked for what is not drawn. */
   const void ** checked;
   size_t checked_count, checked_cap;
@@ -204,12 +207,12 @@ static GLAYPAINT_Result count_item(Ctx * c) {
   return GLAYPAINT_OK;
 }
 
-typedef struct Rect {
-  double x, y, w, h;
 static GLAYPAINT_Result count_item_cb(void * ctx) {
   return count_item((Ctx *)ctx);
 }
 
+typedef struct Rect {
+  double x, y, w, h;
 } Rect;
 
 typedef struct RRect {
@@ -1440,29 +1443,32 @@ static GLAYPAINT_Result frame_push(Ctx * c) {
   return GLAYPAINT_OK;
 }
 
-/** A line is text the painter does not draw until slice 5.3 unless it holds nothing to draw: a forced break, an atomic inline
-    (which paints as its own box) or white space that collapsed away. */
+/* What the text lowering asks of the walker. */
+static GLAYPAINT_Result text_activate(void * user, size_t node) {
+  return activate((Ctx *)user, node);
+}
+
+static void text_node_map(void * user, size_t node, double m[6]) {
+  const Aff * a = &((Ctx *)user)->map[node];
+  m[0] = a->a;
+  m[1] = a->b;
+  m[2] = a->c;
+  m[3] = a->d;
+  m[4] = a->e;
+  m[5] = a->f;
+}
+
+static GLAYPAINT_Result text_count(void * user) {
+  return count_item((Ctx *)user);
+}
+
+static GLAYPAINT_Result text_refuse(void * user, const char * property, const char * owner) {
+  return refuse((Ctx *)user, property, owner);
+}
+
+/** A line's run, drawn with what goes with it (text.c). */
 static GLAYPAINT_Result text_line(Ctx * c, const GLAY_PaintItem * it) {
-  GLAY_LineText line;
-  if (!it->fragment || !glay_fragment_line_text(it->fragment, &line)) {
-    return refuse(c, "text", "5.3");
-  }
-  if (line.suppressed || line.phantom) {
-    return GLAYPAINT_OK;
-  }
-  if (line.annotation_count || line.text_overflow || line.block_ellipsis) {
-    return refuse(c, "text", "5.3");
-  }
-  for (size_t i = 0; i < line.run_count; i++) {
-    GLAY_TextRun run;
-    if (!glay_text_run(it->fragment, i, &run)) {
-      return GLAYPAINT_ERR_INTERNAL;
-    }
-    if (run.kind != GLAY_TEXT_RUN_OTHER && run.kind != GLAY_TEXT_RUN_ATOMIC) {
-      return refuse(c, "text", "5.3");
-    }
-  }
-  return GLAYPAINT_OK;
+  return glaypaint__text_item(c->text, it);
 }
 
 static GLAYPAINT_Result walk(Ctx * c) {
@@ -1558,6 +1564,21 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     r = pieces_make(&c);
   }
   if (r == GLAYPAINT_OK) {
+    GLAYPAINT_TextHost host;
+    memset(&host, 0, sizeof host);
+    host.painter = painter;
+    host.context = context;
+    host.store = store;
+    host.list = list;
+    host.dpr = c.dpr;
+    host.user = &c;
+    host.activate = &text_activate;
+    host.node_map = &text_node_map;
+    host.count_item = &text_count;
+    host.refuse = &text_refuse;
+    r = glaypaint__text_begin(&host, &c.text);
+  }
+  if (r == GLAYPAINT_OK) {
     r = walk(&c);
   }
   {
@@ -1573,6 +1594,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.pieces);
     a->free_fn(a->ctx, c.checked);
   }
+  glaypaint__text_end(c.text);
   glay_paint_list_destroy(plist);
   if (r != GLAYPAINT_OK && error) {
     error->result = r;

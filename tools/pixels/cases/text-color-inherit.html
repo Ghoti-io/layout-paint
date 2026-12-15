@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-color-inherit</title>
+<meta name="spec" content="css-color-4 §the-color-property">
+<meta name="assert" content="The color property inherits: an inline box that sets it draws its own text in it and the text around it keeps the block's.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/20px Ahem; color: #222; }
+.t { position: absolute; left: 10px; top: 10px; }
+.g { color: #060; }
+.r { color: #a00; }
+</style>
+<div class=t>X<span class=g>XX<span class=r>X</span>X</span>X</div>

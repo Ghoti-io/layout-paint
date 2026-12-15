@@ -71,7 +71,12 @@ shaded-side-inset	85	2000	40000	138
 shaded-side-outset	85	2000	40000	138
 shaded-side-ridge	85	2000	40000	40
 text-ahem	0	0	40000	0
+text-color	0	0	40000	0
+text-color-inherit	0	0	40000	0
+text-fill-color	0	0	40000	0
 text-lato	44	608	40000	23
+text-relative-offset	0	0	40000	0
+text-visibility	0	0	40000	0
 visibility-collapse	0	0	40000	0
 visibility-hidden-child-visible	0	0	40000	0
 zorder-context-isolates	0	0	40000	0

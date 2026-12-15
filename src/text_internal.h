@@ -1,0 +1,136 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * What the files of the text lowering share: its state, the properties it reads, and the two drawing primitives (a run of
+ * glyphs, a filled path) every part of text is made of. Nothing here is installed.
+ */
+
+#ifndef GHOTI_IO_GLAYPAINT_TEXT_INTERNAL_H
+#define GHOTI_IO_GLAYPAINT_TEXT_INTERNAL_H
+
+#include <ghoti.io/layout-paint/macros.h>
+
+#include "text.h"
+
+#include <ghoti.io/font/face.h>
+#include <ghoti.io/font/scene.h>
+#include <ghoti.io/layout/paint_text.h>
+#include <ghoti.io/layout-inline/layout.h>
+#include <ghoti.io/shape-geometry/map.h>
+#include <ghoti.io/shape-geometry/path.h>
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/** x' = a x + c y + e, y' = b x + d y + f (the same convention as the walker's maps). */
+typedef struct TAff {
+  double a, b, c, d, e, f;
+} TAff;
+
+/** The properties text reads, found once per paint. */
+typedef struct TextProps {
+  GMARK_CSS_Property_Id fill_color, font_weight, font_style, font_size, font_synthesis_weight, font_synthesis_style;
+  GMARK_CSS_Property_Id decoration_line, decoration_style, decoration_color, decoration_thickness, underline_offset,
+      underline_position, decoration_skip_ink, decoration_skip_spaces, decoration_skip_box, decoration_skip_self,
+      decoration_inset;
+  GMARK_CSS_Property_Id emphasis_style, emphasis_color, emphasis_position, emphasis_skip;
+  GMARK_CSS_Property_Id text_overflow, font_palette, text_rendering, writing_mode;
+} TextProps;
+
+/** A face the paint has made a scene resource of: its scene font, and the resource at its variation. */
+typedef struct TextFace {
+  const GFNT_Face * face;
+  const GFNT_Variation * variation;
+  GFNT_SceneFont * font;
+  const GSHSCENE_Resource * resource;
+} TextFace;
+
+/** How many runs of one box a line's items have used (an item is the box's `n`th run with glyphs). */
+typedef struct TextTaken {
+  const void * fragment;
+  const void * box;
+  size_t count;
+} TextTaken;
+
+struct GLAYPAINT_Text {
+  GLAYPAINT_TextHost h;
+  TextProps p;
+  TextFace * faces;
+  size_t face_count, face_cap;
+  TextTaken * taken;
+  size_t taken_cap, taken_count;
+};
+
+/** What a run of glyphs is drawn from (a line's run, a mark, an annotation's run). */
+typedef struct TextGlyphs {
+  const GFNT_Face * face;
+  const GFNT_Variation * variation;
+  const GLAYINLINE_PlacedGlyph * glyphs;
+  size_t count;
+  const bool * skip;          ///< Per glyph, true to leave out (a cluster `text-overflow` hides); NULL for none.
+  double size;                ///< The face's size in layout px.
+  double small_caps_scale;    ///< As GLAYINLINE_LineRun::small_caps_scale.
+  double position_scale;      ///< As GLAYINLINE_LineRun::position_scale.
+  double combine_scale;       ///< As GLAYINLINE_LineRun::combine_scale.
+  unsigned quarter_turns;     ///< As GLAY_TextRun::quarter_turns.
+  bool snap_baseline;         ///< Round the baseline to a device pixel (a row of horizontal text).
+  double x, y;                ///< Added to a glyph's coordinates to bring them to the page, in layout px (CSS px at zoom 1).
+  size_t node;                ///< The chain node it is drawn through.
+  uint32_t hint;              ///< A GSHSCENE_Hint_Mode: what both pinned browsers do is the automatic light hinter; geometricPrecision turns it off.
+} TextGlyphs;
+
+/** How a run is emboldened and slanted when its face lacks the weight or the style asked for. */
+typedef struct TextSynth {
+  bool bold;
+  bool oblique;
+  double tan_angle;           ///< Tangent of the skew angle.
+} TextSynth;
+
+/** A path made by the text lowering: filled and destroyed by glaypaint__text_fill_path(). */
+GLAYPAINT_Result glaypaint__text_path_new(GLAYPAINT_Text * t, GSHGEOM_Path ** out);
+
+/**
+ * @brief Fill `path` (which is destroyed) in a straight color, through the chain node's map, in the clip state of the node.
+ *
+ * @param offset_x Added to the path's x, in device px, before the chain (the path is built about its own origin).
+ */
+GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule,
+    const double rgba[4], double offset_x, double offset_y);
+
+/** Draw glyphs as one or more runs filled in `rgba` (alpha applies), emboldened and slanted as `synth` says. */
+GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, const TextSynth * synth, const double rgba[4]);
+
+/** The face resource of a face at a variation, made on first use. */
+GLAYPAINT_Result glaypaint__text_face(GLAYPAINT_Text * t, const GFNT_Face * face, const GFNT_Variation * variation, TextFace ** out);
+
+/** Whether the style's `visibility` leaves its text visible. */
+bool glaypaint__text_visible(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style);
+
+/** The keyword a value is (ASCII case-insensitive), through a list of one: glaypaint__is_keyword. */
+GMARK_CSS_Property_Id glaypaint__text_prop(GLAYPAINT_Text * t, const char * name);
+
+/** The value of `property` in `style` (never NULL for a property of the registry). */
+const GMARK_CSS_Value * glaypaint__text_value(const GMARK_CSS_Computed_Style * style, GMARK_CSS_Property_Id property);
+
+#endif // GHOTI_IO_GLAYPAINT_TEXT_INTERNAL_H

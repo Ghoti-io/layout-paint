@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-color</title>
+<meta name="spec" content="css-color-4 §the-color-property">
+<meta name="assert" content="The color property is the foreground color of the element's text: an opaque color fills the Ahem boxes, a translucent one blends with the canvas.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/20px Ahem; }
+.a, .b { position: absolute; left: 10px; }
+.a { top: 10px; color: #c04010; }
+.b { top: 40px; color: rgba(0, 0, 255, 0.5); }
+</style>
+<div class=a>XX XX</div>
+<div class=b>XX XX</div>

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-visibility</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="A box with visibility hidden draws no text; a descendant that sets visibility visible draws its own.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/20px Ahem; color: #222; }
+.t { position: absolute; left: 10px; top: 10px; visibility: hidden; }
+.v { visibility: visible; color: #060; }
+.c { visibility: collapse; }
+</style>
+<div class=t>XX<span class=v>XX</span>XX</div>

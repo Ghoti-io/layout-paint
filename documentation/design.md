@@ -159,3 +159,21 @@ reorders: stacking is layout's, tested there.
 * **Refusals.** After each distinct style, the painter checks the table of section 7: any property whose computed value
   is not its initial one and whose row is still `refused` is reported, with the slice that owns it. `check-refusals` shows
   that a page using each of a set of such properties is refused by name and that a page using none is drawn.
+
+## 13. Text
+
+A line's run is one text item in layout's paint list; the painter reads the run through the text accessor (the glyphs,
+their clusters, the run's rectangle and the style of the box that owns it) and draws it in `src/text.c`.
+
+* **Placement.** Glyph positions are layout's, already scaled by the zoom. The run is drawn from its first glyph's origin
+  with the glyphs placed relative to it, so no glyph moves against its neighbors. The baseline is rounded to a whole device
+  pixel and the pen position is not: the same rule both pinned browsers apply (`PROBES.md`, section 2). A run that a quarter
+  turn or a skew has moved (vertical text, synthetic oblique) is drawn through the chain's map composed with that turn.
+* **Hinting.** Glyph outlines are given to the scene with its automatic light hinting, which both pinned browsers apply
+  to a font with no hinting instructions of its own; `text-rendering: geometricPrecision` asks for none.
+* **Color.** The fill is `-webkit-text-fill-color`, whose initial value is `currentcolor`. A system color keyword (the
+  default `canvastext` among them) is read in the color slice (5.7) and the page is refused by that name until then.
+* **Synthesis.** When the font match has no bold (or no italic) face for the weight (or style) the box asks for, the glyphs
+  are emboldened by stroking the outline's center line with the width Skia uses, or skewed by the requested oblique angle
+  (14 degrees when it names none). The advances never change: layout has already used the face's own. `font-synthesis-weight`
+  and `font-synthesis-style` set to `none` turn each off.
