@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bg-clip-content-box</title>
+<meta name="spec" content="css-backgrounds-3 §background-clip">
+<meta name="assert" content="background-clip: content-box limits the background color's area to the content box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 80px; height: 40px; padding: 10px; border: 10px solid rgba(0, 0, 0, 0.5); background: #cc3333; background-clip: content-box; }
+</style>
+<div class=b></div>

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-none-hidden</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="A border of style 'none' has no width and one of 'hidden' draws nothing: the page stays one color.">
+<meta name="pixel-blank" content="yes">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 8px none #336699; }
+.c { position: absolute; left: 30px; top: 120px; width: 100px; height: 40px; border: 8px hidden #336699; }
+</style>
+<div class=b></div><div class=c></div>

@@ -130,6 +130,30 @@ def read_case(path):
             "blank": "pixel-blank" in found}
 
 
+def read_pending(path, cases):
+    """{case: owner} from tools/pixels/PENDING: tab-separated `case owner reason`, one row per case the renderer is
+    expected to refuse until the named slice lands. The file is separate from the cases because a case's text is hashed
+    into its recordings. A row naming no case, a repeated case or a row without its reason is an error."""
+    out = {}
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except FileNotFoundError:
+        return out
+    for number, line in enumerate(lines, 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cols = line.split("\t")
+        if len(cols) != 3 or not all(c.strip() for c in cols) or not re.fullmatch(r"[0-9]+(\.[0-9]+)*", cols[1]):
+            raise PixCaseError("%s:%d: a row is `case<TAB>owner slice<TAB>reason`" % (path, number))
+        if cols[0] not in cases:
+            raise PixCaseError("%s:%d: %s is not a case" % (path, number, cols[0]))
+        if cols[0] in out:
+            raise PixCaseError("%s:%d: %s is listed twice" % (path, number, cols[0]))
+        out[cols[0]] = cols[1]
+    return out
+
+
 def read_cases(directory):
     """name -> read_case(), for every case in the directory; an empty directory or a stray file is an error."""
     out = {}

@@ -1,255 +1,255 @@
 # The painter's drawn-state table (documentation/design.md, section 7): every property the layout ledger gives a
 # painting share, with the ledger's paint_steps and whether the painter draws it. A drawn row is named by a pixel
 # case or a test. Rewritten by check-paint-ledger.py regenerate; a state is edited by hand.
--webkit-appearance	5	refused
--webkit-backface-visibility	5b	refused
--webkit-background-clip	5	refused
--webkit-background-origin	5	refused
--webkit-background-size	5	refused
--webkit-border-bottom-left-radius	5	refused
--webkit-border-bottom-right-radius	5	refused
--webkit-border-top-left-radius	5	refused
--webkit-border-top-right-radius	5	refused
--webkit-filter	5b	refused
--webkit-mask-box-image-outset	5b	refused
--webkit-mask-box-image-repeat	5b	refused
--webkit-mask-box-image-slice	5b	refused
--webkit-mask-box-image-source	5b	refused
--webkit-mask-box-image-width	5b	refused
--webkit-mask-clip	5b	refused
--webkit-mask-composite	5b	refused
--webkit-mask-image	5b	refused
--webkit-mask-origin	5b	refused
--webkit-mask-position	5b	refused
--webkit-mask-repeat	5b	refused
--webkit-mask-size	5b	refused
--webkit-perspective	5b	refused
--webkit-perspective-origin	5b	refused
--webkit-text-fill-color	5	refused
--webkit-text-stroke-color	5b	refused
--webkit-text-stroke-width	5b	refused
--webkit-transform	5b	refused
--webkit-transform-origin	5b	refused
--webkit-transform-style	5b	refused
-accent-color	5	refused
-appearance	5	refused
-backdrop-filter	5b	refused
-backface-visibility	5b	refused
-background-attachment	5	refused
-background-blend-mode	5b	refused
-background-clip	5	refused
-background-color	5	refused
-background-image	5	refused
-background-origin	5	refused
-background-position-block	5	refused
-background-position-inline	5	refused
-background-position-x	5	refused
-background-position-y	5	refused
-background-repeat	5	refused
-background-repeat-block	5	refused
-background-repeat-inline	5	refused
-background-repeat-x	5	refused
-background-repeat-y	5	refused
-background-size	5	refused
-block-ellipsis	5	refused
-border-block-end-clip	5	refused
-border-block-end-color	5	refused
-border-block-end-style	5	refused
-border-block-start-clip	5	refused
-border-block-start-color	5	refused
-border-block-start-style	5	refused
-border-bottom-clip	5	refused
-border-bottom-color	5	refused
-border-bottom-left-radius	5	refused
-border-bottom-right-radius	5	refused
-border-bottom-style	5	refused
-border-collapse	7	refused
-border-end-end-radius	5	refused
-border-end-start-radius	5	refused
-border-image-outset	5	refused
-border-image-repeat	5	refused
-border-image-slice	5	refused
-border-image-source	5	refused
-border-image-width	5	refused
-border-inline-end-clip	5	refused
-border-inline-end-color	5	refused
-border-inline-end-style	5	refused
-border-inline-start-clip	5	refused
-border-inline-start-color	5	refused
-border-inline-start-style	5	refused
-border-left-clip	5	refused
-border-left-color	5	refused
-border-left-style	5	refused
-border-limit	5	refused
-border-right-clip	5	refused
-border-right-color	5	refused
-border-right-style	5	refused
-border-shape	5b	refused
-border-start-end-radius	5	refused
-border-start-start-radius	5	refused
-border-top-clip	5	refused
-border-top-color	5	refused
-border-top-left-radius	5	refused
-border-top-right-radius	5	refused
-border-top-style	5	refused
-box-decoration-break	5	refused
-box-shadow-blur	5b	refused
-box-shadow-color	5b	refused
-box-shadow-offset	5b	refused
-box-shadow-position	5b	refused
-box-shadow-spread	5b	refused
-clip	5b	refused
-clip-path	5b	refused
-clip-rule	5b	refused
-color	5	refused
-color-interpolation	5b	refused
-color-scheme	5	refused
-column-rule-break	6,7	refused
-column-rule-color	6,7	refused
-column-rule-inset-cap-end	6,7	refused
-column-rule-inset-cap-start	6,7	refused
-column-rule-inset-junction-end	6,7	refused
-column-rule-inset-junction-start	6,7	refused
-column-rule-style	6,7	refused
-column-rule-visibility-items	6,7	refused
-column-rule-width	6,7	refused
-contain	5	refused
-content	5	refused
-content-visibility	5	refused
-continue	5	refused
-corner-bottom-left-shape	5	refused
-corner-bottom-right-shape	5	refused
-corner-end-end-shape	5	refused
-corner-end-start-shape	5	refused
-corner-start-end-shape	5	refused
-corner-start-start-shape	5	refused
-corner-top-left-shape	5	refused
-corner-top-right-shape	5	refused
-dynamic-range-limit	5b	refused
-empty-cells	7	refused
-fill	5b	refused
-fill-break	5b	refused
-fill-color	5b	refused
-fill-image	5b	refused
-fill-opacity	5b	refused
-fill-origin	5b	refused
-fill-position	5b	refused
-fill-repeat	5b	refused
-fill-rule	5b	refused
-fill-size	5b	refused
-filter	5b	refused
-font-palette	5	refused
-forced-color-adjust	5	refused
-image-animation	5	refused
-image-orientation	5	refused
-image-rendering	5	refused
-image-resolution	5	refused
-isolation	5b	refused
-list-style-image	5	refused
-mask-border-mode	5b	refused
-mask-border-outset	5b	refused
-mask-border-repeat	5b	refused
-mask-border-slice	5b	refused
-mask-border-source	5b	refused
-mask-border-width	5b	refused
-mask-clip	5b	refused
-mask-composite	5b	refused
-mask-image	5b	refused
-mask-mode	5b	refused
-mask-origin	5b	refused
-mask-position	5b	refused
-mask-repeat	5b	refused
-mask-size	5b	refused
-mask-type	5b	refused
-mix-blend-mode	5b	refused
-object-fit	5	refused
-object-position	5	refused
-object-view-box	5	refused
-offset-anchor	5b	refused
-offset-distance	5b	refused
-offset-path	5b	refused
-offset-position	5b	refused
-offset-rotate	5b	refused
-opacity	5b	refused
-outline-color	5	refused
-outline-offset	5	refused
-outline-style	5	refused
-outline-width	5	refused
-overflow-block	5	refused
-overflow-clip-margin-block-end	5	refused
-overflow-clip-margin-block-start	5	refused
-overflow-clip-margin-bottom	5	refused
-overflow-clip-margin-inline-end	5	refused
-overflow-clip-margin-inline-start	5	refused
-overflow-clip-margin-left	5	refused
-overflow-clip-margin-right	5	refused
-overflow-clip-margin-top	5	refused
-overflow-inline	5	refused
-overflow-x	5	refused
-overflow-y	5	refused
-overlay	5	refused
-paint-order	5b	refused
-perspective	5b	refused
-perspective-origin	5b	refused
-position	5	refused
-position-visibility	5	refused
-print-color-adjust	5	refused
-rotate	5b	refused
-row-rule-break	6,7	refused
-row-rule-color	6,7	refused
-row-rule-inset-cap-end	6,7	refused
-row-rule-inset-cap-start	6,7	refused
-row-rule-inset-junction-end	6,7	refused
-row-rule-inset-junction-start	6,7	refused
-row-rule-style	6,7	refused
-row-rule-visibility-items	6,7	refused
-row-rule-width	6,7	refused
-rule-overlap	6,7	refused
-scale	5b	refused
-scrollbar-color	5	refused
-scrollbar-gutter	5	refused
-scrollbar-width	5	refused
-shape-rendering	5b	refused
-stroke	5b	refused
-stroke-align	5b	refused
-stroke-break	5b	refused
-stroke-color	5b	refused
-stroke-dash-corner	5b	refused
-stroke-dash-justify	5b	refused
-stroke-dasharray	5b	refused
-stroke-dashoffset	5b	refused
-stroke-image	5b	refused
-stroke-linecap	5b	refused
-stroke-linejoin	5b	refused
-stroke-miterlimit	5b	refused
-stroke-opacity	5b	refused
-stroke-origin	5b	refused
-stroke-position	5b	refused
-stroke-repeat	5b	refused
-stroke-size	5b	refused
-stroke-width	5b	refused
-text-decoration-color	5	refused
-text-decoration-inset	5	refused
-text-decoration-line	5	refused
-text-decoration-skip-box	5	refused
-text-decoration-skip-ink	5	refused
-text-decoration-skip-self	5	refused
-text-decoration-skip-spaces	5	refused
-text-decoration-style	5	refused
-text-decoration-thickness	5	refused
-text-emphasis-color	5	refused
-text-emphasis-position	5	refused
-text-emphasis-skip	5	refused
-text-emphasis-style	5	refused
-text-overflow	5	refused
-text-rendering	5	refused
-text-shadow	5b	refused
-text-underline-offset	5	refused
-text-underline-position	5	refused
-transform	5b	refused
-transform-box	5b	refused
-transform-origin	5b	refused
-transform-style	5b	refused
-translate	5b	refused
-visibility	5	refused
-z-index	5	refused
+-webkit-appearance	5	refused	5.6
+-webkit-backface-visibility	5b	refused	5.11
+-webkit-background-clip	5	drawn	-
+-webkit-background-origin	5	refused	5.4
+-webkit-background-size	5	refused	5.4
+-webkit-border-bottom-left-radius	5	drawn	-
+-webkit-border-bottom-right-radius	5	drawn	-
+-webkit-border-top-left-radius	5	drawn	-
+-webkit-border-top-right-radius	5	drawn	-
+-webkit-filter	5b	refused	5.9
+-webkit-mask-box-image-outset	5b	refused	5.10
+-webkit-mask-box-image-repeat	5b	refused	5.10
+-webkit-mask-box-image-slice	5b	refused	5.10
+-webkit-mask-box-image-source	5b	refused	5.10
+-webkit-mask-box-image-width	5b	refused	5.10
+-webkit-mask-clip	5b	refused	5.10
+-webkit-mask-composite	5b	refused	5.10
+-webkit-mask-image	5b	refused	5.10
+-webkit-mask-origin	5b	refused	5.10
+-webkit-mask-position	5b	refused	5.10
+-webkit-mask-repeat	5b	refused	5.10
+-webkit-mask-size	5b	refused	5.10
+-webkit-perspective	5b	refused	5.11
+-webkit-perspective-origin	5b	refused	5.11
+-webkit-text-fill-color	5	refused	5.3
+-webkit-text-stroke-color	5b	refused	5.12
+-webkit-text-stroke-width	5b	refused	5.12
+-webkit-transform	5b	refused	5.11
+-webkit-transform-origin	5b	refused	5.11
+-webkit-transform-style	5b	refused	5.11
+accent-color	5	refused	5.6
+appearance	5	refused	5.6
+backdrop-filter	5b	refused	5.9
+backface-visibility	5b	refused	5.11
+background-attachment	5	refused	5.4
+background-blend-mode	5b	refused	5.8
+background-clip	5	drawn	-
+background-color	5	drawn	-
+background-image	5	refused	5.4
+background-origin	5	refused	5.4
+background-position-block	5	refused	5.4
+background-position-inline	5	refused	5.4
+background-position-x	5	refused	5.4
+background-position-y	5	refused	5.4
+background-repeat	5	refused	5.4
+background-repeat-block	5	refused	5.4
+background-repeat-inline	5	refused	5.4
+background-repeat-x	5	refused	5.4
+background-repeat-y	5	refused	5.4
+background-size	5	refused	5.4
+block-ellipsis	5	refused	5.3
+border-block-end-clip	5	refused	5.2.1
+border-block-end-color	5	drawn	-
+border-block-end-style	5	drawn	-
+border-block-start-clip	5	refused	5.2.1
+border-block-start-color	5	drawn	-
+border-block-start-style	5	drawn	-
+border-bottom-clip	5	refused	5.2.1
+border-bottom-color	5	drawn	-
+border-bottom-left-radius	5	drawn	-
+border-bottom-right-radius	5	drawn	-
+border-bottom-style	5	drawn	-
+border-collapse	7	refused	7
+border-end-end-radius	5	drawn	-
+border-end-start-radius	5	drawn	-
+border-image-outset	5	refused	5.4
+border-image-repeat	5	refused	5.4
+border-image-slice	5	refused	5.4
+border-image-source	5	refused	5.4
+border-image-width	5	refused	5.4
+border-inline-end-clip	5	refused	5.2.1
+border-inline-end-color	5	drawn	-
+border-inline-end-style	5	drawn	-
+border-inline-start-clip	5	refused	5.2.1
+border-inline-start-color	5	drawn	-
+border-inline-start-style	5	drawn	-
+border-left-clip	5	refused	5.2.1
+border-left-color	5	drawn	-
+border-left-style	5	drawn	-
+border-limit	5	refused	5.2.1
+border-right-clip	5	refused	5.2.1
+border-right-color	5	drawn	-
+border-right-style	5	drawn	-
+border-shape	5b	refused	5.10
+border-start-end-radius	5	drawn	-
+border-start-start-radius	5	drawn	-
+border-top-clip	5	refused	5.2.1
+border-top-color	5	drawn	-
+border-top-left-radius	5	drawn	-
+border-top-right-radius	5	drawn	-
+border-top-style	5	drawn	-
+box-decoration-break	5	drawn	-
+box-shadow-blur	5b	refused	5.9
+box-shadow-color	5b	refused	5.9
+box-shadow-offset	5b	refused	5.9
+box-shadow-position	5b	refused	5.9
+box-shadow-spread	5b	refused	5.9
+clip	5b	refused	5.10
+clip-path	5b	refused	5.10
+clip-rule	5b	refused	5.10
+color	5	refused	5.3
+color-interpolation	5b	refused	5.12
+color-scheme	5	refused	5.6
+column-rule-break	6,7	refused	6,7
+column-rule-color	6,7	refused	6,7
+column-rule-inset-cap-end	6,7	refused	6,7
+column-rule-inset-cap-start	6,7	refused	6,7
+column-rule-inset-junction-end	6,7	refused	6,7
+column-rule-inset-junction-start	6,7	refused	6,7
+column-rule-style	6,7	refused	6,7
+column-rule-visibility-items	6,7	refused	6,7
+column-rule-width	6,7	refused	6,7
+contain	5	refused	5.5
+content	5	refused	5.3
+content-visibility	5	refused	5.5
+continue	5	refused	5.3
+corner-bottom-left-shape	5	refused	5.2.1
+corner-bottom-right-shape	5	refused	5.2.1
+corner-end-end-shape	5	refused	5.2.1
+corner-end-start-shape	5	refused	5.2.1
+corner-start-end-shape	5	refused	5.2.1
+corner-start-start-shape	5	refused	5.2.1
+corner-top-left-shape	5	refused	5.2.1
+corner-top-right-shape	5	refused	5.2.1
+dynamic-range-limit	5b	refused	5.12
+empty-cells	7	refused	7
+fill	5b	refused	5.12
+fill-break	5b	refused	5.12
+fill-color	5b	refused	5.12
+fill-image	5b	refused	5.12
+fill-opacity	5b	refused	5.12
+fill-origin	5b	refused	5.12
+fill-position	5b	refused	5.12
+fill-repeat	5b	refused	5.12
+fill-rule	5b	refused	5.12
+fill-size	5b	refused	5.12
+filter	5b	refused	5.9
+font-palette	5	refused	5.3
+forced-color-adjust	5	refused	5.6
+image-animation	5	refused	5.4
+image-orientation	5	refused	5.4
+image-rendering	5	refused	5.4
+image-resolution	5	refused	5.4
+isolation	5b	refused	5.8
+list-style-image	5	refused	5.4
+mask-border-mode	5b	refused	5.10
+mask-border-outset	5b	refused	5.10
+mask-border-repeat	5b	refused	5.10
+mask-border-slice	5b	refused	5.10
+mask-border-source	5b	refused	5.10
+mask-border-width	5b	refused	5.10
+mask-clip	5b	refused	5.10
+mask-composite	5b	refused	5.10
+mask-image	5b	refused	5.10
+mask-mode	5b	refused	5.10
+mask-origin	5b	refused	5.10
+mask-position	5b	refused	5.10
+mask-repeat	5b	refused	5.10
+mask-size	5b	refused	5.10
+mask-type	5b	refused	5.10
+mix-blend-mode	5b	refused	5.8
+object-fit	5	refused	5.4
+object-position	5	refused	5.4
+object-view-box	5	refused	5.4
+offset-anchor	5b	refused	5.11
+offset-distance	5b	refused	5.11
+offset-path	5b	refused	5.11
+offset-position	5b	refused	5.11
+offset-rotate	5b	refused	5.11
+opacity	5b	refused	5.8
+outline-color	5	drawn	-
+outline-offset	5	drawn	-
+outline-style	5	drawn	-
+outline-width	5	drawn	-
+overflow-block	5	refused	5.5
+overflow-clip-margin-block-end	5	refused	5.5
+overflow-clip-margin-block-start	5	refused	5.5
+overflow-clip-margin-bottom	5	refused	5.5
+overflow-clip-margin-inline-end	5	refused	5.5
+overflow-clip-margin-inline-start	5	refused	5.5
+overflow-clip-margin-left	5	refused	5.5
+overflow-clip-margin-right	5	refused	5.5
+overflow-clip-margin-top	5	refused	5.5
+overflow-inline	5	refused	5.5
+overflow-x	5	refused	5.5
+overflow-y	5	refused	5.5
+overlay	5	refused	5.2.1
+paint-order	5b	refused	5.12
+perspective	5b	refused	5.11
+perspective-origin	5b	refused	5.11
+position	5	drawn	-
+position-visibility	5	refused	5.5
+print-color-adjust	5	refused	5.6
+rotate	5b	refused	5.11
+row-rule-break	6,7	refused	6,7
+row-rule-color	6,7	refused	6,7
+row-rule-inset-cap-end	6,7	refused	6,7
+row-rule-inset-cap-start	6,7	refused	6,7
+row-rule-inset-junction-end	6,7	refused	6,7
+row-rule-inset-junction-start	6,7	refused	6,7
+row-rule-style	6,7	refused	6,7
+row-rule-visibility-items	6,7	refused	6,7
+row-rule-width	6,7	refused	6,7
+rule-overlap	6,7	refused	6,7
+scale	5b	refused	5.11
+scrollbar-color	5	refused	5.5
+scrollbar-gutter	5	refused	5.5
+scrollbar-width	5	refused	5.5
+shape-rendering	5b	refused	5.12
+stroke	5b	refused	5.12
+stroke-align	5b	refused	5.12
+stroke-break	5b	refused	5.12
+stroke-color	5b	refused	5.12
+stroke-dash-corner	5b	refused	5.12
+stroke-dash-justify	5b	refused	5.12
+stroke-dasharray	5b	refused	5.12
+stroke-dashoffset	5b	refused	5.12
+stroke-image	5b	refused	5.12
+stroke-linecap	5b	refused	5.12
+stroke-linejoin	5b	refused	5.12
+stroke-miterlimit	5b	refused	5.12
+stroke-opacity	5b	refused	5.12
+stroke-origin	5b	refused	5.12
+stroke-position	5b	refused	5.12
+stroke-repeat	5b	refused	5.12
+stroke-size	5b	refused	5.12
+stroke-width	5b	refused	5.12
+text-decoration-color	5	refused	5.3
+text-decoration-inset	5	refused	5.3
+text-decoration-line	5	refused	5.3
+text-decoration-skip-box	5	refused	5.3
+text-decoration-skip-ink	5	refused	5.3
+text-decoration-skip-self	5	refused	5.3
+text-decoration-skip-spaces	5	refused	5.3
+text-decoration-style	5	refused	5.3
+text-decoration-thickness	5	refused	5.3
+text-emphasis-color	5	refused	5.3
+text-emphasis-position	5	refused	5.3
+text-emphasis-skip	5	refused	5.3
+text-emphasis-style	5	refused	5.3
+text-overflow	5	refused	5.3
+text-rendering	5	refused	5.3
+text-shadow	5b	refused	5.9
+text-underline-offset	5	refused	5.3
+text-underline-position	5	refused	5.3
+transform	5b	refused	5.11
+transform-box	5b	refused	5.11
+transform-origin	5b	refused	5.11
+transform-style	5b	refused	5.11
+translate	5b	refused	5.11
+visibility	5	drawn	-
+z-index	5	drawn	-

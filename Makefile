@@ -8,9 +8,9 @@ SUITE := ghoti.io
 PROJECT := layout-paint
 
 # The libraries this one depends on.  Each is found by pkg-config and is a hard
-# error when it is not.  `layout` and `shape-scene` are what the lowering is to
-# be written between; no source file uses either yet.
-DEPS := cutil layout shape-scene markup image
+# error when it is not.  `layout` and `shape-scene` are what the lowering is written
+# between; `shape-geometry` builds its paths and `markup` is where its computed values are read.
+DEPS := cutil layout shape-scene shape-geometry markup image
 
 # No exemption from check-libm: every function of <math.h> comes from the math library, so a result is the same bits on
 # every host (the lowering's doubles are goldens). tools/check-gates.sh requires this to be no.
@@ -18,7 +18,7 @@ LIBM_EXEMPT := no
 
 # The Ghoti libraries this one may include or link (check-edges): exactly DEPS, so an edge is
 # allowed only once the suite manifest declares it.
-EDGES_ALLOWED := cutil|layout|shape-scene|markup|image
+EDGES_ALLOWED := cutil|layout|shape-scene|shape-geometry|markup|image
 
 BUILD ?= release
 MAJOR_VERSION := 0
@@ -221,7 +221,7 @@ TESTFLAGS := `PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs --cfla
 #
 # coverage clears this: --coverage links the gcov runtime, whose mangle_path
 # check-symbols is right to reject in a shipping library.
-TEST_GATES ?= check-symbols check-aliasing check-stamps check-fp-contract check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels examples check-sanitizer-build
+TEST_GATES ?= check-symbols check-aliasing check-stamps check-fp-contract check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-refusals pixel-score check-plant-anchors examples check-sanitizer-build
 
 VALGRIND_FLAGS := --leak-check=full --show-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=1
 
@@ -337,7 +337,7 @@ $(APP_DIR)/examples/%$(EXE_EXTENSION): examples/%.c $(APP_DIR)/$(STATIC_TARGET) 
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(INCLUDE) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(DEP_LIBS)
 
-.PHONY: clean cloc docs docs-pdf examples coverage check-symbols check-stamps check-aliasing check-edges check-fp-contract check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels pixel-score
+.PHONY: clean cloc docs docs-pdf examples coverage check-symbols check-stamps check-aliasing check-edges check-fp-contract check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels pixel-score check-refusals check-plant-anchors
 .PHONY: libver-gen
 .PHONY: all install test test-quiet test-asan test-valgrind test-valgrind-quiet test-watch uninstall watch check-sanitizer-build
 .PHONY: all-debug install-debug test-debug test-valgrind-debug test-watch-debug uninstall-debug watch-debug
@@ -463,6 +463,13 @@ check-paint-ledger: $(LEDGER_DUMP) ## Fail unless the drawn-state table covers l
 check-pixels: $(PIXEL_COMPARE) $(PIXEL_RENDER) check-fonts ## Check the recordings and the comparator, prove the comparator refuses planted pictures
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py check --compare $(PIXEL_COMPARE) --fonts $(FONTS_DIR)
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py selftest --compare $(PIXEL_COMPARE)
+
+check-plant-anchors: ## Check that every planted defect's edit still applies exactly once, and the checker sees its own mistakes
+	@python3 -I tools/check-plant-anchors.py
+	@python3 -I tools/check-plant-anchors.py --controls
+
+check-refusals: $(PIXEL_RENDER) check-fonts ## Check that what the painter does not draw is refused with the slice that will
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py refusals --render $(PIXEL_RENDER) --fonts $(FONTS_DIR)
 
 pixel-score: $(PIXEL_COMPARE) $(PIXEL_RENDER) check-fonts ## Render every case and score it against the recordings (fails on a refused or wrong case)
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py score --compare $(PIXEL_COMPARE) --render $(PIXEL_RENDER) --fonts $(FONTS_DIR)

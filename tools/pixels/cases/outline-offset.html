@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>outline-offset</title>
+<meta name="spec" content="css-ui-4 §outline-offset">
+<meta name="spec" content="css-ui-4 §outline-width">
+<meta name="assert" content="outline-offset moves the outline away from the border edge by that length, and a negative one draws it inside the border box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 40px; top: 30px; width: 80px; height: 40px; border: 5px solid #336699; outline: 4px solid #cc3333; outline-offset: 8px; background: #ffe9a8; }
+.c { position: absolute; left: 40px; top: 120px; width: 80px; height: 40px; border: 5px solid #336699; outline: 4px solid #cc3333; outline-offset: -9px; background: #ffe9a8; }
+</style>
+<div class=b></div><div class=c></div>

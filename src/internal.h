@@ -1,0 +1,113 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * What the painter's source files share: the painter's state, the properties it reads, and the readers of computed
+ * values. Nothing here is installed.
+ */
+
+#ifndef GHOTI_IO_GLAYPAINT_INTERNAL_H
+#define GHOTI_IO_GLAYPAINT_INTERNAL_H
+
+#include <ghoti.io/layout-paint/macros.h>
+#include <ghoti.io/layout-paint/painter.h>
+
+#include <ghoti.io/markup/css/css_color.h>
+#include <ghoti.io/markup/css/css_computed.h>
+#include <ghoti.io/markup/css/css_registry.h>
+#include <ghoti.io/markup/css/css_value.h>
+
+#include <stdbool.h>
+#include <stddef.h>
+
+/** The sides in the order markup's ::GMARK_CSS_Side has them: top, right, bottom, left. */
+enum { GLAYPAINT_TOP = 0, GLAYPAINT_RIGHT, GLAYPAINT_BOTTOM, GLAYPAINT_LEFT };
+/** The corners in the order the shape waist has them: top-left, top-right, bottom-right, bottom-left. */
+enum { GLAYPAINT_TL = 0, GLAYPAINT_TR, GLAYPAINT_BR, GLAYPAINT_BL };
+
+/** The properties the painter reads, found once in the registry the painter was made with. */
+typedef struct GLAYPAINT_Props {
+  GMARK_CSS_Property_Id border_color[4], border_style[4], border_width[4], padding[4];
+  GMARK_CSS_Property_Id radius[4];
+  GMARK_CSS_Property_Id background_color, background_clip, background_image;
+  GMARK_CSS_Property_Id outline_color, outline_style, outline_width, outline_offset;
+  GMARK_CSS_Property_Id visibility, color, box_sizing;
+  GMARK_CSS_Property_Id overflow_x, overflow_y;
+} GLAYPAINT_Props;
+
+/** One row of the table of what is not drawn yet (refused.inc), with the property's id in the registry. */
+typedef struct GLAYPAINT_RefusedRow {
+  const char * property;
+  const char * owner;
+  GMARK_CSS_Property_Id id;
+} GLAYPAINT_RefusedRow;
+
+struct GLAYPAINT_Painter {
+  GLAYPAINT_Allocator allocator;
+  GLAYPAINT_Limits limits;
+  bool strict;
+  const GMARK_CSS_Registry * registry;
+  const GLAY_StyledTree * tree;
+  GLAYPAINT_Props props;
+  GLAYPAINT_RefusedRow * refused; ///< The rows of refused.inc, resolved.
+  size_t refused_count;
+};
+
+/** Find every property the painter reads and every row of refused.inc in the registry. */
+GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Error * error);
+
+/** The number of rows of refused.inc, which the unit tests check against the table. */
+size_t glaypaint__refused_table_count(void);
+/** Row `index` of refused.inc: its property and owner (static); false past the end. */
+bool glaypaint__refused_table_at(size_t index, const char ** property, const char ** owner);
+
+/** Whether `v` is the keyword `word` (ASCII case-insensitive), looking through a list of one. */
+bool glaypaint__is_keyword(const GMARK_CSS_Value * v, const char * word);
+
+/** What reading a color gave. */
+typedef enum GLAYPAINT_ColorKind {
+  GLAYPAINT_COLOR_OK = 0,   ///< `rgba` holds a straight sRGB color, red, green and blue in 0 to 1.
+  GLAYPAINT_COLOR_NOT_SRGB, ///< A form not converted yet (a system color, `lab()`, `color-mix()`, ...): a refusal owned by 5.7.
+  GLAYPAINT_COLOR_ERROR     ///< The value is not a color at all: an internal error.
+} GLAYPAINT_ColorKind;
+
+/**
+ * @brief The color a computed value gives, with `currentcolor` resolved to the style's used `color`.
+ *
+ * @param style The style whose `color` a `currentcolor` takes.
+ */
+GLAYPAINT_ColorKind glaypaint__read_color(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, double rgba[4]);
+
+/**
+ * @brief A computed length as device pixels: the value times the style's effective zoom times `dpr`, a percentage of
+ *   `basis` (in the same unit, device pixels) first. False for what is not a length.
+ */
+bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double dpr, double basis, double * out);
+
+/** Round to the nearest integer, a half going up (the pinned browsers' rule for a box edge, PROBES.md section 2). */
+double glaypaint__snap(double v);
+
+/** The lowering: see lower.c. */
+GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_LayoutResult * result,
+    const GLAY_Environment * environment, GSHSCENE_Store * store, GSHSCENE_List * list, GLAYPAINT_Report * report, GLAYPAINT_Error * error);
+
+#endif // GHOTI_IO_GLAYPAINT_INTERNAL_H

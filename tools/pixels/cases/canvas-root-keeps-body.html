@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>canvas-root-keeps-body</title>
+<meta name="spec" content="css-backgrounds-3 §body-background">
+<meta name="assert" content="When the root has a background the body keeps its own, which paints in the body's box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background: #ffe9a8; }
+body { background: #3366cc; margin: 30px; height: 50px; }
+</style>
+

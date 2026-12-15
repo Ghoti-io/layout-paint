@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-fixed-escapes</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="A fixed box inside an overflow clip is not clipped by it: the clip is not in its containing block chain.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 20px; top: 20px; width: 80px; height: 80px; overflow: hidden; background: #eee; }
+.x { position: fixed; left: 60px; top: 60px; width: 100px; height: 60px; background: #3366cc; }
+</style>
+<div class=c><div class=x></div></div>

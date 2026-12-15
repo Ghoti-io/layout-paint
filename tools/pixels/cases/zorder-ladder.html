@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>zorder-ladder</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="A negative z-index context paints under the in-flow content, zero and auto positioned boxes in tree order, and a positive one over everything: the stacking order is the paint list's.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.r { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background: #eee; }
+.n { position: absolute; z-index: -1; left: 10px; top: 10px; width: 70px; height: 70px; background: #cc3333; }
+.f { background: #3366cc; margin: 30px; height: 60px; }
+.z { position: absolute; z-index: 0; left: 70px; top: 70px; width: 70px; height: 70px; background: #33aa55; outline: 4px solid #000; }
+.p { position: absolute; z-index: 2; left: 100px; top: 100px; width: 50px; height: 50px; background: #ffaa00; }
+.a { position: absolute; left: 90px; top: 40px; width: 50px; height: 80px; background: rgba(0, 0, 0, 0.5); }
+</style>
+<div class=r><div class=n></div><div class=f></div><div class=z></div><div class=a></div><div class=p></div></div>

@@ -11,5 +11,5 @@
 # The first pair may only tighten. check.py selftest shows each planted perturbation refused.
 EXACT	0	0	-
 ENVELOPE	0	0	-
-MUTUAL	0	0	-
+MUTUAL	1	0	MEASURED.tsv
 TEXTINK	32	50	MEASURED.tsv

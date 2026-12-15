@@ -48,6 +48,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "specs"))
 import sections  # noqa: E402  (the pinned-text resolver the rulings and the cases are read through)
 
 CASES = os.path.join(HERE, "cases")
+PENDING = os.path.join(HERE, "PENDING")
 RECORDED = os.path.join(HERE, "recorded")
 PINS = os.path.join(HERE, "PINS")
 TOLERANCE = os.path.join(HERE, "TOLERANCE")
@@ -180,6 +181,9 @@ def classify(compare, name, case, rulings, tolerance, problems):
         if ruling is not None and ruling["pattern"] == name:
             problems.append("%s: rulings.tsv:%d rules a case the browsers do not split" % (name, ruling["line"]))
         return "EXACT", "both"
+    if ruling is not None:
+        # A ruling is a decision made on purpose, and holds whatever tolerance would have let the pair pass.
+        return "SPLIT", ruling["reference"]
     delta, ppm, _ = tolerance["MUTUAL"]
     # The two browsers are within MUTUAL when no more than ppm of the pixels differ by more than delta in a channel.
     v, _, _ = run_compare(compare, "envelope", delta, ppm, a, b, b)
@@ -722,9 +726,12 @@ def command_score(args):
     tolerance = read_tolerance()
     rulings = read_rulings()
     names = args.cases or sorted(cases)
-    results = {"PASS": 0, "FAIL": 0, "REFUSED": 0, "ERROR": 0}
+    results = {"PASS": 0, "FAIL": 0, "REFUSED": 0, "ERROR": 0, "PENDING": 0}
     lines = []
     problems = []
+    pending = pixcase.read_pending(PENDING, cases)
+    if args.no_pending and pending:
+        problems.append("%d cases are still pending (%s)" % (len(pending), ", ".join(sorted(pending)[:4])))
     with tempfile.TemporaryDirectory() as tmp:
         for name in names:
             if name not in cases:
@@ -735,6 +742,19 @@ def command_score(args):
             done = subprocess.run([args.render, FONTS_TABLE, args.fonts, os.path.join(CASES, name + ".html"),
                                    str(case["viewport"][0]), str(case["viewport"][1]), repr(case["dpr"]), out],
                                   capture_output=True, text=True, timeout=300)
+            if name in pending and done.returncode == 3:
+                owners = {l.split("(owner ")[-1].rstrip(")") for l in done.stderr.splitlines() if l.startswith("refused: ") for l in l[len("refused: "):].split("; ")}
+                if pending[name] in owners:
+                    results["PENDING"] += 1
+                    lines.append("PENDING %s [%s] waits for %s" % (name, cls, pending[name]))
+                    continue
+                results["FAIL"] += 1
+                lines.append("FAIL    %s [%s] is pending on %s but the renderer refuses it for %s" % (name, cls, pending[name], sorted(owners)))
+                continue
+            if name in pending:
+                results["FAIL"] += 1
+                lines.append("FAIL    %s [%s] is listed in PENDING for %s but renders now (exit %d): remove the row" % (name, cls, pending[name], done.returncode))
+                continue
             if done.returncode == 3:
                 results["REFUSED"] += 1
                 lines.append("REFUSED %s [%s] %s" % (name, cls, "; ".join(l[len("refused: "):] for l in done.stderr.splitlines() if l.startswith("refused: "))))
@@ -770,8 +790,68 @@ def command_score(args):
         print(l)
     for p in problems:
         print("pixel-score: %s" % p, file=sys.stderr)
-    print("pixel-score: %d cases: %d pass, %d fail, %d refused, %d error" % (len(names), results["PASS"], results["FAIL"], results["REFUSED"], results["ERROR"]))
-    return 0 if len(names) == results["PASS"] and not problems else 1
+    print("pixel-score: %d cases: %d pass, %d fail, %d refused, %d error, %d pending" % (len(names), results["PASS"], results["FAIL"], results["REFUSED"], results["ERROR"], results["PENDING"]))
+    return 0 if len(names) == results["PASS"] + results["PENDING"] and not problems else 1
+
+
+REFUSE = os.path.join(HERE, "refuse")
+REFUSES = re.compile(r'<meta name="refuses" content="([a-z0-9-]+) ([0-9.]+)">')
+
+
+def refusal_verdict(wanted, code, stderr):
+    """Why a render of a page that must be refused (or must not) is wrong; None when it is right. `wanted` is [(property,
+    owner)]: every one must be named as `property (owner N)` on a `refused:` line and the exit status be 3; none means the
+    page is drawn in full (status 0, nothing refused)."""
+    named = set()
+    for line in stderr.splitlines():
+        if line.startswith("refused: "):
+            for part in line[len("refused: "):].split("; "):
+                m = re.fullmatch(r"(\S+) \(owner ([0-9.]+)\)", part.strip())
+                if m:
+                    named.add((m.group(1), m.group(2)))
+    if not wanted:
+        return None if code == 0 and not named else "drawn in full was expected, got exit %d and %s" % (code, sorted(named))
+    if code != 3:
+        return "a refusal was expected, got exit %d" % code
+    missing = [w for w in wanted if w not in named]
+    return "did not refuse %s (refused %s)" % (missing, sorted(named)) if missing else None
+
+
+def command_refusals(args):
+    """The pages in tools/pixels/refuse are each refused for what their <meta name="refuses"> names, with its owner, and
+    the control page is drawn. The verdict is itself seen to fail on a wrong owner, a wrong property and a wrong status."""
+    names = sorted(f[:-5] for f in os.listdir(REFUSE) if f.endswith(".html"))
+    failures = []
+    if not names:
+        raise Failure("%s holds no page" % REFUSE)
+    first = None
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in names:
+            path = os.path.join(REFUSE, name + ".html")
+            with open(path, encoding="utf-8") as handle:
+                wanted = [(m.group(1), m.group(2)) for m in REFUSES.finditer(handle.read())]
+            done = subprocess.run([args.render, FONTS_TABLE, args.fonts, path, "200", "200", "1", os.path.join(tmp, name + ".pam")],
+                                  capture_output=True, text=True, timeout=300)
+            why = refusal_verdict(wanted, done.returncode, done.stderr)
+            if why:
+                failures.append("%s: %s" % (name, why))
+            if wanted and first is None:
+                first = (name, wanted, done.returncode, done.stderr)
+    if first:
+        name, wanted, code, err = first
+        planted = {"a wrong owner": [(wanted[0][0], "9.9")], "a wrong property": [("no-such-property", wanted[0][1])]}
+        for what, w in planted.items():
+            if refusal_verdict(w, code, err) is None:
+                failures.append("the verdict accepted %s" % what)
+        if refusal_verdict(wanted, 0, err) is None:
+            failures.append("the verdict accepted a render that was not refused")
+        if refusal_verdict([], code, err) is None:
+            failures.append("the verdict accepted a refused render as drawn in full")
+    if failures:
+        raise Failure("; ".join(failures))
+    print("check-refusals: %d pages are each refused for what they name, with its owner (and the control is drawn); the verdict "
+          "refused a wrong owner, a wrong property and a wrong status" % len(names))
+    return 0
 
 
 def main(argv):
@@ -784,11 +864,17 @@ def main(argv):
             p.add_argument("--fonts", default=None)
         if name == "score":
             p.add_argument("--render", required=True)
+            p.add_argument("--no-pending", action="store_true", help="the exit gate: a case still waiting on a slice fails")
             p.add_argument("cases", nargs="*")
         if name == "measure":
             p.add_argument("--write", action="store_true")
+    refusals = sub.add_parser("refusals")
+    refusals.add_argument("--render", required=True)
+    refusals.add_argument("--fonts", required=True)
     args = parser.parse_args(argv[1:])
     try:
+        if args.command == "refusals":
+            return command_refusals(args)
         if args.command == "check":
             return command_check(args)
         if args.command == "selftest":

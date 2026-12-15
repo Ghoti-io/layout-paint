@@ -19,10 +19,10 @@ opens no window, links no GPU library and no sink.
 The options hold what the caller owns and the library must not fetch: the content table (section 8), fonts, the system
 color palette, the highlight ranges, the widget painter, the paint-worklet seam (refused), and the limits.
 
-**Built:** the painter object, its options, its limits (section 10), its report, and the gates and the pixel harness
-(section 11). **Not built:** the lowering itself. Every page is reported as refused, by the name `paint-list`, until the
-walker exists, and the strict form fails on it, so the interface cannot be mistaken for a painter that drew nothing
-correctly.
+**Built:** the painter object, its options, its limits (section 10), its report, the gates and the pixel harness (section 11),
+and the first lowering (section 12): the canvas, backgrounds, borders and radii, outlines, `visibility`, clips and the
+chain of scroll, clip and transform nodes. **Not built** is refused by name, with the slice that will build it (the table of
+section 7), and the strict form fails on it, so the interface cannot be mistaken for a painter that drew nothing correctly.
 
 ## 2. Dependencies
 
@@ -35,8 +35,9 @@ shared object to the manifest.
 
 ## 3. Units, snapping and the coordinate chain
 
-Layout speaks 1/64 px; the scene speaks doubles. A layout length becomes a double exactly (a multiple of 1/64). The
-scene's target is device pixels: the root map is the scale by the environment's device pixel ratio.
+Layout speaks 1/64 px; the scene speaks doubles. A layout length becomes a double exactly (a multiple of 1/64). The list the
+painter writes is in **device pixels**: the painter multiplies layout's CSS px by the environment's device pixel ratio itself,
+because it must round edges to device pixels, so the target's map is the identity and the ratio is applied once, here.
 
 What a browser snaps was measured in both pinned browsers (`tools/pixels/PROBES.md`), and the painter follows it, in
 one place: every box edge, border edge and image destination edge is rounded to the nearest device pixel, a half up; the
@@ -121,3 +122,40 @@ it.
 
 A blank picture fails unless the case declares it, a missing recording, a skipped case or a failing renderer is a
 failure and not a skip, and a case the painter refuses (by name) cannot pass: `make pixel-score` reports each.
+
+## 12. What the first lowering draws
+
+The painter reads layout's paint list item by item (a stacking context, a container, a canvas, a box's decorations, its
+content, a line of text, the outlines of a group) and writes closed shapes to the scene list in that order. It never
+reorders: stacking is layout's, tested there.
+
+* **The chain.** Each node of the list's chain (scroll, clip, transform, sticky) has an affine map in device pixels; a
+  clip node is a rectangle rounded by the padding edge's radii (the border radii less the border widths); a switch from one
+  node to another pops and pushes the clips of the two chains down to their common ancestor. A 3D transform is refused
+  (`transform-3d`, 5.11) and an anchor-scroll node is refused (`anchor-scroll`, 5.5).
+* **The canvas.** The root's background color paints the canvas; a root with none and no image hands it to the `body`
+  (CSS Backgrounds 3, 2.11.2), which then paints no background of its own. The canvas covers the viewport.
+* **Colors.** A computed color is converted once, to the way a browser holds it: an alpha rounded to a byte, and each channel
+  multiplied by it and rounded to a byte, given back to the scene as a straight color. This is why a translucent fill agrees
+  with both browsers to the level; the scene's own blend rounds to nearest, where Skia's truncates, and where they differ
+  by one level (an alpha such as 0.35 over some colors) the corpus does not put a case, until the compositing slice (5.7)
+  measures it.
+* **Backgrounds.** The color is filled in the shape `background-clip` names (border, padding or content box, rounded by the
+  radii for that edge; `border-area`). `background-clip: text` is refused (5.4).
+* **Borders.** Four sides of one solid or double style and color are one ring (an even-odd fill of the border edge and the
+  padding edge), so no seam is left at a corner. Otherwise each run of adjacent sides alike in style and tone is clipped to
+  the polygon that runs from the outer corners through the inner corners, extended to the middle of the box so that a
+  rounded corner's material is covered, and the ring is filled in it. Where the neighbor draws nothing (style `none` or
+  `hidden`, or no width) the side takes the whole corner. A double border is three parts, `floor((w + 1) / 3)` each, and
+  solid under 3 device pixels; groove, ridge, inset and outset use Chromium's darkening and lightening of the color (the
+  pinned browsers split here, `tools/pixels/rulings.tsv`). Dotted and dashed are refused (`border-style`, 5.2.1).
+* **Radii.** Eight radii from the longhands (physical or logical), percentages of the border box, and the scaling of
+  CSS Backgrounds 3, 5.5 when curves would overlap.
+* **Outlines.** An outline is queued when its box's decorations are drawn and painted when the group's outlines item
+  comes, after the group's content, as one uniform border around the border edge grown by the offset and the width, its
+  radii grown with it.
+* **`box-decoration-break`.** A box with more than one decorations item is `slice` (the sides at a cut have no border and
+  the corners at it are square) or `clone` (each piece is a whole box).
+* **Refusals.** After each distinct style, the painter checks the table of section 7: any property whose computed value
+  is not its initial one and whose row is still `refused` is reported, with the slice that owns it. `check-refusals` shows
+  that a page using each of a set of such properties is refused by name and that a page using none is drawn.

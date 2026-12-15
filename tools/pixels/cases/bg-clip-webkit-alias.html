@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bg-clip-webkit-alias</title>
+<meta name="spec" content="css-backgrounds-3 §background-clip">
+<meta name="assert" content="-webkit-background-clip is an alias of background-clip: padding-box limits the color to the padding box.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 80px; height: 40px; padding: 10px; border: 10px solid rgba(0, 0, 0, 0.5); background: #cc3333; -webkit-background-clip: padding-box; }
+</style>
+<div class=b></div>

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>display-contents-no-box</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="An element with display: contents generates no box: its own background and border are not painted and its children paint as the parent's.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { display: contents; background: #cc3333; border: 8px solid #000; }
+.k { position: absolute; left: 40px; top: 40px; width: 60px; height: 60px; background: #3366cc; }
+</style>
+<div class=c><div class=k></div></div>

@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-longhands</title>
+<meta name="spec" content="css-backgrounds-3 §border-color">
+<meta name="assert" content="The physical longhands border-top-color, border-right-color, border-bottom-color, border-left-color and their -style kin set one side each.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border-width: 8px; border-top-style: solid; border-right-style: double; border-bottom-style: solid; border-left-style: solid; border-top-color: #cc3333; border-right-color: #33aa55; border-bottom-color: #3366cc; border-left-color: #ffaa00; }
+</style>
+<div class=b></div>

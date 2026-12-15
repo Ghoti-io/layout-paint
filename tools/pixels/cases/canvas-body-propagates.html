@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>canvas-body-propagates</title>
+<meta name="spec" content="css-backgrounds-3 §body-background">
+<meta name="assert" content="A root with no background hands the canvas to the body, whose box then paints no background of its own.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+body { background: #33aa55; margin: 30px; height: 50px; }
+</style>
+

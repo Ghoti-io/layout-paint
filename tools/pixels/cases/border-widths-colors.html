@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-widths-colors</title>
+<meta name="spec" content="css-backgrounds-3 §border-color">
+<meta name="spec" content="css-backgrounds-3 §corner-transitions">
+<meta name="assert" content="Four sides of different widths and colors meet along the diagonal that joins each outer corner to the inner one.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border-style: solid; border-width: 4px 8px 12px 16px; border-color: #cc3333 #33aa55 #3366cc #ffaa00; }
+</style>
+<div class=b></div>

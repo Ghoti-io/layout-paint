@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>radius-inner-padding-clip</title>
+<meta name="spec" content="css-backgrounds-3 §corner-clipping">
+<meta name="assert" content="The padding edge's radius is the border radius less the border width in each direction, so a thick border leaves a smaller inner curve; the background clipped to it shows that curve.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 20px solid rgba(51, 102, 153, 0.5); border-radius: 30px; background: #cc3333 padding-box; }
+</style>
+<div class=b></div>

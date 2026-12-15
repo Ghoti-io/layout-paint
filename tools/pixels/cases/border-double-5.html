@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-double-5</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="A 5px 'double' border divides its width into three parts; the pinned browsers' rounding is the case's measurement.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 5px double #336699; }
+</style>
+<div class=b></div>

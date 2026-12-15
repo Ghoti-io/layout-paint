@@ -25,8 +25,9 @@
  * a closed ghoti.io shape-scene list in a store the caller owns, and reports what it refused. It opens no window and
  * links no sink.
  *
- * This is the first form of the interface: the painter validates its arguments, resolves its limits and makes the
- * list, and every page is reported as refused (`paint-list`) until the lowering is built.
+ * What is lowered so far: the canvas, background colors, borders in every style, border radii, outlines, visibility
+ * and the order the paint list gives, through the chain of clips, scroll offsets and two dimensional transforms. A
+ * property or feature that is not drawn yet is reported as a refusal, by its ledger name and the slice that draws it.
  */
 
 #ifndef GHOTI_IO_GLAYPAINT_PAINTER_H
@@ -39,6 +40,7 @@
 #include <ghoti.io/layout-paint/report.h>
 
 #include <ghoti.io/layout/layout.h>
+#include <ghoti.io/markup/css/css_registry.h>
 #include <ghoti.io/shape-scene/shape-scene.h>
 
 #include <stdbool.h>
@@ -61,6 +63,17 @@ typedef struct GLAYPAINT_Options {
   GLAYPAINT_Limits limits;               ///< Zero fields are the defaults.
   bool strict;                           ///< Fail with ::GLAYPAINT_ERR_UNSUPPORTED on the first refusal instead of reporting it.
   const GLAYPAINT_Allocator * allocator; ///< NULL: the default. Must outlive the painter.
+  /**
+   * The registry the layout's styles were computed with (the one given to the layout context). Required: the painter
+   * reads computed values by property. It must outlive the painter.
+   */
+  const GMARK_CSS_Registry * registry;
+  /**
+   * The styled tree the layout context was made with, which names the elements: the painter asks it for the `body` of
+   * an HTML document, whose background the canvas takes when the root's is transparent. NULL: no element is named, and
+   * nothing propagates. It must outlive the painter.
+   */
+  const GLAY_StyledTree * tree;
 } GLAYPAINT_Options;
 
 /** @brief The default options. */
@@ -75,8 +88,8 @@ typedef struct GLAYPAINT_Painter GLAYPAINT_Painter;
  * @param options NULL: the defaults.
  * @param out Receives the painter.
  * @param error Receives the reason on failure; NULL is accepted.
- * @return ::GLAYPAINT_OK; ::GLAYPAINT_ERR_INVALID (no `out`, a short `size`, a limit above its hard maximum, named in `error->field`);
- *   ::GLAYPAINT_ERR_OOM.
+ * @return ::GLAYPAINT_OK; ::GLAYPAINT_ERR_INVALID (no `out`, a short `size`, no registry, a registry that lacks a property
+ *   the painter reads, a limit above its hard maximum, named in `error->field`); ::GLAYPAINT_ERR_OOM.
  */
 GLAYPAINT_API GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLAYPAINT_Painter ** out,
     GLAYPAINT_Error * error);

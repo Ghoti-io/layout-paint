@@ -26,16 +26,10 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
-#include <ghoti.io/layout-paint/painter.h>
+#include "internal.h"
 
 #include <stdio.h>
 #include <string.h>
-
-struct GLAYPAINT_Painter {
-  GLAYPAINT_Allocator allocator;
-  GLAYPAINT_Limits limits;
-  bool strict;
-};
 
 static GLAYPAINT_Result fail(GLAYPAINT_Error * error, GLAYPAINT_Result result, const char * field, const char * what) {
   if (error) {
@@ -72,6 +66,9 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
   if (glaypaint_limits_resolve(&options->limits, &limits, &field) != GLAYPAINT_OK) {
     return fail(error, GLAYPAINT_ERR_INVALID, field, "a limit is above its hard maximum");
   }
+  if (options->size < offsetof(GLAYPAINT_Options, tree) + sizeof options->tree || !options->registry) {
+    return fail(error, GLAYPAINT_ERR_INVALID, "registry", "the painter reads computed values and needs the registry the layout used");
+  }
   allocator = options->allocator ? options->allocator : glaypaint_allocator_default();
   painter = allocator->calloc_fn(allocator->ctx, 1, sizeof *painter);
   if (!painter) {
@@ -80,12 +77,22 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
   painter->allocator = *allocator;
   painter->limits = limits;
   painter->strict = options->strict;
+  painter->registry = options->registry;
+  painter->tree = options->tree;
+  {
+    GLAYPAINT_Result r = glaypaint__props_init(painter, error);
+    if (r != GLAYPAINT_OK) {
+      glaypaint_painter_destroy(painter);
+      return r;
+    }
+  }
   *out = painter;
   return GLAYPAINT_OK;
 }
 
 void glaypaint_painter_destroy(GLAYPAINT_Painter * painter) {
   if (painter) {
+    painter->allocator.free_fn(painter->allocator.ctx, painter->refused);
     painter->allocator.free_fn(painter->allocator.ctx, painter);
   }
 }
@@ -122,28 +129,30 @@ GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * con
   if (r != GLAYPAINT_OK) {
     return fail(error, r, NULL, "out of memory");
   }
-  /* The lowering is built from slice 5.2 on: until then nothing is drawn, and the report says so. */
-  r = glaypaint_report_refuse(noted, "paint-list", "5.2");
-  if (r != GLAYPAINT_OK) {
+  if (gshscene_list_create(NULL, NULL, store, &made) != GSHSCENE_OK) {
     glaypaint_report_destroy(noted);
-    return fail(error, r, NULL, "out of memory");
+    return fail(error, GLAYPAINT_ERR_OOM, NULL, "out of memory making the list");
   }
-  if (painter->strict) {
+  r = glaypaint__lower(painter, context, result, environment, store, made, noted, error);
+  if (r != GLAYPAINT_OK) {
+    gshscene_list_destroy(made);
+    glaypaint_report_destroy(noted);
+    return r;
+  }
+  if (painter->strict && glaypaint_report_refusal_count(noted) > 0) {
+    const GLAYPAINT_Refusal * first = glaypaint_report_refusal(noted, 0);
+    gshscene_list_destroy(made);
     if (report) {
       *report = noted;
     } else {
       glaypaint_report_destroy(noted);
     }
-    return fail(error, GLAYPAINT_ERR_UNSUPPORTED, "paint-list", "painting is not built yet");
-  }
-  if (gshscene_list_create(NULL, NULL, store, &made) != GSHSCENE_OK) {
-    glaypaint_report_destroy(noted);
-    return fail(error, GLAYPAINT_ERR_OOM, NULL, "out of memory making the list");
+    return fail(error, GLAYPAINT_ERR_UNSUPPORTED, first->property, "a property or feature is not drawn yet");
   }
   if (gshscene_list_close(made) != GSHSCENE_OK) {
     gshscene_list_destroy(made);
     glaypaint_report_destroy(noted);
-    return fail(error, GLAYPAINT_ERR_INTERNAL, NULL, "the scene refused to close an empty list");
+    return fail(error, GLAYPAINT_ERR_INTERNAL, NULL, "the scene refused to close the list");
   }
   *list = made;
   if (report) {

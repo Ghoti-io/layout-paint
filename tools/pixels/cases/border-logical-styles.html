@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-logical-styles</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="border-block-start-style, border-block-end-style, border-inline-start-style and border-inline-end-style set the styles of the sides they name in horizontal-tb.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 10px solid #336699; border-block-start-style: double; border-block-end-style: solid; border-inline-start-style: solid; border-inline-end-style: double; }
+</style>
+<div class=b></div>

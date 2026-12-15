@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>radius-overlap-scaling</title>
+<meta name="spec" content="css-backgrounds-3 §corner-overlap">
+<meta name="assert" content="Radii whose curves would overlap are all scaled by the smallest ratio that makes them fit: 200px on a 110 by 50 border box makes a stadium.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 40px; border: 5px solid #336699; border-radius: 200px; background: #ffe9a8; }
+</style>
+<div class=b></div>

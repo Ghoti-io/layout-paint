@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>shaded-side-outset</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="A single side in style 'outset' is drawn in the tone its position gives it: the top and left one tone, the bottom and right the other, a groove or ridge dividing the width in two.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; border: 0 none transparent; border-color: #996633; }
+.t { left: 20px; top: 20px; border-top: 10px outset #996633; }
+.r { left: 120px; top: 20px; border-right: 10px outset #996633; }
+.u { left: 20px; top: 100px; border-bottom: 10px outset #996633; }
+.l { left: 120px; top: 100px; border-left: 10px outset #996633; }
+</style>
+<div class='b t'></div><div class='b r'></div><div class='b u'></div><div class='b l'></div>

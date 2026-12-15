@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>radius-webkit-aliases</title>
+<meta name="spec" content="css-backgrounds-3 §border-radius">
+<meta name="assert" content="-webkit-border-top-left-radius and its three kin are aliases of the standard corner longhands.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 120px; height: 80px; border: 6px solid #336699; -webkit-border-top-left-radius: 40px; -webkit-border-top-right-radius: 10px; -webkit-border-bottom-right-radius: 20px; -webkit-border-bottom-left-radius: 25px; background: #ffe9a8; }
+</style>
+<div class=b></div>

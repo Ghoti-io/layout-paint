@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>outline-over-later-sibling</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="Outlines are painted after the in-flow content of the stacking context, so the background of a later sibling does not cover an earlier box's outline.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.a { margin: 30px 30px 0; width: 60px; height: 50px; background: #ffe9a8; outline: 8px solid #cc3333; }
+.b { margin: 0 30px; width: 60px; height: 50px; background: #3366cc; }
+</style>
+<div class=a></div><div class=b></div>

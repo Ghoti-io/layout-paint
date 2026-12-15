@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dpr-2-fractional</title>
+<meta name="spec" content="css-backgrounds-3 §border-width">
+<meta name="assert" content="At a device pixel ratio of 2 a 0.4px border is half a CSS pixel (one device pixel) and a box edge at 10.3px rounds to the device pixel.">
+<meta name="pixel-viewport" content="100 100">
+<meta name="pixel-dpr" content="2">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10.3px; top: 10.3px; width: 50.2px; height: 30.4px; border: 0.4px solid #cc3333; }
+.c { position: absolute; left: 10.3px; top: 60.3px; width: 50.2px; height: 30.4px; border: 1.5px solid #3366cc; }
+</style>
+<div class=b></div><div class=c></div>

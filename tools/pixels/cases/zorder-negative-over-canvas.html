@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>zorder-negative-over-canvas</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="A box with a negative z-index in the root's context paints above the root's background (the canvas) and below the in-flow content.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background: #ffe9a8; }
+.n { position: absolute; z-index: -1; left: 30px; top: 30px; width: 100px; height: 100px; background: #cc3333; }
+.f { position: absolute; left: 80px; top: 80px; width: 100px; height: 80px; background: rgba(51, 102, 204, 0.8); }
+</style>
+<div class=n></div><div class=f></div>

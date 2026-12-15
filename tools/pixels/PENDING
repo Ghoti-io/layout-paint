@@ -1,0 +1,6 @@
+# Cases the renderer refuses until the slice named in the second column lands (check.py score).
+# A pending case that renders, or is refused for another slice, fails; the exit gate (--no-pending) fails on any row.
+# case	owner slice	reason
+text-ahem	5.3	text is drawn in 5.3
+text-lato	5.3	text is drawn in 5.3
+outline-auto	5.2.1	the user agent focus ring is not drawn yet

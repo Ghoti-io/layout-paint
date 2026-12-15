@@ -17,3 +17,5 @@ transform-3d-intersect-*	text	ENVELOPE	PROBES.md §9	css-transforms-2 §4.3: int
 transform-border-fraction-*	chromium	ENVELOPE	PROBES.md §2	a 1px border under a fractional transform: Chromium anti-aliases, Firefox snaps; the text does not say
 background-repeat-space-*	firefox	ENVELOPE	PROBES.md §2	css-backgrounds-3 §background-repeat: `space` does not say whether the tiles are snapped; the painter snaps image destinations (§2), as Firefox does here
 image-rendering-smooth-*	chromium	ENVELOPE	PROBES.md §8	css-images-3 §the-image-rendering: the reduction filter is the UA's; Firefox's `auto` and `smooth` differ
+outline-auto	chromium	EXACT	PROBES.md §5	css-ui-4 §outline-style: auto is a focus ring the user agent chooses; the painter draws Chromium's, as the system colors are
+shaded-side-*	chromium	EXACT	PROBES.md §5	css-backgrounds-3 §border-style: the text names the effect (raised, sunken), not the colors; the painter takes Chromium's darkening and lightening of the color, and Firefox's tones differ

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bdb-clone</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="box-decoration-break: clone on an inline box broken over three lines by its atomic contents: each fragment is drawn as a whole box, with all four borders.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+span { background: #ffe9a8; border: 4px solid #336699; padding: 0 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+body { margin: 20px; width: 100px; font: 20px/20px Ahem; }
+i { display: inline-block; width: 60px; height: 20px; }
+</style><span><i></i><i></i><i></i></span>

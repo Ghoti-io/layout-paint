@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-hidden-keeps-width</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="A 'hidden' border keeps its width (the box is as large as with a solid one) and draws nothing.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 10px solid #336699; border-top-style: hidden; background: #ffe9a8; }
+</style>
+<div class=b></div>

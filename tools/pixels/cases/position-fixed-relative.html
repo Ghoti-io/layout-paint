@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>position-fixed-relative</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="Fixed, absolute and relative boxes are painted where layout puts them, in the order the list gives.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.r { position: relative; left: 10px; top: 10px; margin: 20px; width: 80px; height: 40px; background: #cc3333; }
+.x { position: fixed; right: 20px; bottom: 20px; width: 60px; height: 50px; background: #3366cc; border: 5px solid #000; }
+.y { position: absolute; left: 100px; top: 40px; width: 50px; height: 50px; background: #33aa55; }
+</style>
+<div class=r></div><div class=x></div><div class=y></div>

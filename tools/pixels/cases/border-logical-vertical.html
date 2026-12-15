@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-logical-vertical</title>
+<meta name="spec" content="css-backgrounds-3 §border-color">
+<meta name="assert" content="In vertical-rl the block-start side is the right and the inline-start side the top: the logical colors land on those.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; writing-mode: vertical-rl; border-width: 10px; border-style: solid; border-block-start-color: #cc3333; border-block-end-color: #3366cc; border-inline-start-color: #33aa55; border-inline-end-color: #ffaa00; }
+</style>
+<div class=b></div>

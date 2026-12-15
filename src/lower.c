@@ -1,0 +1,1540 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * The lowering: a layout's paint list (CSS Positioned Layout 4, "Painting order") walked from its first item to its
+ * last, once, on no recursion, into a scene list in device pixels. The paint list says what is drawn and in what
+ * order; this file draws it: the canvas, the background color and its clip, the borders, the outlines, and the chain of
+ * clips, scroll offsets and two dimensional transforms each item is drawn through.
+ *
+ * Coordinates. Layout speaks CSS px in 1/64; the list is made in device pixels. A length becomes device pixels by the
+ * device pixel ratio, and a box edge, a border edge and an outline edge is then rounded to the nearest device pixel
+ * (glaypaint__snap), which is what both pinned browsers do (PROBES.md, section 2). The chain's maps are in device
+ * pixels too, so the snapping happens in the space the box is laid out in, before any transform moves it.
+ */
+
+#include <ghoti.io/layout-paint/macros.h>
+
+#include "internal.h"
+
+#include <ghoti.io/layout/paint.h>
+#include <ghoti.io/layout/paint_text.h>
+#include <ghoti.io/markup/css/css_logical.h>
+#include <ghoti.io/shape-geometry/curve.h>
+#include <ghoti.io/shape-geometry/map.h>
+#include <ghoti.io/shape-geometry/path.h>
+#include <ghoti.io/shape-geometry/shapes.h>
+
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Affine maps in device pixels                                                                                      */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** x' = a x + c y + e, y' = b x + d y + f. */
+typedef struct Aff {
+  double a, b, c, d, e, f;
+} Aff;
+
+static Aff aff_identity(void) {
+  Aff m = {1, 0, 0, 1, 0, 0};
+  return m;
+}
+
+/** The map that applies `i` first and `o` second. */
+static Aff aff_compose(Aff o, Aff i) {
+  Aff m;
+  m.a = o.a * i.a + o.c * i.b;
+  m.b = o.b * i.a + o.d * i.b;
+  m.c = o.a * i.c + o.c * i.d;
+  m.d = o.b * i.c + o.d * i.d;
+  m.e = o.a * i.e + o.c * i.f + o.e;
+  m.f = o.b * i.e + o.d * i.f + o.f;
+  return m;
+}
+
+static Aff aff_translate(double x, double y) {
+  Aff m = {1, 0, 0, 1, x, y};
+  return m;
+}
+
+static bool aff_is_identity(Aff m) {
+  return m.a == 1 && m.b == 0 && m.c == 0 && m.d == 1 && m.e == 0 && m.f == 0;
+}
+
+static GSHGEOM_Map aff_to_map(Aff m) {
+  GSHGEOM_Map map;
+  const double lin[4] = {m.a, m.c, m.b, m.d};
+  const double t[2] = {m.e, m.f};
+  if (gshgeom_map_from_matrix(2, lin, t, &map) != GSHGEOM_OK) {
+    gshgeom_map_identity(2, &map);
+  }
+  return map;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The state of one lowering                                                                                         */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+typedef struct Outline {
+  const GLAY_Box * box;
+  GLAY_PhysicalRect rect;
+  size_t node;
+} Outline;
+
+typedef struct Piece {
+  const GLAY_Box * box; ///< Hash key; NULL for a free slot.
+  size_t count;         ///< Its DECORATIONS items in the list.
+  size_t seen;          ///< How many the walk has passed.
+} Piece;
+
+typedef struct Ctx {
+  GLAYPAINT_Painter * painter;
+  GLAY_Context * context;
+  const GLAY_LayoutResult * result;
+  const GLAY_Environment * env;
+  GSHSCENE_Store * store;
+  GSHSCENE_List * list;
+  GLAYPAINT_Report * report;
+  const GLAY_PaintList * plist;
+  double dpr;
+  size_t items_made;
+
+  /* The chain. */
+  Aff * map;              ///< Per node, the map to device pixels: scroll offsets, sticky shifts and transforms of the chain.
+  size_t * clip_parent;   ///< Per node, the nearest ancestor node (not itself) that is a clip.
+  size_t * clip_depth;    ///< Per node, how many clips are in its chain, itself included.
+  bool * is_clip;
+  size_t node_count;
+  size_t * open;          ///< The clip nodes currently pushed in the scene list, outermost first.
+  size_t open_count;
+  size_t * pending;       ///< Scratch for activate(): the clips to push.
+
+  /* The groups: where each one's pending outlines begin. */
+  Outline * outlines;
+  size_t outline_count, outline_cap;
+  size_t * frames;
+  size_t frame_count, frame_cap;
+
+  /* Boxes that are drawn in more than one piece. */
+  Piece * pieces;
+  size_t piece_cap;
+
+  /* The canvas. */
+  const GLAY_Box * body;         ///< The box whose background the canvas took, or NULL.
+  bool root_propagates;          ///< The root's own background went to the canvas.
+  const GLAY_Box * root_box;
+
+  /* Styles already checked for what is not drawn. */
+  const void ** checked;
+  size_t checked_count, checked_cap;
+} Ctx;
+
+static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
+  switch (r) {
+    case GSHSCENE_OK: return GLAYPAINT_OK;
+    case GSHSCENE_ERR_LIMIT: return GLAYPAINT_ERR_LIMIT;
+    case GSHSCENE_ERR_OOM: return GLAYPAINT_ERR_OOM;
+    default: return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+static GLAYPAINT_Result from_geom(GSHGEOM_Result r) {
+  switch (r) {
+    case GSHGEOM_OK: return GLAYPAINT_OK;
+    case GSHGEOM_ERR_LIMIT: return GLAYPAINT_ERR_LIMIT;
+    case GSHGEOM_ERR_OOM: return GLAYPAINT_ERR_OOM;
+    default: return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+static void * grow(Ctx * c, void * p, size_t * cap, size_t need, size_t size) {
+  size_t n = *cap ? *cap : 16;
+  void * q;
+  if (need <= *cap) {
+    return p;
+  }
+  while (n < need) {
+    n *= 2;
+  }
+  q = c->painter->allocator.realloc_fn(c->painter->allocator.ctx, p, n * size);
+  if (!q) {
+    return NULL;
+  }
+  *cap = n;
+  return q;
+}
+
+static GLAYPAINT_Result refuse(Ctx * c, const char * property, const char * owner) {
+  return glaypaint_report_refuse(c->report, property, owner);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Scene emission                                                                                                     */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static GLAYPAINT_Result count_item(Ctx * c) {
+  if (++c->items_made > c->painter->limits.max_items) {
+    return GLAYPAINT_ERR_LIMIT;
+  }
+  return GLAYPAINT_OK;
+}
+
+typedef struct Rect {
+  double x, y, w, h;
+} Rect;
+
+typedef struct RRect {
+  Rect r;
+  GSHGEOM_Corner c[4];
+} RRect;
+
+static double dmax(double a, double b) {
+  return a > b ? a : b;
+}
+
+static double dmin(double a, double b) {
+  return a < b ? a : b;
+}
+
+/** The rounded rectangle inset by `ins` (top, right, bottom, left), its radii reduced by the same: the padding edge of a border edge. */
+static RRect rrect_inset(const RRect * o, const double ins[4]) {
+  RRect i = *o;
+  i.r.x += ins[GLAYPAINT_LEFT];
+  i.r.y += ins[GLAYPAINT_TOP];
+  i.r.w = dmax(0, o->r.w - ins[GLAYPAINT_LEFT] - ins[GLAYPAINT_RIGHT]);
+  i.r.h = dmax(0, o->r.h - ins[GLAYPAINT_TOP] - ins[GLAYPAINT_BOTTOM]);
+  i.c[GLAYPAINT_TL].rx = dmax(0, o->c[GLAYPAINT_TL].rx - ins[GLAYPAINT_LEFT]);
+  i.c[GLAYPAINT_TL].ry = dmax(0, o->c[GLAYPAINT_TL].ry - ins[GLAYPAINT_TOP]);
+  i.c[GLAYPAINT_TR].rx = dmax(0, o->c[GLAYPAINT_TR].rx - ins[GLAYPAINT_RIGHT]);
+  i.c[GLAYPAINT_TR].ry = dmax(0, o->c[GLAYPAINT_TR].ry - ins[GLAYPAINT_TOP]);
+  i.c[GLAYPAINT_BR].rx = dmax(0, o->c[GLAYPAINT_BR].rx - ins[GLAYPAINT_RIGHT]);
+  i.c[GLAYPAINT_BR].ry = dmax(0, o->c[GLAYPAINT_BR].ry - ins[GLAYPAINT_BOTTOM]);
+  i.c[GLAYPAINT_BL].rx = dmax(0, o->c[GLAYPAINT_BL].rx - ins[GLAYPAINT_LEFT]);
+  i.c[GLAYPAINT_BL].ry = dmax(0, o->c[GLAYPAINT_BL].ry - ins[GLAYPAINT_BOTTOM]);
+  return i;
+}
+
+/**
+ * Add the rounded rectangle to `path`. Radii the shape waist refuses (two curves that overlap by a rounding error after
+ * the scaling of CSS Backgrounds 3, 5.5) are taken in by one part in 2^40, which no pixel shows.
+ */
+static GLAYPAINT_Result path_add_rrect(GSHGEOM_Path * path, const RRect * rr) {
+  GSHGEOM_Corner c[4];
+  GSHGEOM_Result g;
+  memcpy(c, rr->c, sizeof c);
+  for (int k = 0; k < 4; k++) {
+    if (c[k].rx <= 0 || c[k].ry <= 0) {
+      c[k].rx = c[k].ry = 0;
+    }
+  }
+  if (gshgeom_rounded_rect_check(rr->r.w, rr->r.h, c) != GSHGEOM_OK) {
+    for (int k = 0; k < 4; k++) {
+      c[k].rx *= 1.0 - 9.094947017729282e-13;
+      c[k].ry *= 1.0 - 9.094947017729282e-13;
+    }
+  }
+  if (c[0].rx == 0 && c[1].rx == 0 && c[2].rx == 0 && c[3].rx == 0) {
+    g = gshgeom_path_add_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, 0, 0);
+  }
+  else {
+    g = gshgeom_path_add_rounded_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, 0, 0);
+  }
+  return from_geom(g);
+}
+
+static GLAYPAINT_Result path_new(Ctx * c, GSHGEOM_Path ** out) {
+  GSHGEOM_Result g = gshgeom_path_create(NULL, NULL, 2, out);
+  (void)c;
+  return from_geom(g);
+}
+
+/** Intern `path` (which is then destroyed) and fill it through the current chain with a solid color. */
+static GLAYPAINT_Result fill_path(Ctx * c, GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule, const double rgba[4], Aff map) {
+  const GSHSCENE_Resource * res = NULL;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map m = aff_to_map(map);
+  GSHSCENE_Result s;
+  GLAYPAINT_Result r;
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_SOLID;
+  memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  s = gshscene_store_intern_path(c->store, path, &res);
+  gshgeom_path_destroy(path);
+  if (s != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  if ((r = count_item(c)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  s = gshscene_list_fill(c->list, res, &m, rule, &paint, 0, 0.0);
+  gshscene_resource_release(res);
+  return from_scene(s);
+}
+
+static GLAYPAINT_Result clip_push_path(Ctx * c, GSHGEOM_Path * path, Aff map) {
+  const GSHSCENE_Resource * res = NULL;
+  GSHGEOM_Map m = aff_to_map(map);
+  GSHSCENE_Result s = gshscene_store_intern_path(c->store, path, &res);
+  GLAYPAINT_Result r;
+  gshgeom_path_destroy(path);
+  if (s != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  if ((r = count_item(c)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  s = gshscene_list_clip_push(c->list, res, &m, GSHGEOM_FILL_NONZERO, 0, 0.0);
+  gshscene_resource_release(res);
+  return from_scene(s);
+}
+
+static GLAYPAINT_Result clip_pop(Ctx * c) {
+  return from_scene(gshscene_list_clip_pop(c->list));
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The chain: roots, clips, scroll offsets, sticky shifts and transforms                                             */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static double unit_px(GLAY_Unit u) {
+  return glay_unit_to_px(u);
+}
+
+/** The scroll offset of the scroll container `fragment`, in physical px: positive when the content has moved up and to the left. */
+static void scroll_offset(Ctx * c, const GLAY_Fragment * fragment, double * dx, double * dy) {
+  const GLAY_ViewSource * view = c->env->view;
+  const GLAY_Box * box = glay_fragment_box(fragment);
+  const GMARK_CSS_Flow * flow = glay_fragment_flow(fragment);
+  GLAY_ScrollState state;
+  GLAY_Node element = NULL;
+  *dx = *dy = 0;
+  if (!box || !flow || !view || view->size < offsetof(GLAY_ViewSource, state) + sizeof view->state || !view->state) {
+    return;
+  }
+  if (glay_context_box_element(c->context, box, &element) != GLAY_OK || !element) {
+    return;
+  }
+  memset(&state, 0, sizeof state);
+  state.size = sizeof state;
+  if (!view->state(view->user, element, (int)glay_box_pseudo(box), &state)) {
+    return;
+  }
+  {
+    double inline_px = unit_px(state.inline_offset), block_px = unit_px(state.block_offset);
+    GMARK_CSS_Side is = gmark_css_flow_inline_side(flow, true), bs = gmark_css_flow_block_side(flow, true);
+    if (is == GMARK_CSS_SIDE_RIGHT) *dx += inline_px;
+    else if (is == GMARK_CSS_SIDE_LEFT) *dx -= inline_px;
+    else if (is == GMARK_CSS_SIDE_BOTTOM) *dy += inline_px;
+    else *dy -= inline_px;
+    if (bs == GMARK_CSS_SIDE_RIGHT) *dx += block_px;
+    else if (bs == GMARK_CSS_SIDE_LEFT) *dx -= block_px;
+    else if (bs == GMARK_CSS_SIDE_BOTTOM) *dy += block_px;
+    else *dy -= block_px;
+  }
+}
+
+/** What the sticky box `fragment` is shifted by, summed over the scroll containers above it, at the callers' offsets. */
+static GLAYPAINT_Result sticky_shift(Ctx * c, size_t node, double * dx, double * dy) {
+  const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);
+  size_t up = n->parent;
+  *dx = *dy = 0;
+  for (;;) {
+    const GLAY_PaintNode * u = glay_paint_list_node(c->plist, up);
+    const GLAY_Fragment * container = NULL;
+    GLAY_ScrollState state;
+    GLAY_StickyShift * buf = NULL;
+    size_t count = 0, cap = 0;
+    bool have_state = false;
+    if (u->kind == GLAY_PAINT_NODE_SCROLL) {
+      container = u->fragment;
+    }
+    else if (u->kind == GLAY_PAINT_NODE_ROOT) {
+      container = glay_layout_result_fragment(c->result);
+    }
+    if (container) {
+      double sx, sy;
+      scroll_offset(c, container, &sx, &sy);
+      memset(&state, 0, sizeof state);
+      state.size = sizeof state;
+      if (u->kind == GLAY_PAINT_NODE_SCROLL && c->env->view && c->env->view->state) {
+        GLAY_Node element = NULL;
+        const GLAY_Box * box = glay_fragment_box(container);
+        have_state = box && glay_context_box_element(c->context, box, &element) == GLAY_OK && element &&
+            c->env->view->state(c->env->view->user, element, (int)glay_box_pseudo(box), &state);
+      }
+      if (glay_fragment_sticky_shifts(container, have_state ? &state : NULL, NULL, 0, &count, NULL) != GLAY_OK) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+      if (count) {
+        cap = count;
+        buf = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, cap, sizeof *buf);
+        if (!buf) {
+          return GLAYPAINT_ERR_OOM;
+        }
+        if (glay_fragment_sticky_shifts(container, have_state ? &state : NULL, buf, cap, &count, NULL) != GLAY_OK) {
+          c->painter->allocator.free_fn(c->painter->allocator.ctx, buf);
+          return GLAYPAINT_ERR_INTERNAL;
+        }
+        for (size_t i = 0; i < count && i < cap; i++) {
+          if (buf[i].fragment == n->fragment) {
+            *dx += unit_px(buf[i].x);
+            *dy += unit_px(buf[i].y);
+          }
+        }
+        c->painter->allocator.free_fn(c->painter->allocator.ctx, buf);
+      }
+    }
+    if (up == 0) {
+      break;
+    }
+    up = u->parent;
+  }
+  return GLAYPAINT_OK;
+}
+
+static bool matrix_is_2d(const double * m) {
+  return m[2] == 0 && m[3] == 0 && m[6] == 0 && m[7] == 0 && m[8] == 0 && m[9] == 0 && m[10] == 1 && m[11] == 0 &&
+      m[14] == 0 && m[15] == 1;
+}
+
+/** Work every node's map and clip chain out, once, in the order the list gives them (a parent comes first). */
+static GLAYPAINT_Result chain_make(Ctx * c) {
+  c->node_count = glay_paint_list_node_count(c->plist);
+  c->map = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->map);
+  c->clip_parent = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->clip_parent);
+  c->clip_depth = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->clip_depth);
+  c->is_clip = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->is_clip);
+  c->open = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->open);
+  c->pending = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->pending);
+  if (!c->map || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  for (size_t i = 0; i < c->node_count; i++) {
+    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, i);
+    size_t p = i == 0 ? 0 : n->parent;
+    double dx, dy;
+    if (i == 0) {
+      c->map[0] = aff_identity();
+      continue;
+    }
+    if (p >= i) {
+      return GLAYPAINT_ERR_INTERNAL; /* the list says a parent comes first */
+    }
+    c->map[i] = c->map[p];
+    c->clip_parent[i] = c->is_clip[p] ? p : c->clip_parent[p];
+    c->clip_depth[i] = c->clip_depth[p];
+    switch (n->kind) {
+      case GLAY_PAINT_NODE_ROOT:
+        break;
+      case GLAY_PAINT_NODE_SCROLL:
+        scroll_offset(c, n->fragment, &dx, &dy);
+        c->is_clip[i] = true;
+        c->clip_depth[i]++;
+        c->map[i] = aff_compose(c->map[p], aff_translate(-dx * c->dpr, -dy * c->dpr));
+        break;
+      case GLAY_PAINT_NODE_CLIP:
+        c->is_clip[i] = true;
+        c->clip_depth[i]++;
+        break;
+      case GLAY_PAINT_NODE_TRANSFORM:
+        if (matrix_is_2d(n->matrix.m)) {
+          const double * m = n->matrix.m;
+          Aff a = {m[0], m[1], m[4], m[5], m[12] * c->dpr, m[13] * c->dpr};
+          c->map[i] = aff_compose(c->map[p], a);
+        }
+        else {
+          GLAYPAINT_Result r = refuse(c, "transform-3d", "5.11");
+          if (r != GLAYPAINT_OK) {
+            return r;
+          }
+        }
+        break;
+      case GLAY_PAINT_NODE_STICKY: {
+        GLAYPAINT_Result r = sticky_shift(c, i, &dx, &dy);
+        if (r != GLAYPAINT_OK) {
+          return r;
+        }
+        c->map[i] = aff_compose(c->map[p], aff_translate(dx * c->dpr, dy * c->dpr));
+        break;
+      }
+      case GLAY_PAINT_NODE_ANCHOR: {
+        GLAYPAINT_Result r = refuse(c, "anchor-scroll", "5.5");
+        if (r != GLAYPAINT_OK) {
+          return r;
+        }
+        break;
+      }
+      default:
+        return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+/** The radii of the box whose padding box a scroll or clip node cuts, inner to the border, in device px. */
+static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * style, Rect border, RRect * out);
+
+static GLAYPAINT_Result clip_node_push(Ctx * c, size_t i) {
+  const GLAY_PaintNode * n = glay_paint_list_node(c->plist, i);
+  size_t p = n->parent;
+  Aff parent_map = c->map[p];
+  GSHGEOM_Path * path = NULL;
+  RRect rr;
+  GLAYPAINT_Result r;
+  double x0 = glaypaint__snap(unit_px(n->rect.x) * c->dpr), y0 = glaypaint__snap(unit_px(n->rect.y) * c->dpr);
+  double x1 = glaypaint__snap((unit_px(n->rect.x) + unit_px(n->rect.width)) * c->dpr);
+  double y1 = glaypaint__snap((unit_px(n->rect.y) + unit_px(n->rect.height)) * c->dpr);
+  memset(&rr, 0, sizeof rr);
+  rr.r.x = x0;
+  rr.r.y = y0;
+  rr.r.w = dmax(0, x1 - x0);
+  rr.r.h = dmax(0, y1 - y0);
+  if (n->kind == GLAY_PAINT_NODE_CLIP && n->clip_x != n->clip_y) {
+    /* A clip in one axis only: the other is unbounded. */
+    const double far = 1048576.0;
+    if (!n->clip_x) {
+      rr.r.x = -far;
+      rr.r.w = 2 * far;
+    }
+    else {
+      rr.r.y = -far;
+      rr.r.h = 2 * far;
+    }
+  }
+  else if (n->fragment && glay_fragment_box(n->fragment) && glay_box_style(glay_fragment_box(n->fragment))) {
+    /* The clip follows the padding edge's rounding: the border radii less the border widths. */
+    const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(glay_fragment_box(n->fragment));
+    double bw[4], zoom = gmark_css_computed_effective_zoom(style);
+    Rect outer;
+    RRect border;
+    for (int k = 0; k < 4; k++) {
+      if (!glaypaint__read_length(gmark_css_computed_root(style, c->painter->props.border_width[k]), zoom, c->dpr, 0, &bw[k])) {
+        bw[k] = 0;
+      }
+    }
+    outer.x = rr.r.x - bw[GLAYPAINT_LEFT];
+    outer.y = rr.r.y - bw[GLAYPAINT_TOP];
+    outer.w = rr.r.w + bw[GLAYPAINT_LEFT] + bw[GLAYPAINT_RIGHT];
+    outer.h = rr.r.h + bw[GLAYPAINT_TOP] + bw[GLAYPAINT_BOTTOM];
+    if ((r = style_radii(c, style, outer, &border)) != GLAYPAINT_OK) {
+      return r;
+    }
+    {
+      RRect inner = rrect_inset(&border, bw);
+      inner.r = rr.r;
+      for (int k = 0; k < 4; k++) {
+        rr.c[k] = inner.c[k];
+      }
+    }
+  }
+  if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = path_add_rrect(path, &rr)) != GLAYPAINT_OK) {
+    gshgeom_path_destroy(path);
+    return r;
+  }
+  return clip_push_path(c, path, parent_map);
+}
+
+/** Put the scene list in the clip state of `node`: pop the clips it is not inside and push the ones it is. */
+static GLAYPAINT_Result activate(Ctx * c, size_t node) {
+  size_t b = c->is_clip[node] ? node : c->clip_parent[node]; /* 0: no clip */
+  size_t db = c->clip_depth[node], da = c->open_count, pending = 0;
+  GLAYPAINT_Result r;
+  while (db > da) {
+    c->pending[pending++] = b;
+    b = c->clip_parent[b];
+    db--;
+  }
+  while (da > db) {
+    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+      return r;
+    }
+    c->open_count = --da;
+  }
+  while (da > 0 && c->open[da - 1] != b) {
+    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+      return r;
+    }
+    c->open_count = --da;
+    c->pending[pending++] = b;
+    b = c->clip_parent[b];
+  }
+  while (pending) {
+    size_t n = c->pending[--pending];
+    if ((r = clip_node_push(c, n)) != GLAYPAINT_OK) {
+      return r;
+    }
+    c->open[c->open_count++] = n;
+  }
+  return GLAYPAINT_OK;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Boxes: radii, backgrounds, borders, outlines                                                                       */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+typedef enum BorderStyle {
+  BS_NONE = 0,
+  BS_HIDDEN,
+  BS_DOTTED,
+  BS_DASHED,
+  BS_SOLID,
+  BS_DOUBLE,
+  BS_GROOVE,
+  BS_RIDGE,
+  BS_INSET,
+  BS_OUTSET
+} BorderStyle;
+
+static BorderStyle read_border_style(const GMARK_CSS_Value * v) {
+  static const char * const names[] = {"none", "hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset"};
+  for (int i = 0; i < 10; i++) {
+    if (glaypaint__is_keyword(v, names[i])) {
+      return (BorderStyle)i;
+    }
+  }
+  return BS_NONE;
+}
+
+static const GMARK_CSS_Value * value_at(const GMARK_CSS_Value * v, size_t i) {
+  if (v && v->kind == GMARK_CSS_VAL_LIST) {
+    return i < v->child_count ? &v->children[i] : NULL;
+  }
+  return i == 0 ? v : NULL;
+}
+
+static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * style, Rect border, RRect * out) {
+  double zoom = gmark_css_computed_effective_zoom(style), f = 1;
+  memset(out, 0, sizeof *out);
+  out->r = border;
+  for (int k = 0; k < 4; k++) {
+    const GMARK_CSS_Value * v = gmark_css_computed_root(style, c->painter->props.radius[k]);
+    const GMARK_CSS_Value * h = value_at(v, 0), * w = value_at(v, 1);
+    double rx = 0, ry = 0;
+    if (!w) {
+      w = h;
+    }
+    if (!h || !glaypaint__read_length(h, zoom, c->dpr, border.w, &rx) || !glaypaint__read_length(w, zoom, c->dpr, border.h, &ry)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    out->c[k].rx = dmax(0, rx);
+    out->c[k].ry = dmax(0, ry);
+  }
+  /* CSS Backgrounds 3, 5.5: when two curves would overlap, every radius is scaled by the smallest ratio. */
+  {
+    double top = out->c[GLAYPAINT_TL].rx + out->c[GLAYPAINT_TR].rx, bottom = out->c[GLAYPAINT_BL].rx + out->c[GLAYPAINT_BR].rx;
+    double left = out->c[GLAYPAINT_TL].ry + out->c[GLAYPAINT_BL].ry, right = out->c[GLAYPAINT_TR].ry + out->c[GLAYPAINT_BR].ry;
+    if (top > border.w && top > 0) f = dmin(f, border.w / top);
+    if (bottom > border.w && bottom > 0) f = dmin(f, border.w / bottom);
+    if (left > border.h && left > 0) f = dmin(f, border.h / left);
+    if (right > border.h && right > 0) f = dmin(f, border.h / right);
+    if (f < 1) {
+      for (int k = 0; k < 4; k++) {
+        out->c[k].rx *= f;
+        out->c[k].ry *= f;
+      }
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+/** A color that has not been converted yet is a refusal naming the form, and the part is not drawn. */
+static GLAYPAINT_Result take_color(Ctx * c, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, double rgba[4], bool * ok) {
+  GLAYPAINT_ColorKind k = glaypaint__read_color(style, v, rgba);
+  *ok = false;
+  if (k == GLAYPAINT_COLOR_OK) {
+    *ok = true;
+    return GLAYPAINT_OK;
+  }
+  if (k == GLAYPAINT_COLOR_NOT_SRGB) {
+    return refuse(c, "color-space", "5.7");
+  }
+  return GLAYPAINT_ERR_INTERNAL;
+}
+
+static GLAYPAINT_Result ring(Ctx * c, Aff map, const RRect * outer, const double a[4], const double b[4], const double rgba[4]) {
+  GSHGEOM_Path * path = NULL;
+  RRect o = rrect_inset(outer, a), i = rrect_inset(outer, b);
+  GLAYPAINT_Result r;
+  if (rgba[3] <= 0) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = path_add_rrect(path, &o)) != GLAYPAINT_OK || (r = path_add_rrect(path, &i)) != GLAYPAINT_OK) {
+    gshgeom_path_destroy(path);
+    return r;
+  }
+  return fill_path(c, path, GSHGEOM_FILL_EVEN_ODD, rgba, map);
+}
+
+/* groove, ridge, inset and outset darken or lighten the color the way the box makes it look raised or sunken. The factors are
+   Chromium's (the pinned references split from each other here, tools/pixels/rulings.tsv). */
+static void shade(const double in[4], bool darker, double out[4]) {
+  /* Chromium's Color::Dark() and Color::Light(): the largest channel v, scaled by (v - 0.33) / v, or by min(1, v + 0.33) / v,
+     and each channel cut off at a byte of 255.99997 steps. Black goes to a fixed gray when lightened. */
+  double v = dmax(in[0], dmax(in[1], in[2]));
+  out[3] = in[3];
+  if (v == 0) {
+    out[0] = out[1] = out[2] = darker ? 0 : 0x54 / 255.0;
+    return;
+  }
+  {
+    double mult = darker ? dmax(0, (v - 0.33) / v) : dmin(1.0, v + 0.33) / v;
+    for (int k = 0; k < 3; k++) {
+      out[k] = (double)(int64_t)(mult * in[k] * 255.99997) / 255.0;
+    }
+  }
+}
+
+typedef struct Side {
+  BorderStyle style;
+  double w;
+  double rgba[4];
+} Side;
+
+/** Where the cut between two sides that both draw meets the middle of the box: from the outer corner through the inner one,
+    extended until it reaches the horizontal or the vertical through the center. Past the inner corner the cut matters
+    where a corner's radius leaves border material inside the inner box. */
+static void cut_end(const double o[2], const double in[2], const double center[2], double out[2]) {
+  double dx = in[0] - o[0], dy = in[1] - o[1], u = 1.0e30;
+  if (dx != 0) {
+    double ux = (center[0] - o[0]) / dx;
+    if (ux >= 1.0 && ux < u) {
+      u = ux;
+    }
+  }
+  if (dy != 0) {
+    double uy = (center[1] - o[1]) / dy;
+    if (uy >= 1.0 && uy < u) {
+      u = uy;
+    }
+  }
+  if (u > 1.0e29) {
+    u = 1.0;
+  }
+  out[0] = o[0] + u * dx;
+  out[1] = o[1] + u * dy;
+}
+
+/** The region of `n` consecutive sides from `first`, clockwise, as a polygon: the outer corners they pass, then back by
+    the cuts to the center. Where the neighbor at an end draws nothing the side takes the whole corner (its inner edge runs
+    out to the outer one), as the pinned browsers draw it. */
+static GLAYPAINT_Result run_path(Ctx * c, const Rect * o, const Rect * in, int first, int n, bool start_drawn, bool end_drawn, GSHGEOM_Path ** out) {
+  double oc[4][2] = {{o->x, o->y}, {o->x + o->w, o->y}, {o->x + o->w, o->y + o->h}, {o->x, o->y + o->h}};
+  double ic[4][2] = {{in->x, in->y}, {in->x + in->w, in->y}, {in->x + in->w, in->y + in->h}, {in->x, in->y + in->h}};
+  double center[2] = {o->x + o->w / 2, o->y + o->h / 2};
+  double pts[12][2];
+  int count = 0, last = (first + n - 1) & 3, end_corner = (first + n) & 3, start_corner = first;
+  GSHGEOM_Path * p = NULL;
+  GLAYPAINT_Result r;
+  GSHGEOM_Point q[12];
+  for (int k = 0; k <= n; k++) {
+    pts[count][0] = oc[(first + k) & 3][0];
+    pts[count][1] = oc[(first + k) & 3][1];
+    count++;
+  }
+  if (end_drawn) {
+    cut_end(oc[end_corner], ic[end_corner], center, pts[count]);
+    count++;
+  }
+  else {
+    /* The side takes the corner: out to the outer edge, then along its inner edge to the middle. */
+    bool horizontal = last == GLAYPAINT_TOP || last == GLAYPAINT_BOTTOM;
+    pts[count][0] = horizontal ? oc[end_corner][0] : ic[end_corner][0];
+    pts[count][1] = horizontal ? ic[end_corner][1] : oc[end_corner][1];
+    count++;
+    pts[count][0] = horizontal ? center[0] : ic[end_corner][0];
+    pts[count][1] = horizontal ? ic[end_corner][1] : center[1];
+    count++;
+  }
+  pts[count][0] = center[0];
+  pts[count][1] = center[1];
+  count++;
+  if (start_drawn) {
+    cut_end(oc[start_corner], ic[start_corner], center, pts[count]);
+    count++;
+  }
+  else {
+    bool horizontal = first == GLAYPAINT_TOP || first == GLAYPAINT_BOTTOM;
+    pts[count][0] = horizontal ? center[0] : ic[start_corner][0];
+    pts[count][1] = horizontal ? ic[start_corner][1] : center[1];
+    count++;
+    pts[count][0] = horizontal ? oc[start_corner][0] : ic[start_corner][0];
+    pts[count][1] = horizontal ? ic[start_corner][1] : oc[start_corner][1];
+    count++;
+  }
+  if ((r = path_new(c, &p)) != GLAYPAINT_OK) {
+    return r;
+  }
+  for (int k = 0; k < count; k++) {
+    q[k].x = pts[k][0];
+    q[k].y = pts[k][1];
+    q[k].z = 0;
+  }
+  if (gshgeom_path_move_to(p, q[0]) != GSHGEOM_OK) {
+    gshgeom_path_destroy(p);
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  for (int k = 1; k < count; k++) {
+    if (gshgeom_path_line_to(p, q[k]) != GSHGEOM_OK) {
+      gshgeom_path_destroy(p);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  if (gshgeom_path_close(p) != GSHGEOM_OK) {
+    gshgeom_path_destroy(p);
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  *out = p;
+  return GLAYPAINT_OK;
+}
+
+/** One side's own drawing: the ring of the whole border in the side's style, to be clipped to the side's wedge. */
+static GLAYPAINT_Result side_ring(Ctx * c, Aff map, const RRect * outer, const Side sides[4], int s) {
+  static const double zero[4] = {0, 0, 0, 0};
+  double w[4], at[4], at2[4], col[4];
+  for (int k = 0; k < 4; k++) {
+    w[k] = sides[k].w;
+  }
+  switch (sides[s].style) {
+    case BS_SOLID:
+      return ring(c, map, outer, zero, w, sides[s].rgba);
+    case BS_DOUBLE: {
+      /* Chromium's thirds: a width under 3 device pixels is solid, otherwise each line is floor((w + 1) / 3) wide. */
+      GLAYPAINT_Result r;
+      for (int k = 0; k < 4; k++) {
+        double third = w[k] < 3.0 ? w[k] : (double)(int64_t)((w[k] + 1.0) / 3.0);
+        at[k] = third;
+        at2[k] = w[k] - third;
+      }
+      if ((r = ring(c, map, outer, zero, at, sides[s].rgba)) != GLAYPAINT_OK) {
+        return r;
+      }
+      return w[0] < 3.0 && w[1] < 3.0 && w[2] < 3.0 && w[3] < 3.0 ? GLAYPAINT_OK : ring(c, map, outer, at2, w, sides[s].rgba);
+    }
+    case BS_GROOVE:
+    case BS_RIDGE:
+    case BS_INSET:
+    case BS_OUTSET: {
+      /* The top and left sides of an inset and the bottom and right of an outset are dark; a groove is an inset's outer half
+         and an outset's inner half, a ridge the other way round. */
+      bool tl = s == GLAYPAINT_TOP || s == GLAYPAINT_LEFT;
+      GLAYPAINT_Result r;
+      double half[4];
+      for (int k = 0; k < 4; k++) {
+        half[k] = w[k] / 2.0;
+      }
+      if (sides[s].style == BS_INSET || sides[s].style == BS_OUTSET) {
+        bool dark = tl == (sides[s].style == BS_INSET);
+        shade(sides[s].rgba, dark, col);
+        return ring(c, map, outer, zero, w, col);
+      }
+      {
+        bool outer_dark = tl == (sides[s].style == BS_GROOVE);
+        shade(sides[s].rgba, outer_dark, col);
+        if ((r = ring(c, map, outer, zero, half, col)) != GLAYPAINT_OK) {
+          return r;
+        }
+        shade(sides[s].rgba, !outer_dark, col);
+        return ring(c, map, outer, half, w, col);
+      }
+    }
+    default:
+      return GLAYPAINT_OK;
+  }
+}
+
+/** Adjacent sides that are one run: alike in style and color, and a style whose pieces do not depend on the side. */
+static bool side_merges(const Side sides[4], int a, int b);
+
+static bool side_visible(const Side * s) {
+  return s->w > 0 && s->style != BS_NONE && s->style != BS_HIDDEN && s->rgba[3] > 0;
+}
+
+static bool side_merges(const Side sides[4], int ia, int ib) {
+  const Side * a = &sides[ia], * b = &sides[ib];
+  bool shaded = a->style >= BS_GROOVE;
+  if (!side_visible(a) || !side_visible(b) || a->style != b->style || memcmp(a->rgba, b->rgba, sizeof a->rgba) != 0) {
+    return false;
+  }
+  if (shaded) {
+    /* The top and left are one tone and the bottom and right the other: only those pairs are alike. */
+    bool tla = ia == GLAYPAINT_TOP || ia == GLAYPAINT_LEFT, tlb = ib == GLAYPAINT_TOP || ib == GLAYPAINT_LEFT;
+    return tla == tlb;
+  }
+  return a->style == BS_SOLID || a->style == BS_DOUBLE;
+}
+
+/** A border (or an outline, as one uniform border) around `outer`, each side in its own style, width and color. */
+static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const Side sides[4]) {
+  double w[4];
+  RRect inner;
+  bool any = false, plain = true;
+  GLAYPAINT_Result r;
+  for (int k = 0; k < 4; k++) {
+    w[k] = sides[k].w;
+    any = any || side_visible(&sides[k]);
+    if (sides[k].style == BS_DOTTED || sides[k].style == BS_DASHED) {
+      if (side_visible(&sides[k])) {
+        return refuse(c, "border-style", "5.2.1");
+      }
+    }
+  }
+  if (!any) {
+    return GLAYPAINT_OK;
+  }
+  inner = rrect_inset(outer, w);
+  /* Four sides alike in style and color are one ring (or two): cutting them at the corners would leave a seam. */
+  for (int k = 0; k < 4; k++) {
+    plain = plain && side_visible(&sides[k]) && (sides[k].style == BS_SOLID || sides[k].style == BS_DOUBLE) &&
+        sides[k].style == sides[0].style && memcmp(sides[k].rgba, sides[0].rgba, sizeof sides[0].rgba) == 0;
+  }
+  if (plain) {
+    return side_ring(c, map, outer, sides, 0);
+  }
+  for (int s = 0; s < 4; s++) {
+    GSHGEOM_Path * wedge = NULL;
+    int n = 1;
+    if (!side_visible(&sides[s]) || side_merges(sides, (s + 3) & 3, s)) {
+      continue; /* not drawn, or the end of a run that an earlier side starts */
+    }
+    while (n < 4 && side_merges(sides, (s + n - 1) & 3, (s + n) & 3)) {
+      n++;
+    }
+    if ((r = run_path(c, &outer->r, &inner.r, s, n, side_visible(&sides[(s + 3) & 3]), side_visible(&sides[(s + n) & 3]), &wedge)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if ((r = clip_push_path(c, wedge, map)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if ((r = side_ring(c, map, outer, sides, s)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+static bool is_visible(Ctx * c, const GMARK_CSS_Computed_Style * style) {
+  const GMARK_CSS_Value * v = gmark_css_computed_root(style, c->painter->props.visibility);
+  return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");
+}
+
+/** The boxes with more than one DECORATIONS item (an inline box broken over lines): how many, and how many the walk has passed. */
+static Piece * piece_find(Ctx * c, const GLAY_Box * box, bool insert) {
+  size_t mask = c->piece_cap - 1, h = (size_t)(((uintptr_t)box >> 4) * 11400714819323198485ull) & mask;
+  for (size_t n = 0; n < c->piece_cap; n++, h = (h + 1) & mask) {
+    if (c->pieces[h].box == box) {
+      return &c->pieces[h];
+    }
+    if (!c->pieces[h].box) {
+      if (insert) {
+        c->pieces[h].box = box;
+        return &c->pieces[h];
+      }
+      return NULL;
+    }
+  }
+  return NULL;
+}
+
+static GLAYPAINT_Result pieces_make(Ctx * c) {
+  size_t n = glay_paint_list_count(c->plist), want = 16;
+  size_t decorations = 0;
+  for (size_t i = 0; i < n; i++) {
+    decorations += glay_paint_list_item(c->plist, i)->kind == GLAY_PAINT_DECORATIONS;
+  }
+  while (want < decorations * 2) {
+    want *= 2;
+  }
+  c->piece_cap = want;
+  c->pieces = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, want, sizeof *c->pieces);
+  if (!c->pieces) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  for (size_t i = 0; i < n; i++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    if (it->kind == GLAY_PAINT_DECORATIONS && it->box) {
+      Piece * p = piece_find(c, it->box, true);
+      if (!p) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+      p->count++;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
+  const GLAY_Box * box = it->box;
+  const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
+  const GLAYPAINT_Props * P = &c->painter->props;
+  GLAYPAINT_Result r;
+  Aff map;
+  Rect border;
+  RRect outer;
+  Side sides[4];
+  double zoom, pad[4], bw[4];
+  bool first = true, last = true, cloned = false, ok;
+  Piece * piece;
+  double x0, y0, x1, y1;
+  const GMARK_CSS_Value * v;
+
+  if (!box || !style || glay_box_force_hidden(box)) {
+    return GLAYPAINT_OK;
+  }
+  piece = piece_find(c, box, false);
+  if (piece) {
+    first = piece->seen == 0;
+    last = piece->seen + 1 == piece->count;
+    piece->seen++;
+  }
+  if (!is_visible(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  zoom = gmark_css_computed_effective_zoom(style);
+  map = c->map[it->node];
+  if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
+    return r;
+  }
+
+  /* The border box, rounded to device pixels by its edges. */
+  x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
+  y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
+  x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);
+  y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);
+  border.x = x0;
+  border.y = y0;
+  border.w = dmax(0, x1 - x0);
+  border.h = dmax(0, y1 - y0);
+  if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK) {
+    return r;
+  }
+
+  for (int k = 0; k < 4; k++) {
+    const GMARK_CSS_Value * cv = gmark_css_computed_root(style, P->border_color[k]);
+    sides[k].style = read_border_style(gmark_css_computed_root(style, P->border_style[k]));
+    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw[k])) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if (sides[k].style == BS_NONE) {
+      bw[k] = 0;
+    }
+    memset(sides[k].rgba, 0, sizeof sides[k].rgba);
+    /* A side that is not drawn needs no color: the initial one is `currentcolor`, a system color to start with. */
+    if (bw[k] > 0 && sides[k].style != BS_NONE && sides[k].style != BS_HIDDEN) {
+      if ((r = take_color(c, style, cv, sides[k].rgba, &ok)) != GLAYPAINT_OK) {
+        return r;
+      }
+      if (!ok) {
+        sides[k].style = BS_NONE;
+      }
+    }
+  }
+
+  /* box-decoration-break: a box broken over lines is drawn as one box that was cut (slice), or each piece whole (clone). */
+  v = gmark_css_computed_root(style, c->painter->props.box_sizing); /* placeholder read keeps P used on every path */
+  (void)v;
+  if (!first || !last) {
+    GMARK_CSS_Property_Id bdb = gmark_css_registry_find_property(c->painter->registry, "box-decoration-break", 20);
+    cloned = bdb && glaypaint__is_keyword(gmark_css_computed_root(style, bdb), "clone");
+    if (!cloned) {
+      GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
+      GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false), end = gmark_css_flow_inline_side(&flow, true);
+      /* The sides at a cut have no border, and the corners at it are square. */
+      if (!first) {
+        bw[start] = 0;
+        sides[start].style = BS_NONE;
+      }
+      if (!last) {
+        bw[end] = 0;
+        sides[end].style = BS_NONE;
+      }
+      for (int k = 0; k < 4; k++) {
+        sides[k].w = bw[k];
+      }
+      {
+        bool cut_start = !first, cut_end = !last;
+        for (int corner = 0; corner < 4; corner++) {
+          /* Which sides a corner joins: TL top+left, TR top+right, BR bottom+right, BL bottom+left. */
+          GMARK_CSS_Side a = corner == GLAYPAINT_TL || corner == GLAYPAINT_TR ? GMARK_CSS_SIDE_TOP : GMARK_CSS_SIDE_BOTTOM;
+          GMARK_CSS_Side b = corner == GLAYPAINT_TL || corner == GLAYPAINT_BL ? GMARK_CSS_SIDE_LEFT : GMARK_CSS_SIDE_RIGHT;
+          bool square = (cut_start && (a == start || b == start)) || (cut_end && (a == end || b == end));
+          if (square) {
+            outer.c[corner].rx = outer.c[corner].ry = 0;
+          }
+        }
+      }
+    }
+  }
+  for (int k = 0; k < 4; k++) {
+    sides[k].w = bw[k];
+  }
+
+  /* The background color, in the area background-clip names. The root's goes to the canvas, and the body's when it went too. */
+  {
+    double rgba[4];
+    const GMARK_CSS_Value * bg = gmark_css_computed_root(style, P->background_color);
+    bool propagated = box == c->root_box ? c->root_propagates : box == c->body;
+    if (!propagated && (r = take_color(c, style, bg, rgba, &ok)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (!propagated && ok && rgba[3] > 0) {
+      const GMARK_CSS_Value * clip = gmark_css_computed_root(style, P->background_clip);
+      const GMARK_CSS_Value * lastv = clip && clip->kind == GMARK_CSS_VAL_LIST && clip->child_count ? &clip->children[clip->child_count - 1] : clip;
+      static const double zero[4] = {0, 0, 0, 0};
+      if (glaypaint__is_keyword(lastv, "text")) {
+        if ((r = refuse(c, "background-clip", "5.4")) != GLAYPAINT_OK) {
+          return r;
+        }
+      }
+      else if (glaypaint__is_keyword(lastv, "border-area")) {
+        r = ring(c, map, &outer, zero, bw, rgba);
+        if (r != GLAYPAINT_OK) {
+          return r;
+        }
+      }
+      else {
+        double ins[4] = {0, 0, 0, 0};
+        GSHGEOM_Path * path = NULL;
+        RRect area;
+        bool pad_ok = true;
+        if (glaypaint__is_keyword(lastv, "padding-box") || glaypaint__is_keyword(lastv, "content-box")) {
+          for (int k = 0; k < 4; k++) {
+            ins[k] = bw[k];
+          }
+        }
+        if (glaypaint__is_keyword(lastv, "content-box")) {
+          for (int k = 0; k < 4; k++) {
+            pad_ok = pad_ok && glaypaint__read_length(gmark_css_computed_root(style, P->padding[k]), zoom, c->dpr, 0, &pad[k]) &&
+                gmark_css_computed_root(style, P->padding[k])->kind != GMARK_CSS_VAL_PERCENTAGE;
+            ins[k] += pad_ok ? pad[k] : 0;
+          }
+          if (!pad_ok) {
+            if ((r = refuse(c, "background-clip", "5.2.1")) != GLAYPAINT_OK) {
+              return r;
+            }
+          }
+        }
+        if (pad_ok) {
+          area = rrect_inset(&outer, ins);
+          if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+            return r;
+          }
+          if ((r = path_add_rrect(path, &area)) != GLAYPAINT_OK) {
+            gshgeom_path_destroy(path);
+            return r;
+          }
+          if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, map)) != GLAYPAINT_OK) {
+            return r;
+          }
+        }
+      }
+    }
+  }
+
+  if ((r = draw_border(c, map, &outer, sides)) != GLAYPAINT_OK) {
+    return r;
+  }
+
+  /* The outline is drawn with the others of its group, after the content. */
+  if (!glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "none") && c->frame_count) {
+    Outline * o;
+    if (!(c->outlines = grow(c, c->outlines, &c->outline_cap, c->outline_count + 1, sizeof *c->outlines))) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    o = &c->outlines[c->outline_count++];
+    o->box = box;
+    o->rect = it->rect;
+    o->node = it->node;
+  }
+  return GLAYPAINT_OK;
+}
+
+static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
+  const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(o->box);
+  const GLAYPAINT_Props * P = &c->painter->props;
+  double zoom, width, offset, rgba[4];
+  GLAYPAINT_Result r;
+  bool ok;
+  Rect border;
+  RRect base, outline;
+  Side sides[4];
+  BorderStyle bs;
+  double x0, y0, x1, y1;
+  if (!style || glay_box_force_hidden(o->box) || !is_visible(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  if (glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "auto")) {
+    return refuse(c, "outline-style", "5.2.1");
+  }
+  bs = read_border_style(gmark_css_computed_root(style, P->outline_style));
+  zoom = gmark_css_computed_effective_zoom(style);
+  if (!glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, c->dpr, 0, &width) ||
+      !glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, c->dpr, 0, &offset)) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  {
+    /* `auto`, with an outline-style that is not `auto`, computes to currentcolor (CSS UI 4, outline-color). */
+    const GMARK_CSS_Value * cv = gmark_css_computed_root(style, P->outline_color);
+    GMARK_CSS_Value current;
+    if (glaypaint__is_keyword(cv, "auto")) {
+      memset(&current, 0, sizeof current);
+      current.kind = GMARK_CSS_VAL_KEYWORD;
+      current.text.data = "currentcolor";
+      current.text.length = 12;
+      cv = &current;
+    }
+    if ((r = take_color(c, style, cv, rgba, &ok)) != GLAYPAINT_OK || !ok) {
+      return r;
+    }
+  }
+  if ((r = activate(c, o->node)) != GLAYPAINT_OK) {
+    return r;
+  }
+  x0 = glaypaint__snap(unit_px(o->rect.x) * c->dpr);
+  y0 = glaypaint__snap(unit_px(o->rect.y) * c->dpr);
+  x1 = glaypaint__snap((unit_px(o->rect.x) + unit_px(o->rect.width)) * c->dpr);
+  y1 = glaypaint__snap((unit_px(o->rect.y) + unit_px(o->rect.height)) * c->dpr);
+  border.x = x0;
+  border.y = y0;
+  border.w = dmax(0, x1 - x0);
+  border.h = dmax(0, y1 - y0);
+  if ((r = style_radii(c, style, border, &base)) != GLAYPAINT_OK) {
+    return r;
+  }
+  /* The outline's outer edge is the border edge grown by the offset and the width, its corners grown with it (CSS UI 4). */
+  outline = base;
+  outline.r.x = border.x - offset - width;
+  outline.r.y = border.y - offset - width;
+  outline.r.w = border.w + 2 * (offset + width);
+  outline.r.h = border.h + 2 * (offset + width);
+  if (outline.r.w < 0 || outline.r.h < 0) {
+    return GLAYPAINT_OK;
+  }
+  for (int k = 0; k < 4; k++) {
+    outline.c[k].rx = base.c[k].rx > 0 && base.c[k].ry > 0 ? dmax(0, base.c[k].rx + offset + width) : 0;
+    outline.c[k].ry = base.c[k].rx > 0 && base.c[k].ry > 0 ? dmax(0, base.c[k].ry + offset + width) : 0;
+    sides[k].style = bs;
+    sides[k].w = width;
+    memcpy(sides[k].rgba, rgba, sizeof rgba);
+  }
+  return draw_border(c, c->map[o->node], &outline, sides);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The canvas and what is not drawn                                                                                   */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double rgba[4], bool * have) {
+  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+  GLAYPAINT_Result r;
+  bool ok = false;
+  *have = false;
+  c->root_box = it->box;
+  if (!style) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = take_color(c, style, gmark_css_computed_root(style, c->painter->props.background_color), rgba, &ok)) != GLAYPAINT_OK) {
+    return r;
+  }
+  c->root_propagates = true; /* the root's background is the canvas's, whatever it is */
+  if (ok && rgba[3] > 0) {
+    *have = true;
+    return GLAYPAINT_OK;
+  }
+  /* A transparent root with no image hands the canvas to its body (CSS Backgrounds 3, 2.11.2), an HTML document only. */
+  if (c->painter->tree && glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.background_image), "none")) {
+    const GLAY_StyledTree * t = c->painter->tree;
+    for (const GLAY_Box * k = glay_box_first_child(it->box); k; k = glay_box_next_sibling(k)) {
+      GLAY_Node node = glay_box_node(k);
+      const char * name;
+      const GMARK_CSS_Computed_Style * ks;
+      if (!node || glay_box_anonymous(k) || glay_box_pseudo(k) != GLAY_PSEUDO_NONE || !t->kind || !t->html_name ||
+          t->kind(t->user, node) != GLAY_NODE_ELEMENT || !(name = t->html_name(t->user, node)) || strcmp(name, "body") != 0) {
+        continue;
+      }
+      ks = (const GMARK_CSS_Computed_Style *)glay_box_style(k);
+      if (!ks || !glaypaint__is_keyword(gmark_css_computed_root(ks, c->painter->props.background_image), "none")) {
+        break;
+      }
+      c->body = k;
+      if ((r = take_color(c, ks, gmark_css_computed_root(ks, c->painter->props.background_color), rgba, &ok)) != GLAYPAINT_OK) {
+        return r;
+      }
+      *have = ok && rgba[3] > 0;
+      break;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
+  double rgba[4];
+  bool have;
+  GLAYPAINT_Result r = canvas_source(c, it, rgba, &have);
+  GSHGEOM_Path * path = NULL;
+  if (r != GLAYPAINT_OK || !have) {
+    return r;
+  }
+  if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr),
+          glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr), 0, 0) != GSHGEOM_OK) {
+    gshgeom_path_destroy(path);
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, c->map[0]);
+}
+
+/** Report what `style` sets that the painter does not draw yet: every row of the table whose value is not the initial one. */
+static GLAYPAINT_Result sweep(Ctx * c, const GMARK_CSS_Computed_Style * style) {
+  size_t mask, h;
+  if (!style) {
+    return GLAYPAINT_OK;
+  }
+  if (c->checked_count * 2 >= c->checked_cap) {
+    size_t ncap = c->checked_cap ? c->checked_cap * 2 : 64;
+    const void ** t = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, ncap, sizeof *t);
+    if (!t) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    for (size_t i = 0; i < c->checked_cap; i++) {
+      if (c->checked[i]) {
+        size_t m = ncap - 1, k = (size_t)(((uintptr_t)c->checked[i] >> 4) * 11400714819323198485ull) & m;
+        while (t[k]) {
+          k = (k + 1) & m;
+        }
+        t[k] = c->checked[i];
+      }
+    }
+    c->painter->allocator.free_fn(c->painter->allocator.ctx, c->checked);
+    c->checked = t;
+    c->checked_cap = ncap;
+  }
+  mask = c->checked_cap - 1;
+  h = (size_t)(((uintptr_t)style >> 4) * 11400714819323198485ull) & mask;
+  while (c->checked[h]) {
+    if (c->checked[h] == style) {
+      return GLAYPAINT_OK;
+    }
+    h = (h + 1) & mask;
+  }
+  c->checked[h] = style;
+  c->checked_count++;
+  for (size_t i = 0; i < c->painter->refused_count; i++) {
+    const GLAYPAINT_RefusedRow * row = &c->painter->refused[i];
+    bool initial = true;
+    GLAYPAINT_Result r;
+    /* What only text shows is judged where the text is: a text item is refused whole (owner 5.3). */
+    if (strcmp(row->owner, "5.3") == 0) {
+      continue;
+    }
+    if (gmark_css_computed_is_initial_status(style, row->id, &initial) != GMARK_CSS_OK || initial) {
+      continue;
+    }
+    /* overflow: hidden and clip are clips of the chain, which is built; scroll and auto need scrollbars. */
+    if (strncmp(row->property, "overflow-", 9) == 0 && strncmp(row->property, "overflow-clip-margin", 20) != 0) {
+      const GMARK_CSS_Value * v = gmark_css_computed_root(style, row->id);
+      if (glaypaint__is_keyword(v, "hidden") || glaypaint__is_keyword(v, "clip") || glaypaint__is_keyword(v, "visible")) {
+        continue;
+      }
+    }
+    if ((r = refuse(c, row->property, row->owner)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The walk                                                                                                           */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static GLAYPAINT_Result frame_push(Ctx * c) {
+  if (!(c->frames = grow(c, c->frames, &c->frame_cap, c->frame_count + 1, sizeof *c->frames))) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  if (c->frame_count + 1 > c->painter->limits.max_depth) {
+    return GLAYPAINT_ERR_LIMIT;
+  }
+  c->frames[c->frame_count++] = c->outline_count;
+  return GLAYPAINT_OK;
+}
+
+/** A line is text the painter does not draw until slice 5.3 unless it holds nothing to draw: a forced break, an atomic inline
+    (which paints as its own box) or white space that collapsed away. */
+static GLAYPAINT_Result text_line(Ctx * c, const GLAY_PaintItem * it) {
+  GLAY_LineText line;
+  if (!it->fragment || !glay_fragment_line_text(it->fragment, &line)) {
+    return refuse(c, "text", "5.3");
+  }
+  if (line.suppressed || line.phantom) {
+    return GLAYPAINT_OK;
+  }
+  if (line.annotation_count || line.text_overflow || line.block_ellipsis) {
+    return refuse(c, "text", "5.3");
+  }
+  for (size_t i = 0; i < line.run_count; i++) {
+    GLAY_TextRun run;
+    if (!glay_text_run(it->fragment, i, &run)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if (run.kind != GLAY_TEXT_RUN_OTHER && run.kind != GLAY_TEXT_RUN_ATOMIC) {
+      return refuse(c, "text", "5.3");
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+static GLAYPAINT_Result walk(Ctx * c) {
+  size_t n = glay_paint_list_count(c->plist);
+  GLAYPAINT_Result r;
+  for (size_t i = 0; i < n; i++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    if (it->box && (r = sweep(c, (const GMARK_CSS_Computed_Style *)glay_box_style(it->box))) != GLAYPAINT_OK) {
+      return r;
+    }
+    switch (it->kind) {
+      case GLAY_PAINT_CONTEXT_BEGIN:
+      case GLAY_PAINT_CONTAINER_BEGIN:
+        r = frame_push(c);
+        break;
+      case GLAY_PAINT_CONTEXT_END:
+      case GLAY_PAINT_CONTAINER_END:
+        if (!c->frame_count) {
+          return GLAYPAINT_ERR_INTERNAL;
+        }
+        c->outline_count = c->frames[--c->frame_count];
+        r = GLAYPAINT_OK;
+        break;
+      case GLAY_PAINT_CANVAS:
+        r = draw_canvas(c, it);
+        break;
+      case GLAY_PAINT_DECORATIONS:
+        r = draw_decorations(c, it);
+        break;
+      case GLAY_PAINT_CONTENT:
+        r = refuse(c, "replaced-content", "5.4");
+        break;
+      case GLAY_PAINT_TEXT:
+        r = text_line(c, it);
+        break;
+      case GLAY_PAINT_OUTLINES: {
+        size_t from = c->frame_count ? c->frames[c->frame_count - 1] : 0;
+        r = GLAYPAINT_OK;
+        for (size_t k = from; k < c->outline_count && r == GLAYPAINT_OK; k++) {
+          r = draw_outline(c, &c->outlines[k]);
+        }
+        c->outline_count = from;
+        break;
+      }
+      default:
+        r = GLAYPAINT_ERR_INTERNAL;
+        break;
+    }
+    if (r != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  /* The chain's clips are closed with the list. */
+  while (c->open_count) {
+    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+      return r;
+    }
+    c->open_count--;
+  }
+  return GLAYPAINT_OK;
+}
+
+GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_LayoutResult * result,
+    const GLAY_Environment * environment, GSHSCENE_Store * store, GSHSCENE_List * list, GLAYPAINT_Report * report, GLAYPAINT_Error * error) {
+  Ctx c;
+  GLAYPAINT_Result r;
+  GLAY_PaintList * plist = NULL;
+  GLAY_Error gerror;
+  memset(&c, 0, sizeof c);
+  memset(&gerror, 0, sizeof gerror);
+  c.painter = painter;
+  c.context = context;
+  c.result = result;
+  c.env = environment;
+  c.store = store;
+  c.list = list;
+  c.report = report;
+  c.dpr = environment->device_pixel_ratio > 0 && environment->device_pixel_ratio < 1.0e6 ? environment->device_pixel_ratio : 1.0;
+  {
+    GLAY_Result g = glay_context_paint_list(context, result, &plist, &gerror);
+    if (g != GLAY_OK) {
+      if (error) {
+        error->result = g == GLAY_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : g == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+        error->field = NULL;
+        snprintf(error->message, sizeof error->message, "layout's paint list: %s", gerror.message);
+      }
+      return g == GLAY_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : g == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  c.plist = plist;
+  r = chain_make(&c);
+  if (r == GLAYPAINT_OK) {
+    r = pieces_make(&c);
+  }
+  if (r == GLAYPAINT_OK) {
+    r = walk(&c);
+  }
+  {
+    const GLAYPAINT_Allocator * a = &painter->allocator;
+    a->free_fn(a->ctx, c.map);
+    a->free_fn(a->ctx, c.clip_parent);
+    a->free_fn(a->ctx, c.clip_depth);
+    a->free_fn(a->ctx, c.is_clip);
+    a->free_fn(a->ctx, c.open);
+    a->free_fn(a->ctx, c.pending);
+    a->free_fn(a->ctx, c.outlines);
+    a->free_fn(a->ctx, c.frames);
+    a->free_fn(a->ctx, c.pieces);
+    a->free_fn(a->ctx, c.checked);
+  }
+  glay_paint_list_destroy(plist);
+  if (r != GLAYPAINT_OK && error) {
+    error->result = r;
+    error->field = NULL;
+    snprintf(error->message, sizeof error->message, "%s", r == GLAYPAINT_ERR_LIMIT ? "a limit of the painter was met" :
+        r == GLAYPAINT_ERR_OOM ? "out of memory" : "the lowering failed");
+  }
+  (void)aff_is_identity;
+  return r;
+}

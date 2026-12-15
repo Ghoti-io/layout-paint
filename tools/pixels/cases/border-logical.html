@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-logical</title>
+<meta name="spec" content="css-backgrounds-3 §border-color">
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="The logical longhands border-block-start-color, border-block-end-style, border-inline-start-color and border-inline-end-style set the same sides as the physical ones in horizontal-tb.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border-width: 10px; border-style: solid; border-block-start-color: #cc3333; border-block-end-color: #3366cc; border-inline-start-color: #33aa55; border-inline-end-color: #ffaa00; border-block-end-style: double; border-inline-end-style: solid; }
+</style>
+<div class=b></div>

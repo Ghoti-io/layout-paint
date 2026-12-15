@@ -73,7 +73,7 @@ programs find it at run time.
 
 | Target | What it does |
 | --- | --- |
-| `make test` | The unit tests, the symbol and build checks, and the example |
+| `make test` | The unit tests, the symbol and build checks, the pixel gate against the recorded browsers, and the example |
 | `make test-asan` | The unit tests under AddressSanitizer and UBSan |
 | `make test-valgrind` | The unit tests under Valgrind |
 | `make coverage` | Line coverage, per file |
@@ -88,14 +88,18 @@ Found through pkg-config and named in the installed `.pc` file.
 
 - [ghoti.io-cutil](https://github.com/Ghoti-io/cutil): the allocator.
 - [ghoti.io-layout](https://github.com/Ghoti-io/layout): the fragments to be
-  painted. No source file uses it yet, so the shared library does not link it.
-- [ghoti.io-shape-scene](https://github.com/Ghoti-io/shape-scene): the list to
-  be written. No source file uses it yet, so the shared library does not link
-  it.
+  painted.
+- [ghoti.io-markup](https://github.com/Ghoti-io/markup): the computed values
+  the painter reads.
+- [ghoti.io-shape-geometry](https://github.com/Ghoti-io/shape-geometry): the
+  paths it builds.
+- [ghoti.io-shape-scene](https://github.com/Ghoti-io/shape-scene): the list it
+  writes.
 
 ## Status
 
-A stub, at version 0.0.0. Linux is the platform it has been built on; the macOS
+Version 0.0.0. The painter draws the canvas, backgrounds, borders, radii, outlines, clips and
+`visibility`, and refuses by name what it does not draw yet. Linux is the platform it has been built on; the macOS
 and Windows branches of the Makefile have not been run.
 
 ## License

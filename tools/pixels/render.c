@@ -321,6 +321,7 @@ int main(int argc, char ** argv) {
   config.tree_version = &gmark_cssom_markup_tree_version;
   config.tree_version_user = markup;
   cenv = gmark_css_environment_default();
+  cenv.device_pixel_ratio = dpr;
   memset(&error, 0, sizeof error);
   if (glay_font_metrics_create(&fonts, NULL, &metrics, &error) != GLAY_OK ||
       glay_font_metrics_environment(metrics, &cenv, &error) != GLAY_OK) {
@@ -383,6 +384,8 @@ int main(int argc, char ** argv) {
   }
   {
     GLAYPAINT_Options po = glaypaint_options_default();
+    po.registry = registry;
+    po.tree = glay_markup_tree_interface(adapter);
     if (glaypaint_painter_create(&po, &painter, &perror) != GLAYPAINT_OK) {
       die("the painter", perror.message);
     }
@@ -410,7 +413,8 @@ int main(int argc, char ** argv) {
     memset(&target, 0, sizeof target);
     target.kind = GSHSCENE_TARGET_RASTER;
     target.surface = raster;
-    if (gshgeom_map_scale(2, dpr, dpr, 1, &target.map) != GSHGEOM_OK) {
+    /* The painter's list is in device pixels already: the target takes it as it is. */
+    if (gshgeom_map_identity(2, &target.map) != GSHGEOM_OK) {
       die("the render setup", "the map");
     }
     memset(&request, 0, sizeof request);

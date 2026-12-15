@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dpr-125</title>
+<meta name="spec" content="css-backgrounds-3 §border-width">
+<meta name="assert" content="At a device pixel ratio of 1.25 a 1px border is 0.8px, which is one device pixel; the box edges are on device pixels.">
+<meta name="pixel-dpr" content="1.25">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 100px; height: 60px; border: 1px solid #cc3333; }
+.c { position: absolute; left: 20px; top: 100px; width: 100px; height: 60px; border: 2.5px solid #3366cc; }
+</style>
+<div class=b></div><div class=c></div>

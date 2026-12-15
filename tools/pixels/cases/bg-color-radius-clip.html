@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bg-color-radius-clip</title>
+<meta name="spec" content="css-backgrounds-3 §corner-clipping">
+<meta name="assert" content="The background color is clipped to the rounded border edge: a corner of radius 30px leaves its outside corner uncolored.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 140px; height: 100px; background: #cc3333; border-radius: 30px; }
+</style>
+<div class=b></div>

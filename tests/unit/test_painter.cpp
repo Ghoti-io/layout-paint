@@ -13,6 +13,23 @@
 
 #include <cstring>
 
+namespace {
+
+/// The registry a painter reads computed values through: made once, as every test needs one.
+struct Registry {
+  GMARK_CSS_Registry * r = nullptr;
+  Registry() { EXPECT_EQ(gmark_css_registry_new(nullptr, &r), GMARK_CSS_OK); }
+  ~Registry() { gmark_css_registry_free(r); }
+};
+
+GLAYPAINT_Options options(const Registry & registry) {
+  GLAYPAINT_Options o = glaypaint_options_default();
+  o.registry = registry.r;
+  return o;
+}
+
+} // namespace
+
 TEST(Painter, DefaultOptionsNameTheirOwnSize) {
   GLAYPAINT_Options o = glaypaint_options_default();
   EXPECT_EQ(o.size, sizeof o);
@@ -21,7 +38,8 @@ TEST(Painter, DefaultOptionsNameTheirOwnSize) {
 }
 
 TEST(Painter, ResolvesItsLimitsAndKeepsThem) {
-  GLAYPAINT_Options o = glaypaint_options_default();
+  Registry registry;
+  GLAYPAINT_Options o = options(registry);
   o.limits.max_items = 99;
   GLAYPAINT_Painter * p = nullptr;
   GLAYPAINT_Error e{};
@@ -33,12 +51,12 @@ TEST(Painter, ResolvesItsLimitsAndKeepsThem) {
   glaypaint_painter_destroy(p);
   glaypaint_painter_destroy(nullptr);
   EXPECT_EQ(glaypaint_painter_limits(nullptr), nullptr);
-  ASSERT_EQ(glaypaint_painter_create(nullptr, &p, nullptr), GLAYPAINT_OK) << "NULL options are the defaults";
-  glaypaint_painter_destroy(p);
+  EXPECT_EQ(glaypaint_painter_create(nullptr, &p, nullptr), GLAYPAINT_ERR_INVALID) << "the registry has no default";
 }
 
 TEST(Painter, ALimitAboveItsMaximumNamesTheField) {
-  GLAYPAINT_Options o = glaypaint_options_default();
+  Registry registry;
+  GLAYPAINT_Options o = options(registry);
   o.limits.max_planes = (1ull << 20) + 1;
   GLAYPAINT_Painter * p = nullptr;
   GLAYPAINT_Error e{};
@@ -54,7 +72,8 @@ TEST(Painter, ABadCreateIsRefusedWithAReason) {
   GLAYPAINT_Error e{};
   EXPECT_EQ(glaypaint_painter_create(nullptr, nullptr, &e), GLAYPAINT_ERR_INVALID);
   EXPECT_STREQ(e.field, "out");
-  GLAYPAINT_Options o = glaypaint_options_default();
+  Registry registry;
+  GLAYPAINT_Options o = options(registry);
   o.size = 3;
   GLAYPAINT_Painter * p = nullptr;
   EXPECT_EQ(glaypaint_painter_create(&o, &p, &e), GLAYPAINT_ERR_INVALID);
@@ -63,8 +82,10 @@ TEST(Painter, ABadCreateIsRefusedWithAReason) {
 }
 
 TEST(Painter, PaintNamesTheFirstMissingArgument) {
+  Registry registry;
+  GLAYPAINT_Options o = options(registry);
   GLAYPAINT_Painter * p = nullptr;
-  ASSERT_EQ(glaypaint_painter_create(nullptr, &p, nullptr), GLAYPAINT_OK);
+  ASSERT_EQ(glaypaint_painter_create(&o, &p, nullptr), GLAYPAINT_OK);
   // The pointers are never read before the first argument that is missing is found.
   GLAY_Context * context = reinterpret_cast<GLAY_Context *>(std::uintptr_t{16});
   const GLAY_LayoutResult * result = reinterpret_cast<const GLAY_LayoutResult *>(std::uintptr_t{16});
@@ -85,6 +106,27 @@ TEST(Painter, PaintNamesTheFirstMissingArgument) {
   EXPECT_EQ(glaypaint_paint(p, context, result, &env, store, nullptr, nullptr, &e), GLAYPAINT_ERR_INVALID);
   EXPECT_STREQ(e.field, "list");
   EXPECT_EQ(list, nullptr);
+  glaypaint_painter_destroy(p);
+}
+
+TEST(Painter, NeedsTheRegistryTheLayoutUsed) {
+  GLAYPAINT_Options o = glaypaint_options_default();
+  GLAYPAINT_Painter * p = nullptr;
+  GLAYPAINT_Error e{};
+  EXPECT_EQ(glaypaint_painter_create(&o, &p, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_EQ(p, nullptr);
+  ASSERT_NE(e.field, nullptr);
+  EXPECT_STREQ(e.field, "registry");
+}
+
+TEST(Painter, EveryPropertyItDoesNotDrawYetIsKnownToTheRegistry) {
+  // Creating the painter looks up each row of its table of refused properties and fails, naming it, when the registry has no
+  // such property: a row that was misspelled would otherwise never refuse anything.
+  Registry registry;
+  GLAYPAINT_Options o = options(registry);
+  GLAYPAINT_Painter * p = nullptr;
+  GLAYPAINT_Error e{};
+  ASSERT_EQ(glaypaint_painter_create(&o, &p, &e), GLAYPAINT_OK) << (e.field ? e.field : "") << ": " << e.message;
   glaypaint_painter_destroy(p);
 }
 

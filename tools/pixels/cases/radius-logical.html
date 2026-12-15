@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>radius-logical</title>
+<meta name="spec" content="css-backgrounds-3 §border-radius">
+<meta name="assert" content="The logical corner longhands border-start-start-radius, border-start-end-radius, border-end-end-radius and border-end-start-radius are the physical corners in horizontal-tb.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 120px; height: 80px; border: 6px solid #336699; border-start-start-radius: 40px; border-start-end-radius: 10px; border-end-end-radius: 0; border-end-start-radius: 25px; background: #ffe9a8; }
+</style>
+<div class=b></div>

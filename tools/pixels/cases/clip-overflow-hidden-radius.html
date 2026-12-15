@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-overflow-hidden-radius</title>
+<meta name="spec" content="css-overflow-3 §corner-clipping">
+<meta name="assert" content="overflow: hidden clips the content to the padding edge, its corners rounded by the border radius less the border width: a 50px radius and a 20px border leave a 30px curve.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 30px; top: 30px; width: 100px; height: 110px; border: 20px solid transparent; border-radius: 50px; overflow: hidden; }
+.k { position: absolute; left: 0; top: 0; width: 100px; height: 60px; background: #cc3333; }
+.m { position: absolute; left: 0; top: 50px; width: 100px; height: 60px; background: rgba(51, 170, 85, 0.8); }
+</style>
+<div class=c><div class=k></div><div class=m></div></div>

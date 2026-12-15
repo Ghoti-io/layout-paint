@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-currentcolor</title>
+<meta name="spec" content="css-backgrounds-3 §border-color">
+<meta name="assert" content="The initial border color is currentcolor: the element's own color.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 6px solid; color: #cc3333; }
+.c { position: absolute; left: 30px; top: 120px; width: 100px; height: 40px; border: 6px solid #3366cc; color: #33aa55; border-left-color: currentcolor; }
+</style>
+<div class=b></div><div class=c></div>
