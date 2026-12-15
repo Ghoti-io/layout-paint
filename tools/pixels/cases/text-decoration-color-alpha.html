@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-color-alpha</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-color-property">
+<meta name="assert" content="The decoration color defaults to currentcolor of the decorating box and a translucent one blends with what is under it; the line is drawn under the text, a line-through over it.">
+<meta name="pixel-viewport" content="200 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/40px Ahem; }
+div { position: absolute; left: 10px; text-decoration-skip-ink: none; }
+.a { top: 0; color: #c04010; text-decoration: underline; }
+.b { top: 40px; color: #222; text-decoration: underline rgba(200, 0, 0, 0.5); }
+.c { top: 80px; color: #222; text-decoration: line-through rgba(0, 0, 200, 0.5); }
+</style>
+<div class=a>XX</div>
+<div class=b>XX</div>
+<div class=c>XX</div>

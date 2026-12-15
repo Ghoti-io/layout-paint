@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-skip-ink</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-skip-ink-property">
+<meta name="spec" content="css-text-decor-4 §ink-skip-shape">
+<meta name="assert" content="With skip-ink auto or all an underline is interrupted where it crosses the ink of a glyph with a descender, and with none it is continuous; a line-through is never interrupted.">
+<meta name="pixel-viewport" content="300 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { font: 30px/40px Lato; color: #222; }
+div { position: absolute; left: 10px; text-decoration-line: underline; text-decoration-color: #c00; text-decoration-thickness: 2px; }
+.a { top: 0; text-decoration-skip-ink: auto; }
+.b { top: 40px; text-decoration-skip-ink: none; }
+.c { top: 80px; text-decoration-skip-ink: all; }
+.d { top: 120px; text-decoration-skip-ink: auto; text-decoration-line: overline line-through; }
+</style>
+<div class=a>gjpy Hag</div>
+<div class=b>gjpy Hag</div>
+<div class=c>gjpy Hag</div>
+<div class=d>gjpy Hag</div>

@@ -177,3 +177,27 @@ their clusters, the run's rectangle and the style of the box that owns it) and d
   are emboldened by stroking the outline's center line with the width Skia uses, or skewed by the requested oblique angle
   (14 degrees when it names none). The advances never change: layout has already used the face's own. `font-synthesis-weight`
   and `font-synthesis-style` set to `none` turn each off.
+
+### 13.1 Decorations
+
+`text-decoration-line` (underline, overline, line-through), `-style`, `-color`, `-thickness`, `text-underline-offset`,
+`text-underline-position` and `text-decoration-skip-ink` are drawn in `src/decor.c`, run by run, under the glyphs (underline
+and overline) or over them (line-through). Layout says which stretches of a line a decoration covers
+(`glay_text_decoration_layout`); the painter says where it sits across the line and what it looks like.
+
+* **Position and thickness** follow the pinned reference, measured and recorded in `tools/pixels/PROBES.md`, section 12:
+  the ascent, the descent and the baseline are whole device pixels; an automatic thickness is a tenth of the font size,
+  at least one row; an underline sits below the baseline by half its thickness (at least one row) unless an offset replaces
+  that gap; `from-font` reads the face's own underline position and thickness; `under` clears the descent.
+* **A propagated line is the decorating box's.** Its thickness and position come from the font size of the box that set the
+  decoration, over every run it covers, so one continuous line passes under a larger or smaller descendant. A descendant's
+  `position: relative` offset along the line moves its text and the stretch under it, never the line's place across the line.
+* **Styles.** `double` adds a second line one row clear; `dotted` and `dashed` follow the reference's dot and dash
+  lengths and stretch the gaps to end a stretch on a mark; `wavy` is the stroke of a sine whose period and swing grow with
+  the thickness, clipped to each stretch.
+* **Skipping ink.** Under `auto` or `all`, an underline or overline stays clear of the outline of every glyph of the run, by
+  a clearance of the thickness (one pixel at least) on each side. The outlines are flattened and the band is cut by the
+  ink in the band and along its sample rows. A line-through is never interrupted.
+* **Not drawn yet** (each is refused by name, owned by step 5.3.1): `text-decoration-inset` other than zero, the
+  non-initial `text-decoration-skip-box`, `-skip-self` and `-skip-spaces`, the `spelling-error` and `grammar-error` lines,
+  and the decorations of vertical or turned text.

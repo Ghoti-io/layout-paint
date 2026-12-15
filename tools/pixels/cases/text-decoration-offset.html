@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-offset</title>
+<meta name="spec" content="css-text-decor-4 §underline-offset">
+<meta name="spec" content="css-text-decor-4 §text-underline-position-property">
+<meta name="pixel-viewport" content="200 220">
+<meta name="assert" content="text-underline-offset and text-underline-position (auto, from-font, under) move the underline; the offset is measured from the position's origin.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/30px Ahem; color: transparent; }
+div { position: absolute; left: 10px; text-decoration-skip-ink: none; text-decoration: underline #c00; }
+.a { top: 0; text-underline-offset: 4px; }
+.b { top: 30px; text-underline-offset: -3px; }
+.c { top: 60px; text-underline-position: from-font; }
+.d { top: 90px; text-underline-position: under; }
+.e { top: 120px; text-underline-position: under; text-underline-offset: 3px; }
+.f { top: 150px; text-underline-offset: 0.25em; }
+.g { top: 180px; text-underline-position: from-font; text-underline-offset: 2px; }
+</style>
+<div class=a>XXX</div>
+<div class=b>XXX</div>
+<div class=c>XXX</div>
+<div class=d>XXX</div>
+<div class=e>XXX</div>
+<div class=f>XXX</div>
+<div class=g>XXX</div>

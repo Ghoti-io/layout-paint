@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-double</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-style-property">
+<meta name="assert" content="A double line is two lines of the thickness with one pixel between, the second further from the text: below an underline and a line-through, above an overline.">
+<meta name="pixel-viewport" content="200 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/40px Ahem; color: transparent; }
+div { position: absolute; left: 10px; text-decoration-color: #c00; text-decoration-style: double; text-decoration-skip-ink: none; }
+.a { top: 0; text-decoration-line: underline; }
+.b { top: 40px; text-decoration-line: overline; }
+.c { top: 80px; text-decoration-line: line-through; }
+</style>
+<div class=a>XXX</div>
+<div class=b>XXX</div>
+<div class=c>XXX</div>

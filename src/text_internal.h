@@ -121,6 +121,22 @@ GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHG
 /** Draw glyphs as one or more runs filled in `rgba` (alpha applies), emboldened and slanted as `synth` says. */
 GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, const TextSynth * synth, const double rgba[4]);
 
+/** The scale a placed glyph is drawn at: its run's synthetic small capitals, sub- and superscripts, and a composition's. */
+double glaypaint__text_glyph_scale(const TextGlyphs * g, const GLAYINLINE_PlacedGlyph * p);
+
+/** Stroke `path` (which is destroyed) with a butt-capped line of `width` device px in a straight color, through the chain node's map, within the device rectangle
+    `clip` (x0, y0, x1, y1) when it is not NULL. */
+GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GSHGEOM_Path * path, double width, const double rgba[4],
+    const double clip[4]);
+
+/**
+ * @brief The decorations of a run (CSS Text Decoration 4, 5.1): its underlines and overlines before the text, its line-throughs
+ * after it, each of the decorating boxes outermost first.
+ *
+ * @param through false for the underlines and overlines, true for the line-throughs.
+ */
+GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through);
+
 /** The face resource of a face at a variation, made on first use. */
 GLAYPAINT_Result glaypaint__text_face(GLAYPAINT_Text * t, const GFNT_Face * face, const GFNT_Variation * variation, TextFace ** out);
 

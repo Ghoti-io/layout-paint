@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-lato-lines</title>
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §line-auto-offset">
+<meta name="assert" content="With Lato the underline, overline and line-through sit at the metrics of the Lato font file (post, OS/2 and hhea), not at the em box.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { font: 24px/40px Lato; color: transparent; }
+div { position: absolute; left: 10px; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+.u { top: 0; text-decoration-line: underline; }
+.o { top: 40px; text-decoration-line: overline; }
+.l { top: 80px; text-decoration-line: line-through; }
+.f { top: 120px; font-size: 60px; line-height: 70px; text-decoration-line: underline overline line-through; }
+</style>
+<div class=u>Hamburg</div>
+<div class=o>Hamburg</div>
+<div class=l>Hamburg</div>
+<div class=f>Hag</div>

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-first-line</title>
+<meta name="spec" content="css-pseudo-4 §first-line-styling">
+<meta name="spec" content="css-text-decor-4 §line-decoration">
+<meta name="assert" content="A decoration set on ::first-line is drawn over the first formatted line only.">
+<meta name="pixel-viewport" content="200 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/40px Ahem; color: transparent; }
+p { position: absolute; left: 10px; top: 0; width: 100px; margin: 0; }
+p::first-line { text-decoration: underline #c00; text-decoration-skip-ink: none; }
+</style>
+<p>XXXX XXXX XXXX</p>

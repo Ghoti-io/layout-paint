@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-dpr2</title>
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-decoration-thickness">
+<meta name="assert" content="At a device pixel ratio of 2 the thickness, the gap and the font's rounded ascent are device pixels: a 20px font is a 40px one drawn at half the scale.">
+<meta name="pixel-viewport" content="120 120">
+<meta name="pixel-dpr" content="2">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/30px Ahem; color: transparent; }
+div { position: absolute; left: 10px; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+.a { top: 0; text-decoration-line: underline overline line-through; }
+.b { top: 30px; text-decoration-line: underline; text-decoration-style: double; }
+.c { top: 60px; font-size: 25px; line-height: 31px; text-decoration-line: underline overline line-through; text-decoration-thickness: 1.5px; }
+</style>
+<div class=a>XXX</div>
+<div class=b>XXX</div>
+<div class=c>XXXX</div>

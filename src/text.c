@@ -274,8 +274,69 @@ GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHG
   return from_scene(s);
 }
 
+
+GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GSHGEOM_Path * path, double width, const double rgba[4],
+    const double clip[4]) {
+  const GSHSCENE_Resource * res = NULL;
+  const GSHSCENE_Resource * sres = NULL;
+  GSHSCENE_Stroke_Style style;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map map = taff_map(chain_of(t, node));
+  GSHSCENE_Result s;
+  GLAYPAINT_Result r;
+  paint_of(rgba, &paint);
+  s = gshscene_store_intern_path(t->h.store, path, &res);
+  gshgeom_path_destroy(path);
+  if (s != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  gshscene_stroke_style_init(&style);
+  style.width = width;
+  if ((s = gshscene_store_intern_stroke_style(t->h.store, &style, &sres)) != GSHSCENE_OK) {
+    gshscene_resource_release(res);
+    return from_scene(s);
+  }
+  if ((r = t->h.activate(t->h.user, node)) != GLAYPAINT_OK || (r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
+    gshscene_resource_release(sres);
+    gshscene_resource_release(res);
+    return r;
+  }
+  if (clip) {
+    GSHGEOM_Path * rect = NULL;
+    const GSHSCENE_Resource * cres = NULL;
+    if (gshgeom_path_create(NULL, NULL, 2, &rect) != GSHGEOM_OK) {
+      s = GSHSCENE_ERR_OOM;
+    }
+    else {
+      if (gshgeom_path_add_rect(rect, clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1], 0, 0) != GSHGEOM_OK) {
+        s = GSHSCENE_ERR_INVALID;
+      }
+      else {
+        s = gshscene_store_intern_path(t->h.store, rect, &cres);
+      }
+      gshgeom_path_destroy(rect);
+    }
+    if (s == GSHSCENE_OK) {
+      s = gshscene_list_clip_push(t->h.list, cres, &map, GSHGEOM_FILL_NONZERO, 0, 0.0);
+      gshscene_resource_release(cres);
+    }
+    if (s == GSHSCENE_OK) {
+      s = gshscene_list_stroke(t->h.list, res, sres, &map, &paint, 0, 0.0);
+      if (s == GSHSCENE_OK) {
+        s = gshscene_list_clip_pop(t->h.list);
+      }
+    }
+  }
+  else {
+    s = gshscene_list_stroke(t->h.list, res, sres, &map, &paint, 0, 0.0);
+  }
+  gshscene_resource_release(sres);
+  gshscene_resource_release(res);
+  return from_scene(s);
+}
+
 /** Whether `a` and `b` are the same glyph scale: the run's synthetic small capitals and its sub- and superscripts, and a composition's. */
-static double glyph_scale(const TextGlyphs * g, const GLAYINLINE_PlacedGlyph * p) {
+double glaypaint__text_glyph_scale(const TextGlyphs * g, const GLAYINLINE_PlacedGlyph * p) {
   double s = 1.0;
   if ((p->synthetic & GFNT_SYNTHETIC_SMALL_CAP) && g->small_caps_scale > 0) {
     s *= g->small_caps_scale;
@@ -415,14 +476,14 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
       break;
     }
     first = at;
-    scale = glyph_scale(g, &g->glyphs[first]);
+    scale = glaypaint__text_glyph_scale(g, &g->glyphs[first]);
     end = first;
     while (end < g->count) {
       if (g->skip && g->skip[end]) {
         end++;
         continue;
       }
-      if (glyph_scale(g, &g->glyphs[end]) != scale) {
+      if (glaypaint__text_glyph_scale(g, &g->glyphs[end]) != scale) {
         break;
       }
       end++;
@@ -637,6 +698,7 @@ static GLAYPAINT_Result fill_color(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
   return GLAYPAINT_ERR_INTERNAL;
 }
 
+
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
   GLAY_LineText line;
   GLAY_TextRun run;
@@ -721,7 +783,13 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     }
   }
   g.skip = skip;
-  r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+  r = glaypaint__decor_draw(t, item, &run, &g, false);
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+  }
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__decor_draw(t, item, &run, &g, true);
+  }
   mem_free(t, skip);
   return r;
 }

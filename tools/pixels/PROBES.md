@@ -248,6 +248,36 @@ Chromium's ring, measured on `outline-auto*` (Firefox's is in section 5 and is n
 * The corners are the box's radii at the middle of the ring (its outer edge 1 px more, its inner 1 px less); a box with
   square corners gets 3 px there.
 
+## 12. Text decorations
+
+The two browsers draw a text decoration differently, and CSS Text Decoration 4 leaves the used thickness and position of an
+`auto` line to the user agent (2.4.1, 2.5, 2.8.2), so every case of the family is `SPLIT` and follows Chromium. Measured
+on Ahem (ascent 0.8 em, descent 0.2 em, `post` underline position -0.133 em, thickness 0.02 em) and Lato, with the text
+transparent so that nothing hides a line, and `text-decoration-skip-ink: none` where the glyphs would interrupt it:
+
+* **Thickness `auto`.** Chromium: the font size over ten truncated to whole pixels, at least one (a 19 px font draws one row,
+  20 to 29 two, 30 to 39 three). Firefox: the face's `post` thickness, at least one row.
+* **Underline.** Chromium puts its top edge one gap below the baseline, the gap being half the thickness rounded up
+  (computed from the thickness before it is truncated: a 21 px font draws two rows at gap 2, a 20 px one two rows at gap 1),
+  at least a pixel; `text-underline-offset` replaces the gap, so `4px` puts it four pixels below the baseline and `-3px`
+  three above. `from-font` puts it at the face's underline position (2.66 px at 20 px, drawn from row 3), the offset added.
+  `under` puts it below the descent, the gap added to the offset. Firefox draws one row at the `post` position, the gap
+  absent, so its underline is one to two rows lower.
+* **Overline.** Chromium's bottom edge is the top of the ascent; Firefox's top edge is.
+* **Line-through.** Chromium's middle is a third of the ascent above the baseline, its top edge the middle less half the
+  thickness, rounded to a row. Firefox's is the face's OS/2 strikeout position.
+* **Rows.** An explicit thickness is rounded to whole rows (1.5px is two, 2.5px three, 0.5px one); both browsers snap the
+  line's edges to device pixels at a device ratio of 1.
+* **Double.** The second line is one pixel clear of the first and further from the text: below an underline or a
+  line-through.
+* **Dotted and dashed.** Under four pixels thick a dotted line is square dots, as long as it is thick with as much between,
+  from the line's start. From four pixels it is round dots. A dashed line is dashes of three thicknesses with a gap of two
+  (under three pixels thick) or of two with a gap of one; both are laid in the nearest whole number of dashes that fit, the gaps
+  stretched or shrunk until the first dash begins and the last ends at the line's ends.
+* **Wavy.** A sine-like curve starting at the line's start going down, its period about four thicknesses plus three pixels,
+  its swing about a thickness either way of a centre line a thickness and a pixel below where a straight line would be.
+  The shape is anti-aliased, so those cases are `TEXTINK`: the mark's box and mass, not its rows.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

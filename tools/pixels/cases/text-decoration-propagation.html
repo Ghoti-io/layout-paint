@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-propagation</title>
+<meta name="spec" content="css-text-decor-4 §line-decoration">
+<meta name="spec" content="css-text-decor-4 §painting-order">
+<meta name="assert" content="A decoration propagates to the text of descendant inline boxes and is drawn once per decorating box, outermost first, with the used font of the decorating box's own text; a descendant's own decoration is added, and a descendant that sets none still carries its ancestor's.">
+<meta name="pixel-viewport" content="200 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/40px Ahem; color: transparent; }
+.t { position: absolute; left: 10px; text-decoration-skip-ink: none; }
+.a { top: 0; text-decoration: underline #c00; }
+.a .big { font-size: 30px; }
+.a .own { text-decoration: overline #00c; }
+.a .none { text-decoration: none; }
+.b { top: 50px; text-decoration: line-through #080; }
+.b .u { text-decoration: underline #c0c; }
+.c { top: 100px; text-decoration: underline #c00; }
+.c .ib { display: inline-block; }
+</style>
+<div class="t a">X<span class=big>XX</span><span class=own>XX</span><span class=none>XX</span>X</div>
+<div class="t b">XX<span class=u>XX</span>XX</div>
+<div class="t c">X<span class=ib>XX</span>XX</div>

@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-size-sweep</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-thickness">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="assert" content="The automatic thickness and the positions of the three lines, for every font size from 9 to 32 px, are the values both browsers round to whole pixels.">
+<meta name="pixel-viewport" content="400 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/1 Ahem; color: transparent; }
+.c { position: absolute; text-decoration: underline overline line-through #c00; text-decoration-skip-ink: none; line-height: 1; }
+</style>
+<div class=c style="left:6px;top:10px;font-size:9px">X</div>
+<div class=c style="left:54px;top:10px;font-size:10px">X</div>
+<div class=c style="left:102px;top:10px;font-size:11px">X</div>
+<div class=c style="left:150px;top:10px;font-size:12px">X</div>
+<div class=c style="left:198px;top:10px;font-size:13px">X</div>
+<div class=c style="left:246px;top:10px;font-size:14px">X</div>
+<div class=c style="left:294px;top:10px;font-size:15px">X</div>
+<div class=c style="left:342px;top:10px;font-size:16px">X</div>
+<div class=c style="left:6px;top:70px;font-size:17px">X</div>
+<div class=c style="left:54px;top:70px;font-size:18px">X</div>
+<div class=c style="left:102px;top:70px;font-size:19px">X</div>
+<div class=c style="left:150px;top:70px;font-size:20px">X</div>
+<div class=c style="left:198px;top:70px;font-size:21px">X</div>
+<div class=c style="left:246px;top:70px;font-size:22px">X</div>
+<div class=c style="left:294px;top:70px;font-size:23px">X</div>
+<div class=c style="left:342px;top:70px;font-size:24px">X</div>
+<div class=c style="left:6px;top:130px;font-size:25px">X</div>
+<div class=c style="left:54px;top:130px;font-size:26px">X</div>
+<div class=c style="left:102px;top:130px;font-size:27px">X</div>
+<div class=c style="left:150px;top:130px;font-size:28px">X</div>
+<div class=c style="left:198px;top:130px;font-size:29px">X</div>
+<div class=c style="left:246px;top:130px;font-size:30px">X</div>
+<div class=c style="left:294px;top:130px;font-size:31px">X</div>
+<div class=c style="left:342px;top:130px;font-size:32px">X</div>

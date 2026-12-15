@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-styles</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-style-property">
+<meta name="spec" content="css-text-decor-4 §text-decoration-thickness-property">
+<meta name="assert" content="Each style of underline (solid, double, dotted, dashed, wavy) at four thicknesses is drawn as the pinned browsers draw it.">
+<meta name="pixel-viewport" content="400 240">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/1 Ahem; color: transparent; }
+.c { position: absolute; text-decoration-line: underline; text-decoration-color: #c00; text-decoration-skip-ink: none; line-height: 1; }
+</style>
+<div class=c style="left:6px;top:6px;text-decoration-style:solid;text-decoration-thickness:auto">XXXX</div>
+<div class=c style="left:101px;top:6px;text-decoration-style:solid;text-decoration-thickness:1px">XXXX</div>
+<div class=c style="left:196px;top:6px;text-decoration-style:solid;text-decoration-thickness:3px">XXXX</div>
+<div class=c style="left:291px;top:6px;text-decoration-style:solid;text-decoration-thickness:6px">XXXX</div>
+<div class=c style="left:6px;top:51px;text-decoration-style:double;text-decoration-thickness:auto">XXXX</div>
+<div class=c style="left:101px;top:51px;text-decoration-style:double;text-decoration-thickness:1px">XXXX</div>
+<div class=c style="left:196px;top:51px;text-decoration-style:double;text-decoration-thickness:3px">XXXX</div>
+<div class=c style="left:291px;top:51px;text-decoration-style:double;text-decoration-thickness:6px">XXXX</div>
+<div class=c style="left:6px;top:96px;text-decoration-style:dotted;text-decoration-thickness:auto">XXXX</div>
+<div class=c style="left:101px;top:96px;text-decoration-style:dotted;text-decoration-thickness:1px">XXXX</div>
+<div class=c style="left:196px;top:96px;text-decoration-style:dotted;text-decoration-thickness:3px">XXXX</div>
+<div class=c style="left:291px;top:96px;text-decoration-style:dotted;text-decoration-thickness:6px">XXXX</div>
+<div class=c style="left:6px;top:141px;text-decoration-style:dashed;text-decoration-thickness:auto">XXXX</div>
+<div class=c style="left:101px;top:141px;text-decoration-style:dashed;text-decoration-thickness:1px">XXXX</div>
+<div class=c style="left:196px;top:141px;text-decoration-style:dashed;text-decoration-thickness:3px">XXXX</div>
+<div class=c style="left:291px;top:141px;text-decoration-style:dashed;text-decoration-thickness:6px">XXXX</div>
+<div class=c style="left:6px;top:186px;text-decoration-style:wavy;text-decoration-thickness:auto">XXXX</div>
+<div class=c style="left:101px;top:186px;text-decoration-style:wavy;text-decoration-thickness:1px">XXXX</div>
+<div class=c style="left:196px;top:186px;text-decoration-style:wavy;text-decoration-thickness:3px">XXXX</div>
+<div class=c style="left:291px;top:186px;text-decoration-style:wavy;text-decoration-thickness:6px">XXXX</div>

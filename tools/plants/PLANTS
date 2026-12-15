@@ -13,6 +13,14 @@ dpr-applied-twice	box-dpr-2	src/lower.c	? environment->device_pixel_ratio : 1.0;
 hidden-border-takes-a-corner	border-hidden-keeps-width	src/lower.c	side_visible(&sides[(s + 3) & 3]), side_visible(&sides[(s + n) & 3]), &wedge)	true, true, &wedge)
 alpha-not-quantized	bg-color-alpha	src/style.c	double a8 = (double)(int64_t)(raw[3] * 255.0 + 0.5);	double a8 = raw[3] * 255.0;
 canvas-not-painted	canvas-root-color	src/lower.c	  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, c->map[0]);	  gshgeom_path_destroy(path);\n  return GLAYPAINT_OK;
+underline-without-gap	text-decoration-thickness	src/decor.c	      top_f = baseline + (d->offset_auto ? gap : offset);	      top_f = baseline + (d->offset_auto ? 0.0 : offset);
+line-through-at-half-ascent	text-decoration-lines	src/decor.c	    top_f = baseline - f->asc / 3.0 - t_f / 2.0;	    top_f = baseline - f->asc / 2.0 - t_f / 2.0;
+decoration-in-run-font	text-decoration-propagation	src/decor.c	own_size > 0 && size > 0 ? size / own_size : 1.0, &face);	(own_size + size) * 0.0 + 1.0, &face);
+descendant-offset-moves-line	text-decoration-relative	src/decor.c	    where.y = g->y - run->dy + dy;	    where.y = g->y;
+ink-not-skipped	text-decoration-skip-ink	src/decor.c	    if (d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {	    if (0 && d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {
+line-through-under-text	text-decoration-lato-lines	src/text.c	  r = glaypaint__decor_draw(t, item, &run, &g, false);	  r = glaypaint__decor_draw(t, item, &run, &g, true);
+double-gap-dropped	text-decoration-double	src/decor.c	top + rows + 1.0, x1 - x0, rows, 0, 0);	top + rows, x1 - x0, rows, 0, 0);
+thickness-truncated	text-decoration-thickness	src/decor.c	    *rows = rnd(*t_f) < 1.0 ? 1.0 : rnd(*t_f);\n  }\n}	    *rows = floor(*t_f) < 1.0 ? 1.0 : floor(*t_f);\n  }\n}
 dash-gap-picks-the-farther-count	border-dashed-uniform	src/dash.c	plan.gap = more_gap <= 0 || d_fit < d_more ? fit_gap : more_gap;	plan.gap = more_gap <= 0 || d_fit > d_more ? fit_gap : more_gap;
 dot-without-round-cap	border-dotted-uniform	src/lower.c	style.cap = dotted ? GSHSCENE_STROKE_CAP_ROUND : GSHSCENE_STROKE_CAP_BUTT;	style.cap = dotted ? GSHSCENE_STROKE_CAP_BUTT : GSHSCENE_STROKE_CAP_BUTT;
 thin-dots-round	border-dotted-thin	src/dash.c	return dotted && width <= 3;	return dotted && width <= 0;

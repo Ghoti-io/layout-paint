@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-thickness</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-thickness-property">
+<meta name="spec" content="css-text-decor-4 §text-decoration-thickness">
+<meta name="pixel-viewport" content="200 250">
+<meta name="assert" content="text-decoration-thickness auto, from-font, a length and a percentage of the font size give the line widths both browsers draw.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/30px Ahem; color: transparent; }
+div { position: absolute; left: 10px; text-decoration-skip-ink: none; text-decoration: underline #c00; }
+.a { top: 0; }
+.b { top: 30px; text-decoration-thickness: from-font; }
+.c { top: 60px; text-decoration-thickness: 5px; }
+.d { top: 90px; text-decoration-thickness: 25%; }
+.e { top: 120px; text-decoration-thickness: 1px; }
+.f { top: 150px; text-decoration-thickness: 0.15em; }
+.g { top: 180px; text-decoration-thickness: 3px; text-decoration-line: line-through; }
+.h { top: 210px; text-decoration-thickness: 2.6px; }
+</style>
+<div class=a>XXX</div>
+<div class=b>XXX</div>
+<div class=c>XXX</div>
+<div class=d>XXX</div>
+<div class=e>XXX</div>
+<div class=f>XXX</div>
+<div class=g>XXX</div>
+<div class=h>XXX</div>
