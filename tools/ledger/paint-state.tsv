@@ -187,7 +187,7 @@ overflow-clip-margin-top	5	refused	5.5
 overflow-inline	5	refused	5.5
 overflow-x	5	refused	5.5
 overflow-y	5	refused	5.5
-overlay	5	refused	5.2.1
+overlay	5	drawn	-
 paint-order	5b	refused	5.12
 perspective	5b	refused	5.11
 perspective-origin	5b	refused	5.11

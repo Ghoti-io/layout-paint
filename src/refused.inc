@@ -148,7 +148,6 @@
 {"overflow-inline", "5.5"},
 {"overflow-x", "5.5"},
 {"overflow-y", "5.5"},
-{"overlay", "5.2.1"},
 {"paint-order", "5.12"},
 {"perspective", "5.11"},
 {"perspective-origin", "5.11"},
