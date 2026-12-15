@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>contain-strict-clips</title>
+<meta name="spec" content="css-contain-2 §contain-property">
+<meta name="spec" content="css-contain-2 §containment-paint">
+<meta name="assert" content="contain: strict includes paint containment: the box is clipped, and size containment gives it its width and height from the style.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 30px; top: 30px; width: 90px; height: 70px; border: 6px solid #333; background: #eee; contain: strict; }
+.k { position: absolute; left: -20px; top: -20px; width: 140px; height: 140px; background: #cc3333; }
+.m { position: absolute; left: 30px; top: 30px; width: 140px; height: 140px; background: rgba(51, 102, 204, 0.7); }
+</style>
+<div class=c><div class=k></div><div class=m></div></div>

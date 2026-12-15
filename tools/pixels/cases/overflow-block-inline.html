@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow-block-inline</title>
+<meta name="spec" content="css-overflow-4 §overflow-control">
+<meta name="assert" content="overflow-block and overflow-inline are the logical longhands of overflow-x and overflow-y: in vertical-rl the block axis is the horizontal one, so overflow-block: clip clips horizontally and overflow-inline: visible does not clip vertically.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 50px; top: 60px; width: 80px; height: 60px; background: #eee; writing-mode: vertical-rl; overflow-block: clip; overflow-inline: visible; }
+.k { position: absolute; left: -20px; top: -40px; width: 120px; height: 140px; background: #cc3333; }
+</style>
+<div class=c><div class=k></div></div>

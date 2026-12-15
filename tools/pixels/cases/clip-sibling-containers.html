@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-sibling-containers</title>
+<meta name="spec" content="css-overflow-3 §overflow-control">
+<meta name="assert" content="Two scroll containers side by side clip their own content only: what the second one holds is not cut by the first one's padding edge.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.o { position: absolute; top: 30px; width: 60px; height: 60px; background: #eee; overflow: hidden; }
+.a { left: 20px; }
+.b { left: 110px; }
+.k { width: 100px; height: 100px; background: #3366cc; }
+.b .k { background: #cc3333; }
+</style>
+<div class="o a"><div class=k></div></div><div class="o b"><div class=k></div></div>

@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scroll-viewport</title>
+<meta name="spec" content="css-overflow-3 §scrolling">
+<meta name="spec" content="css-position-3 §fixed-pos">
+<meta name="assert" content="The viewport scrolls the page: normal-flow and absolutely positioned content moves, and a fixed-position box stays where it is.">
+<meta name="scroll" content="(viewport) 0 70">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+body { height: 600px; background: #fff; }
+.a { position: absolute; left: 20px; top: 120px; width: 60px; height: 40px; background: #3366cc; }
+.f { position: fixed; right: 10px; top: 10px; width: 50px; height: 50px; background: #cc3333; }
+.n { margin: 90px 0 0 100px; width: 60px; height: 60px; background: #33aa55; }
+</style>
+<div class=n></div><div class=a></div><div class=f></div>

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow-clip-margin-padding-box</title>
+<meta name="spec" content="css-overflow-4 §overflow-clip-margin">
+<meta name="spec" content="css-backgrounds-3 §shadow-shape">
+<meta name="assert" content="overflow-clip-margin grows the clip edge from the padding box; a corner radius grows with it by the outset-adjusted radius.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 40px; top: 40px; width: 80px; height: 60px; border: 6px solid #333; border-radius: 24px; background: #eee; overflow: clip; overflow-clip-margin: 14px; }
+.k { position: absolute; left: -20px; top: -20px; width: 140px; height: 140px; background: #cc3333; }
+.m { position: absolute; left: 30px; top: 30px; width: 140px; height: 140px; background: rgba(51, 102, 204, 0.7); }
+</style>
+<div class=c><div class=k></div><div class=m></div></div>

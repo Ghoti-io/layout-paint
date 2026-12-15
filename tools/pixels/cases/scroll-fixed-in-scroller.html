@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scroll-fixed-in-scroller</title>
+<meta name="spec" content="css-position-3 §fixed-pos">
+<meta name="spec" content="css-overflow-3 §scrolling">
+<meta name="assert" content="A fixed box whose containing block is the viewport is not moved by a scroll container it sits in, nor clipped by it.">
+<meta name="scroll" content="s 60 60">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.g { position: relative; } .g i { position: absolute; width: 46px; height: 46px; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; overflow: auto; scrollbar-width: none; border: 4px solid #333; background: #eee; }
+.f { position: fixed; left: 100px; top: 100px; width: 70px; height: 70px; background: #cc3333; }
+</style>
+<div class=s id=s><div class=g style="width:300px;height:300px"><i style="left:0px;top:0px;background:#cc3333"></i><i style="left:50px;top:0px;background:#3366cc"></i><i style="left:100px;top:0px;background:#33aa55"></i><i style="left:150px;top:0px;background:#ddaa22"></i><i style="left:200px;top:0px;background:#8844aa"></i><i style="left:250px;top:0px;background:#22aaaa"></i><i style="left:0px;top:50px;background:#ddaa22"></i><i style="left:50px;top:50px;background:#8844aa"></i><i style="left:100px;top:50px;background:#22aaaa"></i><i style="left:150px;top:50px;background:#aa6633"></i><i style="left:200px;top:50px;background:#666666"></i><i style="left:250px;top:50px;background:#cc3333"></i><i style="left:0px;top:100px;background:#aa6633"></i><i style="left:50px;top:100px;background:#666666"></i><i style="left:100px;top:100px;background:#cc3333"></i><i style="left:150px;top:100px;background:#3366cc"></i><i style="left:200px;top:100px;background:#33aa55"></i><i style="left:250px;top:100px;background:#ddaa22"></i><i style="left:0px;top:150px;background:#3366cc"></i><i style="left:50px;top:150px;background:#33aa55"></i><i style="left:100px;top:150px;background:#ddaa22"></i><i style="left:150px;top:150px;background:#8844aa"></i><i style="left:200px;top:150px;background:#22aaaa"></i><i style="left:250px;top:150px;background:#aa6633"></i><i style="left:0px;top:200px;background:#8844aa"></i><i style="left:50px;top:200px;background:#22aaaa"></i><i style="left:100px;top:200px;background:#aa6633"></i><i style="left:150px;top:200px;background:#666666"></i><i style="left:200px;top:200px;background:#cc3333"></i><i style="left:250px;top:200px;background:#3366cc"></i><i style="left:0px;top:250px;background:#666666"></i><i style="left:50px;top:250px;background:#cc3333"></i><i style="left:100px;top:250px;background:#3366cc"></i><i style="left:150px;top:250px;background:#33aa55"></i><i style="left:200px;top:250px;background:#ddaa22"></i><i style="left:250px;top:250px;background:#8844aa"></i><div class=f></div></div></div>

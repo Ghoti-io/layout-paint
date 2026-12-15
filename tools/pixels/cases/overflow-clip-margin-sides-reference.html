@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow-clip-margin-sides-reference</title>
+<meta name="spec" content="css-overflow-4 §overflow-clip-margin">
+<meta name="assert" content="The picture overflow-clip-margin-sides must draw: the red box cut to the grown clip edge, and the blue box on it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.r { position: absolute; background: #cc3333; }
+.b { position: absolute; background: rgba(51, 102, 204, 0.7); }
+.r { left: 30px; top: 46px; width: 102px; height: 74px; }
+.b { left: 80px; top: 80px; width: 52px; height: 40px; }
+</style>
+<div class=r></div><div class=b></div>

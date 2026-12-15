@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>sticky-both-axes</title>
+<meta name="spec" content="css-position-3 §stickypos-insets">
+<meta name="spec" content="css-position-3 §stickypos-scroll">
+<meta name="assert" content="A sticky box with insets in both axes is held in both.">
+<meta name="scroll" content="s 70 70">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+body { margin: 0; }
+.s { position: absolute; left: 20px; top: 20px; width: 120px; height: 120px; overflow: auto; scrollbar-width: none; background: #eee; border: 4px solid #333; }
+.c { height: 400px; width: 300px; position: relative; background: #ddf; }
+.h { position: sticky; background: #cc3333; width: 80px; height: 24px; }
+.h { top: 6px; left: 6px; margin: 30px 0 0 40px; }
+</style>
+<div class=s id=s><div class=c><div class=h></div></div></div>

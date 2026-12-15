@@ -26,6 +26,9 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
   pixel-viewport  "W H", the viewport in CSS px (default 200 200)
   pixel-dpr       the device pixel ratio, a positive decimal (default 1)
   scroll          "ID X Y": that element, or the viewport for `(viewport)`, scrolled to whole CSS px (repeatable)
+  scroll-layout   "after": the case is laid out again at its scroll positions, as a page that lays out when it scrolls
+                  (layout then judges position-visibility there, and remembers the positions: the painter shifts nothing);
+                  by default it is laid out where it was and the painter shifts what the scrolling moves
   oracle          "both" (default), or "chromium REASON", "firefox REASON", "analytic REASON": which recordings the
                   case is compared with, and why when it is not both
   pixel-blank     "yes": the case's picture is one uniform color on purpose (the blank-page guard allows it)
@@ -60,13 +63,14 @@ DECLARATIONS = {
     "pixel-viewport": re.compile(r"^([1-9][0-9]*) ([1-9][0-9]*)$"),
     "pixel-dpr": re.compile(r"^[0-9]+(\.[0-9]+)?$"),
     "scroll": re.compile(r"^(\S+) (-?[0-9]+) (-?[0-9]+)$"),
+    "scroll-layout": re.compile(r"^after$"),
     "oracle": re.compile(r"^(both|chromium|firefox|analytic)( .+)?$"),
     "pixel-blank": re.compile(r"^yes$"),
     "reference": re.compile(r"^[a-z0-9][a-z0-9-]*$"),
     "pixel-image": re.compile(r"^[a-z0-9][a-z0-9-]*\.png [0-9a-f]{64}$"),
     "top-layer": re.compile(r"^(modal|popover) [A-Za-z][A-Za-z0-9_-]*$"),
 }
-SINGLE = ("pixel-viewport", "pixel-dpr", "oracle", "pixel-blank", "reference")
+SINGLE = ("pixel-viewport", "pixel-dpr", "oracle", "pixel-blank", "reference", "scroll-layout")
 
 
 class PixCaseError(Exception):

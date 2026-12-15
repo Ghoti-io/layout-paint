@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow-clip-margin-content-box</title>
+<meta name="spec" content="css-overflow-4 §overflow-clip-margin">
+<meta name="assert" content="The visual box names the edge the length is added to: content-box is inside the border and the padding.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 40px; top: 40px; width: 70px; height: 50px; padding: 14px; border: 6px solid #333; border-radius: 20px; background: #eee; overflow: clip; overflow-clip-margin: content-box 6px; }
+.k { position: absolute; left: -20px; top: -20px; width: 140px; height: 140px; background: #cc3333; }
+.m { position: absolute; left: 30px; top: 30px; width: 140px; height: 140px; background: rgba(51, 102, 204, 0.7); }
+</style>
+<div class=c><div class=k></div><div class=m></div></div>

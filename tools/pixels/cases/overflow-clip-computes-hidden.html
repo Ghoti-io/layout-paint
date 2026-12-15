@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow-clip-computes-hidden</title>
+<meta name="spec" content="css-overflow-3 §overflow-control">
+<meta name="assert" content="overflow-x: clip with overflow-y: hidden computes clip to hidden: the box is a scroll container clipped in both axes.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 40px; top: 40px; width: 90px; height: 70px; background: #eee; overflow-x: clip; overflow-y: hidden; border: 6px solid #333; border-radius: 16px; }
+.k { position: absolute; left: -20px; top: -20px; width: 140px; height: 140px; background: #cc3333; }
+.m { position: absolute; left: 30px; top: 30px; width: 140px; height: 140px; background: rgba(51, 102, 204, 0.7); }
+</style>
+<div class=c><div class=k></div><div class=m></div></div>

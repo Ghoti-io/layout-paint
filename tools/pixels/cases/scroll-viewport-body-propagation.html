@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scroll-viewport-body-propagation</title>
+<meta name="spec" content="css-overflow-3 §overflow-propagation">
+<meta name="assert" content="The body's overflow propagates to the viewport when the root's is visible: the page scrolls and the body does not clip.">
+<meta name="scroll" content="(viewport) 0 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+body { overflow: scroll; margin: 0; height: 500px; background: #fff; }
+.n { margin: 120px 0 0 40px; width: 60px; height: 60px; background: #33aa55; }
+</style>
+<div class=n></div>

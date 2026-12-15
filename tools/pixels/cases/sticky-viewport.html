@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>sticky-viewport</title>
+<meta name="spec" content="css-position-3 §stickypos-insets">
+<meta name="assert" content="A sticky box whose scroll container is the viewport stays at its inset from the viewport's top.">
+<meta name="scroll" content="(viewport) 0 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+body { margin: 0; height: 600px; }
+.h { position: sticky; top: 12px; margin: 60px 0 0 30px; width: 80px; height: 30px; background: #cc3333; }
+</style>
+<div class=h></div>

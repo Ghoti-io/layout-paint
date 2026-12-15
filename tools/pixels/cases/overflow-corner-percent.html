@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow-corner-percent</title>
+<meta name="spec" content="css-overflow-3 §corner-clipping">
+<meta name="assert" content="Percentage border radii resolve against the border box, and the padding edge takes the border width off each.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 30px; top: 30px; width: 100px; height: 80px; border: 12px solid #223; border-radius: 50%; background: #eee; overflow: hidden; }
+.k { position: absolute; left: -20px; top: -20px; width: 140px; height: 140px; background: #cc3333; }
+.m { position: absolute; left: 30px; top: 30px; width: 140px; height: 140px; background: rgba(51, 102, 204, 0.7); }
+</style>
+<div class=c><div class=k></div><div class=m></div></div>

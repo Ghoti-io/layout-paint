@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow-clip-y-only</title>
+<meta name="spec" content="css-overflow-3 §overflow-control">
+<meta name="assert" content="overflow-y: clip with overflow-x: visible clips in the vertical axis only.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 50px; top: 60px; width: 80px; height: 60px; background: #eee; overflow-x: visible; overflow-y: clip; border-radius: 20px; }
+.k { position: absolute; left: -40px; top: -20px; width: 160px; height: 100px; background: #cc3333; }
+</style>
+<div class=c><div class=k></div></div>

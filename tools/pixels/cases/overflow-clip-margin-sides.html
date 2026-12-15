@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow-clip-margin-sides</title>
+<meta name="spec" content="css-overflow-4 §overflow-clip-margin">
+<meta name="assert" content="The four physical longhands set the margin of each side separately: the clip edge is the padding box grown 4px above, 12px right, 20px below and 28px left.">
+<meta name="oracle" content="analytic neither pinned browser implements the longhands">
+<meta name="reference" content="overflow-clip-margin-sides-reference">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 50px; top: 50px; width: 70px; height: 50px; background: #eee; overflow: clip; overflow-clip-margin-top: 4px; overflow-clip-margin-right: 12px; overflow-clip-margin-bottom: 20px; overflow-clip-margin-left: 28px; }
+.k { position: absolute; left: -20px; top: -20px; width: 140px; height: 140px; background: #cc3333; }
+.m { position: absolute; left: 30px; top: 30px; width: 140px; height: 140px; background: rgba(51, 102, 204, 0.7); }
+</style>
+<div class=c><div class=k></div><div class=m></div></div>

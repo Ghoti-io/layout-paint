@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>content-visibility-hidden</title>
+<meta name="spec" content="css-contain-2 §content-visibility">
+<meta name="assert" content="content-visibility: hidden skips the contents, so only the box itself paints, and it clips as paint containment does.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.c { position: absolute; left: 30px; top: 30px; width: 100px; height: 80px; border: 5px solid #333; background: #eee; content-visibility: hidden; }
+.k { position: absolute; left: -20px; top: -20px; width: 140px; height: 140px; background: #cc3333; }
+.m { position: absolute; left: 30px; top: 30px; width: 140px; height: 140px; background: rgba(51, 102, 204, 0.7); }
+</style>
+<div class=c><div class=k></div><div class=m></div></div>
