@@ -25,8 +25,10 @@
  * a closed ghoti.io shape-scene list in a store the caller owns, and reports what it refused. It opens no window and
  * links no sink.
  *
- * What is lowered so far: the canvas, background colors, borders in every style, border radii, outlines, visibility
- * and the order the paint list gives, through the chain of clips, scroll offsets and two dimensional transforms. A
+ * What is lowered so far: the canvas, background colors and layers (images, gradients, repeat, size, position, origin,
+ * clip and attachment), borders in every style and border images, border radii, outlines, replaced images with
+ * `object-fit` and `object-position`, visibility and the order the paint list gives, through the chain of clips,
+ * scroll offsets and two dimensional transforms. A
  * property or feature that is not drawn yet is reported as a refusal, by its ledger name and the slice that draws it.
  */
 
@@ -39,6 +41,7 @@
 #include <ghoti.io/layout-paint/macros.h>
 #include <ghoti.io/layout-paint/report.h>
 
+#include <ghoti.io/image/raster.h>
 #include <ghoti.io/layout/layout.h>
 #include <ghoti.io/markup/css/css_registry.h>
 #include <ghoti.io/shape-scene/shape-scene.h>
@@ -57,6 +60,55 @@ typedef struct GLAYPAINT_Error {
   char message[160];       ///< A sentence, NUL-terminated.
 } GLAYPAINT_Error;
 
+/**
+ * @brief What the caller says of one image it has decoded: a CSS `<image>` that is a `url()`, or a replaced element's content.
+ *
+ * `raster` is the decoded picture as the caller holds it: gray, RGB or RGBA, 8, 12 or 16 bits or float, straight or
+ * premultiplied, of any stride; the painter copies it into the scene store and keeps no pointer to it past the call. The
+ * painter never decodes and never guesses a color: `space` says what the samples mean (the zero value is the target's, which
+ * is where an untagged or sRGB image stands), and an image the caller cannot describe in a space the scene carries (an ICC
+ * profile) must be converted by the caller first; the painter refuses a space it cannot carry by name (`image-color`, owner
+ * 5.7). The natural size of the image is not asked here: layout has measured it already, through the callback that was given
+ * to it, and the painter reads it back from the box (`GLAY_Replaced`).
+ */
+typedef struct GLAYPAINT_ContentImage {
+  size_t size;                 ///< sizeof of this struct as the caller compiled it. Required.
+  const GIMG_Raster * raster;  ///< The decoded picture; valid until the content callback is called again or the painting ends.
+  GSHSCENE_Color_Space space;  ///< What the samples mean; zero: the target's.
+  /**
+   * The image's own orientation datum (EXIF orientation 1 to 8; 0 or 1: none). `image-orientation: from-image` applies
+   * it, `none` does not; the raster's samples are as stored, unrotated.
+   */
+  int orientation;
+  /** The image's own resolution in image pixels per CSS px, or 0 for none (`image-resolution: from-image` uses it). */
+  double resolution;
+  /** A change to the picture is a change to this number (a frame of an animation, a reloaded file): equal keys are equal pictures. */
+  uint64_t key;
+} GLAYPAINT_ContentImage;
+
+/**
+ * @brief The content table: what the caller gives the painter to draw where layout only measured (CSS Images 3; the HTML
+ *   Standard's rendering of replaced elements).
+ *
+ * A callback that has no answer sets `*found` false: the painter notes it (a diagnostic of kind MISSING) and draws an empty
+ * box in a replaced element's place, and nothing for a CSS `<image>`, as CSS Images 3, 2.2 has an invalid image paint nothing.
+ */
+typedef struct GLAYPAINT_Content {
+  size_t size; ///< sizeof of this struct as the caller compiled it.
+  void * user; ///< Passed to each callback.
+  /**
+   * The picture a replaced element shows. `element` is the styled-tree node of the box (the one layout's `replaced`
+   * callback was asked about); `pseudo` is the pseudo-element the box is for (a GLAY_Pseudo), 0 for the element.
+   * Returns ::GLAYPAINT_OK, or a failure that ends the painting.
+   */
+  GLAYPAINT_Result (*replaced)(void * user, GLAY_Node element, int pseudo, GLAYPAINT_ContentImage * out, bool * found);
+  /**
+   * The picture a CSS `url()` names, as written in the computed value (`url` is NUL-terminated and `length` its length).
+   * The same URL asked twice is the same picture unless `key` changes.
+   */
+  GLAYPAINT_Result (*image)(void * user, const char * url, size_t length, GLAYPAINT_ContentImage * out, bool * found);
+} GLAYPAINT_Content;
+
 /** @brief What a painter is made with. Start from ::glaypaint_options_default. */
 typedef struct GLAYPAINT_Options {
   size_t size;                           ///< sizeof of this struct as the caller compiled it; set by ::glaypaint_options_default.
@@ -74,6 +126,12 @@ typedef struct GLAYPAINT_Options {
    * nothing propagates. It must outlive the painter.
    */
   const GLAY_StyledTree * tree;
+  /**
+   * What the caller decoded: the pictures of replaced elements and of CSS `url()` images (see ::GLAYPAINT_Content). NULL: none,
+   * and a replaced element draws as an empty box. It must outlive the painter. Added after the first version: a caller whose
+   * `size` stops short of it has none.
+   */
+  const GLAYPAINT_Content * content;
 } GLAYPAINT_Options;
 
 /** @brief The default options. */

@@ -79,6 +79,9 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
   painter->strict = options->strict;
   painter->registry = options->registry;
   painter->tree = options->tree;
+  if (options->size >= offsetof(GLAYPAINT_Options, content) + sizeof options->content) {
+    painter->content = options->content;
+  }
   {
     GLAYPAINT_Result r = glaypaint__props_init(painter, error);
     if (r != GLAYPAINT_OK) {
@@ -92,6 +95,7 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
 
 void glaypaint_painter_destroy(GLAYPAINT_Painter * painter) {
   if (painter) {
+    glaypaint__images_free(painter);
     painter->allocator.free_fn(painter->allocator.ctx, painter->refused);
     painter->allocator.free_fn(painter->allocator.ctx, painter);
   }

@@ -35,6 +35,7 @@
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "internal.h"
+#include "paintimg.h"
 
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/layout/paint_text.h>
@@ -205,6 +206,10 @@ static GLAYPAINT_Result count_item(Ctx * c) {
 
 typedef struct Rect {
   double x, y, w, h;
+static GLAYPAINT_Result count_item_cb(void * ctx) {
+  return count_item((Ctx *)ctx);
+}
+
 } Rect;
 
 typedef struct RRect {
@@ -1080,6 +1085,46 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       }
       if (!last) {
         bw[end] = 0;
+  /* The background layers (images and gradients), over the color and under the border. */
+  if (!(box == c->root_box ? c->root_propagates : box == c->body)) {
+    GLAYPAINT_Surface surface;
+    GLAYPAINT_BoxGeometry geometry;
+    memset(&surface, 0, sizeof surface);
+    memset(&geometry, 0, sizeof geometry);
+    surface.painter = c->painter;
+    surface.store = c->store;
+    surface.list = c->list;
+    surface.report = c->report;
+    surface.dpr = c->dpr;
+    memcpy(surface.map, &map, sizeof surface.map);
+    memcpy(surface.root_map, &c->map[0], sizeof surface.root_map);
+    surface.count = &count_item_cb;
+    surface.ctx = c;
+    surface.viewport_w = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
+    surface.viewport_h = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
+    geometry.style = style;
+    geometry.border.r.x = outer.r.x;
+    geometry.border.r.y = outer.r.y;
+    geometry.border.r.w = outer.r.w;
+    geometry.border.r.h = outer.r.h;
+    memcpy(geometry.border.c, outer.c, sizeof geometry.border.c);
+    for (int k = 0; k < 4; k++) {
+      geometry.bw[k] = bw[k];
+    }
+    geometry.is_root = box == c->root_box;
+    geometry.first = first;
+    geometry.last = last;
+    geometry.zoom = zoom;
+    if (it->fragment) {
+      scroll_offset(c, it->fragment, &geometry.scroll_dx, &geometry.scroll_dy);
+      geometry.scroll_dx *= c->dpr;
+      geometry.scroll_dy *= c->dpr;
+    }
+    if ((r = glaypaint__draw_layers(&surface, &geometry)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+
         sides[end].style = BS_NONE;
       }
       for (int k = 0; k < 4; k++) {

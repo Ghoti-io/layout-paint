@@ -70,7 +70,12 @@ struct GLAYPAINT_Painter {
   GLAYPAINT_Props props;
   GLAYPAINT_RefusedRow * refused; ///< The rows of refused.inc, resolved.
   size_t refused_count;
+  const GLAYPAINT_Content * content;       ///< The caller's decoded pictures, or NULL (painter.h).
+  struct GLAYPAINT_ImageProps * images;    ///< The properties image.c, gradient.c and layer.c read, found on first use (paintimg.h).
 };
+
+/** Free what image.c keeps in the painter (a no-op for a painter that never drew an image). */
+void glaypaint__images_free(GLAYPAINT_Painter * painter);
 
 /** Find every property the painter reads and every row of refused.inc in the registry. */
 GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Error * error);
