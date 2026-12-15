@@ -723,7 +723,7 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
     r[i].hint = g->stops[i].hint;
     if (g->stops[i].pos) {
       if (!stop_pos(g, g->stops[i].pos, L, &r[i].pos)) {
-        rr = glaypaint_report_refuse(s->report, "gradient-stop-position", "5.7");
+        rr = glaypaint_report_refuse(s->report, "gradient-stop-position", "5.4.1");
         goto done;
       }
       r[i].has_pos = true;

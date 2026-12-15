@@ -6,8 +6,11 @@ background-image-16bit	FILTER	25	1446	40000
 background-image-alpha	FILTER	3	5280	40000
 background-image-dpr2	FILTER	1	45	160000
 background-image-zoom	FILTER	11	31	40000
+background-origin-content-percent	ENVELOPE	1	1280	40000
 background-repeat-space-fits	ENVELOPE	0	0	40000
 background-size-enlarge-bilinear	FILTER	1	758	40000
+bdb-clone-image	ENVELOPE	1	1320	40000
+bdb-slice-image	ENVELOPE	1	1200	40000
 canvas-alpha-over-white	ENVELOPE	0	0	40000
 gradient-smooth-bg-size-percent	ENVELOPE	0	0	40000
 gradient-smooth-conic	ENVELOPE	1	126	40000

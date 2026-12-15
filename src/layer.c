@@ -351,7 +351,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     attach = glaypaint__is_keyword(a, "fixed") ? ATTACH_FIXED : glaypaint__is_keyword(a, "local") ? ATTACH_LOCAL : ATTACH_SCROLL;
   }
   if (clip_kind == AREA_TEXT) {
-    r = glaypaint_report_refuse(s->report, "background-clip", "5.3");
+    r = glaypaint_report_refuse(s->report, "background-clip", "5.3.1");
     goto done;
   }
   if (clip_kind == AREA_BORDER_AREA) {
@@ -388,7 +388,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     goto done;
   }
   if (!resolve_size(s, g, &pic, size_toks, size_n, aw, ah, &size)) {
-    r = glaypaint_report_refuse(s->report, "background-size", "5.7");
+    r = glaypaint_report_refuse(s->report, "background-size", "5.4.1");
     goto done;
   }
   tw = size.w;
@@ -425,7 +425,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     posn[0].pct = posn[0].len = posn[1].pct = posn[1].len = 0;
     if ((xi || yi) && pos_n > 0) {
       if (!glaypaint__read_position(pos, pos_n, &at, g->zoom, s->dpr, basis, posn) || at != pos_n) {
-        r = glaypaint_report_refuse(s->report, "background-position", "5.7");
+        r = glaypaint_report_refuse(s->report, "background-position", "5.4.1");
         goto done;
       }
     }
@@ -433,14 +433,14 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       if (!xi) {
         if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position_x), index, NULL), &px_toks, &px_n)) != GLAYPAINT_OK ||
             !glaypaint__read_axis(px_toks, px_n, false, g->zoom, s->dpr, basis[0], &posn[0])) {
-          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-x", "5.7");
+          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-x", "5.4.1");
           goto done;
         }
       }
       if (!yi) {
         if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position_y), index, NULL), &py_toks, &py_n)) != GLAYPAINT_OK ||
             !glaypaint__read_axis(py_toks, py_n, true, g->zoom, s->dpr, basis[1], &posn[1])) {
-          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-y", "5.7");
+          r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-y", "5.4.1");
           goto done;
         }
       }

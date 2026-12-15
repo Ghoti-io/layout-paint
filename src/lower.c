@@ -1620,7 +1620,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       const GMARK_CSS_Value * clip = gmark_css_computed_root(style, P->background_clip);
       const GMARK_CSS_Value * lastv = clip && clip->kind == GMARK_CSS_VAL_LIST && clip->child_count ? &clip->children[clip->child_count - 1] : clip;
       if (glaypaint__is_keyword(lastv, "text")) {
-        if ((r = refuse(c, "background-clip", "5.3")) != GLAYPAINT_OK) {
+        if ((r = refuse(c, "background-clip", "5.3.1")) != GLAYPAINT_OK) {
           return r;
         }
       }
@@ -2091,8 +2091,8 @@ static GLAYPAINT_Result sweep(Ctx * c, const GMARK_CSS_Computed_Style * style) {
     const GLAYPAINT_RefusedRow * row = &c->painter->refused[i];
     bool initial = true;
     GLAYPAINT_Result r;
-    /* What only text shows is judged where the text is: a text item is refused whole (owner 5.3). */
-    if (strcmp(row->owner, "5.3") == 0) {
+    /* What only text shows is judged where the text is: a text item is refused whole (owner 5.3.1). */
+    if (strcmp(row->owner, "5.3.1") == 0) {
       continue;
     }
     if (gmark_css_computed_is_initial_status(style, row->id, &initial) != GMARK_CSS_OK || initial) {

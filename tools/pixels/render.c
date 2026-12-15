@@ -411,8 +411,8 @@ int main(int argc, char ** argv) {
 
   memset(&shown, 0, sizeof shown);
   read_top_layer(markup, case_path);
-  if (gmark_css_registry_new(NULL, &registry) != GMARK_CSS_OK || gmark_css_markup_adapter_new(markup, &shown, &css) != GMARK_CSS_OK) {
   shown.state = top_state;
+  if (gmark_css_registry_new(NULL, &registry) != GMARK_CSS_OK || gmark_css_markup_adapter_new(markup, &shown, &css) != GMARK_CSS_OK) {
     die(case_path, "the CSS adapter");
   }
   mo = gmark_css_markup_match_options(css);
@@ -452,8 +452,8 @@ int main(int argc, char ** argv) {
   ri_set_directory(case_path);
   to.replaced = &ri_replaced;
   to.image = &ri_image;
-  if (glay_markup_tree_create(&to, &adapter, &error) != GLAY_OK) {
   to.top_layer = top_element;
+  if (glay_markup_tree_create(&to, &adapter, &error) != GLAY_OK) {
     die(case_path, error.message);
   }
   co = glay_context_options_default();

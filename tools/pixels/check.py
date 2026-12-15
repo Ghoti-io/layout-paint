@@ -517,6 +517,8 @@ def check_plants(compare):
             d = tempfile.mkdtemp(dir=tmp)
             shutil.copytree(saved[0], os.path.join(d, "cases"))
             shutil.copytree(saved[1], os.path.join(d, "recorded"))
+            # A case names its pictures as ../images/NAME relative to its own directory.
+            shutil.copytree(os.path.join(os.path.dirname(saved[0]), "images"), os.path.join(d, "images"))
             for name in ("PINS", "TOLERANCE", "rulings.tsv", "MEASURED.tsv"):
                 shutil.copy(os.path.join(HERE, name), os.path.join(d, name))
             return d

@@ -123,7 +123,8 @@ raster; `tools/pixels/compare.c` decodes recordings with the image library, the 
 **Classes.** A case's class is computed from the two recordings, never chosen: `EXACT` when the browsers are bit-identical
 (ours must be too), `ENVELOPE` when they differ within the bound `TOLERANCE` gives (each of our pixels must lie in the
 two browsers' range, widened by the tolerance), `TEXTINK` for a real typeface (the ink marks and their coverage mass),
-`SPLIT` where a ruling names the reference, and `ANALYTIC` where no browser draws it and an independent reference does.
+`FILTER` for a raster resampled by a factor that is not whole (section 6), `SPLIT` where a ruling names the reference, and
+`ANALYTIC` where no browser draws it and an independent reference does.
 The tolerances are measured, and `make check-pixels` shows that each planted perturbation of a correct picture (a shift,
 a fade, a hue rotation, a grown edge, a transposition, a blank, a wrong size) is refused by the class that should refuse
 it.
@@ -149,7 +150,24 @@ reorders: stacking is layout's, tested there.
   by one level (an alpha such as 0.35 over some colors) the corpus does not put a case, until the compositing slice (5.7)
   measures it.
 * **Backgrounds.** The color is filled in the shape `background-clip` names (border, padding or content box, rounded by the
-  radii for that edge; `border-area`). `background-clip: text` is refused (`background-clip`, 5.3).
+  radii for that edge; `border-area` is the border itself drawn in the background's color as one shape, so the gap of a
+  double border, the holes of dots and dashes and a hidden side are not painted, and a translucent color shows once where
+  dots overlap). `background-clip: text` is refused (`background-clip`, 5.3.1).
+* **Borders.** Four sides of one solid or double style and color are one ring (an even-odd fill of the border edge and the
+  padding edge), so no seam is left at a corner. Otherwise each run of adjacent sides alike in style and tone is clipped to
+  the polygon that runs from the outer corners through the inner corners, extended to the middle of the box so that a
+  rounded corner's material is covered, and the ring is filled in it. Where the neighbor draws nothing (style `none` or
+  `hidden`, or no width) the side takes the whole corner. A double border is three parts, `floor((w + 1) / 3)` each, and
+  solid under 3 device pixels; groove, ridge, inset and outset use Chromium's darkening and lightening of the color (the
+  pinned browsers split here, `tools/pixels/rulings.tsv`). `dotted` and `dashed` follow Chromium's layout
+  (`src/dash.c`; `tools/pixels/PROBES.md`, section 10): a dash is `3w` under a gap of `2w` for a width under 3 device
+  pixels and `2w` under `w` from 3 up, the gap changed so that whole dashes fill the side, and a side no longer than two
+  dashes is solid; a dot is a disc as wide as the border, centered half a width from each end, and under 3 pixels a
+  square on whole pixels; two sides alike in style and color run to the corner and its dot or dash is drawn twice; a
+  border with a radius is one closed line down its middle, laid out as a whole and clipped to each side's wedge. The marks
+  agree with Firefox only along a straight side, so these cases are `TEXTINK` against Chromium.
+* **Radii.** Eight radii from the longhands (physical or logical), percentages of the border box, and the scaling of
+  CSS Backgrounds 3, 5.5 when curves would overlap.
 * **Partial borders.** `border-limit` and `border-*-clip` (CSS Borders 4, "not ready for implementation", read here from its
   own examples) are drawn by cutting the border: a run of sides alike in style and color is one path, the union of the
   wedges of its sides cut to the stretches that stay. A stretch is measured along the whole side of the border box from its
@@ -164,6 +182,19 @@ reorders: stacking is layout's, tested there.
   flattened to 1/256 pixel. Concave corners also scale the radii so that two opposite ones do not overlap (the hull test of
   the draft). Backgrounds, borders (`solid` and `double`), outlines and the overflow clip follow it. Where it is not drawn:
   a `dotted` or `dashed` border or a partial border on a shaped box (`corner-shape`, 5.2.2).
+* **Outlines.** An outline is queued when its box's decorations are drawn and painted when the group's outlines item
+  comes, after the group's content, as one uniform border around the border edge grown by the offset and the width, its
+  radii grown with it.
+  `outline-style: auto` is Chromium's focus ring (`tools/pixels/PROBES.md`, section 11): two CSS pixels wide whatever
+  `outline-width` says, straddling the border edge (pulled inside by a border, by 1 pixel or the thinnest border), with a
+  white band under its outer half, and the corners the box's radii at the middle of the ring or 3 pixels where the box has
+  none.
+* **`box-decoration-break`.** A box with more than one decorations item is `slice` (the sides at a cut have no border and
+  the corners at it are square) or `clone` (each piece is a whole box). Under `slice` the background's positioning area is the
+  unbroken box: its border box is this piece's, moved back by the inline extents of the pieces before it and as long as
+  all of them together, and its clip is the piece's own.
+* **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
+  `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment.
 * **Background layers.** `background-image` is a list drawn last layer first. Each layer resolves its picture (a `url()`
   asked of the content table, a gradient, `image-set()` by the device pixel ratio, `image()` with its color fallback),
   takes its tile size from `background-size` (CSS Backgrounds 3, 2.9, with CSS Images 3, 5.3 for the default size), the
@@ -196,24 +227,6 @@ reorders: stacking is layout's, tested there.
   whose sum is more than the area are all reduced by one factor), the edges are stretched, repeated (centered and cut),
   rounded or spaced at the scale of the side they lie on, and with `fill` the middle is drawn at the scale of the top
   and the left. `border-image-outset` grows the area. The radii do not clip it.
-* **Borders.** Four sides of one solid or double style and color are one ring (an even-odd fill of the border edge and the
-  padding edge), so no seam is left at a corner. Otherwise each run of adjacent sides alike in style and tone is clipped to
-  the polygon that runs from the outer corners through the inner corners, extended to the middle of the box so that a
-  rounded corner's material is covered, and the ring is filled in it. Where the neighbor draws nothing (style `none` or
-  `hidden`, or no width) the side takes the whole corner. A double border is three parts, `floor((w + 1) / 3)` each, and
-  solid under 3 device pixels; groove, ridge, inset and outset use Chromium's darkening and lightening of the color (the
-  pinned browsers split here, `tools/pixels/rulings.tsv`).
-* **Radii.** Eight radii from the longhands (physical or logical), percentages of the border box, and the scaling of
-  CSS Backgrounds 3, 5.5 when curves would overlap.
-* **Outlines.** An outline is queued when its box's decorations are drawn and painted when the group's outlines item
-  comes, after the group's content, as one uniform border around the border edge grown by the offset and the width, its
-  radii grown with it.
-* **`box-decoration-break`.** A box with more than one decorations item is `slice` (the sides at a cut have no border and
-  the corners at it are square) or `clone` (each piece is a whole box). Under `slice` the background's positioning area is the
-  unbroken box: its border box is this piece's, moved back by the inline extents of the pieces before it and as long as
-  all of them together, and its clip is the piece's own.
-* **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
-  `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment.
 * **Refusals.** After each distinct style, the painter checks the table of section 7: any property whose computed value
   is not its initial one and whose row is still `refused` is reported, with the slice that owns it. `check-refusals` shows
   that a page using each of a set of such properties is refused by name and that a page using none is drawn.
@@ -322,5 +335,6 @@ two layouts; a case that is to be laid out again at its positions, because posit
 `scroll-layout: after`.
 
 Not built, with the slice that will: the color scheme of a scrollbar (the dark pair, `color-scheme`; 5.6), a
-`scrollbar-color` that is not an sRGB color (5.7), overlay scrollbars and the root's own scrollbars (the pinned browsers'
-screenshots show neither), and arrow buttons.
+`scrollbar-color` that is not an sRGB color (5.7), and, because the pinned browsers' screenshots show them in neither,
+overlay scrollbars, the root's own scrollbars, arrow buttons, a negative `overflow-clip-margin` and a scroll container's
+`background-attachment: local` (all five 5.5.1).
