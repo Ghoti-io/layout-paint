@@ -9,7 +9,7 @@ clip-implied-fr-dropped	border-clip-no-fr	src/partial.c	      share = rest;\n	  
 limit-percent-from-the-corner-edge	border-limit-corners-percent	src/partial.c	reach = dist < 0 ? dmax(ex0, -dist * side) : ex0 + dist;\n    }\n    a0 = 0;	reach = dist < 0 ? ex0 + -dist * side : ex0 + dist;\n    }\n    a0 = 0;
 clip-visible-parts-swapped	border-clip-physical	src/partial.c	if (i % 2 == 0 && dmin(to, side) > dmax(from, 0)) {	if (i % 2 == 1 && dmin(to, side) > dmax(from, 0)) {
 limit-entire-side-corner-dropped	border-limit-left	src/partial.c	    reach = ex1;\n    if (has && far_end) {	    reach = far_end ? ex1 : 0;\n    if (has && far_end) {
-radius-clip-on-border-edge	clip-overflow-hidden-radius	src/lower.c	      RRect inner = rrect_inset(&border, bw);\n      inner.r = rr.r;	      RRect inner = border;\n      inner.r = rr.r;
+radius-clip-on-border-edge	clip-overflow-hidden-radius	src/clip.c	      out->c[k].rx = glaypaint__adjusted_radius(coverage, base[k].rx, ox);\n      out->c[k].ry = glaypaint__adjusted_radius(coverage, base[k].ry, oy);	      out->c[k].rx = base[k].rx;\n      out->c[k].ry = base[k].ry;\n      (void)coverage;\n      (void)ox;\n      (void)oy;
 background-clip-ignored	bg-clip-padding-box	src/lower.c	            ins[k] = bw[k];	            ins[k] = 0;
 outline-in-borders-phase	outline-over-later-sibling	src/lower.c	        r = draw_decorations(c, it);\n        break;	        r = draw_decorations(c, it);\n        if (r == GLAYPAINT_OK && c->outline_count > 0) {\n          r = draw_outline(c, &c->outlines[--c->outline_count]);\n        }\n        break;
 visibility-hides-descendants	visibility-hidden-child-visible	src/lower.c	  if (!is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  zoom =	  {\n    static int hidden_seen;\n    if (!is_visible(c, style)) {\n      hidden_seen = 1;\n    }\n    if (hidden_seen) {\n      return GLAYPAINT_OK;\n    }\n  }\n  zoom =
@@ -32,18 +32,26 @@ dot-without-round-cap	border-dotted-uniform	src/lower.c	style.cap = dotted ? GSH
 thin-dots-round	border-dotted-thin	src/dash.c	return dotted && width <= 3;	return dotted && width <= 0;
 dotted-seam-dot-single	border-dotted-radius	src/lower.c	!= GLAYPAINT_OK || !dotted || plan.solid ||	!= GLAYPAINT_OK || 1 || plan.solid ||
 radius-border-not-one-line	border-dashed-radius	src/lower.c	  if (rrect_is_round(outer)) {\n    double w = sides[first].w,	  if (0) {\n    double w = sides[first].w,
+clip-from-previous-node	clip-sibling-containers	src/lower.c	    c->clip_parent[i] = c->is_clip[p] ? p : c->clip_parent[p];\n    c->clip_depth[i] = c->clip_depth[p];	    c->clip_parent[i] = c->is_clip[i - 1] ? i - 1 : c->clip_parent[i - 1];\n    c->clip_depth[i] = c->clip_depth[i - 1];
+sticky-at-the-start	sticky-top	src/scroll.c	if (glay_fragment_sticky_shifts(container, have ? &state : NULL, buf, count, &count, NULL) != GLAY_OK) {	if (glay_fragment_sticky_shifts(container, NULL, buf, count, &count, NULL) != GLAY_OK) {
+fixed-box-scrolled	scroll-viewport	src/lower.c	      c->map[0] = aff_identity();	      c->map[0] = aff_translate(c->shift_x[1] * c->dpr, c->shift_y[1] * c->dpr);
+scroll-offset-unclamped	scroll-clamped	src/scroll.c	  inline_offset = hold(unit_px(state.inline_offset), 0, inline_max);\n  block_offset = hold(unit_px(state.block_offset), -reach, block_max - reach);	  inline_offset = unit_px(state.inline_offset);\n  block_offset = unit_px(state.block_offset);\n  (void)hold;
+anchor-shift-dropped	anchor-scroll-shift	src/scroll.c	          dy[i] = k->clip_y ? ay : 0;	          dy[i] = 0; (void)ay;
+thumb-length-of-the-track	scrollbar-thumb-long	src/scrollbar.c	avail * b->port / b->area	avail * b->port / b->port
+scrollbar-corner-unpainted	scrollbar-chromium-extent-both	src/scrollbar.c	    v.h = pad[3];	    v.h = pad[3] - h.thick;
+gutter-content-unclipped	scrollbar-thumb-clear-track	src/lower.c	        if (gutter[0] > 0 || gutter[1] > 0 || gutter[2] > 0 || gutter[3] > 0) {	        if (0 && (gutter[0] > 0 || gutter[1] > 0 || gutter[2] > 0 || gutter[3] > 0)) {
 focus-ring-wider-than-two-pixels	outline-auto-width	src/lower.c	return focus_band(c, map, &mid, u, u, rgba);	return focus_band(c, map, &mid, 3 * u, 3 * u, rgba);
 focus-ring-ignores-the-border	outline-auto-border	src/lower.c	expand = offset - dmin(thinnest, u);	expand = offset - dmin(thinnest, 4 * u);
 border-area-solid-whatever-the-style	bg-clip-border-area-styles	src/lower.c	          area_sides[k] = sides[k];\n	          area_sides[k] = sides[k];\n          area_sides[k].style = sides[k].style == BS_NONE ? BS_NONE : BS_SOLID;\n
 translucent-border-painted-per-side	bg-clip-border-area-dotted	src/lower.c	bool once = c->border_once || sides[first].rgba[3] < 1;	bool once = 0;
 round-and-space-swapped	background-repeat-round-both	src/layer.c	  if (rep_x == REPEAT_ROUND && tw > 0) {	  if (rep_x == REPEAT_SPACE && tw > 0) {
 cover-and-contain-swapped	background-size-cover	src/layer.c	bool fit_height = (aw > ah * pic->ratio) == contain;	bool fit_height = (aw > ah * pic->ratio) != contain;
-fixed-attachment-relative-to-the-box	background-attachment-fixed	src/layer.c	  if (attach == ATTACH_FIXED) {\n    fill_map = s->root_map;	  if (attach == ATTACH_FIXED && s->dpr < 0) {\n    fill_map = s->root_map;
+fixed-attachment-relative-to-the-box	background-attachment-fixed	src/layer.c	    fill_map = s->root_map;	    fill_map = s->map;
 repeat-origin-half-a-tile-off	background-repeat-offset-position	src/layer.c	      out[n].a = glaypaint__snap(p + k * t);\n      out[n].b = glaypaint__snap(p + (k + 1.0) * t);	      out[n].a = glaypaint__snap(p + k * t + t / 2);\n      out[n].b = glaypaint__snap(p + (k + 1.0) * t + t / 2);
 image-orientation-applied-twice	background-image-turned	src/image.c	glaypaint__aff_scale(size_w / dw, size_h / dh), orient(pic->orientation, w, h)));	glaypaint__aff_scale(size_w / dw, size_h / dh), glaypaint__aff_compose(orient(pic->orientation, w, h), orient(pic->orientation, w, h))));
 gradient-straight-not-premultiplied	gradient-smooth-linear-alpha	src/gradient.c	  sg.premultiplied = 1;	  sg.premultiplied = 0;
 gradient-hint-ignored	gradient-smooth-linear-hint	src/gradient.c	        else if (span > 0 && !(hp > 0.4999999999 && hp < 0.5000000001)) {	        else if (0 && span > 0 && !(hp > 0.4999999999 && hp < 0.5000000001)) {
-gradient-space-dropped	gradient-smooth-in-srgb-linear	src/gradient.c	  sg.space = g->space;\n	  memset(&sg.space, 0, sizeof sg.space);\n
+gradient-space-dropped	gradient-smooth-in-srgb-linear	src/gradient.c	  if (g->space_set) {\n    for (size_t i = 0; i < outn; i++) {	  if (0 && g->space_set) {\n    for (size_t i = 0; i < outn; i++) {
 object-fit-contain-and-cover-swapped	object-fit-contain	src/layer.c	bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit == FIT_CONTAIN);	bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit != FIT_CONTAIN);
 border-image-round-floors	border-image-round	src/borderimage.c	      double k = round_d(rl / t);	      double k = floor_d(rl / t);
 nearest-tie-goes-later	object-fit-fill	src/image.c	    m.e += 1.0 / 4096;\n    m.f += 1.0 / 4096;	    m.e -= 1.0 / 4096;\n    m.f -= 1.0 / 4096;

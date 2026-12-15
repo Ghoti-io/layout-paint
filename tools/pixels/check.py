@@ -738,6 +738,14 @@ def command_selftest(args):
 
 # ---- the score -----------------------------------------------------------------------------------------------
 
+def scrollbar_engine(case):
+    """The platform whose scrollbar thickness the render lays out with: the engine a case is recorded in; an analytic case
+    (whose reference is boxes) has Chromium's, the thicker of the two, so that its scrollbars have a size."""
+    if case["oracle"] in pixcase.ENGINES:
+        return case["oracle"]
+    return "chromium" if case["oracle"] == "analytic" else "none"
+
+
 def command_score(args):
     cases, pins, manifest = load_everything()
     tolerance = read_tolerance()
@@ -758,7 +766,7 @@ def command_score(args):
             out = os.path.join(tmp, name + ".pam")
             done = subprocess.run([args.render, FONTS_TABLE, args.fonts, os.path.join(CASES, name + ".html"),
                                    str(case["viewport"][0]), str(case["viewport"][1]), repr(case["dpr"]), out,
-                                   case["oracle"] if case["oracle"] in pixcase.ENGINES else "none"],
+                                   scrollbar_engine(case)],
                                   capture_output=True, text=True, timeout=300)
             if name in pending and done.returncode == 3:
                 owners = {l.split("(owner ")[-1].rstrip(")") for l in done.stderr.splitlines() if l.startswith("refused: ") for l in l[len("refused: "):].split("; ")}

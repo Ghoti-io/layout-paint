@@ -36,6 +36,7 @@
 
 #include "dash.h"
 #include "internal.h"
+#include "scroll.h"
 #include "paintimg.h"
 #include "partial.h"
 #include "text.h"
@@ -133,6 +134,7 @@ typedef struct Ctx {
 
   /* The chain. */
   Aff * map;              ///< Per node, the map to device pixels: scroll offsets, sticky shifts and transforms of the chain.
+  double * shift_x, * shift_y; ///< Per node, what a scroll, sticky or anchor node shifts its content by, in CSS px (scroll.c).
   size_t * clip_parent;   ///< Per node, the nearest ancestor node (not itself) that is a clip.
   size_t * clip_depth;    ///< Per node, how many clips are in its chain, itself included.
   bool * is_clip;
@@ -345,94 +347,12 @@ static double unit_px(GLAY_Unit u) {
 
 /** The scroll offset of the scroll container `fragment`, in physical px: positive when the content has moved up and to the left. */
 static void scroll_offset(Ctx * c, const GLAY_Fragment * fragment, double * dx, double * dy) {
-  const GLAY_ViewSource * view = c->env->view;
-  const GLAY_Box * box = glay_fragment_box(fragment);
-  const GMARK_CSS_Flow * flow = glay_fragment_flow(fragment);
-  GLAY_ScrollState state;
-  GLAY_Node element = NULL;
+  GLAYPAINT_ScrollGeometry g;
   *dx = *dy = 0;
-  if (!box || !flow || !view || view->size < offsetof(GLAY_ViewSource, state) + sizeof view->state || !view->state) {
-    return;
+  if (glaypaint__scroll_geometry(c->context, c->env, fragment, &g)) {
+    *dx = -g.dx;
+    *dy = -g.dy;
   }
-  if (glay_context_box_element(c->context, box, &element) != GLAY_OK || !element) {
-    return;
-  }
-  memset(&state, 0, sizeof state);
-  state.size = sizeof state;
-  if (!view->state(view->user, element, (int)glay_box_pseudo(box), &state)) {
-    return;
-  }
-  {
-    double inline_px = unit_px(state.inline_offset), block_px = unit_px(state.block_offset);
-    GMARK_CSS_Side is = gmark_css_flow_inline_side(flow, true), bs = gmark_css_flow_block_side(flow, true);
-    if (is == GMARK_CSS_SIDE_RIGHT) *dx += inline_px;
-    else if (is == GMARK_CSS_SIDE_LEFT) *dx -= inline_px;
-    else if (is == GMARK_CSS_SIDE_BOTTOM) *dy += inline_px;
-    else *dy -= inline_px;
-    if (bs == GMARK_CSS_SIDE_RIGHT) *dx += block_px;
-    else if (bs == GMARK_CSS_SIDE_LEFT) *dx -= block_px;
-    else if (bs == GMARK_CSS_SIDE_BOTTOM) *dy += block_px;
-    else *dy -= block_px;
-  }
-}
-
-/** What the sticky box `fragment` is shifted by, summed over the scroll containers above it, at the callers' offsets. */
-static GLAYPAINT_Result sticky_shift(Ctx * c, size_t node, double * dx, double * dy) {
-  const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);
-  size_t up = n->parent;
-  *dx = *dy = 0;
-  for (;;) {
-    const GLAY_PaintNode * u = glay_paint_list_node(c->plist, up);
-    const GLAY_Fragment * container = NULL;
-    GLAY_ScrollState state;
-    GLAY_StickyShift * buf = NULL;
-    size_t count = 0, cap = 0;
-    bool have_state = false;
-    if (u->kind == GLAY_PAINT_NODE_SCROLL) {
-      container = u->fragment;
-    }
-    else if (u->kind == GLAY_PAINT_NODE_ROOT) {
-      container = glay_layout_result_fragment(c->result);
-    }
-    if (container) {
-      double sx, sy;
-      scroll_offset(c, container, &sx, &sy);
-      memset(&state, 0, sizeof state);
-      state.size = sizeof state;
-      if (u->kind == GLAY_PAINT_NODE_SCROLL && c->env->view && c->env->view->state) {
-        GLAY_Node element = NULL;
-        const GLAY_Box * box = glay_fragment_box(container);
-        have_state = box && glay_context_box_element(c->context, box, &element) == GLAY_OK && element &&
-            c->env->view->state(c->env->view->user, element, (int)glay_box_pseudo(box), &state);
-      }
-      if (glay_fragment_sticky_shifts(container, have_state ? &state : NULL, NULL, 0, &count, NULL) != GLAY_OK) {
-        return GLAYPAINT_ERR_INTERNAL;
-      }
-      if (count) {
-        cap = count;
-        buf = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, cap, sizeof *buf);
-        if (!buf) {
-          return GLAYPAINT_ERR_OOM;
-        }
-        if (glay_fragment_sticky_shifts(container, have_state ? &state : NULL, buf, cap, &count, NULL) != GLAY_OK) {
-          c->painter->allocator.free_fn(c->painter->allocator.ctx, buf);
-          return GLAYPAINT_ERR_INTERNAL;
-        }
-        for (size_t i = 0; i < count && i < cap; i++) {
-          if (buf[i].fragment == n->fragment) {
-            *dx += unit_px(buf[i].x);
-            *dy += unit_px(buf[i].y);
-          }
-        }
-        c->painter->allocator.free_fn(c->painter->allocator.ctx, buf);
-      }
-    }
-    if (up == 0) {
-      break;
-    }
-    up = u->parent;
-  }
-  return GLAYPAINT_OK;
 }
 
 static bool matrix_is_2d(const double * m) {
@@ -444,18 +364,27 @@ static bool matrix_is_2d(const double * m) {
 static GLAYPAINT_Result chain_make(Ctx * c) {
   c->node_count = glay_paint_list_node_count(c->plist);
   c->map = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->map);
-  c->clip_parent = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->clip_parent);
-  c->clip_depth = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->clip_depth);
-  c->is_clip = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->is_clip);
-  c->open = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->open);
-  c->pending = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->pending);
-  if (!c->map || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending) {
+  /* A scroll container with scrollbars cuts twice: its padding edge, rounded, and its scrollport, a rectangle inside it. The
+     second cut is a clip of its own in the chain, numbered node_count + the node's, so the arrays below hold both. */
+  c->clip_parent = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->clip_parent);
+  c->clip_depth = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->clip_depth);
+  c->is_clip = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->is_clip);
+  c->open = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->open);
+  c->pending = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->pending);
+  c->shift_x = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_x);
+  c->shift_y = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_y);
+  if (!c->map || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending || !c->shift_x || !c->shift_y) {
     return GLAYPAINT_ERR_OOM;
+  }
+  {
+    GLAYPAINT_Result sr = glaypaint__scroll_shifts(c->painter, c->context, c->result, c->env, c->plist, c->shift_x, c->shift_y);
+    if (sr != GLAYPAINT_OK) {
+      return sr;
+    }
   }
   for (size_t i = 0; i < c->node_count; i++) {
     const GLAY_PaintNode * n = glay_paint_list_node(c->plist, i);
     size_t p = i == 0 ? 0 : n->parent;
-    double dx, dy;
     if (i == 0) {
       c->map[0] = aff_identity();
       continue;
@@ -469,12 +398,25 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
     switch (n->kind) {
       case GLAY_PAINT_NODE_ROOT:
         break;
-      case GLAY_PAINT_NODE_SCROLL:
-        scroll_offset(c, n->fragment, &dx, &dy);
+      case GLAY_PAINT_NODE_SCROLL: {
+        double gutter[4] = {0, 0, 0, 0};
         c->is_clip[i] = true;
         c->clip_depth[i]++;
-        c->map[i] = aff_compose(c->map[p], aff_translate(-dx * c->dpr, -dy * c->dpr));
+        if (n->fragment && glay_fragment_scroll(n->fragment)) {
+          glaypaint__physical_gutters(n->fragment, gutter);
+        }
+        if (gutter[0] > 0 || gutter[1] > 0 || gutter[2] > 0 || gutter[3] > 0) {
+          /* The scrollport is cut by a second clip, ahead of this one in the chain: node_count + i. */
+          size_t v = c->node_count + i;
+          c->is_clip[v] = true;
+          c->clip_parent[v] = c->clip_parent[i];
+          c->clip_depth[v] = c->clip_depth[i];
+          c->clip_parent[i] = v;
+          c->clip_depth[i]++;
+        }
+        c->map[i] = aff_compose(c->map[p], aff_translate(c->shift_x[i] * c->dpr, c->shift_y[i] * c->dpr));
         break;
+      }
       case GLAY_PAINT_NODE_CLIP:
         c->is_clip[i] = true;
         c->clip_depth[i]++;
@@ -492,21 +434,10 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
           }
         }
         break;
-      case GLAY_PAINT_NODE_STICKY: {
-        GLAYPAINT_Result r = sticky_shift(c, i, &dx, &dy);
-        if (r != GLAYPAINT_OK) {
-          return r;
-        }
-        c->map[i] = aff_compose(c->map[p], aff_translate(dx * c->dpr, dy * c->dpr));
+      case GLAY_PAINT_NODE_STICKY:
+      case GLAY_PAINT_NODE_ANCHOR:
+        c->map[i] = aff_compose(c->map[p], aff_translate(c->shift_x[i] * c->dpr, c->shift_y[i] * c->dpr));
         break;
-      }
-      case GLAY_PAINT_NODE_ANCHOR: {
-        GLAYPAINT_Result r = refuse(c, "anchor-scroll", "5.5");
-        if (r != GLAYPAINT_OK) {
-          return r;
-        }
-        break;
-      }
       default:
         return GLAYPAINT_ERR_INTERNAL;
     }
@@ -517,59 +448,24 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
 /** The radii of the box whose padding box a scroll or clip node cuts, inner to the border, in device px. */
 static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * style, Rect border, RRect * out);
 
-static GLAYPAINT_Result clip_node_push(Ctx * c, size_t i) {
+static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
+  /* An id past the nodes is the scrollport clip of a scroll container with scrollbars (see chain_make). */
+  bool port = id >= c->node_count;
+  size_t i = port ? id - c->node_count : id;
   const GLAY_PaintNode * n = glay_paint_list_node(c->plist, i);
-  size_t p = n->parent;
-  Aff parent_map = c->map[p];
+  GLAYPAINT_ClipShape shape;
   GSHGEOM_Path * path = NULL;
   RRect rr;
   GLAYPAINT_Result r;
-  double x0 = glaypaint__snap(unit_px(n->rect.x) * c->dpr), y0 = glaypaint__snap(unit_px(n->rect.y) * c->dpr);
-  double x1 = glaypaint__snap((unit_px(n->rect.x) + unit_px(n->rect.width)) * c->dpr);
-  double y1 = glaypaint__snap((unit_px(n->rect.y) + unit_px(n->rect.height)) * c->dpr);
+  if ((r = glaypaint__clip_shape(c->painter, n, c->dpr, port ? 1 : 0, &shape)) != GLAYPAINT_OK) {
+    return r;
+  }
   memset(&rr, 0, sizeof rr);
-  rr.r.x = x0;
-  rr.r.y = y0;
-  rr.r.w = dmax(0, x1 - x0);
-  rr.r.h = dmax(0, y1 - y0);
-  if (n->kind == GLAY_PAINT_NODE_CLIP && n->clip_x != n->clip_y) {
-    /* A clip in one axis only: the other is unbounded. */
-    const double far = 1048576.0;
-    if (!n->clip_x) {
-      rr.r.x = -far;
-      rr.r.w = 2 * far;
-    }
-    else {
-      rr.r.y = -far;
-      rr.r.h = 2 * far;
-    }
-  }
-  else if (n->fragment && glay_fragment_box(n->fragment) && glay_box_style(glay_fragment_box(n->fragment))) {
-    /* The clip follows the padding edge's rounding: the border radii less the border widths. */
-    const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(glay_fragment_box(n->fragment));
-    double bw[4], zoom = gmark_css_computed_effective_zoom(style);
-    Rect outer;
-    RRect border;
-    for (int k = 0; k < 4; k++) {
-      if (!glaypaint__read_length(gmark_css_computed_root(style, c->painter->props.border_width[k]), zoom, c->dpr, 0, &bw[k])) {
-        bw[k] = 0;
-      }
-    }
-    outer.x = rr.r.x - bw[GLAYPAINT_LEFT];
-    outer.y = rr.r.y - bw[GLAYPAINT_TOP];
-    outer.w = rr.r.w + bw[GLAYPAINT_LEFT] + bw[GLAYPAINT_RIGHT];
-    outer.h = rr.r.h + bw[GLAYPAINT_TOP] + bw[GLAYPAINT_BOTTOM];
-    if ((r = style_radii(c, style, outer, &border)) != GLAYPAINT_OK) {
-      return r;
-    }
-    {
-      RRect inner = rrect_inset(&border, bw);
-      inner.r = rr.r;
-      for (int k = 0; k < 4; k++) {
-        rr.c[k] = inner.c[k];
-      }
-    }
-  }
+  rr.r.x = shape.x;
+  rr.r.y = shape.y;
+  rr.r.w = shape.w;
+  rr.r.h = shape.h;
+  memcpy(rr.c, shape.c, sizeof rr.c);
   if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
   }
@@ -577,7 +473,7 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t i) {
     gshgeom_path_destroy(path);
     return r;
   }
-  return clip_push_path(c, path, parent_map);
+  return clip_push_path(c, path, c->map[n->parent]);
 }
 
 /** Put the scene list in the clip state of `node`: pop the clips it is not inside and push the ones it is. */
@@ -681,6 +577,22 @@ static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * st
     }
   }
   return GLAYPAINT_OK;
+}
+
+GLAYPAINT_Result glaypaint__style_radii(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
+    double y, double w, double h, GSHGEOM_Corner out[4]) {
+  Ctx probe;
+  Rect border = {x, y, w, h};
+  RRect rr;
+  GLAYPAINT_Result r;
+  memset(&probe, 0, sizeof probe);
+  probe.painter = (GLAYPAINT_Painter *)painter; /* style_radii reads the painter's properties and the ratio, nothing else */
+  probe.dpr = dpr;
+  r = style_radii(&probe, style, border, &rr);
+  if (r == GLAYPAINT_OK) {
+    memcpy(out, rr.c, 4 * sizeof *out);
+  }
+  return r;
 }
 
 /** A color that has not been converted yet is a refusal naming the form, and the part is not drawn. */
@@ -1371,6 +1283,70 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
   return GLAYPAINT_OK;
 }
 
+/** The scrollbars of a scroll container, over its borders and inside its padding edge (scrollbar.c says what they are). */
+static GLAYPAINT_Result draw_scrollbars(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, Aff map,
+    const RRect * outer, const double bw[4]) {
+  const GLAY_FragmentScroll * sc = it->fragment ? glay_fragment_scroll(it->fragment) : NULL;
+  GLAYPAINT_BarFill fills[GLAYPAINT_BAR_FILLS];
+  size_t count = 0;
+  const char * refused = NULL;
+  RRect padding = rrect_inset(outer, bw);
+  double pad[4] = {padding.r.x, padding.r.y, padding.r.w, padding.r.h};
+  bool rounded = false, clipped = false;
+  GLAYPAINT_Result r;
+  if (!sc || !sc->scroll_container || !(sc->inline_scrollbar || sc->block_scrollbar)) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = glaypaint__scrollbar_fills(c->painter, c->context, c->env, style, it->fragment, c->dpr, pad, fills, &count, &refused)) !=
+      GLAYPAINT_OK) {
+    return r;
+  }
+  if (refused) {
+    return refuse(c, refused, "5.7");
+  }
+  for (int k = 0; k < 4; k++) {
+    rounded = rounded || (padding.c[k].rx > 0 && padding.c[k].ry > 0);
+  }
+  for (size_t i = 0; i < count; i++) {
+    GSHGEOM_Path * path = NULL;
+    RRect shape;
+    memset(&shape, 0, sizeof shape);
+    shape.r.x = fills[i].x;
+    shape.r.y = fills[i].y;
+    shape.r.w = fills[i].w;
+    shape.r.h = fills[i].h;
+    for (int k = 0; k < 4; k++) {
+      shape.c[k].rx = shape.c[k].ry = fills[i].radius;
+    }
+    if (rounded && !clipped) {
+      /* The scrollbars lie in the padding box, whose corners are rounded: they are cut by it. */
+      GSHGEOM_Path * edge = NULL;
+      if ((r = path_new(c, &edge)) != GLAYPAINT_OK) {
+        return r;
+      }
+      if ((r = path_add_rrect(edge, &padding)) != GLAYPAINT_OK) {
+        gshgeom_path_destroy(edge);
+        return r;
+      }
+      if ((r = clip_push_path(c, edge, map)) != GLAYPAINT_OK) {
+        return r;
+      }
+      clipped = true;
+    }
+    if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if ((r = path_add_rrect(path, &shape)) != GLAYPAINT_OK) {
+      gshgeom_path_destroy(path);
+      return r;
+    }
+    if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, fills[i].rgba, map)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return clipped ? clip_pop(c) : GLAYPAINT_OK;
+}
+
 /** The surface the files that draw images are lent: the scene, the chain of the item and the viewport's. */
 static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   memset(surface, 0, sizeof *surface);
@@ -1662,6 +1638,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       return r;
     }
     c->partial = NULL; /* an outline is drawn whole whatever the border is */
+  }
+  if ((r = draw_scrollbars(c, it, style, map, &outer, bw)) != GLAYPAINT_OK) {
+    return r;
   }
 
   /* The outline is drawn with the others of its group, after the content. */
@@ -1989,13 +1968,6 @@ static GLAYPAINT_Result sweep(Ctx * c, const GMARK_CSS_Computed_Style * style) {
     if (gmark_css_computed_is_initial_status(style, row->id, &initial) != GMARK_CSS_OK || initial) {
       continue;
     }
-    /* overflow: hidden and clip are clips of the chain, which is built; scroll and auto need scrollbars. */
-    if (strncmp(row->property, "overflow-", 9) == 0 && strncmp(row->property, "overflow-clip-margin", 20) != 0) {
-      const GMARK_CSS_Value * v = gmark_css_computed_root(style, row->id);
-      if (glaypaint__is_keyword(v, "hidden") || glaypaint__is_keyword(v, "clip") || glaypaint__is_keyword(v, "visible")) {
-        continue;
-      }
-    }
     if ((r = refuse(c, row->property, row->owner)) != GLAYPAINT_OK) {
       return r;
     }
@@ -2164,6 +2136,8 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.is_clip);
     a->free_fn(a->ctx, c.open);
     a->free_fn(a->ctx, c.pending);
+    a->free_fn(a->ctx, c.shift_x);
+    a->free_fn(a->ctx, c.shift_y);
     a->free_fn(a->ctx, c.outlines);
     a->free_fn(a->ctx, c.frames);
     a->free_fn(a->ctx, c.pieces);

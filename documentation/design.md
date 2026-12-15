@@ -140,7 +140,7 @@ reorders: stacking is layout's, tested there.
 * **The chain.** Each node of the list's chain (scroll, clip, transform, sticky) has an affine map in device pixels; a
   clip node is a rectangle rounded by the padding edge's radii (the border radii less the border widths); a switch from one
   node to another pops and pushes the clips of the two chains down to their common ancestor. A 3D transform is refused
-  (`transform-3d`, 5.11) and an anchor-scroll node is refused (`anchor-scroll`, 5.5).
+  (`transform-3d`, 5.11). Scrolling, sticky and anchor nodes are maps too (section 14).
 * **The canvas.** The root's background color paints the canvas; a root with none and no image hands it to the `body`
   (CSS Backgrounds 3, 2.11.2), which then paints no background of its own. The canvas covers the viewport.
 * **Colors.** A computed color is converted once, to the way a browser holds it: an alpha rounded to a byte, and each channel
@@ -249,3 +249,60 @@ ellipsis, a leader's copies, an initial letter's object) and the ruby and emphas
 a line that holds one is reported by the property that asked for it (`hyphens`, `text-overflow`, `block-ellipsis`,
 `content`, `initial-letter`, `text-emphasis-style`, `ruby-position`), as is a face with color layers (`font-palette`),
 which is drawn from its outlines meanwhile. They are owned by step 5.3.1.
+
+## 14. Clips, scrolling and scrollbars
+
+Layout gives the chain; the painter gives each node its map and each clip node its shape (`src/scroll.c`, `src/clip.c`,
+`src/scrollbar.c`).
+
+* **Scroll offsets.** The caller's view source says where each scroll container is scrolled, as logical offsets from the
+  initial position toward the end edges (CSS Overflow 3, 2.2: a horizontal offset in a right-to-left box, or a block offset
+  in `vertical-rl`, is measured from the right edge). The painter holds an offset to the range the scrolling area leaves
+  (a block offset may go below zero by the content alignment's reach), and shifts the container's content by the offset's
+  opposite, in the physical directions of its flow. The viewport is the scroll node whose fragment is the initial
+  containing block's; its offset is asked of the root element, and a fixed box's chain starts at the root, so it is not
+  moved by it.
+* **Sticky and anchor shifts.** The sticky shifts are layout's, asked once for each scroll container at its offset and
+  added to the nodes of the boxes that are sticky. An anchor node's shift is how far its anchor's chain has moved from
+  its own parent's, plus the offset remembered, in the axes it compensates in (CSS Anchor Positioning 1, 3.3); an anchor's
+  chain can come later in the list than the node that uses it, and can hold further anchor nodes, so each node's move is
+  worked out once, iteratively.
+* **Clips.** A clip node's rectangle is layout's: for a scroll container the padding box (the scrollport and the gutters),
+  for another clip the overflow clip edge (the padding box moved by `overflow-clip-margin`, per side and per visual box).
+  It is rounded only when both axes clip. Its corners are the border radii less the border widths, and a clip edge outside
+  the border edge takes the corner shaping of an outer box shadow of the same spread (CSS Backgrounds 3, border-radius
+  outset): a radius larger than the outset grows by it times a factor that leaves a small radius and a large outset
+  nearly sharp, and a square corner stays square. A scroll container with scrollbars is cut twice, by its padding edge and by its scrollport, so
+  that what lies under a transparent track is not shown.
+* **Scrollbars.** The gutters are layout's (their thickness from the environment: the platform's `auto` and `thin`
+  widths; `scrollbar-width: none` has none), and the painter fills them. The look of a scrollbar is the user agent's, and
+  the pinned browsers differ (Chromium draws arrow buttons and a pill, Firefox a thin pill; neither screenshot shows the
+  root's), so one flat design is drawn for every box: a track the whole length of the gutter (the corner where two
+  scrollbars meet belongs to the block-axis track), and a pill thumb inset a quarter of the thickness (rounded to a device
+  pixel) on each side, whose length is the scrollport's share of the scrolling area of the track (at least twice the
+  thickness) and whose place is the offset's share of its range, reversed for a reversed axis. A scrollbar with nothing to
+  scroll has its track and no thumb; a gutter reserved with no scrollbar is empty. `scrollbar-color` gives the thumb and
+  the track, `auto` the light platform pair. Scrollbars are drawn with the box's decorations after its border, cut by the
+  padding edge when that is rounded.
+* **Containment.** `contain: paint` (and `strict` and `content`) and `content-visibility: hidden` or `auto` are clips and
+  skipped contents that layout has already made, in the chain and in what it paints; the painter draws what it is given.
+* **`position-visibility`.** Layout hides a box whose default anchor is wholly clipped, at the scroll offsets the view
+  source gives it, and a hidden box is not in the paint list; the caller's offsets must therefore be known to the view
+  source when layout runs, not only when the painter does.
+
+What the pixel gate says about it. A scrollbar's shape is not recorded in a browser: thumbs are compared with a page of
+boxes that draws the same design (`scrollbar-thumb-*`, analytic cases, with the ink and mass tolerance of text since the
+pill's edge is blended); the gutter and the track are compared in each browser, with the same opaque color for the thumb
+and the track (`scrollbar-chromium-*`, `scrollbar-firefox-*`), so that the browser's own thumb does not show. Where a
+browser differs from the text or from the other it is recorded in one only, or not at all: Chromium reserves no gutter
+for `scrollbar-gutter: stable` on `overflow: hidden`, which Overflow 3 says it does (the case is Firefox's); Chromium
+draws the scrollbars of a box with a border radius unclipped at the rounded corner and Firefox squares the corner, so
+the rounded cut is the painter's own and has no browser case; and neither pinned browser applies the per-side or logical
+`overflow-clip-margin-*` longhands, nor a negative margin on the longhands, so those are analytic or have no case. A
+scroll position is applied after layout (the painter shifts what the scrolling moves), which is what a page does between
+two layouts; a case that is to be laid out again at its positions, because position-visibility is judged there, says
+`scroll-layout: after`.
+
+Not built, with the slice that will: the color scheme of a scrollbar (the dark pair, `color-scheme`; 5.6), a
+`scrollbar-color` that is not an sRGB color (5.7), overlay scrollbars and the root's own scrollbars (the pinned browsers'
+screenshots show neither), and arrow buttons.

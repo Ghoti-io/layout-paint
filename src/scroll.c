@@ -1,0 +1,350 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * What the chain's scroll, sticky and anchor nodes move what is under them by (CSS Overflow 3, 2; CSS Positioned Layout
+ * 3, "sticky positioning"; CSS Anchor Positioning 1, "default scroll shift"), and the geometry of a scroll container
+ * that its scrollbars are drawn from.
+ *
+ * Layout places a box the same at any scroll offset. The offsets are the caller's (the environment's view source), so a
+ * scroll costs a repaint and no layout. Each node's own shift is worked out once, in CSS px and physical directions;
+ * the lowering composes it into the node's map.
+ */
+
+#include "scroll.h"
+
+#include <ghoti.io/markup/css/css_logical.h>
+
+#include <stdint.h>
+#include <string.h>
+
+/** The element a scroll container's state is asked for: its own, or for the viewport the root element's. */
+static bool container_element(GLAY_Context * context, const GLAY_Fragment * fragment, GLAY_Node * element, int * pseudo) {
+  const GLAY_Box * box = glay_fragment_box(fragment);
+  *element = NULL;
+  *pseudo = 0;
+  if (!box) {
+    return false;
+  }
+  if (glay_context_box_element(context, box, element) == GLAY_OK && *element) {
+    *pseudo = (int)glay_box_pseudo(box);
+    return true;
+  }
+  /* The viewport's box has no element: the state of the root element stands for it. */
+  *element = NULL;
+  for (const GLAY_Box * k = glay_box_first_child(box); k; k = glay_box_next_sibling(k)) {
+    if (!glay_box_anonymous(k) && glay_box_pseudo(k) == GLAY_PSEUDO_NONE && glay_context_box_element(context, k, element) == GLAY_OK &&
+        *element) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** What the caller's view says of `fragment`'s scroll position, zero when it says nothing. */
+static bool read_state(GLAY_Context * context, const GLAY_Environment * env, const GLAY_Fragment * fragment, GLAY_ScrollState * state) {
+  const GLAY_ViewSource * view = env->view;
+  GLAY_Node element;
+  int pseudo;
+  memset(state, 0, sizeof *state);
+  state->size = sizeof *state;
+  if (!view || view->size < offsetof(GLAY_ViewSource, state) + sizeof view->state || !view->state) {
+    return false;
+  }
+  if (!container_element(context, fragment, &element, &pseudo)) {
+    return false;
+  }
+  return view->state(view->user, element, pseudo, state);
+}
+
+static double unit_px(GLAY_Unit u) {
+  return glay_unit_to_px(u);
+}
+
+/** `v` held to [lo, hi]. */
+static double hold(double v, double lo, double hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+bool glaypaint__scroll_geometry(GLAY_Context * context, const GLAY_Environment * env, const GLAY_Fragment * fragment,
+    GLAYPAINT_ScrollGeometry * out) {
+  const GLAY_FragmentScroll * sc = fragment ? glay_fragment_scroll(fragment) : NULL;
+  const GMARK_CSS_Flow * flow = fragment ? glay_fragment_flow(fragment) : NULL;
+  GLAY_LogicalRect area;
+  GLAY_ScrollState state;
+  double reach, inline_max, block_max, inline_offset, block_offset;
+  GMARK_CSS_Side is, bs;
+  memset(out, 0, sizeof *out);
+  if (!sc || !flow || !sc->scroll_container || !glay_fragment_scrolling_area(fragment, &area)) {
+    return false;
+  }
+  read_state(context, env, fragment, &state);
+  /* The scrollport and the scrolling area, along the axes of the fragment, in CSS px. */
+  out->inline_port = unit_px(sc->scrollport.size.inline_size);
+  out->block_port = unit_px(sc->scrollport.size.block_size);
+  out->inline_area = unit_px(area.size.inline_size);
+  out->block_area = unit_px(area.size.block_size);
+  reach = unit_px(sc->block_start_reach);
+  /* An offset is held to the range the scrolling area leaves (Overflow 3, 2.2): from the initial position toward the end
+     edges, and where content alignment put the initial position past the start, that much below it as well. */
+  inline_max = out->inline_area > out->inline_port ? out->inline_area - out->inline_port : 0;
+  block_max = out->block_area > out->block_port ? out->block_area - out->block_port : 0;
+  inline_offset = hold(unit_px(state.inline_offset), 0, inline_max);
+  block_offset = hold(unit_px(state.block_offset), -reach, block_max - reach);
+  out->inline_max = inline_max;
+  out->block_max = block_max;
+  out->inline_offset = inline_offset;
+  out->block_offset = block_offset;
+  out->block_min = -reach;
+  /* The physical directions the logical ends are in. */
+  is = gmark_css_flow_inline_side(flow, true);
+  bs = gmark_css_flow_block_side(flow, true);
+  out->horizontal = glay_flow_inline_is_horizontal(flow);
+  out->inline_reversed = is == GMARK_CSS_SIDE_LEFT || is == GMARK_CSS_SIDE_TOP;
+  out->block_reversed = bs == GMARK_CSS_SIDE_LEFT || bs == GMARK_CSS_SIDE_TOP;
+  /* How far the content has moved toward the right and downward, the opposite of the offsets' physical direction. */
+  out->dx = 0;
+  out->dy = 0;
+  {
+    double i = out->inline_reversed ? -inline_offset : inline_offset, b = out->block_reversed ? -block_offset : block_offset;
+    if (out->horizontal) {
+      out->dx += i;
+      out->dy += b;
+    }
+    else {
+      out->dy += i;
+      out->dx += b;
+    }
+  }
+  return true;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Sticky shifts, once for each scroll container                                                                      */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** The nodes whose fragment is a sticky box, by fragment pointer: an open-addressed table, so that a container's shifts
+    find their nodes in one lookup each. */
+typedef struct StickyTable {
+  const GLAY_Fragment ** fragment;
+  size_t * node;
+  size_t cap;
+} StickyTable;
+
+static size_t pointer_hash(const void * p, size_t cap) {
+  return (size_t)(((uintptr_t)p >> 4) * 11400714819323198485ull) & (cap - 1);
+}
+
+static void sticky_put(StickyTable * t, const GLAY_Fragment * f, size_t node) {
+  size_t h = pointer_hash(f, t->cap);
+  while (t->fragment[h]) {
+    h = (h + 1) & (t->cap - 1);
+  }
+  t->fragment[h] = f;
+  t->node[h] = node;
+}
+
+static bool sticky_get(const StickyTable * t, const GLAY_Fragment * f, size_t * node) {
+  size_t h = pointer_hash(f, t->cap);
+  while (t->fragment[h]) {
+    if (t->fragment[h] == f) {
+      *node = t->node[h];
+      return true;
+    }
+    h = (h + 1) & (t->cap - 1);
+  }
+  return false;
+}
+
+/** Add what scroll container `container` shifts below it, at its declared state, to the sticky nodes' shifts. */
+static GLAYPAINT_Result add_sticky(const GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_Environment * env,
+    const GLAY_Fragment * container, bool is_viewport, const StickyTable * table, double * dx, double * dy) {
+  const GLAYPAINT_Allocator * a = &painter->allocator;
+  GLAY_ScrollState state;
+  GLAY_StickyShift * buf;
+  size_t count = 0;
+  bool have = read_state(context, env, container, &state);
+  (void)is_viewport;
+  if (glay_fragment_sticky_shifts(container, have ? &state : NULL, NULL, 0, &count, NULL) != GLAY_OK) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  if (!count) {
+    return GLAYPAINT_OK;
+  }
+  buf = (GLAY_StickyShift *)a->calloc_fn(a->ctx, count, sizeof *buf);
+  if (!buf) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  if (glay_fragment_sticky_shifts(container, have ? &state : NULL, buf, count, &count, NULL) != GLAY_OK) {
+    a->free_fn(a->ctx, buf);
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  for (size_t i = 0; i < count; i++) {
+    size_t node;
+    if (sticky_get(table, buf[i].fragment, &node)) {
+      dx[node] += unit_px(buf[i].x);
+      dy[node] += unit_px(buf[i].y);
+    }
+  }
+  a->free_fn(a->ctx, buf);
+  return GLAYPAINT_OK;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The anchors' shifts                                                                                                */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/**
+ * How far the chain of node `node` has moved what is under it, in each axis: the scrolls and the sticky and anchor
+ * shifts on it, summed to the root. A node's is its parent's plus its own shift; an anchor node's own shift is the move
+ * of its anchor's chain less its parent's, plus the offset remembered, in the axes it compensates in (CSS Anchor
+ * Positioning 1, "default scroll shift"). The anchor's chain may be a node that comes after the anchor node in the list,
+ * and may hold further anchor nodes, so each node's is worked out once, on an explicit stack.
+ */
+static GLAYPAINT_Result moves_work(const GLAYPAINT_Painter * painter, const GLAY_PaintList * list, double * dx, double * dy) {
+  const GLAYPAINT_Allocator * a = &painter->allocator;
+  size_t n = glay_paint_list_node_count(list), top = 0;
+  double * mx = (double *)a->calloc_fn(a->ctx, n + 1, sizeof *mx), * my = (double *)a->calloc_fn(a->ctx, n + 1, sizeof *my);
+  uint8_t * state = (uint8_t *)a->calloc_fn(a->ctx, n + 1, 1); /* 0 unseen, 1 on the stack, 2 done */
+  size_t * stack = (size_t *)a->calloc_fn(a->ctx, n + 1, sizeof *stack);
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  if (!mx || !my || !state || !stack) {
+    r = GLAYPAINT_ERR_OOM;
+    goto done;
+  }
+  for (size_t root = 0; root < n; root++) {
+    if (state[root] == 2) {
+      continue;
+    }
+    stack[top++] = root;
+    state[root] = 1;
+    while (top) {
+      size_t i = stack[top - 1];
+      const GLAY_PaintNode * k = glay_paint_list_node(list, i);
+      size_t up = i == 0 ? 0 : k->parent, anchor = k->anchor;
+      bool anchored = i != 0 && k->kind == GLAY_PAINT_NODE_ANCHOR;
+      bool waiting = false;
+      if (i != 0 && state[up] != 2) {
+        if (state[up] == 1) {
+          r = GLAYPAINT_ERR_INTERNAL; /* a chain that is its own parent's */
+          goto done;
+        }
+        stack[top++] = up;
+        state[up] = 1;
+        waiting = true;
+      }
+      if (anchored && anchor < n && state[anchor] != 2) {
+        if (state[anchor] == 1) {
+          r = GLAYPAINT_ERR_INTERNAL; /* an anchor whose chain holds the box that is anchored to it */
+          goto done;
+        }
+        stack[top++] = anchor;
+        state[anchor] = 1;
+        waiting = true;
+      }
+      if (waiting) {
+        continue;
+      }
+      top--;
+      mx[i] = i == 0 ? 0 : mx[up];
+      my[i] = i == 0 ? 0 : my[up];
+      if (i != 0) {
+        if (anchored) {
+          double ax = anchor < n ? mx[anchor] - mx[up] + unit_px(k->remembered_x) : 0;
+          double ay = anchor < n ? my[anchor] - my[up] + unit_px(k->remembered_y) : 0;
+          dx[i] = k->clip_x ? ax : 0;
+          dy[i] = k->clip_y ? ay : 0;
+        }
+        mx[i] += dx[i];
+        my[i] += dy[i];
+      }
+      state[i] = 2;
+    }
+  }
+done:
+  a->free_fn(a->ctx, mx);
+  a->free_fn(a->ctx, my);
+  a->free_fn(a->ctx, state);
+  a->free_fn(a->ctx, stack);
+  return r;
+}
+
+GLAYPAINT_Result glaypaint__scroll_shifts(const GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_LayoutResult * result,
+    const GLAY_Environment * env, const GLAY_PaintList * list, double * dx, double * dy) {
+  const GLAYPAINT_Allocator * a = &painter->allocator;
+  size_t n = glay_paint_list_node_count(list), stickies = 0, cap = 16;
+  const GLAY_Fragment * icb = glay_layout_result_fragment(result);
+  StickyTable table;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  memset(&table, 0, sizeof table);
+  memset(dx, 0, (n + 1) * sizeof *dx);
+  memset(dy, 0, (n + 1) * sizeof *dy);
+  for (size_t i = 1; i < n; i++) {
+    stickies += glay_paint_list_node(list, i)->kind == GLAY_PAINT_NODE_STICKY;
+  }
+  while (cap < stickies * 2) {
+    cap *= 2;
+  }
+  table.cap = cap;
+  table.fragment = (const GLAY_Fragment **)a->calloc_fn(a->ctx, cap, sizeof *table.fragment);
+  table.node = (size_t *)a->calloc_fn(a->ctx, cap, sizeof *table.node);
+  if (!table.fragment || !table.node) {
+    r = GLAYPAINT_ERR_OOM;
+    goto done;
+  }
+  for (size_t i = 1; i < n; i++) {
+    const GLAY_PaintNode * k = glay_paint_list_node(list, i);
+    if (k->kind == GLAY_PAINT_NODE_STICKY && k->fragment) {
+      sticky_put(&table, k->fragment, i);
+    }
+  }
+  /* The scrolls: each scroll container moves its content back by its offset. */
+  for (size_t i = 1; i < n; i++) {
+    const GLAY_PaintNode * k = glay_paint_list_node(list, i);
+    GLAYPAINT_ScrollGeometry g;
+    if (k->kind == GLAY_PAINT_NODE_SCROLL && k->fragment && glaypaint__scroll_geometry(context, env, k->fragment, &g)) {
+      dx[i] = -g.dx;
+      dy[i] = -g.dy;
+    }
+  }
+  /* The sticky shifts, container by container: the viewport's and each scroll node's. */
+  if (stickies) {
+    bool icb_listed = false;
+    for (size_t i = 1; i < n && r == GLAYPAINT_OK; i++) {
+      const GLAY_PaintNode * k = glay_paint_list_node(list, i);
+      if (k->kind == GLAY_PAINT_NODE_SCROLL && k->fragment) {
+        icb_listed = icb_listed || k->fragment == icb;
+        r = add_sticky(painter, context, env, k->fragment, k->fragment == icb, &table, dx, dy);
+      }
+    }
+    if (r == GLAYPAINT_OK && !icb_listed && icb) {
+      r = add_sticky(painter, context, env, icb, true, &table, dx, dy);
+    }
+  }
+  if (r == GLAYPAINT_OK) {
+    r = moves_work(painter, list, dx, dy);
+  }
+done:
+  a->free_fn(a->ctx, table.fragment);
+  a->free_fn(a->ctx, table.node);
+  return r;
+}

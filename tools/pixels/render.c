@@ -46,6 +46,7 @@
 #include <ghoti.io/image/image.h>
 #include <ghoti.io/layout-paint/layout-paint.h>
 #include <ghoti.io/layout/layout.h>
+#include <ghoti.io/layout/paint.h>
 #include <ghoti.io/markup/css.h>
 #include <ghoti.io/markup/html.h>
 #include <ghoti.io/markup/tree.h>
@@ -384,8 +385,8 @@ int main(int argc, char ** argv) {
   GLAYPAINT_Result pr;
   int status = 0;
 
-  if (argc != 8) {
-    fprintf(stderr, "usage: render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam\n");
+  if (argc != 8 && argc != 9) {
+    fprintf(stderr, "usage: render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam [chromium|firefox|none]\n");
     return 2;
   }
   case_path = argv[3];
@@ -471,16 +472,39 @@ int main(int argc, char ** argv) {
   memset(&view, 0, sizeof view);
   view.size = sizeof view;
   view.relevant = on_screen;
+  view.state = rv_state;
+  rv_read_scrolls(markup, case_path);
   memset(&env, 0, sizeof env);
   env.view = &view;
   env.version = 1;
   env.viewport_width = vw;
   env.viewport_height = vh;
-  /* No scrollbar room: both browsers' screenshots show none of the root's (tools/pixels/PROBES.md); a scroll
-     container's own are slice 5.5's. */
+  /* The platform's scrollbars of the browser the case is recorded in (an eighth argument; none by default, so a case
+     recorded in both browsers has no scrollbar that takes room). Both browsers' screenshots show none of the root's
+     (tools/pixels/PROBES.md section 1), so the cases leave the root without. */
+  {
+    double auto_px = 0, thin_px = 0;
+    bool clamped = false;
+    if (!rv_thickness(argc == 9 ? argv[8] : "none", &auto_px, &thin_px)) {
+      die("the browser a scrollbar's thickness is for is chromium, firefox or none", argv[8]);
+    }
+    env.scrollbar_thickness = glay_unit_from_raw((int64_t)(auto_px * 64), &clamped);
+    env.scrollbar_thin_thickness = glay_unit_from_raw((int64_t)(thin_px * 64), &clamped);
+  }
   env.device_pixel_ratio = dpr;
   if (glay_context_layout(context, &env, &result, &error) != GLAY_OK) {
     die(case_path, error.message ? error.message : "layout failed");
+  }
+  g_rv_live = rv_resolve(context, result, case_path);
+  if (g_rv_live && g_rv_layout_after) {
+    /* The scroll positions are known in the flows of their containers now. A page laid out before it scrolled has the
+       painter shift what the scroll moves (the default of a case); one laid out again at the positions has layout judge
+       position-visibility there, and what the painter shifts is then nothing, for layout remembers the positions. */
+    glay_layout_result_unref(result);
+    result = NULL;
+    if (glay_context_layout(context, &env, &result, &error) != GLAY_OK) {
+      die(case_path, error.message ? error.message : "layout failed");
+    }
   }
   if (g_layout_refusals) {
     die(case_path, "layout refused part of the page, which is not the painter's to paint around");
