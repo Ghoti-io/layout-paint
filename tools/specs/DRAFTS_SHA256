@@ -1,0 +1,38 @@
+# The Editors' Drafts the painting of layout-paint is written from, as the Bikeshed sources (Overview.bs) of
+# w3c/csswg-drafts at the commit in tools/specs/DRAFTS_COMMIT (the commit the layout and markup libraries pin too).
+# A commit never changes; the rendered pages at drafts.csswg.org do. tools/specs/fetch.sh puts each in
+# third_party/specs/ under the name in the second column and checks it against the first.
+#
+# sha256	name	path
+34279ba946b17a89de419263fb59491e2c4a49fb0042be6b5bc3fbf420aa6f99	compositing-1.bs	compositing-1/Overview.bs
+5119e57464695b40659e52bb19dbab978f3440c1665b63e952d158d0474ffb08	css-backgrounds-3.bs	css-backgrounds-3/Overview.bs
+cb485ae98d11cf0d4b5a49ed97742ec472a8c0a60f51879e80c3de440f7ad793	css-backgrounds-4.bs	css-backgrounds-4/Overview.bs
+738e1fdd6baded87e7f0b63f08de3746501f4a9eecf21bece1b7962ccfaf345a	css-images-3.bs	css-images-3/Overview.bs
+6ede5bd2cc61431c16ce61240e4be106c7c2a93a1f3a608f90e775ba36e1d5c4	css-images-4.bs	css-images-4/Overview.bs
+9ef76821bb43a6e94601940098543e9f4af6e540f006d19037950de08c904520	css-images-5.bs	css-images-5/Overview.bs
+60fc0f68ed1534572b40634080b41495fb8e9fb1adccef73a49f21101327128e	css-masking-1.bs	css-masking-1/Overview.bs
+de62bcc39c45c4b692acda89569d4278f8a9be77e54b3c07798e56637f9bf963	filter-effects-1.bs	filter-effects-1/Overview.bs
+b71a5a83b6e074987c973caf29651842033f0664dfac94938f1cd9a4fa6a4723	filter-effects-2.bs	filter-effects-2/Overview.bs
+efa546b47442be30a773fd60b1a236b206720ea7942d88cfd539ebc6b32c95ee	css-transforms-1.bs	css-transforms-1/Overview.bs
+088bd50ed41701612c3f9b6672c5092c5749991d4a54fe49d74ea9c903bdd078	css-transforms-2.bs	css-transforms-2/Overview.bs
+db3f0c5f70d39229833dbee04c3d09a4df422c321350a87311dbc5bdf0761a8f	css-text-decor-4.bs	css-text-decor-4/Overview.bs
+f8f2e69eb3af4549cbd486cf916f254195b4a1332f4d1a54fb3b73de688f081e	css-ui-4.bs	css-ui-4/Overview.bs
+e29bf0b59d3e4fcea8da92715b156413b2cfc31db5d2ec2199cfe8446f1f65c7	css-scrollbars-1.bs	css-scrollbars-1/Overview.bs
+24022ec6b7c6e64f93350aeac32b36789861366058db360bed10e2a7eb4398cb	css-overflow-3.bs	css-overflow-3/Overview.bs
+a0d0dbb6c9e9697cef9adf91c5deb68e6481f2f46e1109c0df5cf13c66bae857	css-overflow-4.bs	css-overflow-4/Overview.bs
+5a4c3c519d56c9b49769922fe960efe566251bdd745c6aa85ad9ff835d6f7cf7	css-overflow-5.bs	css-overflow-5/Overview.bs
+64995f5bcef11e05e859bba3a3888d1fb3ff17fb29d4f395d3df8758b6857893	css-fonts-4.bs	css-fonts-4/Overview.bs
+a3e3e1beccd6f391b2dcc75ee975f28bb89255154e290463f1f342f4ecccebad	css-fonts-5.bs	css-fonts-5/Overview.bs
+5fa772703b17ffc82bb769885288fe6431e2937cd9ac662b7e78e31c63e8fe7f	css-pseudo-4.bs	css-pseudo-4/Overview.bs
+c64d3af8ac7ea04250f9dbf2cac1541f50aeb307d57b54fc5130b2903f2e6751	css-position-4.bs	css-position-4/Overview.bs
+1338db0db6dbfb8b719d4f54e6288a044eae71e2eda91c2305edea4f5e7d69bd	css-color-4.bs	css-color-4/Overview.bs
+a4ae9f7ed3eea2353f3535efda83d0c202ef0178d0fa69318699f277ee9c9100	css-values-4.bs	css-values-4/Overview.bs
+00145da8d97858947c924339ef22e582bb6d5ff74a3b00547c8eb2733bf0d187	css-borders-4.bs	css-borders-4/Overview.bs
+cbe8ff5046ff0bedd935222301e09cde691f70827b9b30adddc2c010424739bc	css-color-adjust-1.bs	css-color-adjust-1/Overview.bs
+cbd7ff8ac113ad26c0598a675e8650be519629e4d6539399040134b2be4d1ceb	css-color-hdr-1.bs	css-color-hdr-1/Overview.bs
+7046b700d918d5b44a57d036068927e5eb83eeefadc78e15794663677b3f66cd	css-color-5.bs	css-color-5/Overview.bs
+7fbe5b52b46edcaf01824b468f6ca0152d526259c7382911b16987f1c5d8bb22	fill-stroke-3.bs	fill-stroke-3/Overview.bs
+e2a5d16a6d648a51eb78b185603497ae3a621102a3b6ada6ac0cd8f5e859dbdb	css-image-animation-1.bs	css-image-animation-1/Overview.bs
+1bcadd260971daa5cc601a4cb56c8cf26f3ae6db1d9ac87b512134fdf344ea93	css-highlight-api-1.bs	css-highlight-api-1/Overview.bs
+001b9f390eb27d6efe4e934fb1e72370c338eaec811e560500b11e378736b09b	css-gaps-1.bs	css-gaps-1/Overview.bs
+0879121699895ad7670985665e6ee70bccd96c2a42e26cf99ca7fd56c44816e7	css-shadow-1.bs	css-shadow-1/Overview.bs

@@ -1,0 +1,7 @@
+# The text outside w3c/csswg-drafts that painting cites: the HTML Standard's one `source` file, at the commit the
+# user-agent style sheet of the markup library is generated from, for the rendering rules (hr, form controls,
+# details, marquee, the rendering of an image's alt text). tools/specs/fetch.sh puts it in third_party/specs/ under the
+# name in the second column and checks it against the first.
+#
+# sha256	name	repository	commit	path
+0c542923d4daf6f001a9fdc4919b31f1dc9d8b8a20404e40ca0beb4a63097cba	html.source	https://github.com/whatwg/html.git	725b6445ba0f148b9213c97db1d31bcd6dcdfef7	source

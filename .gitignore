@@ -12,3 +12,6 @@ docs
 # Python
 **/__pycache__
 *.pyc
+
+# Fetched third-party data (tools/fonts/fetch.sh, tools/specs/fetch.sh)
+third_party/
