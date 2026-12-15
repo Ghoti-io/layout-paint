@@ -348,3 +348,67 @@ Not built, with the slice that will: the color scheme of a scrollbar (the dark p
 `scrollbar-color` that is not an sRGB color (5.7), and, because the pinned browsers' screenshots show them in neither,
 overlay scrollbars, the root's own scrollbars, arrow buttons, a negative `overflow-clip-margin` and a scroll container's
 `background-attachment: local` (all five 5.5.1).
+
+## 15. Groups: opacity, isolation and blending
+
+A stacking context whose style asks for an effect is a scene group (`gshscene_list_group_push` with the opacity and an operator), and
+the rest are only a place in the paint list's order. The rule, in `src/group.c`, is decided once for a list before anything is
+drawn, because a context becomes a group for a reason that is its child's: a context is a group when its own opacity is below one
+(after the eight-bit quantization both pinned browsers apply), when its `mix-blend-mode` is not
+`normal` (the operator is the mode, `plus-lighter` the scene's `plus`), or when a context directly inside it blends. Opacity and
+blend are one group, since the scene applies the group's opacity and then its operator, which is the order Compositing and Blending
+1 gives. `isolation: isolate` alone makes no group: layout has already made the context, and an isolated group no child blends in
+is the picture it would be without one. Every group is isolated, which is what every stacking context is in the text
+(`compositing-1` "isolatedgroups"), and what the browsers draw for each context layout makes: a positioned box with a `z-index`, a
+flex or grid item with one, a transform, `opacity` below one, `will-change` of any of those, `isolation`. A plain parent, a
+`position: relative` one without a `z-index` and an `overflow: hidden` one make no context, and a blending child blends with the
+nearest group above them (`PROBES.md` 13).
+
+**The root context.** The root element's own context is a group for its own effects only. A blending child of the root blends with
+the page, not with a group that holds the root's content, so that the root's background, which is the canvas (CSS Backgrounds 3,
+"special-backgrounds"), is under it. The root's own opacity and blend mode apply to the root element group, canvas included
+(`compositing-1` "pagebackdrop"); the root's opacity is therefore drawn over the initial backdrop, and a blend mode of the root
+blends with it.
+
+**What a blend sees.** A blending element blends with the group it is in, and with nothing where that group has painted nothing:
+both pinned browsers draw the element as it is there, and neither blends it with a white page (`PROBES.md` 13). That holds for the
+canvas too: the root's background layers, when `background-blend-mode` asks, are an isolated group of the canvas's color and
+layers, and a layer over no color is the layer as it is, over a translucent color it is mixed by the general formula for a backdrop
+that is not opaque. The painter fills no page of its own.
+
+**Clips and groups.** A scene clip in force when a group begins applies to the group's result, and one pushed inside is popped
+before the group ends. The painter's clip chain is lazy (a node's chain is pushed when something is drawn in it), so a box whose
+chain does not hold an ancestor's clip, a fixed one under an `overflow: hidden` parent, would otherwise be cut by a clip it
+escapes, as a group result. Every open clip is therefore popped before a group begins and before it ends, and the chain is pushed
+again inside the group for the next item. Groups and clips nest within the scene's depth, which is a limit reported as any other.
+
+**`background-blend-mode`.** If any mode of the list is not `normal`, the element's background color and layers are one isolated
+group, so that they blend with each other and with nothing behind the element (`compositing-1` "background-blend-mode"), the
+border is drawn over it, and each layer with a mode is drawn in a group whose operator is the mode. The list repeats over the
+layers, and modes past the last layer are not used. On the root (or on the body whose background went to the canvas) the group
+holds the canvas's color and layers, and the root's border and the rest are drawn over it. `plus-lighter` is not a value the
+Chromium of the pin accepts here, and Firefox does; the painter takes it as the keyword it is.
+
+**`cross-fade()`.** The mix is the weighted average of premultiplied colors (CSS Images 4, "cross-fade() Painting"). The weights
+are normalized as the text says, and the arguments are drawn each in a group whose opacity is its weight and whose operator is
+`plus`, inside one isolated group, which is exactly that average and leaves what is not covered transparent. The natural size
+is the weighted average of the sizes of the arguments that are images with one (a color or a gradient has none). Neither pinned
+browser draws the unprefixed function, so its cases are analytic, with a reference page built from isolated `plus-lighter` groups
+that both draw.
+
+**The rounding ruling.** The scene rounds an alpha to the nearest level where both browsers truncate: every composite of a group
+or of a translucent color in the two browsers is `round(s*k/255) + d - ((d*k + 255) >> 8)` per channel for a source `s` of alpha
+`k/255` over a backdrop `d` (Chromium's opacity and colors and Firefox's colors, without exception over the whole of 12288
+sampled triples; Firefox's `opacity` is a different, near formula), and the scene's answer differs from it by one level in about
+a third of the triples and never by more. That is a decision of the scene's sink, which this library does not own, and the
+ruling is the bound: the cases where our picture is off by one level from a pair of recordings that agree with each other are
+rulings of the class `ENVELOPE` in `tools/pixels/rulings.tsv`, which holds our pixels to the envelope of delta one even when the
+recordings are bit-identical (the class `FILTER` does the same for resampling, section 6), and the delta the gate may not exceed
+is the pin: `tools/pixels/MEASURED-RENDER.tsv` shows the largest difference of every case of the family, and none is above one.
+A case that is exact stays exact. The measurement, its formula and the candidates it rejected are `PROBES.md` 13.
+
+**Not built.** `filter`, `mask`, `clip-path` and `backdrop-filter` on a context that is also a group are drawn by 5.9 and 5.10
+and refused by name until then, as is any transform (5.11): the context they make is still a group here. `backface-visibility`
+belongs to 5.11. The painter groups exactly the contexts that layout's paint list has. `container-type` and `offset-path` are
+stacking contexts in the text of their drafts and in neither pinned browser, whose blending children blend with the page past
+them; no case asserts either, and the difference is a question for the text.

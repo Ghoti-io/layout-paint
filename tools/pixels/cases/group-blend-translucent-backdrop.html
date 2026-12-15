@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-blend-translucent-backdrop</title>
+<meta name="spec" content="compositing-1 §mix-blend-mode">
+<meta name="assert" content="A backdrop that is itself translucent blends by the general formula, which weights the blend by the backdrop's alpha: inside an isolated group a half-transparent box is the backdrop of a difference, and where the box is not the source stays as it is.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #ffffff; }
+.p { position: absolute; left: 10px; top: 10px; width: 180px; height: 180px; isolation: isolate; }
+.q { position: absolute; left: 0; top: 0; width: 100px; height: 180px; background: rgba(32, 96, 208, 0.5); }
+.m { position: absolute; left: 50px; top: 30px; width: 100px; height: 100px; background: #ffd040; mix-blend-mode: difference; }
+</style>
+<div class=s></div><div class=p><div class=q></div><div class=m></div></div>

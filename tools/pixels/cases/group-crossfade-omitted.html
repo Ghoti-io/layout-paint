@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-crossfade-omitted</title>
+<meta name="spec" content="css-images-4 §cross-fade-painting">
+<meta name="assert" content="Percentages that are omitted share what the others leave over equally: one given 20%, two omitted share 80% as 40% each.">
+<meta name="oracle" content="analytic Neither pinned browser draws the unprefixed cross-fade(); the reference case builds the same picture from isolated groups added with plus-lighter, which both draw">
+<meta name="reference" content="group-crossfade-omitted-ref">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background-image: cross-fade(linear-gradient(#dc3c14, #dc3c14) 20%, linear-gradient(#1e64dc, #1e64dc), linear-gradient(#1ec832, #1ec832)); background-size: 160px 160px; background-repeat: no-repeat;  }
+</style>
+<div class=b></div>

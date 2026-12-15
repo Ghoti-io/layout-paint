@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-blend-nothing-under</title>
+<meta name="spec" content="compositing-1 §mix-blend-mode">
+<meta name="assert" content="With nothing painted behind it an element blends with nothing, and is drawn as it is: difference of a color with the white of the page would be its complement, and neither pinned browser draws that for an element, which blends with the group it is in.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html, body { background: none; }
+.m { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; background: #ff8040; mix-blend-mode: multiply; }
+.n { position: absolute; left: 80px; top: 80px; width: 100px; height: 100px; background: #4080ff; mix-blend-mode: difference; }
+</style>
+<div class=m></div><div class=n></div>

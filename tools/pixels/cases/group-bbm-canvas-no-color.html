@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-bbm-canvas-no-color</title>
+<meta name="spec" content="compositing-1 §background-blend-mode">
+<meta name="assert" content="The layers of the canvas blend with the canvas color and with nothing else: a difference layer over no color is the layer as it is, and not its difference with the white of the page.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background-color: transparent; background-image: linear-gradient(#ff8040, #ff8040); background-blend-mode: difference; background-size: 120px 100px; background-repeat: no-repeat; }
+body { height: 200px; background: none; }
+</style>
+<p style="margin:0"></p>

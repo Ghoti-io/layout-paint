@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-is-a-group</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="The opacity of an element applies to the element and its descendants as one group: where two descendants overlap only the upper one shows, and the whole is then made translucent, so no darker overlap appears.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.g { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; opacity: 0.5; }
+.a { position: absolute; left: 0; top: 0; width: 100px; height: 100px; background: #e03020; }
+.b { position: absolute; left: 50px; top: 50px; width: 100px; height: 100px; background: #20c040; }
+</style>
+<div class=s></div><div class=g><div class=a></div><div class=b></div></div>

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-blend-nested</title>
+<meta name="spec" content="compositing-1 §mix-blend-mode">
+<meta name="assert" content="A blend inside a blend: the inner element blends with the outer group's content, and the outer group then blends with the page.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #40c0ff; }
+.o { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background: #ffd040; mix-blend-mode: multiply; }
+.i { position: absolute; left: 60px; top: 60px; width: 100px; height: 100px; background: #e03020; mix-blend-mode: screen; }
+</style>
+<div class=s></div><div class=o><div class=i></div></div>

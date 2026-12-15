@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-isolation-through-plain</title>
+<meta name="spec" content="compositing-1 §isolation">
+<meta name="assert" content="A blending element blends with the nearest group above it, through the plain elements between: the grandparent isolates, the parent does not, and the strip behind the parent shows in the blend.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 100px; background: #40c0ff; }
+.g { position: absolute; left: 10px; top: 10px; width: 180px; height: 180px; background: #c0c0c0; isolation: isolate; }
+.p { margin: 20px; height: 100px; background: #ffd040; }
+.m { margin-left: 40px; width: 80px; height: 140px; background: #ff8040; mix-blend-mode: multiply; }
+</style>
+<div class=s></div><div class=g><div class=p><div class=m></div></div></div>

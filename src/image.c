@@ -31,6 +31,7 @@
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "contour.h"
+#include "crossfade.h"
 #include "paintimg.h"
 
 #include <ghoti.io/image/ops.h>
@@ -716,6 +717,9 @@ void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture *
   if (pic->gradient) {
     glaypaint__gradient_free(s, pic->gradient);
   }
+  if (pic->cross) {
+    glaypaint__crossfade_release(s, pic);
+  }
   memset(pic, 0, sizeof *pic);
 }
 
@@ -898,7 +902,7 @@ GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const G
       return resolve_image_fn(s, style, zoom, v, out);
     }
     if (fn_is(v, "cross-fade")) {
-      return glaypaint_report_refuse(s->report, "cross-fade()", "5.8");
+      return glaypaint__crossfade_resolve(s, style, zoom, v, out);
     }
     if (fn_is(v, "element") || fn_is(v, "-moz-element")) {
       return glaypaint_report_refuse(s->report, "element()", "5.13");
@@ -1048,6 +1052,8 @@ GLAYPAINT_Result glaypaint__picture_draw(const GLAYPAINT_Surface * s, GLAYPAINT_
       return draw_raster(s, fill_map, pic, size_w, size_h, to_local, clip, window);
     case GLAYPAINT_PIC_GRADIENT:
       return draw_gradient(s, fill_map, pic, size_w, size_h, to_local, clip, NULL);
+    case GLAYPAINT_PIC_CROSSFADE:
+      return glaypaint__crossfade_draw(s, fill_map, pic, size_w, size_h, to_local, clip, window);
     default:
       return GLAYPAINT_OK;
   }

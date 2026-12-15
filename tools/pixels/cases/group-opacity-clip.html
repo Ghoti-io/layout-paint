@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-clip</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="A clip applies to what it was meant for: a translucent child of a clipping parent is cut by the parent, and a clipping translucent parent cuts its child inside its own group.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.c { position: absolute; left: 10px; top: 10px; width: 80px; height: 80px; overflow: hidden; background: #ffd040; }
+.k { position: absolute; left: 40px; top: 40px; width: 80px; height: 80px; background: #e03020; opacity: 0.5; }
+.d { position: absolute; left: 110px; top: 10px; width: 80px; height: 80px; overflow: hidden; background: #ffd040; opacity: 0.5; }
+.e { position: absolute; left: 40px; top: 40px; width: 80px; height: 80px; background: #e03020; }
+</style>
+<div class=s></div><div class=c><div class=k></div></div><div class=d><div class=e></div></div>

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-body-propagated</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="A body background that went to the canvas is not the body's to draw: the canvas is opaque, and the body's opacity applies to what the body holds and no more.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background: none; }
+body { opacity: 0.5; background: #2060d0; margin: 0; height: 200px; }
+p { position: absolute; left: 20px; top: 20px; margin: 0; width: 80px; height: 80px; background: #e03020; }
+</style>
+<p></p>

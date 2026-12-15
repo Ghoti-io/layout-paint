@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-sweep</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="Opacity blends the element over what is under it: a sweep of ten opacities of one red over one blue, each strip its own group, whose rounding the two browsers share to within a level.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.o { position: absolute; top: 10px; width: 16px; height: 180px; background: #e03020; }
+</style>
+<div class=s></div><div class=o style="left:10px;opacity:0.05"></div><div class=o style="left:28px;opacity:0.1"></div><div class=o style="left:46px;opacity:0.25"></div><div class=o style="left:64px;opacity:0.333"></div><div class=o style="left:82px;opacity:0.5"></div><div class=o style="left:100px;opacity:0.6"></div><div class=o style="left:118px;opacity:0.75"></div><div class=o style="left:136px;opacity:0.9"></div><div class=o style="left:154px;opacity:0.95"></div><div class=o style="left:172px;opacity:0.99"></div>

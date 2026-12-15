@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-isolation-blend-is-isolated</title>
+<meta name="spec" content="compositing-1 §isolation">
+<meta name="assert" content="An element with a blend mode is itself a group: its own children are composited into it first, so a child of a multiplying element does not multiply on its own.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #40c0ff; }
+.m { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background: #ff8040; mix-blend-mode: multiply; }
+.k { position: absolute; left: 40px; top: 40px; width: 80px; height: 80px; background: #ffd040; mix-blend-mode: normal; }
+</style>
+<div class=s></div><div class=m><div class=k></div></div>

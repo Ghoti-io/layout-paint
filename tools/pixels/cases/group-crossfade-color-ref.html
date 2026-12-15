@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-crossfade-color-ref</title>
+<meta name="spec" content="css-images-4 §cross-fade-painting">
+<meta name="assert" content="The picture group-crossfade-color stands for: each layer in a group of its own with its weight as opacity, added with plus-lighter inside an isolated group, over the element's own background.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px;  } .i { position: absolute; left: 0; top: 0; width: 160px; height: 160px; isolation: isolate; } .i > div { position: absolute; left: 0; top: 0; width: 160px; height: 160px; }
+</style>
+<div class=b><div class=i><div style="background:#e03020;opacity:0.5;mix-blend-mode:plus-lighter"></div><div style="background:#2060d0;opacity:0.5;mix-blend-mode:plus-lighter"></div></div></div>

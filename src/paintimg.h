@@ -109,10 +109,12 @@ typedef enum GLAYPAINT_PictureKind {
   GLAYPAINT_PIC_NONE = 0, ///< Nothing: `none`, an image that did not load, an `image()` with no usable source and no color.
   GLAYPAINT_PIC_RASTER,   ///< A decoded raster the caller gave.
   GLAYPAINT_PIC_GRADIENT, ///< A gradient function, sized when it is drawn.
-  GLAYPAINT_PIC_COLOR     ///< A flat color: `image(<color>)`.
+  GLAYPAINT_PIC_COLOR,    ///< A flat color: `image(<color>)`.
+  GLAYPAINT_PIC_CROSSFADE ///< A weighted mix of images and colors: `cross-fade()` (crossfade.c).
 } GLAYPAINT_PictureKind;
 
 typedef struct GLAYPAINT_GradientSpec GLAYPAINT_GradientSpec;
+typedef struct GLAYPAINT_CrossFade GLAYPAINT_CrossFade;
 
 /**
  * A resolved CSS `<image>`. The natural dimensions are in device pixels (the image's own pixels at its resolution, times the
@@ -126,6 +128,7 @@ typedef struct GLAYPAINT_Picture {
   uint32_t iw, ih;                 ///< A raster: the stored size in texels.
   int orientation;                 ///< A raster: the EXIF orientation to apply, 1 to 8.
   GLAYPAINT_GradientSpec * gradient;
+  GLAYPAINT_CrossFade * cross;     ///< A cross-fade: its arguments and their weights.
   double rgba[4];                  ///< A flat color.
   int rendering;                   ///< The `image-rendering` mode: 0 auto, 1 smooth, 2 pixelated, 3 crisp-edges.
   const GSHSCENE_Resource * prep;  ///< The gradient made for `prep_w` by `prep_h`, kept while tiles are drawn.

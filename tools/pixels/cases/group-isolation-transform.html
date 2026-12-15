@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-isolation-transform</title>
+<meta name="spec" content="compositing-1 §isolation">
+<meta name="assert" content="A transform makes a stacking context, and so an isolated group.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 100px; background: #40c0ff; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; box-sizing: border-box; border: 6px solid #ffd040; transform: translate(0, 0); }
+.m { position: absolute; left: 60px; top: 10px; width: 80px; height: 120px; background: #ff8040; mix-blend-mode: multiply; }
+</style>
+<div class=s></div><div class=p><div class=m></div></div>

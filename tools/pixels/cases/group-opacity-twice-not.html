@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-twice-not</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="A descendant with an opacity of its own is a group inside the parent's: it is made translucent once by its own opacity and once by the parent's as part of the whole, not twice by either.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background: #ffd040; opacity: 0.8; }
+.k { position: absolute; left: 40px; top: 40px; width: 60px; height: 60px; background: #e03020; opacity: 0.5; }
+.m { position: absolute; left: 110px; top: 40px; width: 60px; height: 60px; background: #e03020; opacity: 0.8; }
+</style>
+<div class=s></div><div class=p><div class=k></div><div class=m></div></div>

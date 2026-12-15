@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-body</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="The body's opacity applies to the body's own group when the root has a background of its own: the root's background stays opaque, and the body, with what it holds, is made translucent over it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background: #2060d0; }
+body { opacity: 0.5; background: #e03020; margin: 20px; height: 120px; }
+</style>
+<p style="margin:0;width:50px;height:50px;background:#ffd040"></p>

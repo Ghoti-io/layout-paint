@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-bbm-multiply</title>
+<meta name="spec" content="compositing-1 §background-blend-mode">
+<meta name="assert" content="A layer blends with the layers under it and the background color of its own element, and with nothing else: the page behind the element does not show in the blend.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.p { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-color: #40c0ff; background-image: linear-gradient(#ff8040, #ff8040); background-blend-mode: multiply; }
+</style>
+<div class=p></div><div class=b></div>

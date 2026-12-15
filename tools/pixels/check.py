@@ -192,6 +192,10 @@ def classify(compare, name, case, rulings, tolerance, problems):
         if ruling is not None and ruling["class"] == "FILTER":
             # The browsers agree to the bit, and our resampling filter is not theirs: the picture is held to FILTER's delta.
             return "FILTER", "both"
+        if ruling is not None and ruling["class"] == "ENVELOPE":
+            # The browsers agree to the bit, and our rounding of a composite is not theirs (a group's alpha is rounded to
+            # nearest by the scene and truncated by both browsers, PROBES.md section 13): the picture is held to ENVELOPE's delta.
+            return "ENVELOPE", "both"
         if ruling is not None and ruling["pattern"] == name:
             problems.append("%s: rulings.tsv:%d rules a case the browsers do not split" % (name, ruling["line"]))
         return "EXACT", "both"

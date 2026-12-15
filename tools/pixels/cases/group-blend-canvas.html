@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-blend-canvas</title>
+<meta name="spec" content="compositing-1 §mix-blend-mode">
+<meta name="assert" content="The root's background is the canvas, painted under everything: a blending element of the root group blends with it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background: #ffe9a8; }
+.m { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; background: #4080ff; mix-blend-mode: multiply; }
+</style>
+<div class=m></div>

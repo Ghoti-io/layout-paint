@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-fixed-in-clip</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="A fixed box is not cut by the clip of an ancestor that is not its containing block, and a group around it is composited whole.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.c { position: absolute; left: 10px; top: 10px; width: 60px; height: 60px; overflow: hidden; background: #ffd040; }
+.f { position: fixed; left: 40px; top: 40px; width: 100px; height: 100px; background: #e03020; opacity: 0.5; }
+</style>
+<div class=s></div><div class=c><div class=f></div></div>

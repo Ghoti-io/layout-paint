@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-blend-order-with-opacity</title>
+<meta name="spec" content="compositing-1 §mix-blend-mode">
+<meta name="assert" content="Opacity applies to the element before its blend: an element with multiply and an opacity of one half mixes half of the blend result in, not the blend of a half-opaque color.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #40c0ff; }
+.m { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background: #ff8040; mix-blend-mode: multiply; opacity: 0.5; }
+</style>
+<div class=s></div><div class=m></div>

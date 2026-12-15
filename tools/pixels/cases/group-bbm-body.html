@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-bbm-body</title>
+<meta name="spec" content="compositing-1 §background-blend-mode">
+<meta name="assert" content="A body whose background went to the canvas has its blend mode apply to the canvas as the root's would.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background: none; }
+body { background-color: #40c0ff; background-image: linear-gradient(#ff8040, #ff8040); background-blend-mode: multiply; background-size: 120px 100px; background-repeat: no-repeat; height: 200px; }
+</style>
+<p style="margin:0"></p>

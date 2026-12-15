@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-blend-clip</title>
+<meta name="spec" content="compositing-1 §mix-blend-mode">
+<meta name="assert" content="A clip cuts the blending element and not the backdrop: the blend is drawn inside the parent's padding box only.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #40c0ff; }
+.c { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; overflow: hidden; }
+.m { position: absolute; left: 50px; top: 50px; width: 100px; height: 100px; background: #ff8040; mix-blend-mode: multiply; }
+</style>
+<div class=s></div><div class=c><div class=m></div></div>

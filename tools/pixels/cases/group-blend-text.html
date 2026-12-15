@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-blend-text</title>
+<meta name="spec" content="compositing-1 §mix-blend-mode">
+<meta name="assert" content="Text blends like any content of the element: the glyphs of a multiplying paragraph multiply the colors under them.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 80px; background: #ffd040; }
+.t { position: absolute; left: 10px; top: 20px; font: 40px/40px Ahem; color: #4080ff; mix-blend-mode: multiply; }
+</style>
+<link rel="stylesheet" href="/fonts/ahem.css"><div class=s></div><div class=t>XXXX</div>

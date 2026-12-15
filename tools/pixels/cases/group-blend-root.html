@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-blend-root</title>
+<meta name="spec" content="compositing-1 §mix-blend-mode">
+<meta name="assert" content="The root element's blend mode applies to the root element group, canvas included, against the initial backdrop (white): multiply with white leaves the page as it is.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background: #40c0ff; mix-blend-mode: multiply; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 100px; background: #ff8040; }
+</style>
+<div class=b></div>

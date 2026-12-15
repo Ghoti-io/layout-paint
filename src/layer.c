@@ -27,6 +27,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "group.h"
 #include "paintimg.h"
 
 #include <stdint.h>
@@ -536,7 +537,23 @@ GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYP
   }
   (void)layer_at(bg, 0, &count);
   for (size_t i = count; i-- > 0;) {
-    if ((r = draw_one(s, g, i)) != GLAYPAINT_OK) {
+    /* A layer with a blend mode is blended with the layers below it and the color, which the box's group holds (lower.c). */
+    GSHSCENE_Composite mode = glaypaint__bbm_layer(s->painter, g->style, i);
+    GLAYPAINT_GroupEffect e;
+    if (mode != GSHSCENE_COMPOSITE_SRC_OVER) {
+      memset(&e, 0, sizeof e);
+      e.opacity = 1.0;
+      e.blend = mode;
+      if ((r = s->count(s->ctx)) != GLAYPAINT_OK || (r = glaypaint__group_push(s->list, &e)) != GLAYPAINT_OK) {
+        return r;
+      }
+    }
+    r = draw_one(s, g, i);
+    if (mode != GSHSCENE_COMPOSITE_SRC_OVER) {
+      GLAYPAINT_Result p = glaypaint__group_pop(s->list);
+      r = r != GLAYPAINT_OK ? r : p;
+    }
+    if (r != GLAYPAINT_OK) {
       return r;
     }
   }

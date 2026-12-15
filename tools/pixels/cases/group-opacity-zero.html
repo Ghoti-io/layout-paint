@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-zero</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="An element of opacity 0 draws nothing, nor do its descendants, even one with opacity 1; the box keeps its place in the layout.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; z-index: -1; }
+.z { opacity: 0; width: 100px; height: 60px; background: #e03020; margin: 20px; }
+.k { width: 40px; height: 40px; background: #20c040; opacity: 1; }
+.n { width: 100px; height: 60px; background: #ffd040; margin: 20px; }
+</style>
+<div class=s></div><div class=z><div class=k></div></div><div class=n></div>

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-text</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="Text is content of the group: a translucent paragraph is made translucent as a whole, so overlapping glyph boxes do not darken.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.t { position: absolute; left: 10px; top: 20px; font: 40px/40px Ahem; color: #ffd040; opacity: 0.5; letter-spacing: -20px; }
+</style>
+<link rel="stylesheet" href="/fonts/ahem.css"><div class=s></div><div class=t>XXXX</div>

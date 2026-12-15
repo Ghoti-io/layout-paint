@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-blend-multiply</title>
+<meta name="spec" content="compositing-1 §blendingmultiply">
+<meta name="assert" content="mix-blend-mode multiply mixes the element with the backdrop by the formula of the specification, on four backdrops, opaque on the left and at half opacity on the right (opacity applies first, then the blend).">
+<meta name="pixel-viewport" content="200 200">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 0; width: 200px; height: 50px; }
+.t { position: absolute; left: 10px; width: 180px; height: 20px; }
+</style>
+<div class=b style="top:0px;background:#40c0ff"></div><div class=b style="top:50px;background:#ff8040"></div><div class=b style="top:100px;background:#808080"></div><div class=b style="top:150px;background:#e0e020"></div><div style="position:absolute;left:10px;top:0px;width:85px;height:50px;background:#a03070;mix-blend-mode:multiply"></div><div style="position:absolute;left:105px;top:0px;width:85px;height:50px;background:#a03070;opacity:0.5;mix-blend-mode:multiply"></div><div style="position:absolute;left:10px;top:50px;width:85px;height:50px;background:#a03070;mix-blend-mode:multiply"></div><div style="position:absolute;left:105px;top:50px;width:85px;height:50px;background:#a03070;opacity:0.5;mix-blend-mode:multiply"></div><div style="position:absolute;left:10px;top:100px;width:85px;height:50px;background:#a03070;mix-blend-mode:multiply"></div><div style="position:absolute;left:105px;top:100px;width:85px;height:50px;background:#a03070;opacity:0.5;mix-blend-mode:multiply"></div><div style="position:absolute;left:10px;top:150px;width:85px;height:50px;background:#a03070;mix-blend-mode:multiply"></div><div style="position:absolute;left:105px;top:150px;width:85px;height:50px;background:#a03070;opacity:0.5;mix-blend-mode:multiply"></div>

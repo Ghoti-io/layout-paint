@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-clamp</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="A value outside 0 to 1 is clamped to the range: 2 is opaque, -1 is transparent, and a percentage is the number it names.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.o { position: absolute; top: 20px; width: 40px; height: 160px; background: #e03020; }
+</style>
+<div class=s></div><div class=o style="left:10px;opacity:2"></div><div class=o style="left:60px;opacity:-1"></div><div class=o style="left:110px;opacity:50%"></div><div class=o style="left:160px;opacity:.25"></div>

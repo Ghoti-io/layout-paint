@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-border-and-background</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="The border, the background and the content of one element are one group: with opacity the background does not show through the border, and the border does not show through the content.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 100px; border: 20px solid #e03020; background: #ffd040; opacity: 0.5; }
+
+.c { position: absolute; left: 50px; top: 50px; width: 80px; height: 80px; border: 20px solid #e03020; background: #ffd040; margin: 0; }
+</style>
+<div class=s></div><div class=c style="opacity:1"></div><div class=b></div>

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-bbm-layer-outside-color</title>
+<meta name="spec" content="compositing-1 §background-blend-mode">
+<meta name="assert" content="Where a layer is clipped to a larger area than the color is, it blends with nothing there: the border area shows the layer as it is, and the padding area the blend.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.p { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-color: #40c0ff; background-image: linear-gradient(#ff8040, #ff8040), none; background-blend-mode: multiply; background-clip: border-box, content-box; padding: 20px; box-sizing: border-box; border: 10px solid transparent; }
+</style>
+<div class=p></div><div class=b></div>

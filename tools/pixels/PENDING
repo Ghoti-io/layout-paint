@@ -1,3 +1,4 @@
 # Cases the renderer refuses until the slice named in the second column lands (check.py score).
 # A pending case that renders, or is refused for another slice, fails; the exit gate (--no-pending) fails on any row.
 # case	owner slice	reason
+group-isolation-transform	5.11	a transform makes the stacking context this case asserts, and the painter draws no transform until 5.11

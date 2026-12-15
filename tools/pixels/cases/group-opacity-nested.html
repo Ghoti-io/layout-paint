@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-nested</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="A group inside a group is composited into its parent, and the parent into the page: 0.5 inside 0.5 shows a quarter of the inner color.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.a { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background: #ffd040; opacity: 0.5; }
+.b { position: absolute; left: 40px; top: 40px; width: 80px; height: 80px; background: #e03020; opacity: 0.5; }
+</style>
+<div class=s></div><div class=a><div class=b></div></div>

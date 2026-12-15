@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-crossfade-half</title>
+<meta name="spec" content="css-images-4 §cross-fade-painting">
+<meta name="assert" content="cross-fade() of two images at the same weight is the average of them: two flat colors at 50% each.">
+<meta name="oracle" content="analytic Neither pinned browser draws the unprefixed cross-fade(); the reference case builds the same picture from isolated groups added with plus-lighter, which both draw">
+<meta name="reference" content="group-crossfade-half-ref">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background-image: cross-fade(linear-gradient(#e03020, #e03020) 50%, linear-gradient(#2060d0, #2060d0) 50%); background-size: 160px 160px; background-repeat: no-repeat;  }
+</style>
+<div class=b></div>

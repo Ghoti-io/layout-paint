@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-gradient</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="A gradient is content like any other: the opacity applies to the box with its gradient, once.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background: linear-gradient(90deg, #e03020, #ffd040); opacity: 0.5; }
+</style>
+<div class=s></div><div class=b></div>

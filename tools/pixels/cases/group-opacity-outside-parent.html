@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-outside-parent</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="A descendant positioned outside its parent is still in the parent's group: the parent's opacity applies to it, once.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.p { position: absolute; left: 30px; top: 30px; width: 60px; height: 60px; background: #ffd040; opacity: 0.5; }
+.k { position: absolute; left: 40px; top: 40px; width: 100px; height: 100px; background: #e03020; }
+</style>
+<div class=s></div><div class=p><div class=k></div></div>

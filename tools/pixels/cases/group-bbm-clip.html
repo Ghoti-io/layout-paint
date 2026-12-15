@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-bbm-clip</title>
+<meta name="spec" content="compositing-1 §background-blend-mode">
+<meta name="assert" content="Each layer is clipped by its own background-clip before it blends: where the top layer is clipped away, the color shows as it was.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.p { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background-color: #40c0ff; background-image: linear-gradient(#ff8040, #ff8040); background-blend-mode: multiply; background-clip: content-box; padding: 20px; box-sizing: border-box; }
+</style>
+<div class=p></div><div class=b></div>

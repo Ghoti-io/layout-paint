@@ -36,7 +36,7 @@ appearance	5	refused	5.6
 backdrop-filter	5b	refused	5.9
 backface-visibility	5b	refused	5.11
 background-attachment	5	drawn	-
-background-blend-mode	5b	refused	5.8
+background-blend-mode	5b	drawn	-
 background-clip	5	drawn	-
 background-color	5	drawn	-
 background-image	5	drawn	-
@@ -144,7 +144,7 @@ image-animation	5	refused	5.4.1
 image-orientation	5	drawn	-
 image-rendering	5	drawn	-
 image-resolution	5	drawn	-
-isolation	5b	refused	5.8
+isolation	5b	drawn	-
 list-style-image	5	refused	5.4.1
 mask-border-mode	5b	refused	5.10
 mask-border-outset	5b	refused	5.10
@@ -161,7 +161,7 @@ mask-position	5b	refused	5.10
 mask-repeat	5b	refused	5.10
 mask-size	5b	refused	5.10
 mask-type	5b	refused	5.10
-mix-blend-mode	5b	refused	5.8
+mix-blend-mode	5b	drawn	-
 object-fit	5	drawn	-
 object-position	5	drawn	-
 object-view-box	5	refused	5.4.1
@@ -170,7 +170,7 @@ offset-distance	5b	refused	5.11
 offset-path	5b	refused	5.11
 offset-position	5b	refused	5.11
 offset-rotate	5b	refused	5.11
-opacity	5b	refused	5.8
+opacity	5b	drawn	-
 outline-color	5	drawn	-
 outline-offset	5	drawn	-
 outline-style	5	drawn	-

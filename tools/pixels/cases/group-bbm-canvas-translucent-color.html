@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-bbm-canvas-translucent-color</title>
+<meta name="spec" content="compositing-1 §background-blend-mode">
+<meta name="assert" content="A canvas color that is translucent is a backdrop that is not opaque: the layers blend with it by the general formula, and the color alone shows outside them.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background-color: rgba(32, 96, 208, 0.5); background-image: linear-gradient(#ff8040, #ff8040); background-blend-mode: multiply; background-size: 120px 100px; background-repeat: no-repeat; }
+body { height: 200px; background: none; }
+</style>
+<p style="margin:0"></p>

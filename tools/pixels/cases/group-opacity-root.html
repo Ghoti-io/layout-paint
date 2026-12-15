@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-root</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="The root's opacity applies to the root element group, which holds the canvas background: the page is drawn translucent over the initial backdrop, white (compositing-1 §pagebackdrop).">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { background: #2060d0; opacity: 0.5; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 100px; background: #e03020; }
+</style>
+<div class=b></div>

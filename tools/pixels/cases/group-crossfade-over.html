@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-crossfade-over</title>
+<meta name="spec" content="css-images-4 §cross-fade-painting">
+<meta name="assert" content="Percentages that sum to more than 100% are scaled to sum to 100%: 60% and 60% are 50% each.">
+<meta name="oracle" content="analytic Neither pinned browser draws the unprefixed cross-fade(); the reference case builds the same picture from isolated groups added with plus-lighter, which both draw">
+<meta name="reference" content="group-crossfade-over-ref">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background-image: cross-fade(linear-gradient(#e03020, #e03020) 60%, linear-gradient(#2060d0, #2060d0) 60%); background-size: 160px 160px; background-repeat: no-repeat;  }
+</style>
+<div class=b></div>

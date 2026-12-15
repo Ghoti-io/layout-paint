@@ -41,6 +41,7 @@
 #include "contour.h"
 #include "partial.h"
 #include "text.h"
+#include "group.h"
 
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/layout/paint_box.h>
@@ -166,6 +167,13 @@ typedef struct Ctx {
   const GLAY_Box * root_box;
 
   GLAYPAINT_Text * text; ///< The text lowering's state for this paint (text.c).
+
+  /* The groups (group.c): which stacking contexts are scene groups, and which of the open ones are. */
+  GLAYPAINT_GroupPlan plan;
+  unsigned char * groups; ///< Per open stacking context, from the outermost: 1 when it is a scene group.
+  size_t group_count, group_cap;
+  bool canvas_group;      ///< An isolated group holds the canvas's color and layers (`background-blend-mode` on the canvas).
+  size_t canvas_depth;    ///< The number of open contexts when it began.
 
   /* Styles already checked for what is not drawn. */
   const void ** checked;
@@ -1479,6 +1487,8 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
   }
 }
 
+static GLAYPAINT_Result canvas_group_end(Ctx * c);
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
@@ -1489,7 +1499,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   RRect outer;
   Side sides[4];
   double zoom, pad[4], bw[4];
-  bool first = true, last = true, cloned = false, ok;
+  bool first = true, last = true, cloned = false, ok, own_group = false;
   Piece * piece;
   double x0, y0, x1, y1, piece_offset = 0, piece_total = 0, bw_full[4];
   const GMARK_CSS_Value * v;
@@ -1606,6 +1616,19 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         c->partial = &c->partial_data;
       }
     }
+  }
+
+  /* `background-blend-mode`: the color and the layers of an element's own background blend with each other, and with nothing behind
+     the element, so they are one isolated group (Compositing and Blending 1, "background-blend-mode"). */
+  if (!(box == c->root_box ? c->root_propagates : box == c->body) && !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") &&
+      glaypaint__bbm_active(c->painter, style)) {
+    GLAYPAINT_GroupEffect plain;
+    memset(&plain, 0, sizeof plain);
+    plain.opacity = 1.0;
+    if ((r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__group_push(c->list, &plain)) != GLAYPAINT_OK) {
+      return r;
+    }
+    own_group = true;
   }
 
   /* The background color, in the area background-clip names. The root's goes to the canvas, and the body's when it went too. */
@@ -1750,6 +1773,16 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       if (r != GLAYPAINT_OK) {
         return r;
       }
+    }
+  }
+
+  if (own_group && (r = glaypaint__group_pop(c->list)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (c->canvas_group && box == c->root_box) {
+    /* The canvas's color and layers are done; the root's border and the rest are drawn over the group, in the chain's clips. */
+    if ((r = canvas_group_end(c)) != GLAYPAINT_OK || (r = activate(c, it->node)) != GLAYPAINT_OK) {
+      return r;
     }
   }
 
@@ -1956,16 +1989,17 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
     return r;
   }
   c->root_propagates = true; /* the root's background is the canvas's, whatever it is */
+  /* The root's own layers are the canvas's, with a color or without. */
+  if (!glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.background_image), "none")) {
+    c->canvas_style = style;
+  }
   if (ok && rgba[3] > 0) {
     *have = true;
     return GLAYPAINT_OK;
   }
   /* A root with no background at all (a transparent color and no image) hands the canvas to its body (CSS Backgrounds 3,
      2.11.2), an HTML document only. */
-  if (!glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.background_image), "none")) {
-    c->canvas_style = style;
-  }
-  else if (!(ok && rgba[3] > 0) && c->painter->tree) {
+  if (!c->canvas_style && c->painter->tree) {
     const GLAY_StyledTree * t = c->painter->tree;
     for (const GLAY_Box * k = glay_box_first_child(it->box); k; k = glay_box_next_sibling(k)) {
       GLAY_Node node = glay_box_node(k);
@@ -1998,8 +2032,22 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
   bool have;
   GLAYPAINT_Result r = canvas_source(c, it, rgba, &have);
   GSHGEOM_Path * path = NULL;
-  if (r != GLAYPAINT_OK || !have) {
+  if (r != GLAYPAINT_OK) {
     return r;
+  }
+  /* `background-blend-mode` on the canvas: the color and the layers blend with each other and with nothing else. */
+  if (c->canvas_style && glaypaint__bbm_active(c->painter, c->canvas_style)) {
+    GLAYPAINT_GroupEffect plain;
+    memset(&plain, 0, sizeof plain);
+    plain.opacity = 1.0;
+    if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__group_push(c->list, &plain)) != GLAYPAINT_OK) {
+      return r;
+    }
+    c->canvas_group = true;
+    c->canvas_depth = c->group_count;
+  }
+  if (!have) {
+    return GLAYPAINT_OK;
   }
   if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
@@ -2124,6 +2172,88 @@ static GLAYPAINT_Result frame_push(Ctx * c) {
   return GLAYPAINT_OK;
 }
 
+/* The scene's clip stack and its groups nest: every clip the chain has open is closed before a group begins or ends, and the chain
+   pushes them again, inside the group, for the next item that needs them. A clip then applies to each item it was meant for, and
+   never to a group's result as one (which a fixed box inside an opacity group would suffer: its chain does not hold its
+   ancestors' clips). */
+static GLAYPAINT_Result clips_close(Ctx * c) {
+  GLAYPAINT_Result r;
+  while (c->open_count) {
+    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+      return r;
+    }
+    c->open_count--;
+  }
+  return GLAYPAINT_OK;
+}
+
+/** A stacking context begins: a scene group when the plan says so (group.c), else only a place in the stack of contexts. */
+static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t index) {
+  GLAYPAINT_GroupEffect e;
+  GLAYPAINT_Result r;
+  bool grouped = index < c->plan.count && c->plan.grouped[index];
+  if (!(c->groups = grow(c, c->groups, &c->group_cap, c->group_count + 1, sizeof *c->groups))) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  c->groups[c->group_count++] = grouped ? 1 : 0;
+  if (!grouped) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = glaypaint__group_effect(c->painter, it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL, &e)) != GLAYPAINT_OK ||
+      (r = clips_close(c)) != GLAYPAINT_OK || (r = count_item(c)) != GLAYPAINT_OK) {
+    return r;
+  }
+  return glaypaint__group_push(c->list, &e);
+}
+
+/** An isolated group of the canvas's color and layers ends. */
+static GLAYPAINT_Result canvas_group_end(Ctx * c) {
+  GLAYPAINT_Result r;
+  if (!c->canvas_group) {
+    return GLAYPAINT_OK;
+  }
+  c->canvas_group = false;
+  if ((r = clips_close(c)) != GLAYPAINT_OK) {
+    return r;
+  }
+  return glaypaint__group_pop(c->list);
+}
+
+/** A stacking context ends. */
+static GLAYPAINT_Result group_end(Ctx * c) {
+  GLAYPAINT_Result r;
+  if (!c->group_count) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  if (c->canvas_group && c->group_count == c->canvas_depth && (r = canvas_group_end(c)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (!c->groups[--c->group_count]) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = clips_close(c)) != GLAYPAINT_OK) {
+    return r;
+  }
+  return glaypaint__group_pop(c->list);
+}
+
+/** The initial backdrop of the canvas group: the page, opaque white, which the canvas's color and layers blend with when the root's
+    `background-blend-mode` asks (PROBES.md, section 13). Nothing else blends with it: an element's blend with nothing under it is the element. */
+static GLAYPAINT_Result page_backdrop(Ctx * c) {
+  static const double white[4] = {1, 1, 1, 1};
+  GSHGEOM_Path * path = NULL;
+  GLAYPAINT_Result r;
+  if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr),
+          glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr), 0, 0) != GSHGEOM_OK) {
+    gshgeom_path_destroy(path);
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  return fill_path(c, path, GSHGEOM_FILL_NONZERO, white, c->map[0]);
+}
+
 /* What the text lowering asks of the walker. */
 static GLAYPAINT_Result text_activate(void * user, size_t node) {
   return activate((Ctx *)user, node);
@@ -2162,6 +2292,10 @@ static GLAYPAINT_Result walk(Ctx * c) {
     }
     switch (it->kind) {
       case GLAY_PAINT_CONTEXT_BEGIN:
+        if ((r = frame_push(c)) == GLAYPAINT_OK) {
+          r = group_begin(c, it, i);
+        }
+        break;
       case GLAY_PAINT_CONTAINER_BEGIN:
         r = frame_push(c);
         break;
@@ -2171,7 +2305,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
           return GLAYPAINT_ERR_INTERNAL;
         }
         c->outline_count = c->frames[--c->frame_count];
-        r = GLAYPAINT_OK;
+        r = it->kind == GLAY_PAINT_CONTEXT_END ? group_end(c) : GLAYPAINT_OK;
         break;
       case GLAY_PAINT_CANVAS:
         r = draw_canvas(c, it);
@@ -2245,6 +2379,9 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     r = pieces_make(&c);
   }
   if (r == GLAYPAINT_OK) {
+    r = glaypaint__group_plan(painter, plist, &c.plan);
+  }
+  if (r == GLAYPAINT_OK) {
     GLAYPAINT_TextHost host;
     memset(&host, 0, sizeof host);
     host.painter = painter;
@@ -2277,6 +2414,8 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.pieces);
     glaypaint__partial_free(painter, &c.partial_data);
     a->free_fn(a->ctx, c.checked);
+    a->free_fn(a->ctx, c.groups);
+    glaypaint__group_plan_free(painter, &c.plan);
   }
   glaypaint__text_end(c.text);
   glay_paint_list_destroy(plist);

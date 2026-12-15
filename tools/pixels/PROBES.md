@@ -317,6 +317,58 @@ transparent so that nothing hides a line, and `text-decoration-skip-ink: none` w
   its swing about a thickness either way of a centre line a thickness and a pixel below where a straight line would be.
   The shape is anti-aliased, so those cases are `TEXTINK`: the mark's box and mass, not its rows.
 
+## 13. Groups: opacity, isolation and blending
+
+Measured in the pinned image (Chromium 156.0.8078.47, Firefox 158.0.1) by a probe that drew each case in both browsers.
+Both browsers support `mix-blend-mode` with all sixteen modes and `plus-lighter`, `isolation`, `background-blend-mode` and
+`opacity`. Neither supports the unprefixed `cross-fade()` (`CSS.supports` is false); Chromium alone draws `-webkit-cross-fade`,
+whose 50% mix of two flat colors is their average.
+
+* **An alpha is a level of 255, to the nearest, ties to even.** `opacity` and `rgba()` alike are held as `k = round(255 a)`: an
+  opacity below 0.002 has no effect, and 0.996 to 0.998 is `k = 254`. Over a backdrop `d`, a source `s` of level `k` gives per
+  channel `round(s*k/255) + d - ((d*k + 255) >> 8)` in Chromium's `opacity` and `rgba()` and in Firefox's `rgba()`: no mismatch
+  in 12288 sampled (s, d, k) triples. Firefox's `opacity` is another near formula (3975 mismatches under this one) and agrees with
+  Chromium's to within a level. The exact result rounded to nearest differs from the formula by one level in about 35% of the
+  triples (minus one in 29.6%, plus one in 5.5%) and never by more; two nested composites, a blend and a plus add their own.
+  Our painter quantizes an alpha the same way (`style.c`); the scene rounds each composite to nearest, which is **the rounding
+  ruling**: the sink is not this library's, the bound is one level for a single composite, and a case whose two recordings agree
+  and whose picture is one level off them is a ruling of the class `ENVELOPE` (design.md, section 15). The largest difference of any
+  case of the family is one level (`MEASURED-RENDER.tsv`); the cases with three or more composites use channels and weights whose
+  products are whole, so that the truncation and the rounding agree and the case measures the weights.
+* **Which contexts isolate** (a blending child sees only the context's own content): a positioned box with a `z-index`, a flex or
+  grid item with one, `opacity` below 1, `isolation: isolate`, `will-change` of opacity, transform, filter, isolation, position
+  or z-index, a transform or `translate`, `rotate`, `scale`, `perspective`, `filter`, `backdrop-filter`, `clip-path`, `mask-image`,
+  `contain: paint` and `layout`, `position: fixed` and `sticky`, `transform-style: preserve-3d`, `content-visibility: auto`,
+  `view-transition-name`, and the element's own `mix-blend-mode`. These do not: a plain box, `position: relative` with no
+  `z-index`, `overflow: hidden` with or without a radius, `backface-visibility: hidden` without 3D, `container-type`, and
+  `offset-path`. The last two are stacking contexts in the text of their drafts and are not in either browser (a case of ours would
+  be asserted against the text and recorded for neither, so none is written). A blend through a plain parent reaches the nearest
+  isolating ancestor's content.
+* **The root.** The root element's group holds the canvas: `html { opacity: .5; background: #40c0ff }` is Chromium's canvas at half
+  opacity over white (`#9edfff`) and Firefox's canvas at full strength; `html { mix-blend-mode: multiply }` leaves Chromium's canvas
+  alone and blends its box with the white page, and Firefox blends the box with the canvas it painted. The text says the first
+  (compositing-1, "pagebackdrop"), Chromium does it, and the cases follow Chromium (rulings). A body's opacity over a root that has a
+  background of its own is `#a0a09f` in Chromium and `#a09f9e` in Firefox: the same within a level.
+* **What a blend sees.** An element that blends where nothing is painted under it is drawn as it is (`difference` of `#4080ff` with an
+  empty root is `#4080ff`, not the `#bf7f00` of white), and the group it is in is what it blends with: neither browser blends with a
+  white page. The same holds on the canvas: a layer with a blend mode over no canvas color is the layer as it is (`#ff8040`), and
+  over a translucent canvas color the general formula for a backdrop that is not opaque applies (a multiply layer of `#ff8040` over
+  `rgba(32, 96, 208, .5)` is `#8f583a` once flattened over white). (A first reading of the page as white came from a harness whose own
+  root color was white.)
+* **The sixteen modes** against the formulas of the text rounded to nearest, opaque over opaque: `multiply`, `overlay`, `hard-light`,
+  `exclusion`, `color` and `luminosity` are one level off in some colors, the others exact; with a source of alpha 0.25 `difference` and `hue` reach
+  two. The two browsers differ from each other in places (`exclusion`, `color-burn`, `luminosity`) by a level, which is what the
+  `ENVELOPE` class holds ours to. `plus-lighter` is exact.
+* **`background-blend-mode`.** The layers blend with the layers under them and the element's own background color, never with the
+  page (`#804020` for a `#808080` color and a `#ff8040` multiply layer; with no color the layer stays `#ff8040`). A list repeats
+  over the layers (three layers, two modes: multiply, screen, multiply) and the modes past the last layer are ignored. Each layer is
+  clipped by its own `background-clip` before it blends, so where a layer reaches past the color it blends with nothing. The border is
+  drawn over the group and is not blended. A background that went to the canvas blends on it, for the root and for the body.
+  `plus-lighter` is not accepted here by Chromium and is by Firefox.
+* **`cross-fade()`** is therefore an analytic case with a reference page: layers of isolated `plus-lighter` groups, each with its
+  weight as opacity, which both browsers draw. The weights follow css-images-4 "Normalize mix percentages": omitted percentages share
+  what the given ones leave, a sum over 100% is scaled to 100%, one under it leaves the rest transparent.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

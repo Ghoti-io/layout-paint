@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>group-opacity-radius</title>
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="A group is as wide as what is in it: a rounded box with opacity keeps its anti-aliased corners, which are composited like any other pixel.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #2060d0; }
+.b { position: absolute; left: 30px; top: 30px; width: 140px; height: 140px; border-radius: 50%; background: #ffd040; opacity: 0.6; }
+</style>
+<div class=s></div><div class=b></div>
