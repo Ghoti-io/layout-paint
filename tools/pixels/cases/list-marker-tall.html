@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-tall</title>
+<meta name="spec" content="css-lists-3 §list-style-position-property">
+<meta name="spec" content="css-pseudo-4 §marker-pseudo">
+<meta name="assert" content="A marker larger than its text, outside the item: how it shares the first line of the item is not defined by the text; with Ahem the marker box is its font size square, aligned on the baseline of the first line.">
+<meta name="pixel-viewport" content="140 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+.c::marker { font-size: 30px; }
+</style>
+<ol><li class=c>x</li><li class=c>x</li></ol>

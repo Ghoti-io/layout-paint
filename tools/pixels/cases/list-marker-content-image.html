@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-content-image</title>
+<meta name="spec" content="css-lists-3 §content-property">
+<meta name="spec" content="css-lists-3 §image-markers">
+<meta name="assert" content="The content of ::marker may be an image, with or without text after it: the marker is the picture then the text, outside and inside.">
+<meta name="pixel-viewport" content="120 100">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+.a::marker { content: url(/images/quad-8x6.png); } .b::marker { content: url(/images/quad-8x6.png) "xx"; }
+</style>
+<ul><li class=a>x</li><li class=b>x</li><li class=a style="list-style-position:inside">x</li></ul>

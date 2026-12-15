@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-inside</title>
+<meta name="spec" content="css-lists-3 §list-style-position-property">
+<meta name="spec" content="css-lists-3 §text-markers">
+<meta name="assert" content="With list-style-position: inside the marker is an inline box at the start of the first line, followed by the item text, in the same size and color; a marker string and a counter style prefix and suffix are part of it.">
+<meta name="pixel-viewport" content="260 150">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+
+</style>
+<ol style="list-style-position:inside"><li>xx</li><li style="list-style-type:lower-roman">xx</li><li style="list-style-type:upper-alpha">xx</li><li style="list-style-type:'ab '">xx</li><li style="list-style-type:none">xx</li></ol>

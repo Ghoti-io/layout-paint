@@ -310,6 +310,22 @@ size, centered on the character; ruby text and emphasis marks are drawn where la
 glyphs are its own paragraph's, drawn with its box's decorations. A face with color layers (`font-palette`) is drawn from
 its outlines meanwhile, and is owned by step 5.3.2 with `background-clip: text`.
 
+### 13.3 List markers
+
+A marker is a run of kind `GLAY_TEXT_RUN_MARKER` and is drawn as any text run is, in the style of its `::marker`: layout has
+already made its text from `list-style-type`, `@counter-style`, `symbols()`, a string or the `content` of `::marker`, and
+placed it (outside, right-aligned to the item, or inside, the first thing on the line), so the painter adds nothing of its own.
+In Ahem every counter style, `::marker` property, direction and device pixel ratio the cases try gives the same pictures as
+both pinned browsers (`PROBES.md`, section 16). Two things are decided here:
+
+* **`disc`, `circle` and `square` are the characters** CSS Counter Styles 3 names ("similar to" U+2022, U+25E6 and U+25AA)
+  followed by a space, drawn from the marker's font, which is what layout's geometry is built on. Each browser draws a shape of
+  its own, of another size and place, and the two differ from each other, so the cases for these are analytic with a reference
+  page of the characters.
+* **A marker with a half-leading of its own** (smaller than the item's text, with a fixed `line-height`) grows the first line
+  by its descent below the text's, as Firefox's does and layout's marker model has it; Chromium leaves the line alone
+  (`list-marker-small`, ruled for Firefox). A marker larger than its text gives the same picture in both.
+
 ## 14. Clips, scrolling and scrollbars
 
 Layout gives the chain; the painter gives each node its map and each clip node its shape (`src/scroll.c`, `src/clip.c`,

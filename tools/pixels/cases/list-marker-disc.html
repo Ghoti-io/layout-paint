@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-disc</title>
+<meta name="spec" content="css-counter-styles-3 §simple-symbolic">
+<meta name="spec" content="css-lists-3 §text-markers">
+<meta name="assert" content="The predefined styles disc, circle and square give a filled circle, a hollow circle and a filled square similar to U+2022, U+25E6 and U+25AA, followed by a space; the marker is those characters drawn from the font of the marker, outside, right-aligned against the item, and inside, the first thing on the line.">
+<meta name="oracle" content="analytic the spec: it defines the markers as the characters and a space; each browser draws a shape of its own, of other size and place (and the two differ from each other by up to three pixels and, inside, by the gap after it), and the reference page draws the characters">
+<meta name="pixel-viewport" content="260 250">
+<meta name="reference" content="list-marker-disc-reference">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+ul, li { font: 40px/50px Lato; } ul { padding-left: 100px; }
+</style>
+<ul><li style="list-style-type:disc">a</li><li style="list-style-type:circle">a</li><li style="list-style-type:square">a</li><li style="list-style-type:disc;list-style-position:inside">a</li><li style="list-style-type:square;list-style-position:inside">a</li></ul>

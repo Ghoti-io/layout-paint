@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-dpr2</title>
+<meta name="spec" content="css-lists-3 §text-markers">
+<meta name="spec" content="css-lists-3 §list-style-position-property">
+<meta name="assert" content="At a device pixel ratio of 2 an outside and an inside marker are placed on the same device rows and columns as the text of their item: the marker is part of the first line.">
+<meta name="pixel-viewport" content="120 100">
+<meta name="pixel-dpr" content="2">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+ol, li { font: 13px/30px Ahem; }
+</style>
+<ol><li>x</li><li style="list-style-position:inside">x</li><li style="list-style-type:upper-alpha">x</li></ol>

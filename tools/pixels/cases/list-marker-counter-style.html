@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-counter-style</title>
+<meta name="spec" content="css-counter-styles-3 §counter-style-system">
+<meta name="spec" content="css-counter-styles-3 §symbols-function">
+<meta name="spec" content="css-counter-styles-3 §counter-style-range">
+<meta name="spec" content="css-counter-styles-3 §counter-style-pad">
+<meta name="spec" content="css-counter-styles-3 §counter-style-negative">
+<meta name="spec" content="css-counter-styles-3 §extends-system">
+<meta name="spec" content="css-counter-styles-3 §counter-style-fallback">
+<meta name="assert" content="An @counter-style gives a marker its representation: cyclic, fixed, symbolic, alphabetic, numeric and additive systems, with prefix, suffix, pad, negative, range and fallback, extends, and the symbols() function; a value outside the range uses the fallback style.">
+<meta name="pixel-viewport" content="360 150">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+@counter-style cs-cyc { system: cyclic; symbols: "A" "B"; suffix: ": "; }
+@counter-style cs-fix { system: fixed 2; symbols: "P" "Q"; suffix: "] "; prefix: "["; }
+@counter-style cs-sym { system: symbolic; symbols: "a" "b" "c"; suffix: ") "; }
+@counter-style cs-alp { system: alphabetic; symbols: "a" "b" "c"; suffix: ". "; }
+@counter-style cs-num { system: numeric; symbols: "0" "1" "2"; negative: "N" "!"; pad: 5 "z"; suffix: " "; }
+@counter-style cs-add { system: additive; additive-symbols: 10 "X", 5 "V", 1 "I"; suffix: " "; }
+@counter-style cs-ext { system: extends upper-roman; prefix: "<"; suffix: "> "; }
+@counter-style cs-rng { system: cyclic; symbols: "R"; range: 1 5; suffix: " "; fallback: lower-alpha; }
+</style>
+<ol style="left:0"><li style="list-style-type:cs-cyc">x</li><li style="list-style-type:cs-cyc">x</li><li style="list-style-type:cs-cyc">x</li><li style="list-style-type:cs-fix" value=2>x</li><li style="list-style-type:cs-fix" value=5>x</li></ol><ol style="left:110px"><li style="list-style-type:cs-sym" value=1>x</li><li style="list-style-type:cs-sym" value=4>x</li><li style="list-style-type:cs-alp" value=29>x</li><li style="list-style-type:cs-num" value=-12>x</li><li style="list-style-type:cs-add" value=14>x</li></ol><ol style="left:230px"><li style="list-style-type:cs-ext" value=3>x</li><li style="list-style-type:cs-rng" value=2>x</li><li style="list-style-type:cs-rng" value=20>x</li><li style="list-style-type:symbols(cyclic 'a' 'b')" value=3>x</li><li style="list-style-type:symbols(fixed 'p')" value=2>x</li></ol>

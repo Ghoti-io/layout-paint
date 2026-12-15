@@ -446,6 +446,27 @@ Probed on the pinned Chromium and Firefox with the cases `transform-*`, `backfac
   (`backface-hidden-opacity`); a child is judged by its own matrix in a flat parent that is turned (`backface-hidden-parent-turned`).
   The sign that both apply is that of the plane's normal through the inverse of the matrix, not of the third diagonal entry.
 
+## 16. List markers
+
+Measured with `list-marker-*` pages in Ahem (the boxes of its glyphs show the marker's text to the pixel) and in Lato.
+
+* **Text markers agree to the pixel.** `decimal`, `decimal-leading-zero`, the roman and alphabetic styles, a string,
+  `::marker` with `content` (strings, `counter(list-item)`, `none`, `normal`), `color`, a smaller font, `white-space`,
+  `@counter-style` in every system (cyclic, fixed, symbolic, alphabetic, numeric, additive, extends) with prefix, suffix,
+  pad, negative, range and fallback, `symbols()`, `ol start`, `reversed`, `li value`, `counter-set` and `counter-increment`
+  on `list-item`, a nested list, `direction: rtl`, an inside marker and a marker image in `content` are the same boxes in
+  Chromium and Firefox in Ahem, at ratio 1 and 2, and in ours. In Lato the glyphs differ by anti-aliasing only.
+* **`disc`, `circle` and `square` are not the characters.** Both browsers draw a shape of their own. In Lato at 20px in a 30px
+  line the disc's ink is 7 by 7 (Chromium, columns 160 to 166, rows 13 to 19), 7 by 8 (Firefox, 162 to 168, rows 13 to 20) and
+  8 by 8 from the glyph U+2022 (ours, 162 to 169), and an inside marker puts the item's text 28px (Chromium), 20px (Firefox)
+  and 17px (the glyph and a space) from the marker's left edge. In Ahem the shapes are small and the characters are full
+  boxes. CSS Counter Styles 3 says "similar to" the character, so the cases for these are analytic: the reference page is the
+  characters and a space in Lato.
+* **A marker with its own line height shares its line differently.** A `::marker` whose font is smaller than the item's, with the
+  item's fixed `line-height`, makes the first line 3px taller in Firefox, and in layout, where the marker's half-leading puts
+  its descent 3px below the text's, and leaves it alone in Chromium. A marker larger than the item's text gives the same
+  picture in both. CSS Lists 3 section 3.5 says the effect is not defined.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

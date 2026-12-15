@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-disc-reference</title>
+<meta name="spec" content="css-counter-styles-3 §simple-symbolic">
+<meta name="assert" content="The picture list-marker-disc must draw: the characters U+2022, U+25E6 and U+25AA and a space, in the font of the item, right-aligned to the left edge of the item text (outside) or as the first characters of its line (inside).">
+<meta name="oracle" content="chromium the characters are small shapes whose edges Firefox rasterizes a little differently from Chromium (the hollow circle and the square differ by more than TEXTINK's mass between the two); the page is only the expected picture of list-marker-disc">
+<meta name="pixel-viewport" content="260 250">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 0; font: 40px/50px Lato; color: #222; white-space: pre; }
+.m { width: 100px; text-align: right; }
+.t { left: 100px; }
+.i { left: 100px; }
+</style>
+<div class=m style="top:0">• </div><div class=t style="top:0">a</div>
+<div class=m style="top:50px">◦ </div><div class=t style="top:50px">a</div>
+<div class=m style="top:100px">▪ </div><div class=t style="top:100px">a</div>
+<div class=i style="top:150px">• a</div>
+<div class=i style="top:200px">▪ a</div>

@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-counters</title>
+<meta name="spec" content="css-lists-3 §list-item-counter">
+<meta name="spec" content="css-lists-3 §increment-set">
+<meta name="assert" content="The marker counts the list-item counter: ol start and reversed, li value, counter-increment and counter-set on list-item, and nested lists that count their own; each marker is written by its counter-style at the count the item has.">
+<meta name="pixel-viewport" content="340 240">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+ol ol { position: static; }
+</style>
+<ol start=8><li>x</li><li>x</li><li value=100>x</li><li>x</li></ol><ol reversed style="left:100px"><li>x</li><li>x</li><li>x</li></ol><ol style="left:200px"><li style="counter-increment:list-item 9">x</li><li style="counter-set:list-item 2">x</li><li>x<ol style="position:static;padding-left:60px"><li>y</li><li>y</li></ol></li></ol>

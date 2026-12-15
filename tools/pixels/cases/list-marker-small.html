@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-small</title>
+<meta name="spec" content="css-lists-3 §list-style-position-property">
+<meta name="spec" content="css-pseudo-4 §marker-pseudo">
+<meta name="assert" content="A marker smaller than its text keeps the line-height it inherits (30px): how the marker, as a box with its own half-leading, shares the first line of the item is not defined by the text; layout joins the line as an inline box of its own font and line-height, as Firefox does, so the line grows where the marker descends below the text.">
+<meta name="pixel-viewport" content="140 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+li { background: #eef; } .s::marker { font-size: 10px; color: #080; }
+</style>
+<ol><li class=s>x</li><li class=s>x</li></ol>

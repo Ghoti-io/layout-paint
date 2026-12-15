@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-lato</title>
+<meta name="spec" content="css-lists-3 §text-markers">
+<meta name="spec" content="css-counter-styles-3 §simple-numeric">
+<meta name="assert" content="A marker in a real face: the counter text and the suffix drawn in the face of the item at its size, right-aligned to the item; letters in Lato are the same glyphs in either browser to within anti-aliasing.">
+<meta name="pixel-viewport" content="200 90">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+ol, li { font-family: Lato; }
+@counter-style lp { system: extends decimal; suffix: " "; }
+@counter-style lpa { system: extends upper-alpha; suffix: " "; }
+.a::marker { color: #c00; content: "No " counter(list-item) " "; }
+</style>
+<ol><li style="list-style-type:lp">Hi</li><li style="list-style-type:lpa">Hi</li><li class=a>Hi</li></ol>

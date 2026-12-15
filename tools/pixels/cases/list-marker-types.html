@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>list-marker-types</title>
+<meta name="spec" content="css-lists-3 §text-markers">
+<meta name="spec" content="css-counter-styles-3 §simple-numeric">
+<meta name="spec" content="css-counter-styles-3 §simple-alphabetic">
+<meta name="assert" content="An outside marker of list-style-type decimal, decimal-leading-zero, lower-roman, upper-roman, lower-alpha and upper-alpha is the counter value written in that style, a full stop and a space, right-aligned to the left edge of the list item; with Ahem each character is a box, so the width of each marker is its length.">
+<meta name="pixel-viewport" content="200 180">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+ul, ol { position: absolute; top: 0; margin: 0; padding: 0 0 0 60px; color: #222; font: 20px/30px Ahem; }
+
+</style>
+<ol><li style="list-style-type:decimal">x</li><li style="list-style-type:decimal-leading-zero">x</li><li style="list-style-type:lower-roman">x</li><li style="list-style-type:upper-roman" value=8>x</li><li style="list-style-type:lower-alpha" value=27>x</li><li style="list-style-type:upper-alpha" value=3>x</li></ol>
