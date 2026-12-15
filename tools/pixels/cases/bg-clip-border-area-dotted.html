@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bg-clip-border-area-dotted</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="background-clip: border-area paints the background only where the border is drawn: in the dots of a dotted border and in the dashes of a dashed one, along a radius too.">
+<meta name="oracle" content="chromium Firefox draws no border-area clip in the pinned version; recorded where it is implemented">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 90px; height: 30px; padding: 0; background: #cc3333; background-clip: border-area; }
+.d { left: 10px; top: 10px; border: 10px dotted rgba(0, 0, 0, 0.4); }
+.s { left: 10px; top: 80px; border: 8px dashed transparent; }
+.r { left: 10px; top: 140px; border: 10px dotted #000; border-radius: 20px; }
+</style>
+<div class="b d"></div><div class="b s"></div><div class="b r"></div>
