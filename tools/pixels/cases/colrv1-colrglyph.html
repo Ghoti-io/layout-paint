@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>colrv1-colrglyph</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="PaintColrGlyph draws another base glyph's paint graph, and a glyph that names itself through a cycle draws nothing of the cycle.">
+<meta name="pixel-viewport" content="208 54">
+<style>
+@font-face { font-family: ColrV1Test; src: url(/fonts/test_glyphs-glyf_colr_1.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Test; white-space: pre; color: #000;  }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="top: 0px">&#xF0E00;&#xF0E01;&#xF1200;&#xF1100;&#xF1101;</div>
+

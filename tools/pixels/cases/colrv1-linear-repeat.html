@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>colrv1-linear-repeat</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="A COLRv1 linear gradient whose color line stops short of, or runs past, the 0 to 1 range repeats by its extend mode.">
+<meta name="pixel-viewport" content="168 54">
+<style>
+@font-face { font-family: ColrV1Test; src: url(/fonts/test_glyphs-glyf_colr_1.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Test; white-space: pre; color: #000;  }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="top: 0px">&#xF0100;&#xF0101;&#xF0102;&#xF0103;</div>
+

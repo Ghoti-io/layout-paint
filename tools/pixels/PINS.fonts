@@ -1,0 +1,9 @@
+# Fonts pinned after the recordings were made: PINS itself is unchanged, because every recording names its digest. Same lines as PINS's
+# `font` lines, with the family always given; tools/fonts/FONTS pins the same files with the same hashes.
+font	COLR-palettes-test-font.ttf	39002caac7857a2553ab2f9c832755b91a9c5976a6a303a927837d76a333f607	ColrPalettes
+font	NotoColorEmoji-subset.ttf	ae0bef65d39498af00a6070c1e0ba56e0aebda78ee60a9739557fc7c6d3b4e64	EmojiCbdt
+font	test_glyphs-glyf_colr_1.ttf	8aa611b1ca97044ac6f13dc982fde29256612f0a5acc6ef47ca541a7a5b99b28	ColrV1Test
+font	test_glyphs-glyf_colr_1_variable.ttf	ad575a09d6748aebcb3b90ffd384c64d5c64b5fd9927967e7cd7cc0d70c98d34	ColrV1Var
+font	samples-glyf_colr_1.ttf	dd87e9b9c2da1ff54b28e1ea0caecf9e57cca0e7873fd160e9a8b05287d1a248	SamplesColr
+font	samples-sbix.ttf	0fd0a23379b0e982db8bef5f9a50cf7960a6ee3504778a9a9c039bde4d2f573d	SamplesSbix
+font	samples-untouchedsvg.ttf	ab86aec653bdd9d412e2d6670ba9485fd56a4e89dcd3c034ae43abca921c7e25	SamplesSvg

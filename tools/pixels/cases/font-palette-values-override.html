@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-palette-values-override</title>
+<meta name="spec" content="css-fonts-4 §font-palette-prop">
+<meta name="spec" content="css-fonts-4 §font-palette-values">
+<meta name="assert" content="override-colors replaces palette entries of the base palette with colors (named, hex, functional, translucent); an index past the palette is ignored, and where an index repeats the last is used.">
+<meta name="pixel-viewport" content="320 170">
+<style>
+@font-face { font-family: ColrPalettes; src: url(/fonts/COLR-palettes-test-font.ttf); }
+@font-palette-values --o1 { font-family: ColrPalettes; override-colors: 0 red, 1 #00f, 2 rgb(0 128 0 / 0.5), 3 hsl(300 100% 25%); }
+@font-palette-values --o2 { font-family: ColrPalettes; base-palette: 2; override-colors: 99999 #f00, 3 #ff00ff; }
+@font-palette-values --o3 { font-family: ColrPalettes; override-colors: 1 #123, 1 #fa0; }
+@font-palette-values --o4 { font-family: ColrPalettes; base-palette: 7; override-colors: 0 #f00, 1 #0f0, 2 #00f, 3 #ff0, 4 #0ff, 5 #f0f, 6 #888, 7 #000; }
+div { position: absolute; font: 60px/70px ColrPalettes; color: #36c; }
+.c0{font-palette:--o1}.c1{font-palette:--o2}.c2{font-palette:--o3}.c3{font-palette:--o4}
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="left:10px;top:0px" class=c0>A</div>
+<div style="left:110px;top:0px" class=c1>A</div>
+<div style="left:210px;top:0px" class=c2>A</div>
+<div style="left:10px;top:80px" class=c3>A</div>
+

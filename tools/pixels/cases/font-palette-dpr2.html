@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-palette-dpr2</title>
+<meta name="spec" content="css-fonts-4 §font-palette-prop">
+<meta name="spec" content="css-fonts-4 §font-palette-values">
+<meta name="assert" content="A palette and override at a device pixel ratio of 2.">
+<meta name="pixel-viewport" content="220 90">
+<meta name="pixel-dpr" content="2">
+<style>
+@font-face { font-family: ColrPalettes; src: url(/fonts/COLR-palettes-test-font.ttf); }
+@font-palette-values --o { font-family: ColrPalettes; base-palette: 2; override-colors: 1 #fa0; }
+div { position: absolute; font: 60px/70px ColrPalettes; color: #36c; }
+.c0{font-palette:--o}.c1{font-palette:dark}
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="left:10px;top:0px" class=c0>A</div>
+<div style="left:110px;top:0px" class=c1>A</div>
+

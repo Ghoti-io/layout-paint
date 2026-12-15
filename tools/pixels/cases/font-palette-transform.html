@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-palette-transform</title>
+<meta name="spec" content="css-fonts-4 §font-palette-prop">
+<meta name="spec" content="css-fonts-4 §font-palette-values">
+<meta name="assert" content="Color glyphs under a rotation and a scale of their box are drawn rotated and scaled with their palette.">
+<meta name="pixel-viewport" content="220 90">
+<style>
+@font-face { font-family: ColrPalettes; src: url(/fonts/COLR-palettes-test-font.ttf); }
+div { position: absolute; font: 60px/70px ColrPalettes; color: #36c; }
+.c0{transform:rotate(20deg);font-palette:dark}.c1{transform:scale(1.5,.8);transform-origin:0 0;font-palette:light}
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="left:10px;top:0px" class=c0>A</div>
+<div style="left:110px;top:0px" class=c1>A</div>
+

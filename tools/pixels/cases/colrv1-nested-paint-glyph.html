@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>colrv1-nested-paint-glyph</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="PaintGlyph nested under transforms of its own: identity, translate and rotate about the origin and about a center, in every pairing.">
+<meta name="pixel-viewport" content="648 54">
+<style>
+@font-face { font-family: ColrV1Test; src: url(/fonts/test_glyphs-glyf_colr_1.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Test; white-space: pre; color: #000;  }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="top: 0px">&#xF1400;&#xF1401;&#xF1402;&#xF1403;&#xF1404;&#xF1405;&#xF1406;&#xF1407;&#xF1408;&#xF1409;&#xF140A;&#xF140B;&#xF140C;&#xF140D;&#xF140E;&#xF140F;</div>
+

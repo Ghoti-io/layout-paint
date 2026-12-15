@@ -13,3 +13,13 @@ Ahem.ttf	Ahem	b719ecb31c5b21fc573c03f6421c74ac63c271a5a3ff841e34f9705fb94b8448	w
 ahem.css	-	5d8b9526d7be573871022125d5ec44f4893e4d851c26ab3fb6df44219422111c	wpt:fonts/ahem.css	3-Clause BSD (wpt LICENSE.md)
 Lato-Medium.ttf	Lato	be8bbf7105500e8fc1f9429307fb396905a0e6cff63fe1eb751bb319d0f1b0db	wpt:fonts/Lato-Medium.ttf	SIL Open Font License 1.1 (its name table: Lukasz Dziedzic, tyPoland)
 RobotoExtremo-VF.subset.ttf	RobotoExtremo	19422bb684997a7e2ea77a09c2f0c0becba559094aa9662aae63107d81049808	wpt:css/css-fonts/support/fonts/RobotoExtremo-VF.subset.ttf	3-Clause BSD (wpt LICENSE.md; its name table: Copyright 2011, 2017 Google Inc.)
+# Color fonts (slice 5.3.2). The WPT ones carry COLR/CPAL palettes (version 0 layers, sixteen palettes with light and dark flags) and CBDT bitmaps;
+# `gfcf:PATH` is PATH in googlefonts/color-fonts at the commit in tools/fonts/GFCF_COMMIT: COLRv1 test glyphs (static and variable) and one design
+# in COLRv1, sbix and OpenType-SVG.
+COLR-palettes-test-font.ttf	ColrPalettes	39002caac7857a2553ab2f9c832755b91a9c5976a6a303a927837d76a333f607	wpt:css/css-fonts/resources/COLR-palettes-test-font.ttf	public domain (its name table: the Ahem font; CC0 declaration)
+NotoColorEmoji-subset.ttf	EmojiCbdt	ae0bef65d39498af00a6070c1e0ba56e0aebda78ee60a9739557fc7c6d3b4e64	wpt:fonts/noto/color-emoji/NotoColorEmoji-subset.ttf	SIL Open Font License 1.1 (Noto Color Emoji; its name table: Copyright 2022 Google Inc.)
+test_glyphs-glyf_colr_1.ttf	ColrV1Test	8aa611b1ca97044ac6f13dc982fde29256612f0a5acc6ef47ca541a7a5b99b28	gfcf:fonts/test_glyphs-glyf_colr_1.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)
+test_glyphs-glyf_colr_1_variable.ttf	ColrV1Var	ad575a09d6748aebcb3b90ffd384c64d5c64b5fd9927967e7cd7cc0d70c98d34	gfcf:fonts/test_glyphs-glyf_colr_1_variable.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)
+samples-glyf_colr_1.ttf	SamplesColr	dd87e9b9c2da1ff54b28e1ea0caecf9e57cca0e7873fd160e9a8b05287d1a248	gfcf:fonts/samples-glyf_colr_1.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)
+samples-sbix.ttf	SamplesSbix	0fd0a23379b0e982db8bef5f9a50cf7960a6ee3504778a9a9c039bde4d2f573d	gfcf:fonts/samples-sbix.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)
+samples-untouchedsvg.ttf	SamplesSvg	ab86aec653bdd9d412e2d6670ba9485fd56a4e89dcd3c034ae43abca921c7e25	gfcf:fonts/samples-untouchedsvg.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)

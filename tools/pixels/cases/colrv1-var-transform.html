@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>colrv1-var-transform</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="A COLRv1 variable font: the SCSX and SCSY axes vary the scale of a PaintVarScale and TLDX and TLDY the translation of a PaintVarTranslate, and the skew axes the skew.">
+<meta name="pixel-viewport" content="208 104">
+<style>
+@font-face { font-family: ColrV1Var; src: url(/fonts/test_glyphs-glyf_colr_1_variable.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Var; white-space: pre; color: #000; }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="top: 0px"><span style='font-variation-settings: "SCSX" -1.0'>&#xF0302;</span><span style='font-variation-settings: "SCSX" -0.5'>&#xF0302;</span><span style='font-variation-settings: "SCSX" 0.0'>&#xF0302;</span><span style='font-variation-settings: "SCSX" 0.5'>&#xF0302;</span><span style='font-variation-settings: "SCSX" 1.5'>&#xF0302;</span></div>
+<div style="top: 50px"><span style='font-variation-settings: "SKXA" -60'>&#xF0302;</span><span style='font-variation-settings: "SKXA" -30'>&#xF0302;</span><span style='font-variation-settings: "SKXA" 0'>&#xF0302;</span><span style='font-variation-settings: "SKXA" 30'>&#xF0302;</span><span style='font-variation-settings: "SKXA" 60'>&#xF0302;</span></div>
+

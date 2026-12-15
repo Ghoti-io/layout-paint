@@ -62,7 +62,7 @@
 #include <string.h>
 #include <strings.h>
 
-enum { EXIT_REFUSED = 3, MAX_FAMILIES = 8, MAX_LISTS = 16 };
+enum { EXIT_REFUSED = 3, MAX_FAMILIES = 24, MAX_LISTS = 16 };
 
 static void die(const char * what, const char * why) {
   fprintf(stderr, "render: %s%s%s\n", what, why ? ": " : "", why ? why : "");
@@ -343,6 +343,8 @@ static void write_pam(const char * path, const GIMG_Raster * raster) {
   }
 }
 
+#include "render_palette.h"
+
 int main(int argc, char ** argv) {
   const char * case_path;
   char * html;
@@ -385,6 +387,7 @@ int main(int argc, char ** argv) {
   GSHSCENE_Target target;
   GSHSCENE_Render_Request request;
   GLAYPAINT_Result pr;
+  GLAYPAINT_Content content;
   int status = 0;
 
   if (argc != 8 && argc != 9) {
@@ -442,6 +445,7 @@ int main(int argc, char ** argv) {
       gmark_cssom_document_register_html_presentational_hints(doc, NULL, NULL) != GMARK_CSS_OK) {
     die(case_path, "the CSSOM document or the user-agent sheet");
   }
+  g_rp_doc = doc;
   bo = gmark_cssom_markup_options_default();
   if (gmark_cssom_markup_binding_new(doc, gmark_cssom_document_scope(doc), markup, &bo, &binding) != GMARK_CSS_OK ||
       gmark_cssom_markup_sync(binding, NULL) != GMARK_CSS_OK) {
@@ -523,7 +527,9 @@ int main(int argc, char ** argv) {
   {
     GLAYPAINT_Options po = glaypaint_options_default();
     po.registry = registry;
-    po.content = &g_ri_content;
+    content = g_ri_content;
+    content.palette_values = &rp_palette_values;
+    po.content = &content;
     po.scrollbar_buttons = g_ro.buttons;
     po.tree = glay_markup_tree_interface(adapter);
     if (glaypaint_painter_create(&po, &painter, &perror) != GLAYPAINT_OK) {

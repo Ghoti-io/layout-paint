@@ -160,8 +160,15 @@ void glaypaint__text_end(GLAYPAINT_Text * t) {
     return;
   }
   for (size_t i = 0; i < t->face_count; i++) {
+    bool first = true;
     gshscene_resource_release(t->faces[i].resource);
-    gfnt_scene_font_destroy(t->faces[i].font);
+    /* A face at another variation shares the scene font of the same face (glaypaint__text_face): it is destroyed once. */
+    for (size_t j = 0; j < i; j++) {
+      first = first && t->faces[j].font != t->faces[i].font;
+    }
+    if (first) {
+      gfnt_scene_font_destroy(t->faces[i].font);
+    }
   }
   mem_free(t, t->faces);
   mem_free(t, t->taken);
@@ -445,6 +452,38 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, uint
   return from_scene(s);
 }
 
+/**
+ * The glyphs of a run of a face with a `COLR` table, one at a time: a glyph the table describes is drawn in color (colorglyph.c), any other as
+ * its outline in the text color. `map` is the run's, glyph `k` stands at `glyphs[k]` in it. A shadow or the mask of `background-clip: text` is
+ * the silhouette of the colors, in the color of the shadow or in black.
+ */
+static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, const TextGlyphs * g, double scale, const GSHSCENE_Glyph * glyphs,
+    size_t count, TAff map, const TextSynth * synth, const double rgba[4], const TextPalette * pal) {
+  const double * tint = t->mask_on || t->shadow_on ? rgba : NULL;
+  double size = g->size * scale * t->h.dpr;
+  for (size_t k = 0; k < count; k++) {
+    TAff at = map, shift = {1, 0, 0, 1, glyphs[k].x, glyphs[k].y};
+    GSHGEOM_Map gm;
+    GSHSCENE_Glyph one = glyphs[k];
+    bool drawn = false;
+    GLAYPAINT_Result r;
+    at = taff_compose(map, shift);
+    gm = taff_map(at);
+    if ((r = glaypaint__text_color_glyph(t, face, g->hint, glyphs[k].id, size, g->node, &gm, pal, rgba, tint, &drawn)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (!drawn) {
+      one.x = 0;
+      one.y = 0;
+      /* A glyph without a color description is its outline, in the text color, as a face of no color tables draws it. */
+      if ((r = emit_run(t, face, g->hint, size, &one, 1, at, synth, rgba, g->node)) != GLAYPAINT_OK) {
+        return r;
+      }
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
 GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, const TextSynth * synth, const double rgba[4]) {
   TextFace * face = NULL;
   GLAYPAINT_Result r;
@@ -452,6 +491,8 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
   size_t at = 0;
   TAff chain;
   double dpr = t->h.dpr;
+  TextPalette pal;
+  bool has_color = false;
   /* Rq: the quarter turn a sideways run's glyphs are drawn at, about each glyph's origin; its inverse takes page offsets to glyph space. */
   double qa = 1, qb = 0, qc = 0, qd = 1; /* Rq */
   double ia = 1, ib = 0, ic = 0, id = 1; /* Rq inverse */
@@ -462,6 +503,7 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
   if (!g->count || rgba[3] <= 0) {
     return GLAYPAINT_OK;
   }
+  memset(&pal, 0, sizeof pal);
   if (g->quarter_turns == 1) {
     qa = 0; qb = 1; qc = -1; qd = 0;
     ia = 0; ib = -1; ic = 1; id = 0;
@@ -478,6 +520,24 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
     return GLAYPAINT_ERR_OOM;
   }
   chain = chain_of(t, g->node);
+  if (glaypaint__text_pictured_face(g->face)) {
+    /* A glyph that is a picture or an SVG document is not drawn yet (slice 5.3.2): the page is refused for it, by name. */
+    for (size_t k = 0; k < g->count; k++) {
+      const char * what = g->glyphs ? glaypaint__text_picture_of(g->face, g->glyphs[k].glyph) : NULL;
+      if (what && (r = t->h.refuse(t->h.user, what, "5.3.2")) != GLAYPAINT_OK) {
+        mem_free(t, out);
+        return r;
+      }
+    }
+  }
+  if (gfnt_face_has_color_layers(g->face)) {
+    /* The palette is the style's, chosen once for the run; `rgba` is the text color the font's foreground paint takes. */
+    if ((r = glaypaint__text_palette(t, g->face, g->style, &pal)) != GLAYPAINT_OK) {
+      mem_free(t, out);
+      return r;
+    }
+    has_color = true;
+  }
   while (at < g->count) {
     size_t first, n = 0, end;
     double scale, dx0, dy0, snap_dy = 0.0;
@@ -532,7 +592,15 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
     turn.a = qa; turn.b = qb; turn.c = qc; turn.d = qd; turn.e = 0; turn.f = 0;
     shear.a = 1; shear.b = 0; shear.c = -tn; shear.d = 1; shear.e = 0; shear.f = 0;
     m = taff_compose(chain, taff_compose(placed, taff_compose(turn, shear)));
-    if (n) {
+    if (n && has_color) {
+      r = color_run(t, face, g, scale, out, n, m, synth, rgba, &pal);
+      if (r != GLAYPAINT_OK) {
+        glaypaint__text_palette_free(t, &pal);
+        mem_free(t, out);
+        return r;
+      }
+    }
+    else if (n) {
       r = emit_run(t, face, g->hint, g->size * scale * dpr, out, n, m, synth, rgba, g->node);
       if (r != GLAYPAINT_OK) {
         mem_free(t, out);
@@ -541,6 +609,7 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
     }
     at = end;
   }
+  glaypaint__text_palette_free(t, &pal);
   mem_free(t, out);
   return GLAYPAINT_OK;
 }
@@ -907,9 +976,6 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {
     return t->h.refuse(t->h.user, "text", "5.3.1");
   }
-  if (gfnt_face_has_color_layers(run.run->face) && (r = t->h.refuse(t->h.user, "font-palette", "5.3.2")) != GLAYPAINT_OK) {
-    return r;
-  }
   if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
     return r;
   }
@@ -928,6 +994,7 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   g.x = glay_unit_to_px(item->rect.x) - run.x - run.origin_x + run.dx;
   g.y = glay_unit_to_px(item->rect.y) - run.y - run.origin_y + run.dy;
   g.node = item->node;
+  g.style = style;
   g.hint = glaypaint__text_hint(t, style);
   glaypaint__text_synthesis(t, style, run.run->face, &synth);
   /* The clusters text-overflow hides. */

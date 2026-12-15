@@ -37,6 +37,7 @@
 #include <ghoti.io/layout/paint_text.h>
 #include <ghoti.io/layout-inline/layout.h>
 #include <ghoti.io/shape-geometry/map.h>
+#include <ghoti.io/markup/css/css_computed.h>
 #include <ghoti.io/shape-geometry/path.h>
 
 #include <stdbool.h>
@@ -110,6 +111,7 @@ typedef struct TextGlyphs {
   bool snap_baseline;         ///< Round the baseline to a device pixel (a row of horizontal text).
   double x, y;                ///< Added to a glyph's coordinates to bring them to the page, in layout px (CSS px at zoom 1).
   size_t node;                ///< The chain node it is drawn through.
+  const GMARK_CSS_Computed_Style * style; ///< The style the run's text has, which gives `font-palette`; NULL: the font's default palette.
   uint32_t hint;              ///< A GSHSCENE_Hint_Mode: what both pinned browsers do is the automatic light hinter; geometricPrecision turns it off.
 } TextGlyphs;
 
@@ -119,6 +121,29 @@ typedef struct TextSynth {
   bool oblique;
   double tan_angle;           ///< Tangent of the skew angle.
 } TextSynth;
+
+/** The palette a color glyph is drawn in: straight sRGB entries, as `CPAL` has them (and `override-colors` changes them). */
+typedef struct TextPalette {
+  size_t count;
+  double (*rgba)[4];
+} TextPalette;
+
+/** The palette `style`'s `font-palette` chooses of `face` (colorglyph.c); free it with glaypaint__text_palette_free(). A face with no `CPAL` has none: `count` 0. */
+GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * face, const GMARK_CSS_Computed_Style * style, TextPalette * out);
+void glaypaint__text_palette_free(GLAYPAINT_Text * t, TextPalette * p);
+
+/** Whether the face has a table of pictures (`CBLC`, `sbix`) or SVG documents (`SVG `) for glyphs (colorglyph.c): the glyphs it describes are not drawn yet. */
+bool glaypaint__text_pictured_face(const GFNT_Face * face);
+/** The refusal property of a glyph that is a picture (`color-bitmap`) or an SVG document (`color-svg`), else NULL (colorglyph.c). */
+const char * glaypaint__text_picture_of(const GFNT_Face * face, uint32_t glyph);
+
+/**
+ * Draw one glyph of a face with a `COLR` description, `size` device px to the em, under `map` (the map of the glyph's origin to the page's
+ * pixels), in `pal` with `fg` (straight sRGB) as the text color. `*drawn` is false for a glyph with no color description: the caller draws it
+ * as an outline. `tint` (NULL for none) draws the glyph's silhouette in that color and alpha, which is what a text shadow and the mask of `background-clip: text` are.
+ */
+GLAYPAINT_Result glaypaint__text_color_glyph(GLAYPAINT_Text * t, const TextFace * face, uint32_t hint, uint32_t glyph, double size,
+    size_t node, const GSHGEOM_Map * map, const TextPalette * pal, const double fg[4], const double * tint, bool * drawn);
 
 /** A path made by the text lowering: filled and destroyed by glaypaint__text_fill_path(). */
 GLAYPAINT_Result glaypaint__text_path_new(GLAYPAINT_Text * t, GSHGEOM_Path ** out);

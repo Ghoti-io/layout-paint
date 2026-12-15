@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>colrv1-gradient-extend</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="COLRv1 linear and radial gradients with the three extend modes (pad, repeat, reflect), and the circles of a two-circle radial gradient (PaintRadialGradient) inside and beside one another, draw as the browsers draw them.">
+<meta name="pixel-viewport" content="368 104">
+<style>
+@font-face { font-family: ColrV1Test; src: url(/fonts/test_glyphs-glyf_colr_1.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Test; white-space: pre; color: #000;  }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="top: 0px">&#xF0500;&#xF0501;&#xF0502;&#xF0503;&#xF0504;&#xF0505;&#xF0506;&#xF0507;&#xF0508;</div>
+<div style="top: 50px">&#xF0D00;&#xF1000;&#xF0F00;&#xF0F01;&#xF0F02;&#xF0F03;&#xF0F04;&#xF0F05;&#xF0F06;</div>
+

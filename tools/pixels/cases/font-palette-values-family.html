@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-palette-values-family</title>
+<meta name="spec" content="css-fonts-4 §font-palette-prop">
+<meta name="spec" content="css-fonts-4 §font-palette-values">
+<meta name="assert" content="A @font-palette-values rule applies to the families its font-family names: another family's rule, a name no rule gives, and a rule for a family list that includes the font all act as the spec says, and the last rule of a name wins.">
+<meta name="pixel-viewport" content="320 170">
+<style>
+@font-face { font-family: ColrPalettes; src: url(/fonts/COLR-palettes-test-font.ttf); }
+@font-palette-values --a { font-family: Ahem; base-palette: 3; }
+@font-palette-values --b { font-family: Ahem, ColrPalettes; base-palette: 3; }
+@font-palette-values --c { font-family: ColrPalettes; base-palette: 1; }
+@font-palette-values --c { font-family: ColrPalettes; base-palette: 5; }
+div { position: absolute; font: 60px/70px ColrPalettes; color: #36c; }
+.c0{font-palette:--a}.c1{font-palette:--b}.c2{font-palette:--c}.c3{font-palette:--nothing}
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="left:10px;top:0px" class=c0>A</div>
+<div style="left:110px;top:0px" class=c1>A</div>
+<div style="left:210px;top:0px" class=c2>A</div>
+<div style="left:10px;top:80px" class=c3>A</div>
+

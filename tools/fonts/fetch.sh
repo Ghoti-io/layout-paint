@@ -38,6 +38,7 @@ set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 dest="$root/third_party/fonts"
 commit=$(cat "$root/tools/fonts/WPT_COMMIT")
+gfcf=$(cat "$root/tools/fonts/GFCF_COMMIT")
 wpt=${1:-}
 
 hash_of() {
@@ -66,8 +67,12 @@ grep -v '^#' "$root/tools/fonts/FONTS" | grep -v '^$' | while IFS='	' read -r na
 			curl -fsSL -o "$file.partial" "https://raw.githubusercontent.com/web-platform-tests/wpt/$commit/${source#wpt:}"
 		fi
 		;;
+	gfcf:*)
+		printf 'fetch   %s @ %s\n' "$name" "$gfcf"
+		curl -fsSL -o "$file.partial" "https://raw.githubusercontent.com/googlefonts/color-fonts/$gfcf/${source#gfcf:}"
+		;;
 	*)
-		printf '%s: the source %s is neither wpt: nor repo:\n' "$name" "$source" >&2
+		printf '%s: the source %s is not wpt:, gfcf: or repo:\n' "$name" "$source" >&2
 		exit 1
 		;;
 	esac

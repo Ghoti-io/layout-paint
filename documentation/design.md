@@ -351,6 +351,29 @@ ancestor) or after it. Where the browsers split, the decisions are:
 
 Floats are the layout's step 7; the painter takes the text of a floated descendant like any other's.
 
+### 13.5 Color fonts and `font-palette`
+
+A glyph of a face with a `COLR` table is drawn from the font's own description (`src/colorglyph.c`): the font records it, version
+0 layers and version 1 paint graphs alike (gradients of every extend mode, sweeps, transforms, composite and blend modes, clip
+boxes, variations), in the encoded space both browsers composite in; a glyph the table does not describe is its outline in the
+text color. A paint graph that names itself, or runs past the font's walk bound, is drawn as nothing, as both browsers draw it.
+
+* **The palette is one per element, the scene's is one per list.** A picture has neither a palette nor a foreground, so each color
+  glyph is recorded into a list of its own and written into the page's list with every palette and foreground paint, and every
+  such stop of a gradient, replaced by the color it names. Everything else is copied as the font recorded it, the maps composed
+  with the run's, so a glyph under a rotation or a scale is the same glyph turned.
+* **`font-palette`.** `normal` is palette 0; `light` and `dark` are the first palette the font flags for that background, else 0;
+  a dashed name is the last `@font-palette-values` rule of that name whose `font-family` names the face's family, read through the
+  caller's `GLAYPAINT_Content::palette_values` (the CSSOM is the caller's, as is the family match). Its `base-palette` is a number,
+  `light` or `dark` (a number past the font's palettes is palette 0), and `override-colors` replaces entries of the chosen palette:
+  an index past the palette is ignored, a repeated index takes the last. The text color is the font's foreground paint (index 0xFFFF).
+* **A shadow and the mask of `background-clip: text`** take the silhouette of a color glyph: its layers in one color, the alpha of
+  the layers kept, so the glyph's own colors never show in a shadow.
+* **Refused by name:** `palette-mix()` and an `override-colors` color that is not sRGB (`font-palette`, `override-colors`, with the
+  color slice), and a glyph that is a picture or an SVG document (`CBDT`, `sbix`, `SVG `: `color-bitmap`, `color-svg`): the
+  font exposes the pictures and the documents, and the painter does not draw them yet. Synthetic bold is not applied to a
+  color glyph; the case `font-palette-synthetic-bold` records what the browsers do.
+
 ## 14. Clips, scrolling and scrollbars
 
 Layout gives the chain; the painter gives each node its map and each clip node its shape (`src/scroll.c`, `src/clip.c`,

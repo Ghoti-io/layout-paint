@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-palette-inherit</title>
+<meta name="spec" content="css-fonts-4 §font-palette-prop">
+<meta name="spec" content="css-fonts-4 §font-palette-values">
+<meta name="assert" content="font-palette is inherited: a child takes its parent's palette unless it names another, and a child's own color is the text color of its glyphs.">
+<meta name="pixel-viewport" content="300 80">
+<style>
+@font-face { font-family: ColrPalettes; src: url(/fonts/COLR-palettes-test-font.ttf); }
+@font-palette-values --p5 { font-family: ColrPalettes; base-palette: 5; }
+div { font: 60px/70px ColrPalettes; color: #36c; }
+.p{position:absolute;left:10px;top:0;font-palette:--p5}.p span{font-palette:dark}.p b{font-weight:normal;font-palette:normal}
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div class=p>A<span>A<b>A</b></span>A</div>

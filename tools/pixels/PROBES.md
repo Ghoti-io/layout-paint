@@ -529,6 +529,30 @@ Measured with `clip-path-*`, `mask-*` and `border-shape-*` pages in Chromium 156
   a stroke of the border width centered on the shape (default `half-border-box`); with two it is the area between them; the
   box's radii are ignored (`border-shape-radius-ignored`) and the background is clipped to the outer shape.
 
+## 19. Color fonts and `font-palette`
+
+Measured with `font-palette-*` and `colrv1-*` pages in Chromium 156 and Firefox 158, in the palette test font (COLR v0, sixteen CPAL
+palettes, three of them flagged for light and dark backgrounds) and Google's COLR v1 test glyphs (`tools/fonts/FONTS`).
+
+* **Agreed, and equal to ours bit for bit (`EXACT`):** the `normal`, `light` and `dark` keywords (a font with no palette flagged for a
+  background uses palette 0); `@font-palette-values` with `base-palette` by number, by `light` and `dark`, and a number past the font's
+  palettes (the default palette); `override-colors` with named, hex, functional and translucent colors, an index past the palette
+  (ignored) and a repeated index (the last wins); a rule naming another family, a rule for a family list that holds the font, an
+  unnamed palette, and the last of two rules of one name; inheritance of the property; a text shadow of a color glyph (its silhouette
+  in the shadow color); a color glyph at a device pixel ratio of 2. A rotated and a scaled one agree but for anti-aliasing (`TEXTINK`).
+* **A group's alpha** over a color glyph (`opacity`) is rounded as in section 13: both browsers truncate, the scene rounds to nearest, a
+  level apart (ruling `font-palette-opacity`).
+* **A paint graph that names itself** (a `PaintColrGlyph` cycle) is drawn as nothing by both browsers. A glyph the font's table does not
+  describe is its plain outline in the text color.
+* **COLR v1 gradients, transforms and composites:** Chromium and ours differ only at the edges of a layer and in a gradient's stops by
+  a few levels; Firefox draws the stops of a gradient and the edge of a layer up to 134 levels from Chromium's. The format fixes neither,
+  so ours follows Chromium (rulings `colrv1-*`, class `TEXTINK`, which holds the ink and its mass). Every extend mode, every sweep,
+  every transform and every Porter-Duff and blend mode of the test font is in a case.
+* **Not compared:** a variation that makes a radius or a color stop's alpha negative (Chromium draws a one-pixel ring at the
+  limit of a clamped radial gradient where ours draws none; the cases stay clear of it).
+* **`palette-mix()` and a wide-gamut `override-colors` color** are refused for 5.7 (`refuse-font-palette-mix`,
+  `refuse-font-palette-override-wide`), which owns color functions in the painter's solid colors.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

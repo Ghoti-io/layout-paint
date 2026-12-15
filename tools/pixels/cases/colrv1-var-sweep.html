@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>colrv1-var-sweep</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="A COLRv1 variable font: the SWPS and SWPE axes vary the start and end angles of a PaintVarSweepGradient.">
+<meta name="pixel-viewport" content="208 104">
+<style>
+@font-face { font-family: ColrV1Var; src: url(/fonts/test_glyphs-glyf_colr_1_variable.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Var; white-space: pre; color: #000; }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="top: 0px"><span style='font-variation-settings: "SWPS" -90'>&#xF0202;</span><span style='font-variation-settings: "SWPS" -45'>&#xF0202;</span><span style='font-variation-settings: "SWPS" 0'>&#xF0202;</span><span style='font-variation-settings: "SWPS" 45'>&#xF0202;</span><span style='font-variation-settings: "SWPS" 90'>&#xF0202;</span></div>
+<div style="top: 50px"><span style='font-variation-settings: "SWPE" -90'>&#xF0202;</span><span style='font-variation-settings: "SWPE" -45'>&#xF0202;</span><span style='font-variation-settings: "SWPE" 0'>&#xF0202;</span><span style='font-variation-settings: "SWPE" 45'>&#xF0202;</span><span style='font-variation-settings: "SWPE" 90'>&#xF0202;</span></div>
+

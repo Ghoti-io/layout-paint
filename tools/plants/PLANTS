@@ -133,7 +133,7 @@ grayscale-matrix-amount-for-remainder	filter-grayscale	src/filter.c	const double
 invert-table-swapped	filter-invert	src/filter.c	w[0] = a;\n      w[1] = 1.0 - a;	w[0] = 1.0 - a;\n      w[1] = a;
 backdrop-filter-on-own-picture	backdrop-filter-invert	src/shadow.c	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_BACKDROP : GSHSCENE_FILTER_MODE_OWN;	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_OWN : GSHSCENE_FILTER_MODE_OWN;
 backdrop-opacity-dropped	backdrop-filter-opacity	src/lower.c	r = glaypaint__filter_group_push(c->list, res, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);	r = glaypaint__filter_group_push(c->list, res, true, opacity * 0 + 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
-marker-not-drawn	list-marker-types	src/text.c	  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if (gfnt_face_has_color_layers	  if (run.kind == GLAY_TEXT_RUN_MARKER) {\n    return GLAYPAINT_OK;\n  }\n  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if (gfnt_face_has_color_layers
+marker-not-drawn	list-marker-types	src/text.c	  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(	  if (run.kind == GLAY_TEXT_RUN_MARKER) {\n    return GLAYPAINT_OK;\n  }\n  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(
 clip-text-mask-skipped	background-clip-text	src/layer.c	      r = s->clip_text(s->ctx);\n	      r = GLAYPAINT_OK;\n
 clip-text-abspos-included	background-clip-text-out-of-flow	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") && glaypaint__is_keyword(p, "fixed")) {
 clip-text-emphasis-color-read	background-clip-text-decorations	src/text.c	  if (t->mask_on) {\n    rgba = mask_rgba;\n  }\n	  if (false) {\n    rgba = mask_rgba;\n  }\n
@@ -141,3 +141,12 @@ clip-text-shadow-drawn	background-clip-text	src/text.c	  if (t->mask_on) {\n    
 clip-text-decorations-left-out	background-clip-text-decorations	src/decor.c	    skipped = skipped_kinds(t, run, td);\n	    skipped = skipped_kinds(t, run, td);\n    if (t->mask_on) {\n      continue;\n    }\n
 clip-text-color-clip-of-first-layer	background-clip-text-layers	src/lower.c	(layers - 1) % clip->child_count]	clip->child_count - 1 + 0 * layers]
 emphasis-mark-size-grown	text-emphasis-size	src/marks.c	  g.size = run->size;\n	  g.size = run->size * 1.5;\n
+palette-override-first-wins	font-palette-values-override	src/colorglyph.c	    for (size_t i = 0; i < rule.override_count; i++) {	    for (size_t i = rule.override_count; i-- > 0;) {
+palette-light-is-dark	font-palette-keywords	src/colorglyph.c	case GLAYPAINT_PALETTE_BASE_LIGHT: return first_marked(face, count, GFNT_PALETTE_USABLE_ON_LIGHT);	case GLAYPAINT_PALETTE_BASE_LIGHT: return first_marked(face, count, GFNT_PALETTE_USABLE_ON_DARK);
+palette-index-off-by-one	font-palette-values-base	src/colorglyph.c	case GLAYPAINT_PALETTE_BASE_INDEX: return index < count ? index : 0;	case GLAYPAINT_PALETTE_BASE_INDEX: return index + 1 < count ? index + 1 : 0;
+palette-index-past-the-end-is-the-last	font-palette-values-base	src/colorglyph.c	case GLAYPAINT_PALETTE_BASE_INDEX: return index < count ? index : 0;	case GLAYPAINT_PALETTE_BASE_INDEX: return index < count ? index : count - 1;
+palette-entry-alpha-dropped	font-palette-values-override	src/colorglyph.c	    out->rgba[3] = pal->rgba[in->entry][3] * in->rgba[3];	    out->rgba[3] = in->rgba[3];
+foreground-paint-is-black	colrv1-foreground-color	src/colorglyph.c	    out->rgba[0] = fg[0];\n	    out->rgba[0] = 0;\n
+shadow-keeps-the-glyph-colors	font-palette-text-shadow	src/colorglyph.c	  if (tint && out->kind == GSHSCENE_PAINT_SOLID) {	  if (0 && tint && out->kind == GSHSCENE_PAINT_SOLID) {
+paint-cycle-draws-the-outline	colrv1-colrglyph	src/colorglyph.c	    *drawn = low.refusal == GFNT_COLOR_REFUSED_WALK_LIMIT;	    *drawn = false;
+color-glyph-uses-the-first-palette	font-palette-values-base	src/colorglyph.c	  chosen = palette_index(face, count, base, base_index);	  chosen = 0;

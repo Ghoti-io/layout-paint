@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-palette-keywords</title>
+<meta name="spec" content="css-fonts-4 §font-palette-prop">
+<meta name="assert" content="font-palette: normal draws a COLR/CPAL font in its first palette, light and dark in the first palette the font marks as usable on a light and on a dark background; a glyph's foreground color (index 0xFFFF) is the text color.">
+<meta name="pixel-viewport" content="300 200">
+<style>
+@font-face { font-family: ColrPalettes; src: url(/fonts/COLR-palettes-test-font.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; font: 60px/70px ColrPalettes; color: #36c; }
+.a { left: 10px; top: 0; font-palette: normal; }
+.b { left: 110px; top: 0; font-palette: light; }
+.c { left: 210px; top: 0; font-palette: dark; }
+.d { left: 10px; top: 100px; }
+</style>
+<div class=a>A</div>
+<div class=b>A</div>
+<div class=c>A</div>
+<div class=d>AB</div>

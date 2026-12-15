@@ -1,0 +1,433 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * Color glyphs: the palette `font-palette` and `@font-palette-values` choose (CSS Fonts 4, 9), and a glyph's `COLR` description
+ * drawn in it, with the text color where the font says foreground (index 0xFFFF).
+ *
+ * The scene holds one palette and one foreground for a whole list (shape-scene N10 and N14), and a page has as many of both as it
+ * has elements, so a color glyph is recorded by `font` into a list of its own and then written into the paint list with every
+ * palette and foreground paint, and every such stop of a gradient, resolved to the color it names. What `font` records is not
+ * changed: the items, their order, their maps and every other property are copied, the maps composed with the run's.
+ */
+
+#include <ghoti.io/layout-paint/macros.h>
+
+#include "text_internal.h"
+
+#include <ghoti.io/font/bitmap.h>
+#include <ghoti.io/font/color.h>
+#include <ghoti.io/font/glyph.h>
+#include <ghoti.io/font/svg.h>
+#include <ghoti.io/layout-paint/painter.h>
+#include <ghoti.io/font/scene_color.h>
+#include <ghoti.io/markup/css/css_computed.h>
+#include <ghoti.io/shape-scene/paint.h>
+#include <ghoti.io/shape-scene/resource.h>
+
+#include <math.h>
+#include <string.h>
+
+static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
+  switch (r) {
+    case GSHSCENE_OK: return GLAYPAINT_OK;
+    case GSHSCENE_ERR_LIMIT: return GLAYPAINT_ERR_LIMIT;
+    case GSHSCENE_ERR_OOM: return GLAYPAINT_ERR_OOM;
+    default: return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+static GLAYPAINT_Result from_font(GFNT_Result r) {
+  switch (r) {
+    case GFNT_OK: return GLAYPAINT_OK;
+    case GFNT_ERR_LIMIT: return GLAYPAINT_ERR_LIMIT;
+    case GFNT_ERR_OOM: return GLAYPAINT_ERR_OOM;
+    default: return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The palette                                                                                                        */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** The first palette the font marks with `flag`, else 0 ("this value behaves as normal"). */
+static size_t first_marked(const GFNT_Face * face, size_t count, uint32_t flag) {
+  for (size_t i = 0; i < count; i++) {
+    GFNT_PaletteInfo info;
+    if (gfnt_face_palette_info(face, i, &info, NULL) == GFNT_OK && (info.flags & flag)) {
+      return i;
+    }
+  }
+  return 0;
+}
+
+/** The palette of the font a `base-palette` or `font-palette` keyword names. */
+static size_t palette_index(const GFNT_Face * face, size_t count, int base, uint32_t index) {
+  switch (base) {
+    case GLAYPAINT_PALETTE_BASE_LIGHT: return first_marked(face, count, GFNT_PALETTE_USABLE_ON_LIGHT);
+    case GLAYPAINT_PALETTE_BASE_DARK: return first_marked(face, count, GFNT_PALETTE_USABLE_ON_DARK);
+    case GLAYPAINT_PALETTE_BASE_INDEX: return index < count ? index : 0;
+    default: return 0;
+  }
+}
+
+void glaypaint__text_palette_free(GLAYPAINT_Text * t, TextPalette * p) {
+  const GLAYPAINT_Allocator * a = &t->h.painter->allocator;
+  if (p->rgba) {
+    a->free_fn(a->ctx, p->rgba);
+  }
+  memset(p, 0, sizeof *p);
+}
+
+GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * face, const GMARK_CSS_Computed_Style * style,
+    TextPalette * out) {
+  const GLAYPAINT_Allocator * a = &t->h.painter->allocator;
+  const GMARK_CSS_Value * v = style ? glaypaint__text_value(style, t->p.font_palette) : NULL;
+  GLAYPAINT_PaletteValues rule;
+  size_t count = 0, entries = 0, chosen = 0;
+  int base = GLAYPAINT_PALETTE_BASE_NORMAL;
+  uint32_t base_index = 0;
+  bool have_rule = false;
+  GLAYPAINT_Result r;
+  memset(out, 0, sizeof *out);
+  memset(&rule, 0, sizeof rule);
+  if (gfnt_face_palette_count(face, &count, NULL) != GFNT_OK || !count || gfnt_face_palette_entry_count(face, &entries, NULL) != GFNT_OK) {
+    /* No CPAL: every palette paint is missing, and the foreground is the text color. */
+    return GLAYPAINT_OK;
+  }
+  if (v && v->kind == GMARK_CSS_VAL_KEYWORD) {
+    if (glaypaint__is_keyword(v, "light")) {
+      base = GLAYPAINT_PALETTE_BASE_LIGHT;
+    }
+    else if (glaypaint__is_keyword(v, "dark")) {
+      base = GLAYPAINT_PALETTE_BASE_DARK;
+    }
+  }
+  else if (v && v->kind == GMARK_CSS_VAL_DASHED_IDENT) {
+    const GLAYPAINT_Content * c = t->h.painter->content;
+    bool found = false;
+    if (c && c->size >= offsetof(GLAYPAINT_Content, palette_values) + sizeof c->palette_values && c->palette_values) {
+      r = c->palette_values(c->user, face, v->text.data, v->text.length, gmark_css_computed_declaration_context(style, t->p.font_palette),
+          &rule, &found);
+      if (r != GLAYPAINT_OK) {
+        return r;
+      }
+    }
+    if (found) {
+      have_rule = true;
+      base = rule.base;
+      base_index = rule.base_index;
+    }
+  }
+  else if (v && v->kind == GMARK_CSS_VAL_FUNCTION) {
+    /* palette-mix(): the interpolation of two palettes' colors in a color space is the color slice's (CSS Fonts 4, 9.1). */
+    if ((r = t->h.refuse(t->h.user, "font-palette", "5.7")) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  chosen = palette_index(face, count, base, base_index);
+  if (!(out->rgba = a->calloc_fn(a->ctx, entries ? entries : 1, sizeof *out->rgba))) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  out->count = entries;
+  for (size_t e = 0; e < entries; e++) {
+    GFNT_Color c;
+    if (gfnt_face_palette_color(face, chosen, e, &c, NULL) != GFNT_OK) {
+      glaypaint__text_palette_free(t, out);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    out->rgba[e][0] = c.red / 255.0;
+    out->rgba[e][1] = c.green / 255.0;
+    out->rgba[e][2] = c.blue / 255.0;
+    out->rgba[e][3] = c.alpha / 255.0;
+  }
+  if (have_rule) {
+    /* "If the keys of multiple distinct key/value pairs identify the same color index, the last key is used": in order, later wins. */
+    for (size_t i = 0; i < rule.override_count; i++) {
+      const GLAYPAINT_PaletteOverride * o = &rule.overrides[i];
+      if (o->index >= entries) {
+        continue; /* "A key that is outside the range of indices of the initial palette is ignored." */
+      }
+      if (!o->srgb) {
+        if ((r = t->h.refuse(t->h.user, "override-colors", "5.7")) != GLAYPAINT_OK) {
+          glaypaint__text_palette_free(t, out);
+          return r;
+        }
+        continue;
+      }
+      memcpy(out->rgba[o->index], o->rgba, sizeof o->rgba);
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Resolving the paints of a recorded glyph                                                                           */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** Palette and text colors are sRGB: a stop of a gradient that interpolates in another space names its own (G3). */
+static void set_srgb(GSHSCENE_Paint * p) {
+  p->space.primaries = GCOL_PRIMARIES_SRGB;
+  p->space.transfer = GCOL_TRANSFER_SRGB;
+  p->space.gamma = 0.0;
+}
+
+/**
+ * The solid color a foreground or palette paint names, with its alpha multiplier applied. False for a palette entry the palette does not
+ * have: the glyph's layer is not drawn then (the scene refuses such a fill and never draws it in another color).
+ */
+static bool resolve_paint(const TextPalette * pal, const double fg[4], const double * tint, const GSHSCENE_Paint * in, GSHSCENE_Paint * out) {
+  *out = *in;
+  if (in->kind == GSHSCENE_PAINT_FOREGROUND) {
+    out->kind = GSHSCENE_PAINT_SOLID;
+    out->rgba[0] = fg[0];
+    out->rgba[1] = fg[1];
+    out->rgba[2] = fg[2];
+    out->rgba[3] = fg[3] * in->rgba[3];
+    set_srgb(out);
+  }
+  else if (in->kind == GSHSCENE_PAINT_PALETTE) {
+    if (in->entry >= pal->count) {
+      return false;
+    }
+    out->kind = GSHSCENE_PAINT_SOLID;
+    out->entry = 0;
+    for (int k = 0; k < 3; k++) {
+      out->rgba[k] = pal->rgba[in->entry][k];
+    }
+    out->rgba[3] = pal->rgba[in->entry][3] * in->rgba[3];
+    set_srgb(out);
+  }
+  if (tint && out->kind == GSHSCENE_PAINT_SOLID) {
+    /* A shadow or a mask is the glyph's silhouette: its color is the tint's, its alpha the layer's. */
+    out->rgba[0] = tint[0];
+    out->rgba[1] = tint[1];
+    out->rgba[2] = tint[2];
+    set_srgb(out);
+  }
+  return true;
+}
+
+/** The gradient `in` with every foreground and palette stop resolved, interned in the store. */
+static GLAYPAINT_Result resolve_gradient(GLAYPAINT_Text * t, const TextPalette * pal, const double fg[4], const double * tint, const GSHSCENE_Resource * in,
+    const GSHSCENE_Resource ** out, bool * missing) {
+  GSHSCENE_Gradient g;
+  GSHSCENE_Gradient_Stop * stops;
+  const GLAYPAINT_Allocator * a = &t->h.painter->allocator;
+  GSHSCENE_Result s;
+  *missing = false;
+  if ((s = gshscene_resource_gradient(in, &g)) != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  if (!(stops = a->calloc_fn(a->ctx, g.stop_count ? g.stop_count : 1, sizeof *stops))) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  for (size_t i = 0; i < g.stop_count; i++) {
+    stops[i].offset = g.stops[i].offset;
+    if (!resolve_paint(pal, fg, tint, &g.stops[i].color, &stops[i].color)) {
+      /* A stop of a missing entry is a transparent one: the line is drawn from the stops it has (the glyph's font is wrong, not ours). */
+      memset(&stops[i].color, 0, sizeof stops[i].color);
+      *missing = true;
+    }
+  }
+  g.stops = stops;
+  s = gshscene_store_intern_gradient(t->h.store, &g, out);
+  a->free_fn(a->ctx, stops);
+  return from_scene(s);
+}
+
+/** The paint `in` as the paint list takes it: palette and foreground resolved, a gradient re-interned. `*drop` is set when it cannot be drawn. */
+static GLAYPAINT_Result paint_of(GLAYPAINT_Text * t, const TextPalette * pal, const double fg[4], const double * tint, const GSHSCENE_Paint * in,
+    GSHSCENE_Paint * out, const GSHSCENE_Resource ** made, bool * drop) {
+  bool missing = false;
+  GLAYPAINT_Result r;
+  *made = NULL;
+  *drop = false;
+  if (in->kind == GSHSCENE_PAINT_GRADIENT) {
+    *out = *in;
+    if ((r = resolve_gradient(t, pal, fg, tint, in->resource, made, &missing)) != GLAYPAINT_OK) {
+      return r;
+    }
+    out->resource = *made;
+    return GLAYPAINT_OK;
+  }
+  *drop = !resolve_paint(pal, fg, tint, in, out);
+  return GLAYPAINT_OK;
+}
+
+static GSHSCENE_Result copy_item(GLAYPAINT_Text * t, GSHSCENE_List * dst, const GSHSCENE_Item * it, const GSHGEOM_Map * outer,
+    const TextPalette * pal, const double fg[4], const double * tint) {
+  GSHGEOM_Map map;
+  GSHSCENE_Paint paint;
+  const GSHSCENE_Resource * made = NULL;
+  bool drop = false;
+  GSHSCENE_Result s = GSHSCENE_OK;
+  if (it->kind == GSHSCENE_ITEM_FILL || it->kind == GSHSCENE_ITEM_STROKE || it->kind == GSHSCENE_ITEM_CLIP_PUSH ||
+      it->kind == GSHSCENE_ITEM_INSTANCE || it->kind == GSHSCENE_ITEM_PLACEHOLDER) {
+    if (gshgeom_map_compose(outer, &it->map, &map) != GSHGEOM_OK) {
+      return GSHSCENE_ERR_LIMIT;
+    }
+  }
+  if (it->kind == GSHSCENE_ITEM_FILL || it->kind == GSHSCENE_ITEM_STROKE) {
+    GLAYPAINT_Result r = paint_of(t, pal, fg, tint, &it->paint, &paint, &made, &drop);
+    if (r != GLAYPAINT_OK) {
+      return r == GLAYPAINT_ERR_OOM ? GSHSCENE_ERR_OOM : GSHSCENE_ERR_LIMIT;
+    }
+    if (drop) {
+      return GSHSCENE_OK;
+    }
+  }
+  switch (it->kind) {
+    case GSHSCENE_ITEM_FILL:
+      s = gshscene_list_fill_antialias(dst, it->resource, &map, it->fill_rule, &paint, (GSHSCENE_Antialias)it->antialias, it->layer, it->depth);
+      break;
+    case GSHSCENE_ITEM_STROKE:
+      s = gshscene_list_stroke_antialias(dst, it->resource, it->style, &map, &paint, (GSHSCENE_Antialias)it->antialias, it->layer, it->depth);
+      break;
+    case GSHSCENE_ITEM_CLIP_PUSH: s = gshscene_list_clip_push(dst, it->resource, &map, it->fill_rule, it->layer, it->depth); break;
+    case GSHSCENE_ITEM_CLIP_POP: s = gshscene_list_clip_pop(dst); break;
+    case GSHSCENE_ITEM_GROUP_PUSH: s = gshscene_list_group_push(dst, &it->group, it->layer, it->depth); break;
+    case GSHSCENE_ITEM_GROUP_POP: s = gshscene_list_group_pop(dst); break;
+    case GSHSCENE_ITEM_INSTANCE: s = gshscene_list_instance(dst, it->resource, &map, it->layer, it->depth); break;
+    case GSHSCENE_ITEM_PLACEHOLDER:
+      s = gshscene_list_placeholder(dst, it->placeholder.source, it->placeholder.code, it->placeholder.approximated,
+          it->placeholder.has_box ? it->placeholder.box : NULL, &map, it->layer, it->depth);
+      break;
+    default: s = GSHSCENE_ERR_UNSUPPORTED; break;
+  }
+  if (made) {
+    gshscene_resource_release(made);
+  }
+  return s;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* One glyph                                                                                                          */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** Fixed-point fraction bits of the em size the lowering is given: a size to 1/4096 of a device pixel, up to 524,288 px. */
+#define SIZE_BITS 12u
+
+GLAYPAINT_Result glaypaint__text_color_glyph(GLAYPAINT_Text * t, const TextFace * face, uint32_t hint, uint32_t glyph, double size,
+    size_t node, const GSHGEOM_Map * map, const TextPalette * pal, const double fg[4], const double * tint, bool * drawn) {
+  GSHSCENE_List * scratch = NULL;
+  GFNT_ColorRun run;
+  GFNT_ColorLowering low;
+  GFNT_Result f;
+  GSHSCENE_Result s;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  size_t n;
+  bool grouped = false;
+  double scaled = size * (double)(1u << SIZE_BITS);
+  *drawn = false;
+  if (!(scaled >= 1.0) || scaled > 2147483647.0) {
+    return GLAYPAINT_OK;
+  }
+  memset(&run, 0, sizeof run);
+  run.size = (int32_t)(scaled + 0.5);
+  run.bits = SIZE_BITS;
+  run.hint_mode = hint;
+  run.space = GFNT_COLOR_SPACE_ENCODED;
+  /* A refused glyph records nothing; what is drawn instead is decided below, by the reason. */
+  run.refusal_policy = GFNT_COLOR_ON_REFUSAL_NONE;
+  if ((s = gshscene_list_create(NULL, NULL, t->h.store, &scratch)) != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  memset(&low, 0, sizeof low);
+  f = gfnt_scene_record_color_glyph(face->resource, t->h.store, scratch, glyph, &run, &low, NULL);
+  if (f == GFNT_ERR_UNSUPPORTED && low.refusal != 0) {
+    gshscene_list_destroy(scratch);
+    /* A paint graph that names itself (or is deeper than the walk) is drawn as nothing, as both browsers draw it; any other refusal
+     * (a paint no glyph bounds, a layer glyph with no record) is the glyph's plain outline in the text color. */
+    *drawn = low.refusal == GFNT_COLOR_REFUSED_WALK_LIMIT;
+    return GLAYPAINT_OK;
+  }
+  if (f != GFNT_OK) {
+    gshscene_list_destroy(scratch);
+    return from_font(f);
+  }
+  if (low.source == GFNT_COLOR_SOURCE_NONE && low.outcome == GFNT_COLOR_OUTCOME_LOWERED) {
+    gshscene_list_destroy(scratch);
+    return GLAYPAINT_OK;
+  }
+  if ((r = t->h.activate(t->h.user, node)) != GLAYPAINT_OK) {
+    gshscene_list_destroy(scratch);
+    return r;
+  }
+  n = gshscene_list_count(scratch);
+  if (tint && tint[3] < 1.0) {
+    /* The silhouette takes the alpha once, not once per layer. */
+    GSHSCENE_Group grp;
+    memset(&grp, 0, sizeof grp);
+    grp.opacity = tint[3];
+    if ((r = t->h.count_item(t->h.user)) != GLAYPAINT_OK ||
+        (r = from_scene(gshscene_list_group_push(t->h.list, &grp, 0, 0.0))) != GLAYPAINT_OK) {
+      gshscene_list_destroy(scratch);
+      return r;
+    }
+    grouped = true;
+  }
+  for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {
+    const GSHSCENE_Item * it = NULL;
+    if (gshscene_list_item(scratch, i, &it) != GSHSCENE_OK) {
+      r = GLAYPAINT_ERR_INTERNAL;
+      break;
+    }
+    if ((r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
+      break;
+    }
+    r = from_scene(copy_item(t, t->h.list, it, map, pal, fg, tint));
+  }
+  if (grouped) {
+    GLAYPAINT_Result q = from_scene(gshscene_list_group_pop(t->h.list));
+    r = r != GLAYPAINT_OK ? r : q;
+  }
+  gshscene_list_destroy(scratch);
+  *drawn = r == GLAYPAINT_OK;
+  return r;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Pictures and SVG documents as glyphs                                                                               */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+bool glaypaint__text_pictured_face(const GFNT_Face * face) {
+  return gfnt_face_has_svg(face) || gfnt_face_has_table(face, GFNT_TAG('C', 'B', 'L', 'C')) || gfnt_face_has_table(face, GFNT_TAG('s', 'b', 'i', 'x'));
+}
+
+const char * glaypaint__text_picture_of(const GFNT_Face * face, uint32_t glyph) {
+  size_t strikes = 0;
+  GFNT_SvgDocument doc;
+  bool found = false;
+  if (gfnt_face_has_svg(face) && gfnt_face_glyph_svg(face, glyph, &doc, &found, NULL) == GFNT_OK && found) {
+    return "color-svg";
+  }
+  if (gfnt_face_strike_count(face, &strikes, NULL) == GFNT_OK) {
+    for (size_t i = 0; i < strikes; i++) {
+      GFNT_GlyphImage image;
+      if (gfnt_face_glyph_image(face, glyph, i, &image, NULL) == GFNT_OK) {
+        return "color-bitmap";
+      }
+    }
+  }
+  return NULL;
+}

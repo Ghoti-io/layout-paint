@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-palette-values-base</title>
+<meta name="spec" content="css-fonts-4 §font-palette-prop">
+<meta name="spec" content="css-fonts-4 §font-palette-values">
+<meta name="assert" content="A @font-palette-values rule gives a palette by number, by the light and dark keywords, and a number past the font's palettes or none at all is the default palette.">
+<meta name="pixel-viewport" content="320 250">
+<style>
+@font-face { font-family: ColrPalettes; src: url(/fonts/COLR-palettes-test-font.ttf); }
+@font-palette-values --p3 { font-family: ColrPalettes; base-palette: 3; }
+@font-palette-values --p5 { font-family: ColrPalettes; base-palette: 5; }
+@font-palette-values --pl { font-family: ColrPalettes; base-palette: light; }
+@font-palette-values --pd { font-family: ColrPalettes; base-palette: dark; }
+@font-palette-values --p99 { font-family: ColrPalettes; base-palette: 99; }
+@font-palette-values --p0 { font-family: ColrPalettes; }
+div { position: absolute; font: 60px/70px ColrPalettes; color: #36c; }
+.c0{font-palette:--p3}.c1{font-palette:--p5}.c2{font-palette:--pl}.c3{font-palette:--pd}.c4{font-palette:--p99}.c5{font-palette:--p0}.c6{font-palette:normal}
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="left:10px;top:0px" class=c0>A</div>
+<div style="left:110px;top:0px" class=c1>A</div>
+<div style="left:210px;top:0px" class=c2>A</div>
+<div style="left:10px;top:80px" class=c3>A</div>
+<div style="left:110px;top:80px" class=c4>A</div>
+<div style="left:210px;top:80px" class=c5>A</div>
+<div style="left:10px;top:160px" class=c6>A</div>
+

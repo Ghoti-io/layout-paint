@@ -48,7 +48,6 @@
 {"fill-repeat", "5.12"},
 {"fill-rule", "5.12"},
 {"fill-size", "5.12"},
-{"font-palette", "5.3.2"},
 {"forced-color-adjust", "5.6"},
 {"mask-border-mode", "5.10"},
 {"mask-border-outset", "5.10"},

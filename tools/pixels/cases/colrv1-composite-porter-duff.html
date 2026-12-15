@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>colrv1-composite-porter-duff</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="PaintComposite with the Porter-Duff modes (clear, source, destination, source over, destination over, in, out, atop, xor, plus) composites its two sources as the browsers do.">
+<meta name="pixel-viewport" content="528 54">
+<style>
+@font-face { font-family: ColrV1Test; src: url(/fonts/test_glyphs-glyf_colr_1.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Test; white-space: pre; color: #000;  }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="top: 0px">&#xF0A00;&#xF0A01;&#xF0A02;&#xF0A03;&#xF0A04;&#xF0A05;&#xF0A06;&#xF0A07;&#xF0A08;&#xF0A09;&#xF0A0A;&#xF0A0B;&#xF0A0C;</div>
+

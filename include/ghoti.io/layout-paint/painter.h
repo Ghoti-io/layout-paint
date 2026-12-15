@@ -109,6 +109,33 @@ typedef struct GLAYPAINT_ContentImage {
   int animation;
 } GLAYPAINT_ContentImage;
 
+/** @brief The `base-palette` of a `@font-palette-values` rule (CSS Fonts 4, 9.2). */
+typedef enum GLAYPAINT_PaletteBase {
+  GLAYPAINT_PALETTE_BASE_NORMAL = 0, ///< Not written: the palette `font-palette: normal` uses.
+  GLAYPAINT_PALETTE_BASE_LIGHT = 1,  ///< `light`: the first palette the font marks as usable on a light background, else as `normal`.
+  GLAYPAINT_PALETTE_BASE_DARK = 2,   ///< `dark`: likewise on a dark background.
+  GLAYPAINT_PALETTE_BASE_INDEX = 3   ///< An integer: that palette of the font (one the font does not have makes the rule's base `normal`).
+} GLAYPAINT_PaletteBase;
+
+/** @brief One `override-colors` pair: palette entry `index` becomes `rgba`. */
+typedef struct GLAYPAINT_PaletteOverride {
+  uint32_t index;   ///< The zero-based entry. One past the palette's last is ignored.
+  double rgba[4];   ///< The color, straight sRGB components in `[0, 1]`, when `srgb` is true.
+  /**
+   * False when the color is written in a color space the caller could not give in sRGB (`oklch()`, `color(display-p3 ...)`):
+   * the painter refuses the palette (`override-colors`, owned by 5.7) rather than draw another color.
+   */
+  bool srgb;
+} GLAYPAINT_PaletteOverride;
+
+/** @brief What a `@font-palette-values` rule says, as the caller resolved it. The arrays belong to the caller until the call returns. */
+typedef struct GLAYPAINT_PaletteValues {
+  int base;                                  ///< A ::GLAYPAINT_PaletteBase.
+  uint32_t base_index;                       ///< With ::GLAYPAINT_PALETTE_BASE_INDEX.
+  const GLAYPAINT_PaletteOverride * overrides; ///< In the rule's order: where an index repeats, the last is used.
+  size_t override_count;
+} GLAYPAINT_PaletteValues;
+
 /**
  * @brief The content table: what the caller gives the painter to draw where layout only measured (CSS Images 3; the HTML
  *   Standard's rendering of replaced elements).
@@ -130,6 +157,16 @@ typedef struct GLAYPAINT_Content {
    * The same URL asked twice is the same picture unless `key` changes.
    */
   GLAYPAINT_Result (*image)(void * user, const char * url, size_t length, GLAYPAINT_ContentImage * out, bool * found);
+  /**
+   * The `@font-palette-values` rule of the dashed name `name` (`length` bytes, not NUL-terminated, as the computed `font-palette`
+   * holds it) for the family `face` belongs to, the way the caller's font table knows it (CSS Fonts 4, 9: the rule is the one whose
+   * `font-family` names that family, the last in the highest layer). `context` is the tree scope of the declaration that gave
+   * `font-palette` (`gmark_css_computed_declaration_context()`). Fills `out` and sets `*found` true, or leaves `*found` false for
+   * no such rule: the name then behaves as `normal`. Added after the first version, as the fields above are: NULL, or a `size`
+   * that stops short of it, is no rule anywhere.
+   */
+  GLAYPAINT_Result (*palette_values)(void * user, const GFNT_Face * face, const char * name, size_t length, uint32_t context,
+      GLAYPAINT_PaletteValues * out, bool * found);
 } GLAYPAINT_Content;
 
 /** @brief What a painter is made with. Start from ::glaypaint_options_default. */

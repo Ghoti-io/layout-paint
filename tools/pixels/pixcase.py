@@ -220,6 +220,22 @@ def read_pins(path):
             lines = handle.read().split("\n")
     except OSError as error:
         raise PixCaseError("%s: %s" % (path, error))
+    # The fonts a slice adds after the recordings were made are pinned beside PINS, in PINS.fonts, so that PINS (whose digest every
+    # recording names) stays as it was: the recording checks each font file against its digest, which is what the pin is for.
+    extra = path + ".fonts"
+    if os.path.exists(extra):
+        try:
+            with open(extra, encoding="utf-8") as handle:
+                for number, line in enumerate(handle.read().split("\n"), 1):
+                    if not line or line.startswith("#"):
+                        continue
+                    parts = line.split("\t")
+                    if parts[0] != "font" or len(parts) != 4:
+                        raise PixCaseError("%s:%d: only `font FILE SHA256 FAMILY` lines are pinned here: %r" % (extra, number, line))
+                    pins["font"][parts[1]] = parts[2]
+                    pins["family"][parts[1]] = parts[3]
+        except OSError as error:
+            raise PixCaseError("%s: %s" % (extra, error))
     for number, line in enumerate(lines, 1):
         if not line or line.startswith("#"):
             continue

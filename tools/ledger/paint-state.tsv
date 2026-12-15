@@ -138,7 +138,7 @@ fill-repeat	5b	refused	5.12
 fill-rule	5b	refused	5.12
 fill-size	5b	refused	5.12
 filter	5b	drawn	-
-font-palette	5	refused	5.3.2
+font-palette	5	drawn	-
 forced-color-adjust	5	refused	5.6
 image-animation	5	drawn	-
 image-orientation	5	drawn	-

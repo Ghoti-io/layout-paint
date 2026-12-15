@@ -59,6 +59,8 @@ filter-opacity-with-opacity	ENVELOPE	1	1600	13000
 filter-sepia	ENVELOPE	0	0	12800
 filter-sepia-half	ENVELOPE	0	0	12800
 filter-webkit-prefix	ENVELOPE	0	0	12800
+font-palette-clip-text	ENVELOPE	1	120	10800
+font-palette-opacity	ENVELOPE	1	6480	19800
 gradient-smooth-bg-size-percent	ENVELOPE	0	0	40000
 gradient-smooth-conic	ENVELOPE	1	126	40000
 gradient-smooth-in-display-p3	ENVELOPE	1	5300	40000

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>colrv1-clip-box</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="A COLRv1 glyph with a ClipList box is clipped to it, and a paint no glyph bounds fills the plane inside the box (the shade glyphs show the clip; the others are drawn with it).">
+<meta name="pixel-viewport" content="448 54">
+<style>
+@font-face { font-family: ColrV1Test; src: url(/fonts/test_glyphs-glyf_colr_1.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Test; white-space: pre; color: #000;  }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="top: 0px">&#xF0C00;&#xF0C01;&#xF0C02;&#xF0C03;&#xF0C04;&#xF0C05;&#xF0C06;&#xF0C07;&#xF0C08;&#xF0C09;&#xF0C0A;</div>
+
