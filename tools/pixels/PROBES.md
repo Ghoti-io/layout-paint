@@ -387,6 +387,34 @@ whose 50% mix of two flat colors is their average.
   weight as opacity, which both browsers draw. The weights follow css-images-4 "Normalize mix percentages": omitted percentages share
   what the given ones leave, a sum over 100% is scaled to 100%, one under it leaves the rest transparent.
 
+## 14. Shadows and filters
+
+Measured with a page of its own for each point (the probe is kept with the other 2026 probes, `2026-12-15-paint-shadows`), and
+by the distances `compare distance` gives between the two recordings of a case.
+
+* **The `box-shadow` longhands are implemented by neither browser**: a page that sets `box-shadow-offset`, `-color`, `-blur` and
+  `-spread` has no shadow in Chromium and none in Firefox. `box-shadow-longhands` is therefore an analytic case whose reference
+  page writes the same list with the `box-shadow` shorthand.
+* **A spread larger than the radius**: the draft's outset-adjusted border radius gives a 2px radius under a 40px spread a radius
+  of about 1px, and the sum of the two would be 42px. Chromium follows the draft (a nearly square corner), Firefox grows the
+  radius by the sum (a circle). `box-shadow-radius-spread-small` follows Chromium and the draft (`rulings.tsv`). Where the radius is
+  at least the spread the two agree (the radius plus the spread).
+* **`corner-shape` shapes a shadow in Chromium**; Firefox 158 has no `corner-shape`, so its shadow is the plain rounded one. Those
+  cases are Chromium only.
+* **`backdrop-filter` is painted by Chromium and not by Firefox** (section 7 found the same for a blur): the backdrop cases are
+  Chromium only. `backdrop-filter` with a `blur()` blurs with the edge of the border box mirrored (filter-effects-2, "Filtering and
+  Clipping"), which the scene's blur cannot do, so a backdrop blur is a refusal (owner 5.9.1) and its case is pending. An element's
+  `opacity` weighs the filtered backdrop against the plain one (`backdrop-filter-opacity`), as the draft says.
+* **Blur kernels** (section 7) carry over to the cases: `filter: blur()` and `drop-shadow()` agree to the bit between the browsers, and
+  ours is at most 2 levels from them (the class `BLUR` of `TOLERANCE`); a box shadow's blur is Chromium's Gaussian and Firefox's
+  three-box rule, which differ by up to 18 levels in the cases here, and ours lies between them (`BLUR` against the range of the two).
+  A blur radius of 2px (σ 1) differs too much between the kernels for a pixel class, and is held to the marks (`TEXTINK`), as is a
+  blurred rounded shadow, where the two engines' anti-aliasing of the curve adds to it.
+* **A viewport of 65 by 50 CSS px at a ratio of two** was photographed by Chromium as 100 by 70 device pixels instead of 130 by 100
+  (60 by 40 as 90 by 50): a small window has a minimum size, so the cases at a ratio of two are 100 CSS px wide or more.
+* `contrast()` and `opacity()` are applied by both browsers in eight bits, and agree; the scene rounds to nearest where they
+  truncate, one level on a flat color (`filter-contrast`, `filter-opacity-with-opacity`, `ENVELOPE`).
+
 ## 15. Transforms: 2D, the offset transform and `backface-visibility`
 
 Probed on the pinned Chromium and Firefox with the cases `transform-*`, `backface-*` and `offset-*`.

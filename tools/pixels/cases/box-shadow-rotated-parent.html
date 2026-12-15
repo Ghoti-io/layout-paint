@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-rotated-parent</title>
+<meta name="spec" content="css-borders-4 §box-shadow-offset">
+<meta name="assert" content="The offset of a shadow is in the box own space: a rotated parent turns the shadow with the box.">
+<meta name="pixel-viewport" content="160 140">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 0px; top: 0px; width: 60px; height: 40px; background: #2060d0; left:0;top:0;box-shadow: 12px 6px 4px #000; }
+.r { position: absolute; left: 60px; top: 40px; width: 60px; height: 40px; transform: rotate(30deg); }
+</style>
+<div class=r><div class=b></div></div>

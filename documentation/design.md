@@ -439,6 +439,53 @@ and refused by name until then: the context they make is still a group here. A t
 stacking contexts in the text of their drafts and in neither pinned browser, whose blending children blend with the page past
 them; no case asserts either, and the difference is a question for the text.
 
+## 16. Shadows and filters
+
+`src/shadow.c` reads and draws shadows, `src/filter.c` lowers filter lists, and the hooks are one call each in `lower.c`
+(`draw_box_shadows`, `backdrop_draw`, `group_begin`) and `text.c` (`shadows_draw`).
+
+**A box shadow** is the shape of its shadow filled in the shadow's color, the Gaussian blur of the scene applied to it by a
+group of one `GAUSSIAN_BLUR` primitive (standard deviation half the blur radius, the region left to the sink, sRGB, the edge
+transparent), and a clip that keeps it out of the box. The list is drawn last to first, so that the first shadow is on top. An
+outer shadow is drawn under the background, clipped by a ring: a rectangle that holds the shadow and its blur, with the border
+edge cut out of it by the even-odd rule. Its shape is the border edge, spread by the spread distance (the width and the height
+stopping at zero) and moved by the offset, each radius going through the outset-adjusted border radius of Borders 4 (the same
+function `overflow` clips use, `clipmath.h`), so that a radius smaller than the spread stays nearly square and a square corner
+stays square. An inner shadow is drawn after the layers and before the border: clipped to the padding edge (the border edge taken
+in by the border widths, its radii by the same), it fills what lies outside the shape the padding edge makes when it is taken in
+by the spread, moved by the offset and its radii reduced by the spread (a hole with no area leaves the whole padding box
+shadowed). A shaped box (`corner-shape`) keeps its corner parameters, and the corner points they are cut from move with the
+offset. The measures are device pixels, the zoom and the ratio applied; the blur's deviation is multiplied by the scale of the
+box's map to the device, which must be a similarity (the two rows of its linear part orthogonal), and an offset turns with the box
+because the shape is filled through the box's map.
+
+**A text shadow** is the run, with its decorations, drawn once for each shadow in the shadow's color (the text's own color, also
+transparent, is not read) moved by the offset in the run's own space and, when it has a blur, inside such a group, and drawn
+before the run and its decorations are. Emphasis marks are drawn with the line and not the run; a text shadow on a line that has
+them is refused, as is an `inset` one.
+
+**A filter** is one scene filter on the group of the stacking context that has it, which is why the group plan counts a filter or
+a backdrop filter as an effect: the filter applies to the group's picture, and the opacity and the blend mode after it, as the
+draft orders them. Each function of the list is one primitive, in list order, in sRGB: `grayscale()` and `sepia()` the matrices of
+Filter Effects 1 ("Shorthands defined in terms of the filter element") with the amount limited to `[0, 1]`, `saturate()` and
+`hue-rotate()` the scene's own matrix types, `invert()` and `opacity()` tables of two entries, `brightness()` and `contrast()`
+linear transfers, `blur()` a Gaussian of the deviation it gives, and `drop-shadow()` the scene's `DROP_SHADOW`, whose third length is
+a deviation and not a shadow radius. A blur of nothing is the identity and has no primitive. The scene draws a group only inside
+the target, so what lies outside it is not seen by a blur that reaches in.
+
+**A backdrop filter** is a group of the scene in its backdrop mode with nothing in it, drawn before the element's own group
+begins and clipped to the border edge (rounded as it is), so that the picture the page has painted so far is what the filter
+processes; the weight of the filtered backdrop against the plain one is the element's opacity. The blur of a backdrop takes
+the border box as its edge, mirrored, which the scene cannot do: a backdrop filter with a blur is refused.
+
+**Refused**, by name: `filter` and `backdrop-filter` with a `url()` reference; a backdrop blur; a box shadow on a box broken
+over lines under `slice`; any of these under a map that is not a similarity; a text shadow on a line with emphasis marks.
+
+**The pixel gate.** Blurs are held to the class `BLUR` of `tools/pixels/TOLERANCE` (two levels from a picture the browsers agree
+on, and from the range of the two where they differ, which for a box shadow is Chromium's Gaussian against Firefox's three-box
+rule), `PROBES.md` 14 has what was measured, and the rows of `rulings.tsv` for the family say which browser is followed where they
+split. A render that the scene refused in part is a refusal of the render harness, not a picture.
+
 ## 17. Transforms
 
 Layout does all the matrix arithmetic. For each element it composes `translate`, `rotate`, `scale`, the offset transform of

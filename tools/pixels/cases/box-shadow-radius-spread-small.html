@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-radius-spread-small</title>
+<meta name="spec" content="css-borders-4 §shadow-shape">
+<meta name="assert" content="A radius smaller than the spread distance is grown by the outset-adjusted algorithm, not as a sum.">
+<meta name="pixel-viewport" content="200 200">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 70px; top: 70px; width: 20px; height: 20px; background: #2060d0; border-radius: 2px; box-shadow: 0 0 0 40px #d04020; }
+</style>
+<div class=b></div>

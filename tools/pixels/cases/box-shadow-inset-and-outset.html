@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-inset-and-outset</title>
+<meta name="spec" content="css-borders-4 §shadow-layers">
+<meta name="assert" content="Outer and inner shadows of one list are painted each in its place.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #2060d0; background: #cde; box-shadow: inset 6px 6px 0 #d04020, 10px 10px 0 #208040; }
+</style>
+<div class=b></div>

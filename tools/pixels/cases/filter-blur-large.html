@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-blur-large</title>
+<meta name="spec" content="filter-effects-1 §feGaussianBlurElement">
+<meta name="assert" content="blur(8px) spreads the element over about 24px.">
+<meta name="pixel-viewport" content="140 110">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 40px; top: 30px; width: 40px; height: 40px; background: #2060d0;  }
+.c { position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: #d04020; }
+.b { filter: blur(8px); }
+</style>
+<div class=b><div class=c></div></div>

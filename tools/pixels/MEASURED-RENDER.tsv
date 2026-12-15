@@ -1,7 +1,16 @@
 # How far our picture is from the recordings it is held to, per case whose class allows a difference: the class, the
 # largest channel difference from the nearest of those pictures, the pixels that differ from the nearer of them, and the
-# pixel count. TOLERANCE cites this file for the ENVELOPE and FILTER rows; `measure_ours.py --write` makes it.
+# pixel count. TOLERANCE cites this file for the ENVELOPE, FILTER and BLUR rows; `measure_ours.py --write` makes it.
 # case	class	max	differ	total
+backdrop-filter-border	ENVELOPE	1	1200	9600
+backdrop-filter-brightness	ENVELOPE	0	0	9600
+backdrop-filter-dpr2	ENVELOPE	0	0	35200
+backdrop-filter-grayscale	ENVELOPE	0	0	9600
+backdrop-filter-hue-rotate	ENVELOPE	0	0	9600
+backdrop-filter-invert	ENVELOPE	0	0	9600
+backdrop-filter-list-order	ENVELOPE	0	0	9600
+backdrop-filter-opacity	ENVELOPE	1	2400	9600
+backdrop-filter-translucent-bg	ENVELOPE	1	1200	9600
 background-attachment-local-clip-border	ENVELOPE	0	0	40000
 background-attachment-local-clip-content	ENVELOPE	0	0	40000
 background-image-16bit	FILTER	25	1446	40000
@@ -14,7 +23,36 @@ background-repeat-space-one	ENVELOPE	0	0	40000
 background-size-enlarge-bilinear	FILTER	1	758	40000
 bdb-clone-image	ENVELOPE	1	1320	40000
 bdb-slice-image	ENVELOPE	1	1200	40000
+box-shadow-blur	BLUR	2	1780	12000
+box-shadow-blur-large	BLUR	1	564	19200
+box-shadow-blur-offset	BLUR	1	200	15400
+box-shadow-blur-spread	BLUR	1	220	16800
+box-shadow-dpr2	BLUR	2	941	32000
+box-shadow-inset-blur	BLUR	2	1656	13000
+box-shadow-inset-blur-offset	BLUR	9	1090	13000
+box-shadow-inset-dpr2	BLUR	2	2803	32000
 canvas-alpha-over-white	ENVELOPE	0	0	40000
+filter-blur	BLUR	2	2167	13000
+filter-blur-dpr2	BLUR	2	4450	32000
+filter-blur-large	BLUR	2	3641	15400
+filter-blur-small	BLUR	2	342	13000
+filter-blur-zero	BLUR	0	0	13000
+filter-blur-zoom	BLUR	2	2167	13000
+filter-contrast	ENVELOPE	1	1600	12800
+filter-drop-shadow-blur	BLUR	1	113	13000
+filter-drop-shadow-dpr2	BLUR	1	126	32000
+filter-drop-shadow-order	BLUR	2	1788	13000
+filter-drop-shadow-order-reverse	BLUR	1	1463	13000
+filter-grayscale-half	ENVELOPE	0	0	12800
+filter-hue-rotate	ENVELOPE	0	0	12800
+filter-hue-rotate-turn	ENVELOPE	0	0	12800
+filter-invert	ENVELOPE	0	0	12800
+filter-invert-half	ENVELOPE	0	0	12800
+filter-nested	ENVELOPE	0	0	13000
+filter-opacity-with-opacity	ENVELOPE	1	1600	13000
+filter-sepia	ENVELOPE	0	0	12800
+filter-sepia-half	ENVELOPE	0	0	12800
+filter-webkit-prefix	ENVELOPE	0	0	12800
 gradient-smooth-bg-size-percent	ENVELOPE	0	0	40000
 gradient-smooth-conic	ENVELOPE	1	126	40000
 gradient-smooth-in-display-p3	ENVELOPE	1	5300	40000

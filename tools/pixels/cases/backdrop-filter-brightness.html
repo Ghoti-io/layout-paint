@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-brightness</title>
+<meta name="spec" content="filter-effects-2 §backdrop-filter-operation">
+<meta name="assert" content="brightness() of the backdrop.">
+<meta name="pixel-viewport" content="120 80">
+<meta name="oracle" content="chromium Firefox 158 does not paint backdrop-filter: PROBES.md section 14">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.p { position: absolute; left: 10px; top: 10px; width: 100px; height: 60px; background: linear-gradient(90deg, #d04020 0 25%, #20a040 25% 50%, #2060d0 50% 75%, #f0d020 75%); }
+.f { position: absolute; left: 30px; top: 20px; width: 60px; height: 40px; }
+.f { backdrop-filter: brightness(1.5); }
+</style>
+<div class=p></div><div class=f></div>

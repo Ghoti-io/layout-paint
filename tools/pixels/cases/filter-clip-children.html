@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-clip-children</title>
+<meta name="spec" content="filter-effects-1 §supported-filter-functions">
+<meta name="assert" content="The filter processes the element and its descendants as one picture.">
+<meta name="pixel-viewport" content="130 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 40px; top: 30px; width: 40px; height: 40px; background: #2060d0;  }
+.c { position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: #d04020; }
+.d { position: absolute; left: 20px; top: 20px; width: 20px; height: 20px; background: #20a040; }
+.b { filter: grayscale(1); }
+</style>
+<div class=b><div class=c></div><div class=d></div></div>

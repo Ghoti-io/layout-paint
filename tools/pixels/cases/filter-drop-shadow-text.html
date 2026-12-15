@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-drop-shadow-text</title>
+<meta name="spec" content="filter-effects-1 §dropshadowEquivalent">
+<meta name="assert" content="drop-shadow() of text is the shadow of its glyphs.">
+<meta name="pixel-viewport" content="120 80">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; font: 30px/30px Ahem; color: #2060d0; }
+.b { filter: drop-shadow(4px 4px 0 #d04020); }
+</style>
+<link rel="stylesheet" href="/fonts/ahem.css"><div class=b>XX</div>

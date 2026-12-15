@@ -43,6 +43,8 @@
 #include "text.h"
 #include "group.h"
 #include "transform.h"
+#include "filter.h"
+#include "shadow.h"
 
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/layout/paint_box.h>
@@ -1624,6 +1626,19 @@ static size_t canvas_node(const Ctx * c, const GLAY_PaintItem * it) {
   return node;
 }
 
+/** The box shadows of a box (shadow.c): the outer ones under its background, the inner ones over it and under its borders. */
+static GLAYPAINT_Result draw_box_shadows(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, const RRect * outer,
+    const double bw[4], double zoom, Aff map, bool first, bool last, bool cloned, bool inset) {
+  GLAYPAINT_Surface surface;
+  GLAYPAINT_BoxGeometry geometry;
+  surface_make(c, map, &surface);
+  geometry_make(c, it, style, outer, bw, zoom, &geometry);
+  geometry.first = first;
+  geometry.last = last;
+  geometry.sliced = (!first || !last) && !cloned;
+  return glaypaint__box_shadows_draw(&surface, &geometry, inset);
+}
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
@@ -1752,6 +1767,11 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         c->partial = &c->partial_data;
       }
     }
+  }
+
+  /* The outer shadows are drawn immediately below the background (CSS Borders 4, "Layering, Layout, and Other Details"). */
+  if ((r = draw_box_shadows(c, it, style, &outer, bw, zoom, map, first, last, cloned, false)) != GLAYPAINT_OK) {
+    return r;
   }
 
   /* `background-blend-mode`: the color and the layers of an element's own background blend with each other, and with nothing behind
@@ -1936,6 +1956,11 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     if ((r = canvas_group_end(c)) != GLAYPAINT_OK || (r = activate(c, it->node)) != GLAYPAINT_OK) {
       return r;
     }
+  }
+
+  /* The inner shadows are drawn immediately above the background, under the border and its image. */
+  if ((r = draw_box_shadows(c, it, style, &outer, bw, zoom, map, first, last, cloned, true)) != GLAYPAINT_OK) {
+    return r;
   }
 
   {
@@ -2339,10 +2364,57 @@ static GLAYPAINT_Result clips_close(Ctx * c) {
   return GLAYPAINT_OK;
 }
 
+/**
+ * `backdrop-filter`: what is behind the element, inside its border edge, is processed by the filter before the element is drawn.
+ * The scene's backdrop group takes the picture the page has painted so far in the group it is in, which is why this is drawn
+ * before the element's own group begins, and under the clips of its ancestors only. The element's opacity weighs the filtered
+ * backdrop against the plain one (Filter Effects 2: "any opacity applied to element B will be applied to the filtered backdrop").
+ */
+static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, double opacity) {
+  GLAYPAINT_Surface surface;
+  GLAYPAINT_BoxGeometry geometry;
+  const GSHSCENE_Resource * res = NULL;
+  Rect border;
+  RRect outer;
+  double zoom = gmark_css_computed_effective_zoom(style), x0, y0, x1, y1;
+  Aff map = c->map[it->node];
+  const double none[4] = {0, 0, 0, 0};
+  GLAYPAINT_Result r, q;
+  x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
+  y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
+  x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);
+  y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);
+  border.x = x0;
+  border.y = y0;
+  border.w = dmax(0, x1 - x0);
+  border.h = dmax(0, y1 - y0);
+  if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK || (r = activate(c, c->clip_parent[it->node])) != GLAYPAINT_OK) {
+    return r;
+  }
+  surface_make(c, map, &surface);
+  geometry_make(c, it, style, &outer, none, zoom, &geometry);
+  if ((r = glaypaint__filter_read(&surface, style, zoom, true, &res)) != GLAYPAINT_OK || !res) {
+    return r;
+  }
+  if ((r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__clip_round_rect(&surface, surface.map, &geometry.border)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  r = glaypaint__filter_group_push(c->list, res, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__group_pop(c->list);
+  }
+  q = glaypaint__clip_pop(&surface);
+  gshscene_resource_release(res);
+  return r != GLAYPAINT_OK ? r : q;
+}
+
 /** A stacking context begins: a scene group when the plan says so (group.c), else only a place in the stack of contexts. */
 static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t index) {
   GLAYPAINT_GroupEffect e;
   GLAYPAINT_Result r;
+  const GSHSCENE_Resource * filter = NULL;
+  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
   bool grouped = index < c->plan.count && c->plan.grouped[index];
   if (!(c->groups = grow(c, c->groups, &c->group_cap, c->group_count + 1, sizeof *c->groups))) {
     return GLAYPAINT_ERR_OOM;
@@ -2351,8 +2423,26 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   if (!grouped) {
     return GLAYPAINT_OK;
   }
-  if ((r = glaypaint__group_effect(c->painter, it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL, &e)) != GLAYPAINT_OK ||
-      (r = clips_close(c)) != GLAYPAINT_OK || (r = count_item(c)) != GLAYPAINT_OK) {
+  if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (e.backdrop && (r = backdrop_draw(c, it, style, e.opacity)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (e.filtered) {
+    GLAYPAINT_Surface surface;
+    surface_make(c, c->map[it->node], &surface);
+    if ((r = glaypaint__filter_read(&surface, style, gmark_css_computed_effective_zoom(style), false, &filter)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  if ((r = clips_close(c)) != GLAYPAINT_OK || (r = count_item(c)) != GLAYPAINT_OK) {
+    gshscene_resource_release(filter);
+    return r;
+  }
+  if (filter) {
+    r = glaypaint__filter_group_push(c->list, filter, false, e.opacity, (unsigned)e.blend);
+    gshscene_resource_release(filter);
     return r;
   }
   return glaypaint__group_push(c->list, &e);

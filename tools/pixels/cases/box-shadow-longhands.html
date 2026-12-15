@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-longhands</title>
+<meta name="spec" content="css-borders-4 §box-shadow-offset">
+<meta name="assert" content="The longhands set a list of shadows together; a shorter list repeats.">
+<meta name="oracle" content="analytic neither pinned browser implements the box-shadow longhands: the reference writes the same list with the box-shadow shorthand">
+<meta name="reference" content="box-shadow-longhands-reference">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #2060d0; box-shadow-offset: 6px 6px, 14px 14px; box-shadow-color: #d04020; box-shadow-blur: 0; box-shadow-spread: 0; }
+</style>
+<div class=b></div>

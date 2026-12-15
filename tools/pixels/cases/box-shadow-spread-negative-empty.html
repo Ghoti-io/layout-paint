@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-spread-negative-empty</title>
+<meta name="spec" content="css-borders-4 §shadow-shape">
+<meta name="assert" content="A negative spread larger than half of the box leaves a shadow with no area: nothing is drawn.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #2060d0; box-shadow: 0 0 0 -30px #d04020; }
+</style>
+<div class=b></div>

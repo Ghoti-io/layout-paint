@@ -1,3 +1,4 @@
 # Cases the renderer refuses until the slice named in the second column lands (check.py score).
 # A pending case that renders, or is refused for another slice, fails; the exit gate (--no-pending) fails on any row.
 # case	owner slice	reason
+backdrop-filter-blur	5.9.1	the blur of a backdrop filter takes the border box's edge as its own, mirrored (filter-effects-2 §backdrop-filter-operation), and the scene's blur has no mirrored edge

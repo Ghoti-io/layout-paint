@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-inset-spread</title>
+<meta name="spec" content="css-borders-4 §shadow-shape">
+<meta name="assert" content="A positive spread of an inset shadow shrinks the hole it leaves.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #2060d0; background: #cde; box-shadow: inset 0 0 0 12px #d04020; }
+</style>
+<div class=b></div>

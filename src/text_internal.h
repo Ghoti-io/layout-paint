@@ -80,6 +80,10 @@ struct GLAYPAINT_Text {
   size_t face_count, face_cap;
   TextTaken * taken;
   size_t taken_cap, taken_count;
+  /** A text shadow is being drawn: the run's shapes (and its decorations') are in this color, moved by this offset in the run's own space (device px). */
+  bool shadow_on;
+  double shadow_rgba[4];
+  double shadow_dx, shadow_dy;
 };
 
 /** What a run of glyphs is drawn from (a line's run, a mark, an annotation's run). */

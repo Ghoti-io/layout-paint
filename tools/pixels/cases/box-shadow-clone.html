@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-clone</title>
+<meta name="spec" content="css-borders-4 §shadow-layers">
+<meta name="assert" content="With box-decoration-break: clone each piece of a broken box has the shadow of a whole box.">
+<meta name="pixel-viewport" content="120 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.w { position: absolute; left: 20px; top: 20px; width: 70px; font: 20px/20px Ahem; color: #2060d0; }
+.s { background: #cde; box-decoration-break: clone; box-shadow: 4px 4px 0 #d04020; }
+</style>
+<link rel="stylesheet" href="/fonts/ahem.css"><div class=w><span class=s>XX XX</span></div>

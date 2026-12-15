@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-zoom</title>
+<meta name="spec" content="css-borders-4 §shadow-shape">
+<meta name="assert" content="The lengths of a shadow follow the zoom of the element.">
+<meta name="pixel-viewport" content="120 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 15px; top: 15px; width: 30px; height: 20px; background: #2060d0; zoom: 2; box-shadow: 4px 4px 0 3px #d04020; }
+</style>
+<div class=b></div>

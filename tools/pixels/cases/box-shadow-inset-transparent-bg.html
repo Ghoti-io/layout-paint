@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-inset-transparent-bg</title>
+<meta name="spec" content="css-borders-4 §box-shadow-position">
+<meta name="assert" content="An inset shadow shows over a box with no background.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #2060d0; background: none; box-shadow: inset 0 0 0 8px rgba(208,64,32,.6); }
+</style>
+<div class=b></div>

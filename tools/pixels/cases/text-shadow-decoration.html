@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-shadow-decoration</title>
+<meta name="spec" content="css-text-decor-4 §text-shadow-property">
+<meta name="assert" content="The decorations of the text are shadowed too, and are painted over their shadows.">
+<meta name="pixel-viewport" content="120 90">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.t { position: absolute; left: 20px; top: 20px; font: 30px/30px Ahem; color: #2060d0; text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 12px; text-decoration-color: #208040; text-shadow: 5px 5px 0 #d04020; }
+</style>
+<link rel="stylesheet" href="/fonts/ahem.css"><div class=t>XX</div>

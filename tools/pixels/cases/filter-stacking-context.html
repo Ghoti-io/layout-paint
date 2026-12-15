@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-stacking-context</title>
+<meta name="spec" content="filter-effects-1 §supported-filter-functions">
+<meta name="assert" content="A filter makes a stacking context: a z-indexed descendant stays inside it.">
+<meta name="pixel-viewport" content="130 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 40px; top: 30px; width: 40px; height: 40px; background: #2060d0;  }
+.c { position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: #d04020; }
+.e { position: absolute; left: 60px; top: 35px; width: 30px; height: 30px; background: #f0d020; z-index: 1; }
+.b { filter: brightness(1); }
+</style>
+<div class=b><div class=c style="position:absolute;z-index:5;left:30px;top:10px;width:30px;height:20px;background:#20a040"></div></div><div class=e></div>

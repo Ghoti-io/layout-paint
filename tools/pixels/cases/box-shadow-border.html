@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-border</title>
+<meta name="spec" content="css-borders-4 §shadow-shape">
+<meta name="assert" content="The outer shadow is cut away under the border box, border included.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #2060d0; border: 6px solid rgba(208,160,32,.5); box-shadow: 10px 10px 0 #d04020; }
+</style>
+<div class=b></div>

@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-inset-border</title>
+<meta name="spec" content="css-borders-4 §shadow-shape">
+<meta name="assert" content="An inset shadow starts at the padding edge, inside the border.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #2060d0; background: #cde; border: 6px solid #208040; border-radius: 12px; box-shadow: inset 0 0 0 5px #d04020; }
+</style>
+<div class=b></div>

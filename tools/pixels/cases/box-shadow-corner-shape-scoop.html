@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-corner-shape-scoop</title>
+<meta name="spec" content="css-borders-4 §shadow-shape">
+<meta name="assert" content="A shadow follows a scooped corner, spread along the box edge.">
+<meta name="pixel-viewport" content="140 100">
+<meta name="oracle" content="chromium Firefox 158 has no corner-shape: PROBES.md section 14">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 40px; top: 30px; width: 60px; height: 40px; background: #2060d0; border-radius: 16px; corner-shape: scoop; box-shadow: 0 0 0 6px #d04020; }
+</style>
+<div class=b></div>

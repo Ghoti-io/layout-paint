@@ -117,3 +117,19 @@ canvas-turned-with-the-root	transform-root-canvas-image	src/lower.c	  while (nod
 text-baseline-snapped-before-the-move	transform-text-fraction	src/text.c	chain.d == 1 ? chain.f : 0.0;	chain.d == 1 ? 0.0 : 0.0;
 flat-parent-keeps-its-depth	transform-3d-flat-nested	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && dpr < 0) {\n    out[2]
 fixed-background-kept-under-a-transform	transform-background-fixed	src/layer.c	if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {	if (attach == ATTACH_FIXED && !g->transformed && !g->canvas) {
+shadow-sigma-taken-as-radius	box-shadow-blur-large	src/shadow.c	return glaypaint__blur_filter(s->store, sigma * kx, sigma * ky, out);	return glaypaint__blur_filter(s->store, sigma * 2 * kx, sigma * 2 * ky, out);
+text-shadow-sigma-taken-as-radius	text-shadow-blur	src/text.c	glaypaint__blur_filter(t->h.store, sh->blur / 2 * kx, sh->blur / 2 * ky, &filter)	glaypaint__blur_filter(t->h.store, sh->blur * kx, sh->blur * ky, &filter)
+shadow-drawn-over-the-box	box-shadow-hidden-under-box	src/shadow.c	if ((r = clip_push(s, path, GSHGEOM_FILL_EVEN_ODD)) != GLAYPAINT_OK) {	if ((r = clip_push(s, path, GSHGEOM_FILL_NONZERO)) != GLAYPAINT_OK) {
+inset-ring-fill-rule-nonzero	box-shadow-inset	src/shadow.c	r = cast(s, path, GSHGEOM_FILL_EVEN_ODD, sh, filter);	r = cast(s, path, GSHGEOM_FILL_NONZERO, sh, filter);
+shadow-offset-reversed	box-shadow-offset	src/shadow.c	o.r.x = b->r.x - sp + sh->dx;	o.r.x = b->r.x - sp - sh->dx;
+shadow-radius-grown-by-sum	box-shadow-radius-spread-small	src/shadow.c	o.c[k].rx = glaypaint__adjusted_radius(coverage, b->c[k].rx, sp);\n      o.c[k].ry = glaypaint__adjusted_radius(coverage, b->c[k].ry, sp);	o.c[k].rx = b->c[k].rx + sp + 0 * coverage;\n      o.c[k].ry = b->c[k].ry + sp;
+shadow-list-first-below	box-shadow-multiple	src/shadow.c	for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {\n      if (list[i].inset != inset) {	for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {\n      if (list[i].inset != inset) {
+inset-starts-at-border-edge	box-shadow-inset-border	src/shadow.c	i.r.x += bw[GLAYPAINT_LEFT];	i.r.x += 0 * bw[GLAYPAINT_LEFT];
+text-shadow-list-first-below	text-shadow-multiple	src/text.c	for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {\n    const GLAYPAINT_Shadow * sh = &list[i];	for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {\n    const GLAYPAINT_Shadow * sh = &list[i];
+text-shadow-decoration-in-its-own-color	text-shadow-decoration	src/text.c	map = taff_map(m);\n  paint_of(t->shadow_on ? t->shadow_rgba : rgba, &paint);	map = taff_map(m);\n  paint_of(rgba, &paint);
+filter-list-applied-in-reverse	filter-list-order	src/filter.c	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[n - 1 - i] : list;
+drop-shadow-before-blur	filter-drop-shadow-order	src/filter.c	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[n - 1 - i] : list;
+grayscale-matrix-amount-for-remainder	filter-grayscale	src/filter.c	const double m[20] = {0.2126 + 0.7874 * q,	const double m[20] = {0.2126 + 0.7874 * a,
+invert-table-swapped	filter-invert	src/filter.c	w[0] = a;\n      w[1] = 1.0 - a;	w[0] = 1.0 - a;\n      w[1] = a;
+backdrop-filter-on-own-picture	backdrop-filter-invert	src/shadow.c	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_BACKDROP : GSHSCENE_FILTER_MODE_OWN;	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_OWN : GSHSCENE_FILTER_MODE_OWN;
+backdrop-opacity-dropped	backdrop-filter-opacity	src/lower.c	r = glaypaint__filter_group_push(c->list, res, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);	r = glaypaint__filter_group_push(c->list, res, true, opacity * 0 + 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);

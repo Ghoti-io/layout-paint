@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-opacity</title>
+<meta name="spec" content="filter-effects-1 §opacityEquivalent">
+<meta name="assert" content="opacity(0.5) halves the alpha of the element.">
+<meta name="pixel-viewport" content="160 80">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.g { position: absolute; left: 20px; top: 20px; width: 120px; height: 40px; }
+.g i { position: absolute; top: 0; width: 20px; height: 40px; }
+.g { filter: opacity(.5); }
+</style>
+<div class=g><i style="left:0px;background:#d04020"></i><i style="left:20px;background:#20a040"></i><i style="left:40px;background:#2060d0"></i><i style="left:60px;background:#f0d020"></i><i style="left:80px;background:#808080"></i><i style="left:100px;background:#000000"></i></div>

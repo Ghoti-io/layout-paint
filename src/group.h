@@ -50,12 +50,14 @@ typedef struct GLAYPAINT_GroupEffect {
   GSHSCENE_Composite blend;  ///< The operator the group composites with: source-over for `normal`, else the blend mode (`plus-lighter` is `PLUS`).
   bool blends;               ///< `mix-blend-mode` is not `normal`.
   bool isolate;              ///< `isolation: isolate`.
+  bool filtered;             ///< `filter` is not `none`: the group is processed by it (filter.c).
+  bool backdrop;             ///< `backdrop-filter` is not `none`: what is behind the group is processed by it, under the group.
 } GLAYPAINT_GroupEffect;
 
 /** The effects `style` asks for. `GLAYPAINT_ERR_INTERNAL` when the registry lacks a property the painter reads. */
 GLAYPAINT_Result glaypaint__group_effect(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, GLAYPAINT_GroupEffect * out);
 
-/** Whether the group `e` is more than the identity: opacity below one, or a blend mode. */
+/** Whether the group `e` is more than the identity: opacity below one, a blend mode, a filter or a backdrop filter. */
 bool glaypaint__group_effect_visible(const GLAYPAINT_GroupEffect * e);
 
 /** The operator for the keyword of a blend mode (`normal`, the fifteen modes, `plus-lighter`); false for a word that is none. */

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-drop-shadow-translucent</title>
+<meta name="spec" content="filter-effects-1 §dropshadowEquivalent">
+<meta name="assert" content="A translucent drop shadow color is composited under the element.">
+<meta name="pixel-viewport" content="130 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 40px; top: 30px; width: 40px; height: 40px; background: #2060d0;  }
+.c { position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: #d04020; }
+.b { filter: drop-shadow(6px 6px 0 rgba(0,0,0,.5)); }
+</style>
+<div class=b><div class=c></div></div>

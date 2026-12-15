@@ -34,6 +34,7 @@
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "text_internal.h"
+#include "shadow.h"
 
 #include <ghoti.io/font/color.h>
 #include <ghoti.io/font/match.h>
@@ -234,6 +235,11 @@ static TAff chain_of(GLAYPAINT_Text * t, size_t node) {
   a.d = m[3];
   a.e = m[4];
   a.f = m[5];
+  if (t->shadow_on) {
+    /* A text shadow's offset is in the run's own space, so it turns with the chain: the translation comes first. */
+    TAff shift = {1, 0, 0, 1, t->shadow_dx, t->shadow_dy};
+    a = taff_compose(a, shift);
+  }
   return a;
 }
 
@@ -260,7 +266,7 @@ GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHG
   TAff shift = {1, 0, 0, 1, offset_x, offset_y};
   m = taff_compose(m, shift);
   map = taff_map(m);
-  paint_of(rgba, &paint);
+  paint_of(t->shadow_on ? t->shadow_rgba : rgba, &paint);
   s = gshscene_store_intern_path(t->h.store, path, &res);
   gshgeom_path_destroy(path);
   if (s != GSHSCENE_OK) {
@@ -285,7 +291,7 @@ GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GS
   GSHGEOM_Map map = taff_map(chain_of(t, node));
   GSHSCENE_Result s;
   GLAYPAINT_Result r;
-  paint_of(rgba, &paint);
+  paint_of(t->shadow_on ? t->shadow_rgba : rgba, &paint);
   s = gshscene_store_intern_path(t->h.store, path, &res);
   gshgeom_path_destroy(path);
   if (s != GSHSCENE_OK) {
@@ -714,6 +720,75 @@ GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem
       glay_unit_to_px(item->rect.y), item->node);
 }
 
+/**
+ * The text shadows of a run (CSS Text Decoration 4, "Text Shadows"): each is the run, with its decorations, in the shadow's color,
+ * moved by its offset and blurred, and drawn under the run's own; the first of the list is the topmost. A blur of radius B is a
+ * Gaussian of standard deviation B / 2.
+ */
+static GLAYPAINT_Result shadows_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const GMARK_CSS_Computed_Style * style,
+    const TextGlyphs * g, const TextSynth * synth) {
+  GLAYPAINT_Shadow * list = NULL;
+  size_t n = 0;
+  GLAYPAINT_Result r;
+  GMARK_CSS_Property_Id marks;
+  if ((r = glaypaint__shadows_read(t->h.painter, t->h.dpr, style, gmark_css_computed_effective_zoom(style), true, NULL, t->h.refuse, t->h.user,
+           &list, &n)) != GLAYPAINT_OK || !n) {
+    return r;
+  }
+  /* The emphasis marks are drawn with the line (marks.c), not with the run: their shadows wait for the slice that owns the rest. */
+  if (find(t, &marks, "text-emphasis-style") && !glaypaint__is_keyword(gmark_css_computed_root(style, marks), "none") &&
+      (r = t->h.refuse(t->h.user, "text-shadow", "5.9.1")) != GLAYPAINT_OK) {
+    glaypaint__shadows_free(t->h.painter, list);
+    return r;
+  }
+  for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {
+    const GLAYPAINT_Shadow * sh = &list[i];
+    const GSHSCENE_Resource * filter = NULL;
+    bool grouped = false;
+    if (sh->inset) {
+      r = t->h.refuse(t->h.user, "text-shadow", "5.9.1"); /* the grammar of Text Decoration 4 has no inset shadow */
+      break;
+    }
+    t->shadow_on = true;
+    t->shadow_dx = sh->dx;
+    t->shadow_dy = sh->dy;
+    memcpy(t->shadow_rgba, sh->rgba, sizeof t->shadow_rgba);
+    if (sh->blur > 0) {
+      TAff m = chain_of(t, g->node);
+      GLAYPAINT_Aff aff = {m.a, m.b, m.c, m.d, m.e, m.f};
+      double kx, ky;
+      if (!glaypaint__map_scales(&aff, &kx, &ky)) {
+        r = t->h.refuse(t->h.user, "text-shadow", "5.9.1");
+        t->shadow_on = false;
+        break;
+      }
+      if ((r = glaypaint__blur_filter(t->h.store, sh->blur / 2 * kx, sh->blur / 2 * ky, &filter)) != GLAYPAINT_OK ||
+          (r = t->h.activate(t->h.user, g->node)) != GLAYPAINT_OK || (r = t->h.count_item(t->h.user)) != GLAYPAINT_OK ||
+          (r = glaypaint__filter_group_push(t->h.list, filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+        gshscene_resource_release(filter);
+        t->shadow_on = false;
+        break;
+      }
+      grouped = true;
+    }
+    r = glaypaint__decor_draw(t, item, run, g, false);
+    if (r == GLAYPAINT_OK) {
+      r = glaypaint__text_draw_glyphs(t, g, synth, sh->rgba);
+    }
+    if (r == GLAYPAINT_OK) {
+      r = glaypaint__decor_draw(t, item, run, g, true);
+    }
+    if (grouped) {
+      GLAYPAINT_Result q = from_scene(gshscene_list_group_pop(t->h.list));
+      r = r != GLAYPAINT_OK ? r : q;
+    }
+    gshscene_resource_release(filter);
+    t->shadow_on = false;
+  }
+  glaypaint__shadows_free(t->h.painter, list);
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
   GLAY_LineText line;
   GLAY_TextRun run;
@@ -814,7 +889,10 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     }
   }
   g.skip = skip;
-  r = glaypaint__decor_draw(t, item, &run, &g, false);
+  r = shadows_draw(t, item, &run, style, &g, &synth);
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__decor_draw(t, item, &run, &g, false);
+  }
   if (r == GLAYPAINT_OK) {
     r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
   }

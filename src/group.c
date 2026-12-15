@@ -27,6 +27,8 @@
 
 #include "group.h"
 
+#include "filter.h"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -122,11 +124,13 @@ GLAYPAINT_Result glaypaint__group_effect(const GLAYPAINT_Painter * painter, cons
   out->blend = mode_of(gmark_css_computed_root(style, blend));
   out->blends = out->blend != GSHSCENE_COMPOSITE_SRC_OVER;
   out->isolate = glaypaint__is_keyword(gmark_css_computed_root(style, isolation), "isolate");
+  out->filtered = glaypaint__filter_active(painter, style, false);
+  out->backdrop = glaypaint__filter_active(painter, style, true);
   return GLAYPAINT_OK;
 }
 
 bool glaypaint__group_effect_visible(const GLAYPAINT_GroupEffect * e) {
-  return e->opacity < 1.0 || e->blends;
+  return e->opacity < 1.0 || e->blends || e->filtered || e->backdrop;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
