@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scrollbar-buttons-inline</title>
+<meta name="spec" content="css-scrollbars-1 §scrollbar-color">
+<meta name="spec" content="css-overflow-3 §scrollbar-gutter-property">
+<meta name="assert" content="A horizontal bar has a left arrow and a right arrow, and a thumb at the end of its track when scrolled to the end.">
+<meta name="oracle" content="analytic neither pinned browser's arrows are specified; the picture is the one the painter's arrow buttons give, an option that is off by default">
+<meta name="reference" content="scrollbar-buttons-inline-ref">
+<meta name="scroll" content="s 200 0">
+<meta name="scrollbar-buttons" content="yes">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; border: 4px solid #333; background: #fff; scrollbar-color: #223344 #f2f2f2; overflow-x: scroll; overflow-y: hidden; }
+</style>
+<div class=s id=s><div style="width:285px;height:100px;background:#fff"></div></div>

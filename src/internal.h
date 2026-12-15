@@ -73,6 +73,7 @@ struct GLAYPAINT_Painter {
   GLAYPAINT_RefusedRow * refused; ///< The rows of refused.inc, resolved.
   size_t refused_count;
   const GLAYPAINT_Content * content;       ///< The caller's decoded pictures, or NULL (painter.h).
+  bool scrollbar_buttons;                  ///< Arrow buttons at the ends of a scrollbar's track (painter.h).
   struct GLAYPAINT_ImageProps * images;    ///< The properties image.c, gradient.c and layer.c read, found on first use (paintimg.h).
 };
 

@@ -132,6 +132,13 @@ typedef struct GLAYPAINT_Options {
    * `size` stops short of it has none.
    */
   const GLAYPAINT_Content * content;
+  /**
+   * Draw an arrow button at each end of a scrollbar's track, as a desktop toolkit does: a square the thickness of the bar with a
+   * small triangle in the thumb's color, and a thumb that runs between the two squares. CSS Scrollbars 1 gives no button (the
+   * look of a scrollbar is the user agent's), so the default is a flat track and a thumb. Added after the first version: a
+   * caller whose `size` stops short of it has none.
+   */
+  bool scrollbar_buttons;
 } GLAYPAINT_Options;
 
 /** @brief The default options. */

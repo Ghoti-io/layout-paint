@@ -138,6 +138,44 @@ bool glaypaint__scroll_geometry(GLAY_Context * context, const GLAY_Environment *
   return true;
 }
 
+bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * env, const GLAY_Fragment * fragment, double dpr,
+    const double pad[4], double port[4], double area[4]) {
+  GLAYPAINT_ScrollGeometry g;
+  double gutter[4], gl, gr, gt, gb, aw, ah, reach;
+  bool reversed_x, reversed_y, block_horizontal;
+  if (!glaypaint__scroll_geometry(context, env, fragment, &g)) {
+    return false;
+  }
+  glaypaint__physical_gutters(fragment, gutter);
+  gl = glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * dpr);
+  gr = glaypaint__snap(gutter[GMARK_CSS_SIDE_RIGHT] * dpr);
+  gt = glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * dpr);
+  gb = glaypaint__snap(gutter[GMARK_CSS_SIDE_BOTTOM] * dpr);
+  port[0] = pad[0] + gl;
+  port[1] = pad[1] + gt;
+  port[2] = pad[2] - gl - gr;
+  port[3] = pad[3] - gt - gb;
+  /* The scrolling area lies from the scrollport's start edge in each axis, or ends at its end edge where the axis runs
+     from the right or the bottom (the offset is measured from there); in the block axis it also reaches back by what content
+     alignment gave it. */
+  block_horizontal = !g.horizontal;
+  aw = (g.horizontal ? g.inline_area : g.block_area) * dpr;
+  ah = (g.horizontal ? g.block_area : g.inline_area) * dpr;
+  reversed_x = g.horizontal ? g.inline_reversed : g.block_reversed;
+  reversed_y = g.horizontal ? g.block_reversed : g.inline_reversed;
+  reach = -g.block_min * dpr;
+  area[2] = aw;
+  area[3] = ah;
+  area[0] = reversed_x ? port[0] + port[2] - aw : port[0];
+  area[1] = reversed_y ? port[1] + port[3] - ah : port[1];
+  if (reach > 0) {
+    /* The block-start side is the left in a vertical flow, the top in a horizontal one; reversed, it is the far side. */
+    double * start = block_horizontal ? &area[0] : &area[1];
+    *start += (block_horizontal ? reversed_x : reversed_y) ? reach : -reach;
+  }
+  return true;
+}
+
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* Sticky shifts, once for each scroll container                                                                      */
 /* ---------------------------------------------------------------------------------------------------------------- */

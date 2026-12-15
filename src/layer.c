@@ -137,6 +137,78 @@ static bool area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g
   return true;
 }
 
+/**
+ * The areas of a `local` layer on a scroll container (CSS Backgrounds 3, `background-attachment`: "the background painting
+ * area and background positioning area are relative to the scrollable area of the element rather than to the border framing
+ * them"). The pinned browsers agree on what that means (tools/pixels/cases/background-attachment-local-*): the layer is
+ * positioned in the scrolling area, whose padding box is the area itself and whose content box is the area less the padding;
+ * a `border-box` origin is that area grown by the borders; it is clipped to the scrollport, so none of it shows under the border or a scrollbar even with `background-clip: border-box`,
+ * and `content-box` cuts it again at the content's own edge, which moves with the scroll offset. On return `*visible` is the
+ * scrollport (rounded by the padding edge's radii where no scrollbar lies at a corner), `*clip` the area `background-clip` names
+ * (in the box's space, as scrolled) and `*origin` the positioning area (in the content's space, unscrolled).
+ */
+static bool local_areas(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int clip_kind, int origin_kind,
+    GLAYPAINT_RoundRect * visible, GLAYPAINT_RoundRect * clip, GLAYPAINT_RoundRect * origin) {
+  GLAYPAINT_RoundRect padding, content;
+  double pad[4];
+  if (!g->local_ok || !area_of(s, g, AREA_PADDING, false, &padding) || !area_of(s, g, AREA_CONTENT, false, &content)) {
+    return false;
+  }
+  /* The used padding on each side, from the two boxes. */
+  pad[GLAYPAINT_TOP] = content.r.y - padding.r.y;
+  pad[GLAYPAINT_LEFT] = content.r.x - padding.r.x;
+  pad[GLAYPAINT_BOTTOM] = (padding.r.y + padding.r.h) - (content.r.y + content.r.h);
+  pad[GLAYPAINT_RIGHT] = (padding.r.x + padding.r.w) - (content.r.x + content.r.w);
+  *visible = padding;
+  visible->r.x = g->scrollport[0];
+  visible->r.y = g->scrollport[1];
+  visible->r.w = g->scrollport[2];
+  visible->r.h = g->scrollport[3];
+  {
+    /* A scrollbar at a corner squares it: the track is a rectangle. */
+    bool left = g->scrollport[0] > padding.r.x, top = g->scrollport[1] > padding.r.y,
+         right = g->scrollport[0] + g->scrollport[2] < padding.r.x + padding.r.w,
+         bottom = g->scrollport[1] + g->scrollport[3] < padding.r.y + padding.r.h;
+    bool square[4] = {left || top, right || top, right || bottom, left || bottom};
+    for (int k = 0; k < 4; k++) {
+      if (square[k]) {
+        visible->c[k].rx = visible->c[k].ry = 0;
+      }
+    }
+  }
+  /* The positioning area. */
+  memset(origin, 0, sizeof *origin);
+  origin->r.x = g->scroll_area[0];
+  origin->r.y = g->scroll_area[1];
+  origin->r.w = g->scroll_area[2];
+  origin->r.h = g->scroll_area[3];
+  if (origin_kind == AREA_BORDER) {
+    /* The border box of the scrolled content: the scrolling area grown by the borders, as both browsers place it. */
+    origin->r.x -= g->bw[GLAYPAINT_LEFT];
+    origin->r.y -= g->bw[GLAYPAINT_TOP];
+    origin->r.w += g->bw[GLAYPAINT_LEFT] + g->bw[GLAYPAINT_RIGHT];
+    origin->r.h += g->bw[GLAYPAINT_TOP] + g->bw[GLAYPAINT_BOTTOM];
+  }
+  if (origin_kind == AREA_CONTENT) {
+    origin->r.x += pad[GLAYPAINT_LEFT];
+    origin->r.y += pad[GLAYPAINT_TOP];
+    origin->r.w -= pad[GLAYPAINT_LEFT] + pad[GLAYPAINT_RIGHT];
+    origin->r.h -= pad[GLAYPAINT_TOP] + pad[GLAYPAINT_BOTTOM];
+  }
+  /* The painting area: the scrollport for the border box and the padding box, which a scroll container's content cannot leave. */
+  if (clip_kind == AREA_CONTENT) {
+    *clip = content;
+    clip->r.x = g->scroll_area[0] + pad[GLAYPAINT_LEFT] + g->scroll_dx;
+    clip->r.y = g->scroll_area[1] + pad[GLAYPAINT_TOP] + g->scroll_dy;
+    clip->r.w = g->scroll_area[2] - pad[GLAYPAINT_LEFT] - pad[GLAYPAINT_RIGHT];
+    clip->r.h = g->scroll_area[3] - pad[GLAYPAINT_TOP] - pad[GLAYPAINT_BOTTOM];
+  }
+  else {
+    *clip = *visible;
+  }
+  return origin->r.w >= 0 && origin->r.h >= 0 && clip->r.w >= 0 && clip->r.h >= 0;
+}
+
 /* ---- size -------------------------------------------------------------------------------------------------------- */
 
 typedef struct Size {
@@ -320,11 +392,13 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   GLAYPAINT_Axis posn[2];
   double tw, th, aw, ah, basis[2], ox, oy;
   GLAYPAINT_Aff fill_map;
-  bool clipped = false;
+  bool clipped = false, clipped_twice = false, local;
+  GLAYPAINT_RoundRect visible;
   Span * xs = NULL, * ys = NULL;
   size_t xn = 0, yn = 0;
   GLAYPAINT_Painter * pa = s->painter;
 
+  memset(&visible, 0, sizeof visible);
   if ((r = glaypaint__picture_resolve(s, style, g->zoom, imgv, &pic)) != GLAYPAINT_OK) {
     return r;
   }
@@ -359,11 +433,12 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     r = glaypaint_report_refuse(s->report, "background-clip", "5.2.2");
     goto done;
   }
-  if (attach == ATTACH_LOCAL && g->scroll_container) {
-    r = glaypaint_report_refuse(s->report, "background-attachment", "5.5.1");
+  local = attach == ATTACH_LOCAL && g->scroll_container;
+  if (!area_of(s, g, clip_kind, false, &clip_area) || !area_of(s, g, origin_kind, true, &origin_area)) {
+    r = glaypaint_report_refuse(s->report, "padding", "5.2.2");
     goto done;
   }
-  if (!area_of(s, g, clip_kind, false, &clip_area) || !area_of(s, g, origin_kind, true, &origin_area)) {
+  if (local && !local_areas(s, g, clip_kind, origin_kind, &visible, &clip_area, &origin_area)) {
     r = glaypaint_report_refuse(s->report, "padding", "5.2.2");
     goto done;
   }
@@ -375,6 +450,10 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
 
   /* The positioning area: the viewport for `fixed`, else the origin area. */
   fill_map = s->map;
+  if (local) {
+    /* The layer lies in the scrolling area, which moves with the offset: the tiles are in the content's space. */
+    fill_map = glaypaint__aff_compose(s->map, glaypaint__aff_translate(g->scroll_dx, g->scroll_dy));
+  }
   if (attach == ATTACH_FIXED) {
     fill_map = s->root_map;
     origin_area.r.x = 0;
@@ -451,14 +530,41 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   oy = origin_area.r.y + posn[1].pct * (ah - th) + posn[1].len;
 
   /* The painting area is the clip's box; the clip is pushed through the box's chain. */
-  if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
-    goto done;
+  if (local) {
+    /* What scrolls shows only through the scrollport; a layer clipped to the content box is cut again at the content's own edge. */
+    if ((r = glaypaint__clip_round_rect(s, s->map, &visible)) != GLAYPAINT_OK) {
+      goto done;
+    }
+    clipped = true;
+    if (clip_kind == AREA_CONTENT) {
+      if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
+        goto done;
+      }
+      clipped_twice = true;
+    }
   }
-  clipped = true;
+  else {
+    if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
+      goto done;
+    }
+    clipped = true;
+  }
   {
     /* `fixed` draws through the viewport's chain; its tiles lie in the viewport's space, the clip in the box's. The clip
        box in the tiles' space is only needed to leave out the tiles that cannot show. */
     double c0x = clip_area.r.x, c1x = c0x + clip_area.r.w, c0y = clip_area.r.y, c1y = c0y + clip_area.r.h;
+    if (local) {
+      /* The visible part of the box, in the content's space. */
+      double vx0 = visible.r.x, vx1 = vx0 + visible.r.w, vy0 = visible.r.y, vy1 = vy0 + visible.r.h;
+      c0x = c0x > vx0 ? c0x : vx0;
+      c1x = c1x < vx1 ? c1x : vx1;
+      c0y = c0y > vy0 ? c0y : vy0;
+      c1y = c1y < vy1 ? c1y : vy1;
+      c0x -= g->scroll_dx;
+      c1x -= g->scroll_dx;
+      c0y -= g->scroll_dy;
+      c1y -= g->scroll_dy;
+    }
     if (attach == ATTACH_FIXED) {
       /* The tiles cover the viewport only as far as the repeat takes them: the viewport rectangle is the area. */
       c0x = origin_area.r.x;
@@ -508,6 +614,10 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     }
   }
 done:
+  if (clipped_twice) {
+    GLAYPAINT_Result q = glaypaint__clip_pop(s);
+    r = r == GLAYPAINT_OK ? q : r;
+  }
   if (clipped) {
     GLAYPAINT_Result q = glaypaint__clip_pop(s);
     r = r == GLAYPAINT_OK ? q : r;

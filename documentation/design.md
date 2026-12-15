@@ -157,7 +157,7 @@ reorders: stacking is layout's, tested there.
   padding edge), so no seam is left at a corner. Otherwise each run of adjacent sides alike in style and tone is clipped to
   the polygon that runs from the outer corners through the inner corners, extended to the middle of the box so that a
   rounded corner's material is covered, and the ring is filled in it. Where the neighbor draws nothing (style `none` or
-  `hidden`, or no width) the side takes the whole corner. A double border is three parts, `floor((w + 1) / 3)` each, and
+  `hidden`, or no width) the side takes the whole corner; a neighbor with a width and a style in a transparent color still takes its half (the classic border triangle). A double border is three parts, `floor((w + 1) / 3)` each, and
   solid under 3 device pixels; groove, ridge, inset and outset use Chromium's darkening and lightening of the color (the
   pinned browsers split here, `tools/pixels/rulings.tsv`). `dotted` and `dashed` follow Chromium's layout
   (`src/dash.c`; `tools/pixels/PROBES.md`, section 10): a dash is `3w` under a gap of `2w` for a width under 3 device
@@ -202,8 +202,12 @@ reorders: stacking is layout's, tested there.
   longhands, calculations), and is clipped to `background-clip` and placed in `background-origin`. `space` and `round` are
   lowered, not approximated: a `round` tile is a fractional length and the picture is sampled at that length with the edges
   of the tile covering the pixels they round to; `space` snaps each destination, as Firefox does (section 6). `fixed`
-  positions against the viewport through the root's chain; `local` on a box that scrolls is refused
-  (`background-attachment`, 5.5.1). A repeating layer has at most 65,536 tiles, and a diagnostic when it would have more.
+  positions against the viewport through the root's chain. `local` on a scroll container positions the layer in the scrolling
+  area (its percentage sizes and positions are of that area, and the layer moves with the offset) and clips it to the
+  scrollport, so that nothing is drawn under the border or a scrollbar even with `background-clip: border-box`; `border-box`
+  and `content-box` in `background-origin` are the scrolling area grown by the border widths and shrunk by the padding, and
+  `content-box` in `background-clip` cuts at the scrolled content edge (both pinned browsers do this; Chromium and Firefox
+  agree to the pixel). A repeating layer has at most 65,536 tiles, and a diagnostic when it would have more.
 * **Pictures.** A raster is interned in the scene store as the caller decoded it (an orientation datum, a resolution and the
   color space come with it) and sampled with the scene's bilinear filter when enlarged and its area filter when reduced, or
   nearest-neighbor under `image-rendering: pixelated` and `crisp-edges`. A device pixel whose center is on the edge between
@@ -323,8 +327,15 @@ Layout gives the chain; the painter gives each node its map and each clip node i
   pixel) on each side, whose length is the scrollport's share of the scrolling area of the track (at least twice the
   thickness) and whose place is the offset's share of its range, reversed for a reversed axis. A scrollbar with nothing to
   scroll has its track and no thumb; a gutter reserved with no scrollbar is empty. `scrollbar-color` gives the thumb and
-  the track, `auto` the light platform pair. Scrollbars are drawn with the box's decorations after its border, cut by the
-  padding edge when that is rounded.
+  the track, `auto` the light platform pair. Scrollbars are drawn with the box's decorations after its border, and a rounded corner
+  of the box does not cut them (Chromium's reading, which the text leaves open; Firefox squares the corner). `overflow: overlay` is the legacy alias of `auto` (Overflow 3), and an overlay scrollbar
+  of a platform is the caller's: a thickness of zero from the environment gives no gutter and no bar. The viewport's
+  scrollbars are drawn over everything the page drew, in the viewport and not moved by any scroll or clip, with the root
+  element's `scrollbar-color` and from the initial containing block's fragment; the page itself lies where the gutters at the
+  left and top leave room (`scrollbar-gutter: stable both-edges`, or a vertical bar the environment puts on the left in a
+  right-to-left page). The option `scrollbar_buttons` of the painter, off by default, adds a button at each end of a track: a
+  square the thickness of the bar with a triangle in the thumb's color (a quarter of the thickness high, at least a pixel, and
+  twice as wide), and the thumb runs between the two squares; a track shorter than two squares has none.
 * **Containment.** `contain: paint` (and `strict` and `content`) and `content-visibility: hidden` or `auto` are clips and
   skipped contents that layout has already made, in the chain and in what it paints; the painter draws what it is given.
 * **`position-visibility`.** Layout hides a box whose default anchor is wholly clipped, at the scroll offsets the view
@@ -337,17 +348,17 @@ pill's edge is blended); the gutter and the track are compared in each browser, 
 and the track (`scrollbar-chromium-*`, `scrollbar-firefox-*`), so that the browser's own thumb does not show. Where a
 browser differs from the text or from the other it is recorded in one only, or not at all: Chromium reserves no gutter
 for `scrollbar-gutter: stable` on `overflow: hidden`, which Overflow 3 says it does (the case is Firefox's); Chromium
-draws the scrollbars of a box with a border radius unclipped at the rounded corner and Firefox squares the corner, so
-the rounded cut is the painter's own and has no browser case; and neither pinned browser applies the per-side or logical
-`overflow-clip-margin-*` longhands, nor a negative margin on the longhands, so those are analytic or have no case. A
+draws the scrollbars of a box with a border radius unclipped at the rounded corner and Firefox squares the corner, and
+the text is silent, so the painter follows Chromium (`scrollbar-chromium-radius`); and neither pinned browser applies the per-side or logical
+`overflow-clip-margin-*` longhands, nor a negative margin on the longhands, so those, a negative margin, the root's
+scrollbars (in neither screenshot; the render gives the viewport a thickness only in those cases, `scrollbar-root-*`), the
+arrow buttons (`scrollbar-buttons-*`, whose reference draws the arrows as borders) and a zero thickness are analytic cases. A
 scroll position is applied after layout (the painter shifts what the scrolling moves), which is what a page does between
 two layouts; a case that is to be laid out again at its positions, because position-visibility is judged there, says
 `scroll-layout: after`.
 
-Not built, with the slice that will: the color scheme of a scrollbar (the dark pair, `color-scheme`; 5.6), a
-`scrollbar-color` that is not an sRGB color (5.7), and, because the pinned browsers' screenshots show them in neither,
-overlay scrollbars, the root's own scrollbars, arrow buttons, a negative `overflow-clip-margin` and a scroll container's
-`background-attachment: local` (all five 5.5.1).
+Not built, with the slice that will: the color scheme of a scrollbar (the dark pair, `color-scheme`; 5.6) and a
+`scrollbar-color` that is not an sRGB color (5.7).
 
 ## 15. Groups: opacity, isolation and blending
 

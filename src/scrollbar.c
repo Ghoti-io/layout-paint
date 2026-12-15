@@ -62,8 +62,24 @@ static void fill(GLAYPAINT_BarFill * out, size_t * count, double x, double y, do
   out[*count].w = w;
   out[*count].h = h;
   out[*count].radius = radius;
+  out[*count].triangle = false;
   memcpy(out[*count].rgba, rgba, sizeof out[*count].rgba);
   (*count)++;
+}
+
+/** A triangle with corners (x0, y0), (x1, y1) and (x2, y2): an arrow of a scrollbar button. */
+static void triangle(GLAYPAINT_BarFill * out, size_t * count, const double x[3], const double y[3], const double rgba[4]) {
+  double x0 = dmin(x[0], dmin(x[1], x[2])), x1 = dmax(x[0], dmax(x[1], x[2]));
+  double y0 = dmin(y[0], dmin(y[1], y[2])), y1 = dmax(y[0], dmax(y[1], y[2]));
+  if (rgba[3] <= 0) {
+    return;
+  }
+  fill(out, count, x0, y0, x1 - x0, y1 - y0, 0, rgba);
+  out[*count - 1].triangle = true;
+  for (int i = 0; i < 3; i++) {
+    out[*count - 1].px[i] = x[i];
+    out[*count - 1].py[i] = y[i];
+  }
 }
 
 /** One axis of a scrollbar: where its track is and how its thumb lies on it. */
@@ -75,6 +91,7 @@ typedef struct Bar {
   bool vertical;
   double port, area, offset, min, max; ///< The scrollport and the scrolling area along the axis, the offset and its range, in device px.
   bool reversed;                       ///< The content starts at the far end of the track.
+  double button;                       ///< The length of the arrow button at each end of the track, 0 for none.
 } Bar;
 
 static double rnd(double v) {
@@ -82,7 +99,7 @@ static double rnd(double v) {
 }
 
 static void thumb(const Bar * b, const double rgba[4], GLAYPAINT_BarFill * out, size_t * count) {
-  double inset = rnd(b->thick / 4), avail = (b->hi - b->lo) - 2 * inset, length, frac, at, cross = b->thick - 2 * inset;
+  double inset = rnd(b->thick / 4), avail = (b->hi - b->lo) - 2 * b->button - 2 * inset, length, frac, at, cross = b->thick - 2 * inset;
   if (b->max <= b->min || b->area <= b->port || avail <= 0 || cross <= 0) {
     return; /* nothing to scroll: the track alone */
   }
@@ -90,10 +107,40 @@ static void thumb(const Bar * b, const double rgba[4], GLAYPAINT_BarFill * out, 
   frac = (b->offset - b->min) / (b->max - b->min);
   at = rnd((avail - length) * (b->reversed ? 1 - frac : frac));
   if (b->vertical) {
-    fill(out, count, b->x + inset, b->lo + inset + at, cross, length, cross / 2, rgba);
+    fill(out, count, b->x + inset, b->lo + b->button + inset + at, cross, length, cross / 2, rgba);
   }
   else {
-    fill(out, count, b->lo + inset + at, b->y + inset, length, cross, cross / 2, rgba);
+    fill(out, count, b->lo + b->button + inset + at, b->y + inset, length, cross, cross / 2, rgba);
+  }
+}
+
+/**
+ * The two arrows of a bar's buttons: a square of the bar's thickness at each end of the track, whose arrow is a right-angled
+ * triangle in the thumb's color, `a` pixels high and `2a` wide with `a` a quarter of the thickness (at least one pixel),
+ * centered in its square on whole pixels, the apex toward the end of the bar the button is at.
+ */
+static void arrows(const Bar * b, const double rgba[4], GLAYPAINT_BarFill * out, size_t * count) {
+  double a = floor(b->thick / 4), t = b->thick;
+  if (a < 1) {
+    a = 1;
+  }
+  for (int end = 0; end < 2; end++) {
+    double s0 = end == 0 ? b->lo : b->hi - t;        /* where the button's square starts along the bar */
+    double lat = floor((t - 2 * a) / 2), alo = floor((t - a) / 2);
+    double x[3], y[3];
+    if (b->vertical) {
+      double left = b->x + lat, top = s0 + alo;
+      x[0] = left;         x[1] = left + 2 * a; x[2] = left + a;
+      if (end == 0) { y[0] = top + a; y[1] = top + a; y[2] = top; }
+      else          { y[0] = top;     y[1] = top;     y[2] = top + a; }
+    }
+    else {
+      double left = s0 + alo, top = b->y + lat;
+      y[0] = top;          y[1] = top + 2 * a; y[2] = top + a;
+      if (end == 0) { x[0] = left + a; x[1] = left + a; x[2] = left; }
+      else          { x[0] = left;     x[1] = left;     x[2] = left + a; }
+    }
+    triangle(out, count, x, y, rgba);
   }
 }
 
@@ -200,6 +247,21 @@ GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, G
   }
   if (h.shown) {
     fill(out, count, h.x, h.y, h.w, h.h, 0, track_rgba);
+  }
+  if (painter->scrollbar_buttons) {
+    /* A bar with room for two buttons has them; a shorter one stays a track. */
+    if (v.shown && v.hi - v.lo >= 2 * v.thick) {
+      v.button = v.thick;
+    }
+    if (h.shown && h.hi - h.lo >= 2 * h.thick) {
+      h.button = h.thick;
+    }
+    if (v.button > 0) {
+      arrows(&v, thumb_rgba, out, count);
+    }
+    if (h.button > 0) {
+      arrows(&h, thumb_rgba, out, count);
+    }
   }
   if (v.shown) {
     thumb(&v, thumb_rgba, out, count);

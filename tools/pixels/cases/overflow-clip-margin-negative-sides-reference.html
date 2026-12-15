@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow-clip-margin-negative-sides-reference</title>
+<meta name="spec" content="css-overflow-4 §overflow-clip-margin">
+<meta name="assert" content="The picture overflow-clip-margin-negative-sides must draw: the red box cut to 52 to 110 by 54 to 106, and the blue box on it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.r { position: absolute; background: #cc3333; }
+.b { position: absolute; background: rgba(51, 102, 204, 0.7); }
+
+</style>
+<div style="position:absolute;left:50px;top:50px;width:70px;height:50px;background:#eee"></div><div class=r style="left:52px;top:54px;width:58px;height:52px"></div><div class=b style="left:80px;top:80px;width:30px;height:26px"></div>

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scrollbar-root-block-track</title>
+<meta name="spec" content="css-scrollbars-1 §scrollbar-color">
+<meta name="spec" content="css-overflow-3 §scrollbar-gutter-property">
+<meta name="assert" content="A root that scrolls only in the block axis has only the vertical track, the whole height of the viewport.">
+<meta name="oracle" content="analytic neither pinned screenshot shows the root's scrollbars; the picture is the one the painter's flat design gives">
+<meta name="reference" content="scrollbar-root-block-track-ref">
+<style>
+html { overflow-x: hidden; overflow-y: scroll; scrollbar-color: #223344 #ddeeff; }
+body { margin: 0; padding: 0; background: #fff; }
+.k { position: relative; background: #bbbbdd; } .k i { position: absolute; width: 40px; height: 40px; }
+</style>
+<div class=k style="width:120px;height:120px"><i style="left:0;top:0;background:#cc3333"></i><i style="right:0;top:0;background:#33aa55"></i><i style="left:0;bottom:0;background:#3366cc"></i><i style="right:0;bottom:0;background:#ddaa22"></i></div>

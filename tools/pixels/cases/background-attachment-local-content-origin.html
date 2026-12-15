@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-attachment-local-content-origin</title>
+<meta name="spec" content="css-backgrounds-3 §background-attachment">
+<meta name="spec" content="css-overflow-3 §scrolling">
+<meta name="assert" content="With `background-origin: content-box` a `local` layer starts at the content edge of the scrolling area.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="scroll" content="s 5 5">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; overflow: scroll; padding: 12px; scrollbar-width: none; border: 8px solid rgba(0,0,0,0.35); background: url(/images/quad-8x6.png) local no-repeat 0 0 content-box; background-size: 32px 24px; image-rendering: pixelated; }
+.k { width: 250px; height: 250px; }
+</style>
+<div class=s id=s><div class=k></div></div>

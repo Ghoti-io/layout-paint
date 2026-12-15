@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-attachment-local-rtl</title>
+<meta name="spec" content="css-backgrounds-3 §background-attachment">
+<meta name="spec" content="css-overflow-3 §scrolling">
+<meta name="assert" content="In a right-to-left scroll container the scrolling area ends at the scrollport's right edge and a `local` layer positioned from the right is anchored to it: at offset 60 toward the end (left) the layer has moved right by 60.">
+<meta name="scroll" content="s -60 0">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; overflow: scroll; scrollbar-width: none; border: 8px solid rgba(0,0,0,0.35); direction: rtl; background: linear-gradient(90deg, #cc3333 50%, #3366cc 50%) local; }
+.k { width: 300px; height: 200px; }
+</style>
+<div class=s id=s><div class=k></div></div>

@@ -419,7 +419,16 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
     const GLAY_PaintNode * n = glay_paint_list_node(c->plist, i);
     size_t p = i == 0 ? 0 : n->parent;
     if (i == 0) {
+      /* The initial containing block's fragment is the viewport's scrollport (layout, "The viewport"), laid out from its own origin:
+         it lies where the scrollbar gutters at the start sides leave room, which is the left and top of the viewport, in whichever
+         axis those gutters are. */
+      const GLAY_Fragment * icb = glay_layout_result_fragment(c->result);
+      double gutter[4] = {0, 0, 0, 0};
       c->map[0] = aff_identity();
+      if (icb && glay_fragment_scroll(icb)) {
+        glaypaint__physical_gutters(icb, gutter);
+        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));
+      }
       continue;
     }
     if (p >= i) {
@@ -880,6 +889,15 @@ static bool side_visible(const Side * s) {
   return s->w > 0 && s->style != BS_NONE && s->style != BS_HIDDEN && s->rgba[3] > 0;
 }
 
+/**
+ * Whether the side next to a run is one its end is joined to, by the diagonal from the outer corner to the inner one (CSS Backgrounds 3,
+ * "Corner Transitions"): a side that has width and a style, though it is drawn in a transparent color, since the corner is split by that
+ * line whether or not the other side shows (the classic border triangle). A `hidden` side has its width and is no join: the run ends square.
+ */
+static bool side_joins(const Side * s) {
+  return s->w > 0 && s->style != BS_NONE && s->style != BS_HIDDEN;
+}
+
 static bool side_merges(const Side sides[4], int ia, int ib) {
   const Side * a = &sides[ia], * b = &sides[ib];
   bool shaded = a->style >= BS_GROOVE;
@@ -1287,7 +1305,7 @@ static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const
     while (n < 4 && side_merges(sides, (s + n - 1) & 3, (s + n) & 3)) {
       n++;
     }
-    if ((r = run_path(c, &outer->r, &inner.r, s, n, side_visible(&sides[(s + 3) & 3]), side_visible(&sides[(s + n) & 3]), &wedge)) != GLAYPAINT_OK) {
+    if ((r = run_path(c, &outer->r, &inner.r, s, n, side_joins(&sides[(s + 3) & 3]), side_joins(&sides[(s + n) & 3]), &wedge)) != GLAYPAINT_OK) {
       return r;
     }
     if ((r = clip_push_path(c, wedge, map)) != GLAYPAINT_OK) {
@@ -1378,29 +1396,28 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
   return GLAYPAINT_OK;
 }
 
-/** The scrollbars of a scroll container, over its borders and inside its padding edge (scrollbar.c says what they are). */
-static GLAYPAINT_Result draw_scrollbars(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, Aff map,
+/**
+ * The scrollbars of a scroll container, in its padding box (scrollbar.c says what they are). A rounded corner of the box does not
+ * cut them: Chromium draws them square over the curve, and the text says nothing of a rounded corner next to a scrollbar.
+ */
+static GLAYPAINT_Result draw_scrollbars(Ctx * c, const GLAY_Fragment * fragment, const GMARK_CSS_Computed_Style * style, Aff map,
     const RRect * outer, const double bw[4]) {
-  const GLAY_FragmentScroll * sc = it->fragment ? glay_fragment_scroll(it->fragment) : NULL;
+  const GLAY_FragmentScroll * sc = fragment ? glay_fragment_scroll(fragment) : NULL;
   GLAYPAINT_BarFill fills[GLAYPAINT_BAR_FILLS];
   size_t count = 0;
   const char * refused = NULL;
   RRect padding = rrect_inset(outer, bw);
   double pad[4] = {padding.r.x, padding.r.y, padding.r.w, padding.r.h};
-  bool rounded = false, clipped = false;
   GLAYPAINT_Result r;
   if (!sc || !sc->scroll_container || !(sc->inline_scrollbar || sc->block_scrollbar)) {
     return GLAYPAINT_OK;
   }
-  if ((r = glaypaint__scrollbar_fills(c->painter, c->context, c->env, style, it->fragment, c->dpr, pad, fills, &count, &refused)) !=
+  if ((r = glaypaint__scrollbar_fills(c->painter, c->context, c->env, style, fragment, c->dpr, pad, fills, &count, &refused)) !=
       GLAYPAINT_OK) {
     return r;
   }
   if (refused) {
     return refuse(c, refused, "5.7");
-  }
-  for (int k = 0; k < 4; k++) {
-    rounded = rounded || (padding.c[k].rx > 0 && padding.c[k].ry > 0);
   }
   for (size_t i = 0; i < count; i++) {
     GSHGEOM_Path * path = NULL;
@@ -1413,25 +1430,24 @@ static GLAYPAINT_Result draw_scrollbars(Ctx * c, const GLAY_PaintItem * it, cons
     for (int k = 0; k < 4; k++) {
       shape.c[k].rx = shape.c[k].ry = fills[i].radius;
     }
-    if (rounded && !clipped) {
-      /* The scrollbars lie in the padding box, whose corners are rounded: they are cut by it. */
-      GSHGEOM_Path * edge = NULL;
-      if ((r = path_new(c, &edge)) != GLAYPAINT_OK) {
-        return r;
-      }
-      if ((r = path_add_rrect(edge, &padding)) != GLAYPAINT_OK) {
-        gshgeom_path_destroy(edge);
-        return r;
-      }
-      if ((r = clip_push_path(c, edge, map)) != GLAYPAINT_OK) {
-        return r;
-      }
-      clipped = true;
-    }
     if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
       return r;
     }
-    if ((r = path_add_rrect(path, &shape)) != GLAYPAINT_OK) {
+    if (fills[i].triangle) {
+      /* An arrow of a button: three straight edges. */
+      GSHGEOM_Point q[3];
+      for (int k = 0; k < 3; k++) {
+        q[k].x = fills[i].px[k];
+        q[k].y = fills[i].py[k];
+        q[k].z = 0;
+      }
+      if (gshgeom_path_move_to(path, q[0]) != GSHGEOM_OK || gshgeom_path_line_to(path, q[1]) != GSHGEOM_OK ||
+          gshgeom_path_line_to(path, q[2]) != GSHGEOM_OK || gshgeom_path_close(path) != GSHGEOM_OK) {
+        gshgeom_path_destroy(path);
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+    }
+    else if ((r = path_add_rrect(path, &shape)) != GLAYPAINT_OK) {
       gshgeom_path_destroy(path);
       return r;
     }
@@ -1439,7 +1455,30 @@ static GLAYPAINT_Result draw_scrollbars(Ctx * c, const GLAY_PaintItem * it, cons
       return r;
     }
   }
-  return clipped ? clip_pop(c) : GLAYPAINT_OK;
+  return GLAYPAINT_OK;
+}
+
+/**
+ * The viewport's scrollbars, over everything the page drew: the initial containing block's fragment is the scroll container, its
+ * scrollport the viewport, and the style the root element's (which is where `scrollbar-color` and `scrollbar-width` of the
+ * viewport are read, CSS Scrollbars 1, "Applying" the properties to the viewport). They are not moved by any scroll or clip.
+ */
+static GLAYPAINT_Result draw_viewport_scrollbars(Ctx * c) {
+  const GLAY_Fragment * icb = glay_layout_result_fragment(c->result);
+  const GLAY_FragmentScroll * sc = icb ? glay_fragment_scroll(icb) : NULL;
+  RRect outer;
+  static const double none[4] = {0, 0, 0, 0};
+  GLAYPAINT_Result r;
+  if (!sc || !sc->scroll_container || !(sc->inline_scrollbar || sc->block_scrollbar) || !c->root_box) {
+    return GLAYPAINT_OK;
+  }
+  memset(&outer, 0, sizeof outer);
+  outer.r.w = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
+  outer.r.h = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
+  if ((r = activate(c, 0)) != GLAYPAINT_OK) {
+    return r;
+  }
+  return draw_scrollbars(c, icb, (const GMARK_CSS_Computed_Style *)glay_box_style(c->root_box), aff_identity(), &outer, none);
 }
 
 /** The surface the files that draw images are lent: the scene, the chain of the item and the viewport's. */
@@ -1484,6 +1523,11 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
     scroll_offset(c, it->fragment, &geometry->scroll_dx, &geometry->scroll_dy);
     geometry->scroll_dx *= c->dpr;
     geometry->scroll_dy *= c->dpr;
+    if (geometry->scroll_container) {
+      RRect padding = rrect_inset(outer, bw);
+      double pad[4] = {padding.r.x, padding.r.y, padding.r.w, padding.r.h};
+      geometry->local_ok = glaypaint__scroll_rects(c->context, c->env, it->fragment, c->dpr, pad, geometry->scrollport, geometry->scroll_area);
+    }
   }
 }
 
@@ -2057,7 +2101,7 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
     gshgeom_path_destroy(path);
     return GLAYPAINT_ERR_INTERNAL;
   }
-  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, c->map[0]);
+  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under */
 }
 
 /** A replaced element's content: its picture in the content box, by `object-fit` and `object-position`. */
@@ -2101,7 +2145,7 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   }
   surface_make(c, map, &surface);
   geometry_make(c, it, style, &outer, bw, zoom, &geometry);
-  return glaypaint__draw_replaced(&surface, &geometry, node, 0);
+  return glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box));
 }
 
 /** Report what `style` sets that the painter does not draw yet: every row of the table whose value is not the initial one. */
@@ -2237,23 +2281,6 @@ static GLAYPAINT_Result group_end(Ctx * c) {
   return glaypaint__group_pop(c->list);
 }
 
-/** The initial backdrop of the canvas group: the page, opaque white, which the canvas's color and layers blend with when the root's
-    `background-blend-mode` asks (PROBES.md, section 13). Nothing else blends with it: an element's blend with nothing under it is the element. */
-static GLAYPAINT_Result page_backdrop(Ctx * c) {
-  static const double white[4] = {1, 1, 1, 1};
-  GSHGEOM_Path * path = NULL;
-  GLAYPAINT_Result r;
-  if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
-    return r;
-  }
-  if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr),
-          glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr), 0, 0) != GSHGEOM_OK) {
-    gshgeom_path_destroy(path);
-    return GLAYPAINT_ERR_INTERNAL;
-  }
-  return fill_path(c, path, GSHGEOM_FILL_NONZERO, white, c->map[0]);
-}
-
 /* What the text lowering asks of the walker. */
 static GLAYPAINT_Result text_activate(void * user, size_t node) {
   return activate((Ctx *)user, node);
@@ -2343,7 +2370,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
     }
     c->open_count--;
   }
-  return GLAYPAINT_OK;
+  return draw_viewport_scrollbars(c);
 }
 
 GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_LayoutResult * result,

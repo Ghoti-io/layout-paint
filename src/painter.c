@@ -82,6 +82,9 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
   if (options->size >= offsetof(GLAYPAINT_Options, content) + sizeof options->content) {
     painter->content = options->content;
   }
+  if (options->size >= offsetof(GLAYPAINT_Options, scrollbar_buttons) + sizeof options->scrollbar_buttons) {
+    painter->scrollbar_buttons = options->scrollbar_buttons;
+  }
   {
     GLAYPAINT_Result r = glaypaint__props_init(painter, error);
     if (r != GLAYPAINT_OK) {

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scrollbar-root-block-ref</title>
+<meta name="spec" content="css-scrollbars-1 §scrollbar-color">
+<meta name="spec" content="css-overflow-3 §scrollbar-gutter-property">
+<meta name="assert" content="The picture scrollbar-root-block must draw: the tracks, which are not ink, and the thumbs.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+b, .p, .k, .k i { position: absolute; display: block; }
+.p { overflow: hidden; background: #fff; }
+.k { background: #ffffff; } .k i { width: 40px; height: 40px; }
+</style>
+<div class=p style="left:0px;top:0px;width:185px;height:200px"><div class=k style="left:0px;top:-150px;width:400px;height:500px"></div></div>
+<b style="left:185px;top:0px;width:15px;height:200px;background:#f2f2f2"></b>
+<b style="left:189px;top:62px;width:7px;height:77px;background:#223344;border-radius:3.5px"></b>

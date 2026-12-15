@@ -168,6 +168,8 @@ static GMARK_Tree_Node * element_by_id(GMARK_Tree_Document * markup, const char 
 
 #include "render_images.h"
 
+#include "render_options.h"
+
 /* Shows what the case declares in the top layer, before any style is computed: a modal dialog gets the `open`
    attribute showModal() sets; a popover needs none, its state is `:popover-open`. */
 static void read_top_layer(GMARK_Tree_Document * markup, const char * file) {
@@ -474,6 +476,7 @@ int main(int argc, char ** argv) {
   view.relevant = on_screen;
   view.state = rv_state;
   rv_read_scrolls(markup, case_path);
+  ro_read(markup, case_path);
   memset(&env, 0, sizeof env);
   env.view = &view;
   env.version = 1;
@@ -487,6 +490,10 @@ int main(int argc, char ** argv) {
     bool clamped = false;
     if (!rv_thickness(argc == 9 ? argv[8] : "none", &auto_px, &thin_px)) {
       die("the browser a scrollbar's thickness is for is chromium, firefox or none", argv[8]);
+    }
+    if (g_ro.thickness_set) {
+      auto_px = g_ro.auto_px;
+      thin_px = g_ro.thin_px;
     }
     env.scrollbar_thickness = glay_unit_from_raw((int64_t)(auto_px * 64), &clamped);
     env.scrollbar_thin_thickness = glay_unit_from_raw((int64_t)(thin_px * 64), &clamped);
@@ -517,6 +524,7 @@ int main(int argc, char ** argv) {
     GLAYPAINT_Options po = glaypaint_options_default();
     po.registry = registry;
     po.content = &g_ri_content;
+    po.scrollbar_buttons = g_ro.buttons;
     po.tree = glay_markup_tree_interface(adapter);
     if (glaypaint_painter_create(&po, &painter, &perror) != GLAYPAINT_OK) {
       die("the painter", perror.message);

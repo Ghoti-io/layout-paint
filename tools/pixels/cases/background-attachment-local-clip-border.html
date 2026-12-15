@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-attachment-local-clip-border</title>
+<meta name="spec" content="css-backgrounds-3 §background-attachment">
+<meta name="spec" content="css-overflow-3 §scrolling">
+<meta name="assert" content="A `local` layer with `background-clip: border-box` is drawn under the padding box only: the part of the border box a scroll container's content does not reach has none of it.">
+<meta name="scroll" content="s 4 4">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; overflow: scroll; padding: 12px; scrollbar-width: none; border: 8px solid rgba(0,0,0,0.35); background: linear-gradient(#cc3333, #3366cc) local border-box; background-clip: border-box; }
+.k { width: 250px; height: 250px; }
+</style>
+<div class=s id=s><div class=k></div></div>

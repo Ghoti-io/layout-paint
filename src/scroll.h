@@ -57,6 +57,18 @@ bool glaypaint__scroll_geometry(GLAY_Context * context, const GLAY_Environment *
     GLAYPAINT_ScrollGeometry * out);
 
 /**
+ * @brief Where a scroll container's scrollport and scrolling area lie when it is not scrolled, in device px and the space of
+ *   its padding box `pad` (x, y, width, height).
+ *
+ * The scrollport is the padding box less the scrollbar gutters. The scrolling area has the size layout gives it
+ * (`scrollWidth` by `scrollHeight`), starts at the scrollport's start edge in each axis and ends at its end edge where the axis runs
+ * from the right or the bottom; it is what a `local` background is positioned in. False for a fragment that is not a scroll
+ * container.
+ */
+bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * env, const GLAY_Fragment * fragment, double dpr,
+    const double pad[4], double port[4], double area[4]);
+
+/**
  * @brief What each node of `list` shifts what is under it by, in CSS px, physical (positive toward the right and downward).
  *
  * Arrays of node_count + 1 entries each. A scroll node shifts by the negative of its scroll position; a sticky node by what
@@ -99,14 +111,16 @@ GLAYPAINT_Result glaypaint__style_radii(const GLAYPAINT_Painter * painter, const
 GLAYPAINT_Result glaypaint__style_corners(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
     double y, double w, double h, GSHGEOM_Corner out[4], double k[4], double ax[4], double ay[4], bool * shaped);
 
-/** One flat shape of a scrollbar, in device px: a rectangle, or a pill where `radius` is not zero. */
+/** One flat shape of a scrollbar, in device px: a rectangle, or a pill where `radius` is not zero, or a triangle. */
 typedef struct GLAYPAINT_BarFill {
   double x, y, w, h, radius;
   double rgba[4];
+  bool triangle;   ///< The shape is the triangle (px[i], py[i]) of an arrow button, and x, y, w and h are its bounding box.
+  double px[3], py[3];
 } GLAYPAINT_BarFill;
 
-/** The most fills one scroll container's scrollbars make: two tracks and two thumbs. */
-enum { GLAYPAINT_BAR_FILLS = 4 };
+/** The most fills one scroll container's scrollbars make: two tracks, two thumbs and, with buttons, four arrows. */
+enum { GLAYPAINT_BAR_FILLS = 8 };
 
 /**
  * @brief The track, thumb and corner shapes of the scrollbars of the scroll container `fragment` (scrollbar.c), in device px.

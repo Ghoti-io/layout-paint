@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scrollbar-root-rtl</title>
+<meta name="spec" content="css-scrollbars-1 §scrollbar-color">
+<meta name="spec" content="css-overflow-3 §scrollbar-gutter-property">
+<meta name="assert" content="In a right-to-left root a scrolled offset is toward the left, so the inline thumb is near the right end of its track, and the environment puts the vertical scrollbar on the left.">
+<meta name="oracle" content="analytic neither pinned screenshot shows the root's scrollbars; the picture is the one the painter's flat design gives">
+<meta name="reference" content="scrollbar-root-rtl-ref">
+<meta name="scroll" content="(viewport) -40 100">
+<style>
+html { overflow: scroll; scrollbar-color: #223344 #f2f2f2; direction: rtl; }
+body { margin: 0; padding: 0; background: #fff; }
+.k { position: relative; background: #ffffff; } .k i { position: absolute; width: 40px; height: 40px; }
+</style>
+<div class=k style="width:400px;height:500px"></div>

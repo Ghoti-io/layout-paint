@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-attachment-local-image-repeat</title>
+<meta name="spec" content="css-backgrounds-3 §background-attachment">
+<meta name="spec" content="css-overflow-3 §scrolling">
+<meta name="assert" content="A repeated image `local` tiles the scrolling area from its origin and the tiles move with the offset (pixelated, 8 by 6 pixels scaled 4 times).">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="scroll" content="s 13 21">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; overflow: scroll; scrollbar-width: none; border: 8px solid rgba(0,0,0,0.35); background: url(/images/quad-8x6.png) local; background-size: 32px 24px; image-rendering: pixelated; }
+.k { width: 300px; height: 300px; }
+</style>
+<div class=s id=s><div class=k></div></div>

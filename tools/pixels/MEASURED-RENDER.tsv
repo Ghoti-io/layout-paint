@@ -2,6 +2,8 @@
 # largest channel difference from the nearest of those pictures, the pixels that differ from the nearer of them, and the
 # pixel count. TOLERANCE cites this file for the ENVELOPE and FILTER rows; `measure_ours.py --write` makes it.
 # case	class	max	differ	total
+background-attachment-local-clip-border	ENVELOPE	0	0	40000
+background-attachment-local-clip-content	ENVELOPE	0	0	40000
 background-image-16bit	FILTER	25	1446	40000
 background-image-alpha	FILTER	3	5280	40000
 background-image-dpr2	FILTER	1	45	160000

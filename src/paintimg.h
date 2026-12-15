@@ -98,6 +98,9 @@ typedef struct GLAYPAINT_BoxGeometry {
   bool pad_used;               ///< `pad` is what layout used.
   double pad[4];               ///< The used padding in device pixels, top, right, bottom, left; layout's, so a percentage is already resolved.
   bool scroll_container;       ///< The box clips and scrolls its content.
+  bool local_ok;               ///< `scrollport` and `scroll_area` are set (the box is a scroll container, drawn at its position).
+  double scrollport[4];        ///< The scrollport (x, y, width, height) in device px, in the box's own unscrolled space.
+  double scroll_area[4];       ///< The scrolling area in the same space and units: what a `local` background is positioned in.
   bool canvas;                 ///< The layers are the canvas's: painted over `canvas_rect` whatever `background-clip` says.
   GLAYPAINT_Rect canvas_rect;  ///< The viewport in the box's own space.
   double zoom;

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-join-transparent-neighbor</title>
+<meta name="spec" content="css-backgrounds-3 §corner-transitions">
+<meta name="assert" content="A border side is joined to a neighbor that has width and a style by the diagonal from the outer corner to the inner one, though the neighbor is drawn in a transparent color: a box with no content, a colored bottom border and transparent left and right borders is a triangle, as it is with a visible neighbor.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+b { position: absolute; display: block; width: 0; height: 0; }
+</style>
+<b style="left:20px;top:20px;border-left:20px solid transparent;border-right:20px solid transparent;border-bottom:30px solid #223344"></b>
+<b style="left:80px;top:20px;border-top:30px solid #cc3333;border-left:20px solid transparent;border-right:20px solid transparent"></b>
+<b style="left:20px;top:80px;border-top:20px solid transparent;border-bottom:20px solid transparent;border-left:30px solid #3366cc"></b>
+<b style="left:80px;top:80px;width:30px;height:20px;border-top:10px solid transparent;border-right:12px solid #33aa55;border-bottom:10px solid #ddaa22;border-left:6px solid transparent"></b>
+<b style="left:140px;top:80px;width:20px;height:20px;border:8px solid transparent;border-bottom-color: #8844aa;border-left-style:hidden"></b>

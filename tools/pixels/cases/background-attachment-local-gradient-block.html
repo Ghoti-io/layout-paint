@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-attachment-local-gradient-block</title>
+<meta name="spec" content="css-backgrounds-3 §background-attachment">
+<meta name="spec" content="css-overflow-3 §scrolling">
+<meta name="assert" content="A gradient `local` on a scroll container is placed in the scrolling area, 300px tall, so its hard stop at half lies 150px down the content and moves with the scroll offset; under the translucent border it is drawn at the position the border box has, where it does not scroll.">
+<meta name="scroll" content="s 0 60">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; overflow: scroll; scrollbar-width: none; border: 8px solid rgba(0,0,0,0.35); background: linear-gradient(#cc3333 50%, #3366cc 50%) local; }
+.k { width: 200px; height: 300px; }
+</style>
+<div class=s id=s><div class=k></div></div>

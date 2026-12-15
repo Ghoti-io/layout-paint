@@ -39,6 +39,11 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
                   the digest, so a picture cannot change under a recording
   top-layer       "modal ID" or "popover ID" (repeatable): the dialog or popover with that id is shown (showModal(),
                   showPopover()) before the picture is taken, so that it is in the top layer
+  scrollbar-thickness  "AUTO THIN": the thickness in CSS px that the render's environment gives a classic scrollbar and a
+                  `scrollbar-width: thin` one, in place of the recorded browser's (0 0: overlay scrollbars, which take no room);
+                  analytic cases only, since a browser draws its own
+  scrollbar-buttons  "yes": the render's painter draws arrow buttons at the ends of a scrollbar's track (an option of the painter,
+                  off by default); analytic cases only
 
 Every function raises PixCaseError for what it cannot read; none skips.
 """
@@ -69,8 +74,10 @@ DECLARATIONS = {
     "reference": re.compile(r"^[a-z0-9][a-z0-9-]*$"),
     "pixel-image": re.compile(r"^[a-z0-9][a-z0-9-]*\.png [0-9a-f]{64}$"),
     "top-layer": re.compile(r"^(modal|popover) [A-Za-z][A-Za-z0-9_-]*$"),
+    "scrollbar-thickness": re.compile(r"^[0-9]+(\.[0-9]+)? [0-9]+(\.[0-9]+)?$"),
+    "scrollbar-buttons": re.compile(r"^yes$"),
 }
-SINGLE = ("pixel-viewport", "pixel-dpr", "oracle", "pixel-blank", "reference", "scroll-layout")
+SINGLE = ("pixel-viewport", "pixel-dpr", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
 
 
 class PixCaseError(Exception):
@@ -152,6 +159,9 @@ def read_case(path):
     reference = found["reference"][0] if "reference" in found else None
     if reference is not None and (oracle != "analytic" or reference == name):
         raise PixCaseError("%s: a reference belongs to an analytic case, and is another case" % path)
+    for key in ("scrollbar-thickness", "scrollbar-buttons"):
+        if key in found and oracle != "analytic":
+            raise PixCaseError("%s: %s is for an analytic case, whose scrollbars are the painter's own" % (path, key))
     return {"name": name, "sha256": sha256_bytes(raw), "text": text, "spec": found["spec"], "assert": found["assert"],
             "viewport": viewport, "dpr": dpr, "scrolls": scrolls, "oracle": oracle, "oracle_reason": reason,
             "blank": "pixel-blank" in found, "reference": reference, "top_layer": found.get("top-layer", [])}

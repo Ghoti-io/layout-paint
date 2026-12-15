@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scrollbar-root-both-track-ref</title>
+<meta name="spec" content="css-scrollbars-1 §scrollbar-color">
+<meta name="spec" content="css-overflow-3 §scrollbar-gutter-property">
+<meta name="assert" content="The picture scrollbar-root-both-track must draw: the content in the scrollport, the tracks and the thumbs.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+b, .p, .k, .k i { position: absolute; display: block; }
+.p { overflow: hidden; background: #fff; }
+.k { background: #bbbbdd; } .k i { width: 40px; height: 40px; }
+</style>
+<div class=p style="left:0px;top:0px;width:185px;height:185px"><div class=k style="left:0px;top:0px;width:120px;height:120px"><i style="left:0;top:0;background:#cc3333"></i><i style="right:0;top:0;background:#33aa55"></i><i style="left:0;bottom:0;background:#3366cc"></i><i style="right:0;bottom:0;background:#ddaa22"></i></div></div>
+<b style="left:185px;top:0px;width:15px;height:200px;background:#ddeeff"></b>
+<b style="left:0px;top:185px;width:185px;height:15px;background:#ddeeff"></b>
