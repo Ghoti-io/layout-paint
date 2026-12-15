@@ -186,6 +186,38 @@ Chromium's Gaussian shadow.
   does not flatten.
 * Edge anti-aliasing of an Ahem glyph rotated 50 degrees about Y: ink mass 6516 (Chromium) and 6533 (Firefox), 0.26%.
 
+## 10. Dotted and dashed borders and outlines
+
+The two browsers agree on dots only along a straight side; the painter follows Chromium for both styles, and the rulings
+for `border-dotted-*`, `border-dashed-*`, `outline-dotted` and `outline-dashed` are `TEXTINK` against Chromium (the marks
+agree, the anti-aliasing of a round dot does not: Chromium's dots are about 0.05 px smaller in radius than the area
+coverage, so a 4 px dot has 5% less ink, and its diagonal edge is a little fuller). Measured on the recordings of the
+cases of that name:
+
+* **Dashes.** A dash is `3w` long under a gap of `2w` for a width under 3 device pixels, and `2w` under `w` from 3 up. The gap is then changed so that a whole number fills the side: of the count that fits and the next one
+  up, the one whose gap is nearer the wanted gap (a tie goes to the larger count). A side no longer than two dashes is
+  solid. A dash starts flush at both ends of the side's whole outer length, down the middle of its own band: a 10 px
+  dashed side of 120 has 4 dashes under gaps of 13.33, and one of 80 has 3.
+* **Dots.** A dot is a disc as wide as the border, the first and the last centered half a width from the side's ends, and
+  the wanted distance between centers is two widths; the count of intervals is the one of the two nearest that gives
+  the period nearer two widths (110 gives 6 intervals, 18.33 apart; 70 gives 4, 17.5).
+* **Dots of 1 and 2 device pixels** are not discs: they are squares of `w` set on whole pixels (no anti-aliasing),
+  with a dash of `w` and a gap of `w` fitted to the whole outer length of the side like a dash, each dash at the
+  floor of its position (1 px on 62: dots at 13, 15, 17, ...; 2 px on 64: at 100, 103, 107, 111, ...). At 3 px Chromium sets
+  its squares one pixel in from each end and 6 apart, and then 7 apart at the last; that is not reproduced, the painter
+  sets them as it does 1 and 2 px, and no case holds a 3 px dotted side.
+* **Corners.** Sides of the same style and color are not wedged at the corners: both sides run to the corner and the
+  corner dot or dash is drawn twice (it has more ink, which confirms it). Sides that differ in style or color meet at
+  the miter as any other border.
+* **A radius** turns the four sides into one closed line down the middle of the border (the border edge inset by half
+  the width, its radii less half the width), laid out as a whole from the end of the top-left arc along the top
+  side, clockwise: a 100 by 60 box, 6 px dashed under a radius of 30, has a line of 297.65 and 17 dashes of 12
+  under gaps of 5.51. Each side is clipped to its miter wedge, with the pattern running on across the corners. A
+  dotted line has a dot at both ends of the closed line, which meet: that dot is drawn twice.
+* **Outlines** follow the same layout as the border of the box grown by the offset and the width.
+* Firefox places the dots of a straight side where Chromium does and differs in the anti-aliasing of their edge; it
+  lays dashes and rounded borders out differently. `MEASURED.tsv` has how far apart the two are per case.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

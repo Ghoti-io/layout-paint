@@ -34,6 +34,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "dash.h"
 #include "internal.h"
 #include "paintimg.h"
 #include "text.h"
@@ -42,10 +43,13 @@
 #include <ghoti.io/layout/paint_text.h>
 #include <ghoti.io/markup/css/css_logical.h>
 #include <ghoti.io/shape-geometry/curve.h>
+#include <ghoti.io/math/basic.h>
+#include <ghoti.io/shape-geometry/along.h>
 #include <ghoti.io/shape-geometry/map.h>
 #include <ghoti.io/shape-geometry/path.h>
 #include <ghoti.io/shape-geometry/shapes.h>
 
+#include <ghoti.io/shape-scene/stroke.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -900,7 +904,189 @@ static bool side_merges(const Side sides[4], int ia, int ib) {
     bool tla = ia == GLAYPAINT_TOP || ia == GLAYPAINT_LEFT, tlb = ib == GLAYPAINT_TOP || ib == GLAYPAINT_LEFT;
     return tla == tlb;
   }
-  return a->style == BS_SOLID || a->style == BS_DOUBLE;
+  return a->style == BS_SOLID || a->style == BS_DOUBLE || a->style == BS_DOTTED || a->style == BS_DASHED;
+}
+
+/** Stroke `path` (which is then destroyed) as a line of dots or dashes `width` wide: dots are zero length dashes under round caps. */
+static GLAYPAINT_Result stroke_dashed(Ctx * c, Aff map, GSHGEOM_Path * path, double width, bool dotted, GLAYPAINT_DashPlan plan,
+    const double rgba[4]) {
+  const GSHSCENE_Resource * centerline = NULL, * style_res = NULL;
+  GSHSCENE_Stroke_Style style;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map m = aff_to_map(map);
+  double dashes[2];
+  GSHSCENE_Result s;
+  GLAYPAINT_Result r;
+  gshscene_stroke_style_init(&style);
+  style.width = width;
+  style.cap = dotted ? GSHSCENE_STROKE_CAP_ROUND : GSHSCENE_STROKE_CAP_BUTT;
+  style.degenerate = GSHSCENE_STROKE_DEGENERATE_DRAW;
+  if (!plan.solid) {
+    dashes[0] = plan.dash;
+    dashes[1] = plan.gap;
+    style.dash_count = 2;
+    style.dashes = dashes;
+  }
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_SOLID;
+  memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  s = gshscene_store_intern_path(c->store, path, &centerline);
+  gshgeom_path_destroy(path);
+  if (s != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  if ((s = gshscene_store_intern_stroke_style(c->store, &style, &style_res)) != GSHSCENE_OK) {
+    gshscene_resource_release(centerline);
+    return from_scene(s);
+  }
+  if ((r = count_item(c)) != GLAYPAINT_OK) {
+    gshscene_resource_release(centerline);
+    gshscene_resource_release(style_res);
+    return r;
+  }
+  s = gshscene_list_stroke(c->list, centerline, style_res, &m, &paint, 0, 0.0);
+  gshscene_resource_release(centerline);
+  gshscene_resource_release(style_res);
+  return from_scene(s);
+}
+
+/** The square dots of a thin dotted line along `x0, y0` by `length` (horizontal or not): each on whole pixels, as Chromium sets them. */
+static GLAYPAINT_Result stroke_squares(Ctx * c, Aff map, double x0, double y0, double length, bool horizontal, double w,
+    GLAYPAINT_DashPlan plan, const double rgba[4]) {
+  GSHGEOM_Path * path = NULL;
+  double period = plan.dash + plan.gap;
+  GLAYPAINT_Result r;
+  if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  for (double k = 0; k * period <= length - plan.dash + 1.0e-9; k++) {
+    double s = gmath_floor((horizontal ? x0 : y0) + k * period);
+    if (gshgeom_path_add_rect(path, horizontal ? s : x0, horizontal ? y0 : s, horizontal ? w : w, w, 0, 0) != GSHGEOM_OK) {
+      gshgeom_path_destroy(path);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, map);
+}
+
+static bool rrect_is_round(const RRect * rr) {
+  for (int k = 0; k < 4; k++) {
+    if (rr->c[k].rx > 0 && rr->c[k].ry > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The dots or dashes of `n` adjacent sides from `first` that are alike. Along a radius the border is one closed line down the
+ * middle of the first side's width, laid out as a whole (the pattern runs on round the corners); otherwise each side is its own
+ * line, from corner to corner (dots from the middle of the first dot to the middle of the last), and the lines overlap at the
+ * corners where two sides meet, as both pinned browsers draw them.
+ */
+static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const Side sides[4], int first, int n) {
+  bool dotted = sides[first].style == BS_DOTTED;
+  GLAYPAINT_Result r;
+  if (rrect_is_round(outer)) {
+    double w = sides[first].w, ins[4] = {w / 2, w / 2, w / 2, w / 2};
+    RRect mid = rrect_inset(outer, ins);
+    GSHGEOM_Path * path = NULL, * probe = NULL;
+    GSHGEOM_Measured * measured = NULL;
+    GLAYPAINT_DashPlan plan;
+    double length;
+    if ((r = path_new(c, &probe)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if ((r = path_add_rrect(probe, &mid)) != GLAYPAINT_OK) {
+      gshgeom_path_destroy(probe);
+      return r;
+    }
+    if (gshgeom_measured_create(NULL, NULL, probe, 0, &measured) != GSHGEOM_OK) {
+      gshgeom_path_destroy(probe);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    length = gshgeom_measured_length(measured);
+    gshgeom_measured_destroy(measured);
+    path = probe;
+    plan = glaypaint__dash_plan(dotted, w, length, true);
+    if ((r = stroke_dashed(c, map, path, w, dotted, plan, sides[first].rgba)) != GLAYPAINT_OK || !dotted || plan.solid) {
+      return r;
+    }
+    /* The pattern ends where it began and Chromium puts a dot at both ends: the dot at the start of the line is drawn twice. */
+    if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+      return r;
+    }
+    {
+      GSHGEOM_Point start = {mid.r.x + mid.c[0].rx, mid.r.y, 0};
+  /* Four sides alike in dots or dashes are one line, laid out without a cut at the corners. */
+  if (side_merges(sides, 0, 1) && side_merges(sides, 1, 2) && side_merges(sides, 2, 3) && side_merges(sides, 3, 0) &&
+      (sides[0].style == BS_DOTTED || sides[0].style == BS_DASHED)) {
+    return run_stroke(c, map, outer, sides, 0, 4);
+  }
+      GLAYPAINT_DashPlan whole = {true, false, 0, 0};
+      if (gshgeom_path_move_to(path, start) != GSHGEOM_OK || gshgeom_path_line_to(path, start) != GSHGEOM_OK) {
+        gshgeom_path_destroy(path);
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+      return stroke_dashed(c, map, path, w, true, whole, sides[first].rgba);
+    }
+  }
+  for (int k = 0; k < n; k++) {
+    int s = (first + k) & 3;
+    double w = sides[s].w, x0 = outer->r.x, y0 = outer->r.y, x1 = outer->r.x + outer->r.w, y1 = outer->r.y + outer->r.h, length;
+    bool horizontal = s == GLAYPAINT_TOP || s == GLAYPAINT_BOTTOM;
+    GSHGEOM_Path * path = NULL;
+    GSHGEOM_Point a, b;
+    if (horizontal) {
+      y0 = y1 = s == GLAYPAINT_TOP ? outer->r.y + w / 2 : outer->r.y + outer->r.h - w / 2;
+      x0 += dotted ? w / 2 : 0;
+      x1 -= dotted ? w / 2 : 0;
+      length = x1 - x0;
+    }
+    else {
+      x0 = x1 = s == GLAYPAINT_LEFT ? outer->r.x + w / 2 : outer->r.x + outer->r.w - w / 2;
+      y0 += dotted ? w / 2 : 0;
+      y1 -= dotted ? w / 2 : 0;
+      length = y1 - y0;
+    }
+    if (length <= 0 || w <= 0) {
+      continue;
+    }
+    if (glaypaint__dash_square(dotted, w)) {
+      GLAYPAINT_DashPlan plan = glaypaint__dash_plan(true, w, horizontal ? outer->r.w : outer->r.h, false);
+      if (plan.square) {
+        r = stroke_squares(c, map, horizontal ? outer->r.x : s == GLAYPAINT_LEFT ? outer->r.x : outer->r.x + outer->r.w - w,
+            horizontal ? (s == GLAYPAINT_TOP ? outer->r.y : outer->r.y + outer->r.h - w) : outer->r.y,
+            horizontal ? outer->r.w : outer->r.h, horizontal, w, plan, sides[s].rgba);
+        if (r != GLAYPAINT_OK) {
+          return r;
+        }
+        continue;
+      }
+    }
+    /* The last dot sits at the very end of its line, and the sum of the gaps may fall an ulp short of reaching it. */
+    if (dotted) {
+      if (horizontal) {
+        x1 += 1.0 / 4096;
+      }
+      else {
+        y1 += 1.0 / 4096;
+      }
+    }
+    a.x = x0; a.y = y0; a.z = 0;
+    b.x = x1; b.y = y1; b.z = 0;
+    if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (gshgeom_path_move_to(path, a) != GSHGEOM_OK || gshgeom_path_line_to(path, b) != GSHGEOM_OK) {
+      gshgeom_path_destroy(path);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if ((r = stroke_dashed(c, map, path, w, dotted, glaypaint__dash_plan(dotted, w, length, false), sides[s].rgba)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
 }
 
 /** A border (or an outline, as one uniform border) around `outer`, each side in its own style, width and color. */
@@ -912,11 +1098,6 @@ static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const
   for (int k = 0; k < 4; k++) {
     w[k] = sides[k].w;
     any = any || side_visible(&sides[k]);
-    if (sides[k].style == BS_DOTTED || sides[k].style == BS_DASHED) {
-      if (side_visible(&sides[k])) {
-        return refuse(c, "border-style", "5.2.1");
-      }
-    }
   }
   if (!any) {
     return GLAYPAINT_OK;
@@ -945,7 +1126,13 @@ static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const
     if ((r = clip_push_path(c, wedge, map)) != GLAYPAINT_OK) {
       return r;
     }
-    if ((r = side_ring(c, map, outer, sides, s)) != GLAYPAINT_OK) {
+    if (sides[s].style == BS_DOTTED || sides[s].style == BS_DASHED) {
+      r = run_stroke(c, map, outer, sides, s, n);
+    }
+    else {
+      r = side_ring(c, map, outer, sides, s);
+    }
+    if (r != GLAYPAINT_OK) {
       return r;
     }
     if ((r = clip_pop(c)) != GLAYPAINT_OK) {

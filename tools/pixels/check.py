@@ -193,8 +193,10 @@ def classify(compare, name, case, rulings, tolerance, problems):
             problems.append("%s: rulings.tsv:%d rules a case the browsers do not split" % (name, ruling["line"]))
         return "EXACT", "both"
     if ruling is not None:
-        # A ruling is a decision made on purpose, and holds whatever tolerance would have let the pair pass.
-        return "SPLIT", ruling["reference"]
+        # A ruling is a decision made on purpose, and holds whatever tolerance would have let the pair pass. Its class is
+        # the one our picture is held to against the picture it follows (a family of dots and dashes, whose marks agree
+        # and whose pixels cannot, is TEXTINK); a ruling that names none of the three leaves the case SPLIT.
+        return (ruling["class"] if ruling["class"] in ("EXACT", "ENVELOPE", "TEXTINK") else "SPLIT"), ruling["reference"]
     delta, ppm, _ = tolerance["MUTUAL"]
     # The two browsers are within MUTUAL when no more than ppm of the pixels differ by more than delta in a channel.
     v, _, _ = run_compare(compare, "envelope", delta, ppm, a, b, b)

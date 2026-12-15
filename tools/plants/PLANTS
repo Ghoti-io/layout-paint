@@ -13,3 +13,8 @@ dpr-applied-twice	box-dpr-2	src/lower.c	? environment->device_pixel_ratio : 1.0;
 hidden-border-takes-a-corner	border-hidden-keeps-width	src/lower.c	side_visible(&sides[(s + 3) & 3]), side_visible(&sides[(s + n) & 3]), &wedge)	true, true, &wedge)
 alpha-not-quantized	bg-color-alpha	src/style.c	double a8 = (double)(int64_t)(raw[3] * 255.0 + 0.5);	double a8 = raw[3] * 255.0;
 canvas-not-painted	canvas-root-color	src/lower.c	  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, c->map[0]);	  gshgeom_path_destroy(path);\n  return GLAYPAINT_OK;
+dash-gap-picks-the-farther-count	border-dashed-uniform	src/dash.c	plan.gap = more_gap <= 0 || d_fit < d_more ? fit_gap : more_gap;	plan.gap = more_gap <= 0 || d_fit > d_more ? fit_gap : more_gap;
+dot-without-round-cap	border-dotted-uniform	src/lower.c	style.cap = dotted ? GSHSCENE_STROKE_CAP_ROUND : GSHSCENE_STROKE_CAP_BUTT;	style.cap = dotted ? GSHSCENE_STROKE_CAP_BUTT : GSHSCENE_STROKE_CAP_BUTT;
+thin-dots-round	border-dotted-thin	src/dash.c	return dotted && width <= 3;	return dotted && width <= 0;
+dotted-seam-dot-single	border-dotted-radius	src/lower.c	!= GLAYPAINT_OK || !dotted || plan.solid) {	!= GLAYPAINT_OK || 1 || plan.solid) {
+radius-border-not-one-line	border-dashed-radius	src/lower.c	  if (rrect_is_round(outer)) {\n    double w = sides[first].w,	  if (0) {\n    double w = sides[first].w,

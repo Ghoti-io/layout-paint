@@ -19,3 +19,7 @@ background-repeat-space-*	firefox	ENVELOPE	PROBES.md §2	css-backgrounds-3 §bac
 image-rendering-smooth-*	chromium	ENVELOPE	PROBES.md §8	css-images-3 §the-image-rendering: the reduction filter is the UA's; Firefox's `auto` and `smooth` differ
 outline-auto	chromium	EXACT	PROBES.md §5	css-ui-4 §outline-style: auto is a focus ring the user agent chooses; the painter draws Chromium's, as the system colors are
 shaded-side-*	chromium	EXACT	PROBES.md §5	css-backgrounds-3 §border-style: the text names the effect (raised, sunken), not the colors; the painter takes Chromium's darkening and lightening of the color, and Firefox's tones differ
+border-dotted-*	chromium	TEXTINK	PROBES.md §10	css-backgrounds-3 §border-style: dotted is "a series of round dots" and dashed "a series of short square-ended dashes", with the spacing left to the user agent; the painter takes Chromium's spacing (whole dots fill the side), and Firefox places them differently
+border-dashed-*	chromium	TEXTINK	PROBES.md §10	css-backgrounds-3 §border-style: the text leaves the dash length and the gap to the user agent; the painter takes Chromium's (a dash is two widths, a gap one, the gap stretched to fill the side)
+outline-dotted	chromium	TEXTINK	PROBES.md §10	css-ui-4 §outline-style takes the values of border-style, whose spacing is the same user agent choice as for a border
+outline-dashed	chromium	TEXTINK	PROBES.md §10	css-ui-4 §outline-style takes the values of border-style, whose spacing is the same user agent choice as for a border
