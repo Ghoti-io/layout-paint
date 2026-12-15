@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ruby-text</title>
+<meta name="spec" content="css-ruby-1 §ruby-layout">
+<meta name="assert" content="The annotation of a ruby is drawn over its base, or under it with ruby-position: under, at the annotation's own size X color, centered on the base.">
+<meta name="pixel-viewport" content="300 120">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 30px; font: 20px/60px Ahem; color: #222; }
+rt { font-size: 10px; color: #c00; }
+</style>
+<div><ruby>XXXX<rt>top</rt></ruby> X <ruby style="ruby-position: under">XXXX<rt>bot</rt></ruby></div>

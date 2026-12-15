@@ -351,7 +351,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     attach = glaypaint__is_keyword(a, "fixed") ? ATTACH_FIXED : glaypaint__is_keyword(a, "local") ? ATTACH_LOCAL : ATTACH_SCROLL;
   }
   if (clip_kind == AREA_TEXT) {
-    r = glaypaint_report_refuse(s->report, "background-clip", "5.3.1");
+    r = glaypaint_report_refuse(s->report, "background-clip", "5.3.2");
     goto done;
   }
   if (clip_kind == AREA_BORDER_AREA) {

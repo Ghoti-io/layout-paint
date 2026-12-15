@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-skip-spaces-ref</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-skip-spaces-property">
+<meta name="assert" content="The reference of text-decoration-skip-spaces: the lines as boxes, a 20px glyph cell each, nine cells in a row, the spaces' cells left bare where they are skipped.">
+<meta name="pixel-viewport" content="240 160">
+<style>
+html, body { margin: 0; background: #fff; }
+b { position: absolute; height: 2px; background: #c00; }
+</style>
+<!-- row 1: no skipping; the initial value is not applied by either browser -->
+<b style="left: 10px; top: 24px; width: 180px"></b>
+<b style="left: 10px; top: 54px; width: 180px"></b>
+<!-- all: the two cells of the leading spaces, the one between the words, the two trailing -->
+<b style="left: 50px; top: 84px; width: 40px"></b>
+<b style="left: 110px; top: 84px; width: 40px"></b>
+<!-- start: only the leading two -->
+<b style="left: 50px; top: 114px; width: 140px"></b>
+<!-- end: only the trailing two -->
+<b style="left: 10px; top: 144px; width: 140px"></b>

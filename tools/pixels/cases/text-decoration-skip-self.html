@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-skip-self</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-skip-self-property">
+<meta name="assert" content="skip-all and skip-underline stop the decorations an ancestor draws over an element's own text: the line the ancestor draws is cut where the element's text is; neither pinned browser implements it.">
+<meta name="oracle" content="analytic neither pinned browser implements the keywords: both draw the ancestor's line across the element">
+<meta name="reference" content="text-decoration-skip-self-ref">
+<meta name="pixel-viewport" content="260 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; font: 20px/30px Ahem; color: transparent; text-decoration: underline overline #c00 2px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+</style>
+<div style="top: 0">X<span style="text-decoration-skip-self: skip-all">XX</span>X</div>
+<div style="top: 40px">X<span style="text-decoration-skip-self: skip-underline">XX</span>X</div>
+<div style="top: 80px">X<span style="text-decoration-skip-self: skip-overline">XX</span>X</div>

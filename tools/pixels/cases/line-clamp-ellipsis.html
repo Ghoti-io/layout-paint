@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>line-clamp-ellipsis</title>
+<meta name="spec" content="css-overflow-4 §line-clamp">
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="assert" content="A block container clamped to its first lines ends the last line shown with an ellipsis, drawn in the container's font and color, and shows none of the lines after it.">
+<meta name="pixel-viewport" content="300 120">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 10px; width: 120px; font: 20px/28px Ahem; color: #222; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+</style>
+<div>XXXX XXXX XXXX XXXX</div>

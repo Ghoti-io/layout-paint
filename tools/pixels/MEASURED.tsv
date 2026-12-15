@@ -83,6 +83,7 @@ border-currentcolor	3	12	40000	1
 border-dashed-radius	204	1172	40000	-
 border-dashed-thin	255	1164	40000	-
 border-dashed-uniform	204	1604	40000	-
+block-ellipsis-line-clamp-ref	0	0	39000	0
 border-dotted-alpha	29	1838	40000	1
 border-dotted-dashed-mixed	255	813	40000	-
 border-dotted-dpr2	204	2270	40000	-
@@ -280,6 +281,9 @@ scroll-vertical-lr	0	0	40000	0
 scroll-vertical-rl	0	0	40000	0
 scroll-viewport	0	0	40000	0
 scroll-viewport-body-propagation	0	0	40000	0
+initial-letter-sink	255	17425	66000	-
+leader-fill-ref	0	0	13800	0
+line-clamp-ellipsis	0	0	36000	0
 scroll-viewport-inline	0	0	40000	0
 scrollbar-ref-thumb-block	47	23	40000	1
 scrollbar-ref-thumb-clear-track	51	49	40000	10
@@ -329,3 +333,13 @@ visibility-hidden-child-visible	0	0	40000	0
 zorder-context-isolates	0	0	40000	0
 zorder-ladder	0	0	40000	0
 zorder-negative-over-canvas	0	0	40000	0
+ruby-text	0	0	36000	0
+text-decoration-inset	255	110	26000	-
+text-decoration-inset-forms-ref	0	0	26000	0
+text-decoration-skip-box	0	0	33800	0
+text-decoration-skip-self-ref	0	0	33800	0
+text-decoration-skip-spaces-ref	0	0	38400	0
+text-decoration-spelling-error	255	535	20000	-
+text-emphasis-marks	0	0	108000	0
+text-hyphen-marks	0	0	60000	0
+text-overflow-marks	221	929	27000	-

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>initial-letter-sink</title>
+<meta name="spec" content="css-inline-3 §initial-letter-styling">
+<meta name="assert" content="A ::first-letter with initial-letter: 3 is drawn three lines tall and sunk into the first three lines of the paragraph, whose text starts after it; its color is its own; Firefox does not implement the property and draws the letter at the size of the text.">
+<meta name="pixel-viewport" content="300 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 10px; width: 200px; font: 20px/30px Ahem; color: #222; }
+div::first-letter { initial-letter: 3; color: #c00; }
+</style>
+<div>XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX</div>

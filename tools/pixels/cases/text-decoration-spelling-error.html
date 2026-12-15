@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-spelling-error</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="assert" content="spelling-error and grammar-error draw the user agent's own line under the text (CSS Text Decoration 4 leaves its look to the user agent, which disregards the other text-decoration properties); the pinned Chromium's is a thin wavy red line and a thin wavy gray one.">
+<meta name="pixel-viewport" content="200 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; font: 20px/30px Ahem; color: transparent; }
+</style>
+<div style="top: 0; text-decoration-line: spelling-error">XXXX</div>
+<div style="top: 40px; text-decoration-line: grammar-error">XXXX</div>
+<div style="top: 70px; text-decoration-line: spelling-error; text-decoration-color: #00c; text-decoration-style: solid">XX</div>

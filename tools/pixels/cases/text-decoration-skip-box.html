@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-skip-box</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-skip-box-property">
+<meta name="assert" content="A decoration of an element is not drawn over the margin, border and padding of a descendant inline box whose text-decoration-skip-box is all; both pinned browsers do the same for none, which the specification's own initial value draws through.">
+<meta name="pixel-viewport" content="260 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; font: 20px/30px Ahem; color: transparent; text-decoration: underline #c00 2px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+b { font-weight: normal; padding: 0 10px; border: 5px solid transparent; margin: 0 10px; }
+</style>
+<div style="top: 0">X<b>XX</b>X</div>
+<div style="top: 40px">X<b style="text-decoration-skip-box: all">XX</b>X</div>
+<div style="top: 80px">X<b style="text-decoration-skip-box: none">XX</b>X</div>

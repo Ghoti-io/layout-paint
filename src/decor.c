@@ -71,6 +71,10 @@ typedef struct Decor {
   double offset_length;      ///< Layout px, or a share of the font size when `offset_percent`.
   DecorPosition position;
   GLAYINLINE_DecorationSkipInk skip_ink;
+  bool spelling, grammar;    ///< `spelling-error` or `grammar-error`: the user agent's own line, which takes no other sub-property.
+  bool inset_start_pct, inset_end_pct;
+  double inset_start, inset_end; ///< `text-decoration-inset`: layout px (zoomed), or a share of the decorating box's inline size with the flag; positive trims.
+  bool clone;                ///< `box-decoration-break: clone`: each fragment is trimmed on its own.
 } Decor;
 
 static double rnd(double v) {
@@ -103,13 +107,8 @@ static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
   d->under = has_word(v, "underline");
   d->over = has_word(v, "overline");
   d->through = has_word(v, "line-through");
-  if (has_word(v, "spelling-error") || has_word(v, "grammar-error")) {
-    /* The user agent's own marks for a misspelling, which the pinned browsers draw by platform rules the specification does not give. */
-    GLAYPAINT_Result r = t->h.refuse(t->h.user, "text-decoration-line", "5.3.1");
-    if (r != GLAYPAINT_OK) {
-      return r;
-    }
-  }
+  d->spelling = has_word(v, "spelling-error");
+  d->grammar = has_word(v, "grammar-error");
   v = gmark_css_computed_root(style, p->decoration_style);
   d->style = glaypaint__is_keyword(v, "double")   ? DECOR_DOUBLE
              : glaypaint__is_keyword(v, "dotted") ? DECOR_DOTTED
@@ -156,38 +155,34 @@ static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
   }
   v = gmark_css_computed_root(style, p->underline_position);
   d->position = has_word(v, "under") ? POS_UNDER : has_word(v, "from-font") ? POS_FROM_FONT : POS_AUTO;
-  {
-    /* What a line may be pushed in from, kept clear of, or skipped over is drawn only in its initial form. */
-    const char * name = NULL;
-    v = gmark_css_computed_root(style, p->decoration_skip_box);
-    if (v && !glaypaint__is_keyword(v, "none")) {
-      name = "text-decoration-skip-box";
-    }
-    v = gmark_css_computed_root(style, p->decoration_skip_self);
-    if (!name && v && !glaypaint__is_keyword(v, "auto")) {
-      name = "text-decoration-skip-self";
-    }
-    v = gmark_css_computed_root(style, p->decoration_skip_spaces);
-    if (!name && v && !(has_word(v, "start") && has_word(v, "end") && !has_word(v, "all") && !has_word(v, "none"))) {
-      name = "text-decoration-skip-spaces";
-    }
-    v = gmark_css_computed_root(style, p->decoration_inset);
-    if (!name && v && !glaypaint__is_keyword(v, "auto")) {
-      size_t n = v->kind == GMARK_CSS_VAL_LIST ? v->child_count : 1;
-      for (size_t i = 0; i < n; i++) {
-        double len = 0;
-        if (!glaypaint__read_length(v->kind == GMARK_CSS_VAL_LIST ? &v->children[i] : v, zoom, 1.0, 0.0, &len) || len != 0.0) {
-          name = "text-decoration-inset";
-        }
+  v = gmark_css_computed_root(style, p->decoration_inset);
+  if (v && !glaypaint__is_keyword(v, "auto")) {
+    /* One value is both ends; two are the start and the end. `auto` is the user agent's choice, taken as none. */
+    const GMARK_CSS_Value * one = v->kind == GMARK_CSS_VAL_LIST && v->child_count ? &v->children[0] : v;
+    const GMARK_CSS_Value * two = v->kind == GMARK_CSS_VAL_LIST && v->child_count > 1 ? &v->children[1] : one;
+    for (int k = 0; k < 2; k++) {
+      const GMARK_CSS_Value * e = k ? two : one;
+      double len = 0;
+      bool pct = false;
+      if (e->kind == GMARK_CSS_VAL_PERCENTAGE) {
+        pct = true;
+        len = e->number / 100.0;
       }
-    }
-    if (name) {
-      GLAYPAINT_Result r = t->h.refuse(t->h.user, name, "5.3.1");
-      if (r != GLAYPAINT_OK) {
-        return r;
+      else if (!glaypaint__read_length(e, zoom, 1.0, 0.0, &len)) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+      if (k) {
+        d->inset_end = len;
+        d->inset_end_pct = pct;
+      }
+      else {
+        d->inset_start = len;
+        d->inset_start_pct = pct;
       }
     }
   }
+  v = gmark_css_computed_root(style, t->p.break_decoration);
+  d->clone = glaypaint__is_keyword(v, "clone");
   v = gmark_css_computed_root(style, p->decoration_skip_ink);
   d->skip_ink = glaypaint__is_keyword(v, "none") ? GLAYINLINE_DECORATION_SKIP_INK_NONE
                 : glaypaint__is_keyword(v, "all") ? GLAYINLINE_DECORATION_SKIP_INK_ALL
@@ -498,6 +493,133 @@ static int cmp_gap(const void * a, const void * b) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
+/* Skipping spaces, trimming and extending the ends                                                                   */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** The bits of `text-decoration-skip-spaces`. */
+enum { SPACES_START = 1, SPACES_END = 2, SPACES_ALL = 4 };
+
+/** Whether `cp` is a spacer (a Zs character but U+202F) and, with `all`, a word separator (CSS Text 4, "word separators"). */
+static bool is_spacer(uint32_t cp, bool all) {
+  if (cp == 0x20u || cp == 0xA0u || cp == 0x1680u || (cp >= 0x2000u && cp <= 0x200Au) || cp == 0x205Fu || cp == 0x3000u) {
+    return true;
+  }
+  return all && (cp == 0x1361u || cp == 0x10100u || cp == 0x10101u || cp == 0x1039Fu || cp == 0x1091Fu);
+}
+
+static uint32_t code_point_at(const char * text, size_t length, size_t at) {
+  const unsigned char * b = (const unsigned char *)text + at;
+  size_t left = at < length ? length - at : 0;
+  if (!left) {
+    return 0;
+  }
+  if (b[0] < 0x80u || left < 2) {
+    return b[0];
+  }
+  if (b[0] < 0xE0u) {
+    return ((uint32_t)(b[0] & 0x1Fu) << 6) | (b[1] & 0x3Fu);
+  }
+  if (b[0] < 0xF0u || left < 4) {
+    return left < 3 ? b[0] : ((uint32_t)(b[0] & 0x0Fu) << 12) | ((uint32_t)(b[1] & 0x3Fu) << 6) | (b[2] & 0x3Fu);
+  }
+  return ((uint32_t)(b[0] & 0x07u) << 18) | ((uint32_t)(b[1] & 0x3Fu) << 12) | ((uint32_t)(b[2] & 0x3Fu) << 6) | (b[3] & 0x3Fu);
+}
+
+/** The mode `style` asks of `text-decoration-skip-spaces`. Its initial value is `start end`, which neither pinned browser applies (the draft itself
+    asks whether it should be none, for web compatibility), so only a value somebody wrote is. */
+static unsigned spaces_mode(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style) {
+  const GMARK_CSS_Value * v = gmark_css_computed_root(style, t->p.decoration_skip_spaces);
+  bool initial = true;
+  if (!v || gmark_css_computed_is_initial_status(style, t->p.decoration_skip_spaces, &initial) != GMARK_CSS_OK || initial) {
+    return 0;
+  }
+  if (has_word(v, "none")) {
+    return 0;
+  }
+  if (has_word(v, "all")) {
+    return SPACES_ALL;
+  }
+  return (has_word(v, "start") ? SPACES_START : 0u) | (has_word(v, "end") ? SPACES_END : 0u);
+}
+
+/** Remove from `spans` (count pairs, room for count + cuts pairs more) the stretches `cuts` hold, sorted by their start. */
+static void spans_cut(double * spans, size_t * count, size_t capacity, const double * cuts, size_t cut_count) {
+  size_t n = *count;
+  for (size_t c = 0; c < cut_count; c++) {
+    double lo = cuts[c * 2], hi = cuts[c * 2 + 1];
+    for (size_t i = 0; i < n; i++) {
+      double a = spans[i * 2], b = spans[i * 2 + 1];
+      if (hi <= a || lo >= b) {
+        continue;
+      }
+      if (lo > a && hi < b) {
+        if (n >= capacity) {
+          continue;
+        }
+        spans[n * 2] = hi;
+        spans[n * 2 + 1] = b;
+        spans[i * 2 + 1] = lo;
+        n++;
+      }
+      else if (lo > a) {
+        spans[i * 2 + 1] = lo;
+      }
+      else if (hi < b) {
+        spans[i * 2] = hi;
+      }
+      else {
+        spans[i * 2] = spans[i * 2 + 1] = a;
+      }
+    }
+  }
+  *count = n;
+}
+
+/** The cells of the glyphs of `run` that `mode` skips: all spacers, or those before the first and after the last glyph of the line that is not one. */
+static GLAYPAINT_Result spacer_cells(const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextRun * run, const TextGlyphs * g,
+    double dpr, unsigned mode, Gaps * gp) {
+  const bool all = (mode & SPACES_ALL) != 0;
+  const bool rtl = (run->run->level & 1u) != 0;
+  const bool lead = (mode & (rtl ? SPACES_END : SPACES_START)) != 0, trail = (mode & (rtl ? SPACES_START : SPACES_END)) != 0;
+  size_t first_run = SIZE_MAX, first_glyph = 0, last_run = 0, last_glyph = 0;
+  if (!all) {
+    /* The first and last glyph of the line, in visual order, that is not a spacer. */
+    for (size_t i = 0; i < line->run_count; i++) {
+      GLAY_TextRun r;
+      if (!glay_text_run(item->fragment, i, &r)) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+      if (r.kind != GLAY_TEXT_RUN_TEXT && r.kind != GLAY_TEXT_RUN_MARKER) {
+        continue;
+      }
+      for (size_t k = 0; k < r.run->glyph_count; k++) {
+        if (!is_spacer(code_point_at(line->text, line->length, r.run->glyphs[k].cluster), false)) {
+          if (first_run == SIZE_MAX) {
+            first_run = i;
+            first_glyph = k;
+          }
+          last_run = i;
+          last_glyph = k;
+        }
+      }
+    }
+  }
+  for (size_t k = 0; k < run->run->glyph_count; k++) {
+    const GLAYINLINE_PlacedGlyph * p = &run->run->glyphs[k];
+    bool cut;
+    if (!is_spacer(code_point_at(line->text, line->length, p->cluster), all)) {
+      continue;
+    }
+    cut = all || (lead && (first_run == SIZE_MAX || run->index < first_run || (run->index == first_run && k < first_glyph))) ||
+          (trail && (first_run == SIZE_MAX || run->index > last_run || (run->index == last_run && k > last_glyph)));
+    if (cut) {
+      gaps_add(gp, (g->x + p->pen_x) * dpr, (g->x + p->pen_x + p->advance) * dpr);
+    }
+  }
+  return gp->failed ? GLAYPAINT_ERR_OOM : GLAYPAINT_OK;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
 /* One line of one decoration over one run                                                                            */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
@@ -540,10 +662,112 @@ static void thickness_of(const Decor * d, const Face * f, double dpr, double * t
   }
 }
 
+/** What a decoration of one decorating box covers on this line, in device px: from its first run's start to its last run's end. */
+static GLAYPAINT_Result decorated_extent(const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td, const TextGlyphs * g,
+    double dpr, double * lo, double * hi) {
+  size_t from = SIZE_MAX, to = 0;
+  GLAYINLINE_DecorationLayout lay;
+  GLAY_Error err;
+  *lo = *hi = 0;
+  for (size_t i = 0; i < line->run_count; i++) {
+    GLAY_TextRun r;
+    if (!glay_text_run(item->fragment, i, &r) || !r.run->glyph_count) {
+      continue;
+    }
+    for (size_t k = 0; k < r.decoration_count; k++) {
+      if (r.decorations[k].box == td->box && r.decorations[k].first_line == td->first_line) {
+        from = r.run->start < from ? r.run->start : from;
+        to = r.run->end > to ? r.run->end : to;
+      }
+    }
+  }
+  if (from == SIZE_MAX) {
+    return GLAYPAINT_OK;
+  }
+  memset(&lay, 0, sizeof lay);
+  memset(&err, 0, sizeof err);
+  if (glay_text_decoration_layout(item->fragment, from, to, GLAYINLINE_DECORATION_UNDERLINE, 0.0, 1.0, GLAYINLINE_DECORATION_SKIP_INK_NONE, &lay, &err) !=
+      GLAY_OK) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  for (size_t i = 0; i < lay.segment_count; i++) {
+    const GLAYINLINE_Rect * b = &lay.segments[i].box;
+    double a = (g->x + b->x) * dpr, z = (g->x + b->x + b->width) * dpr;
+    if (i == 0 || a < *lo) {
+      *lo = a;
+    }
+    if (i == 0 || z > *hi) {
+      *hi = z;
+    }
+  }
+  glayinline_decoration_layout_free(&lay);
+  return GLAYPAINT_OK;
+}
+
+static double clamp_to(double v, double lo, double hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+/**
+ * `text-decoration-inset` (CSS Text Decoration 4): the start of the first fragment of the decorating box and the end of its last are moved
+ * in by the amounts (out where they are negative); under `box-decoration-break: clone` each fragment is trimmed on its own, and percentages
+ * are of the box's total inline size (slice) or the fragment's. An amount longer than a fragment goes on into the next.
+ */
+static GLAYPAINT_Result apply_inset(const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td, const GLAY_TextRun * run,
+    const TextGlyphs * g, const Decor * d, double dpr, double * spans, size_t * count) {
+  double lo, hi, ext, base, s, e, trim_s, trim_e, before, after, k0, k1;
+  GLAY_TextBoxFragments f;
+  bool first, last;
+  GLAYPAINT_Result r = decorated_extent(item, line, td, g, dpr, &lo, &hi);
+  if (r != GLAYPAINT_OK || hi <= lo) {
+    return r;
+  }
+  ext = hi - lo;
+  memset(&f, 0, sizeof f);
+  if (d->clone || td->first_line || !glay_text_box_fragments(item->fragment, td->box, &f)) {
+    f.first = f.last = true;
+    f.total = ext / dpr;
+    f.before = 0;
+  }
+  base = (d->clone ? ext : f.total * dpr);
+  s = d->inset_start_pct ? d->inset_start * base : d->inset_start * dpr;
+  e = d->inset_end_pct ? d->inset_end * base : d->inset_end * dpr;
+  before = f.before * dpr;
+  after = f.total * dpr - before - ext;
+  first = f.first;
+  last = f.last;
+  trim_s = s >= 0 ? clamp_to(s - before, 0, ext) : (first ? s : 0);
+  trim_e = e >= 0 ? clamp_to(e - after, 0, ext) : (last ? e : 0);
+  /* The start is the right end in right-to-left text. */
+  k0 = (run->run->level & 1u) ? lo + trim_e : lo + trim_s;
+  k1 = (run->run->level & 1u) ? hi - trim_s : hi - trim_e;
+  {
+    size_t n = 0;
+    for (size_t i = 0; i < *count; i++) {
+      double a = spans[i * 2], b = spans[i * 2 + 1];
+      if (k0 < lo && a <= lo + 0.5) {
+        a = k0;
+      }
+      if (k1 > hi && b >= hi - 0.5) {
+        b = k1;
+      }
+      a = a < k0 ? k0 : a;
+      b = b > k1 ? k1 : b;
+      if (b > a) {
+        spans[n * 2] = a;
+        spans[n * 2 + 1] = b;
+        n++;
+      }
+    }
+    *count = n;
+  }
+  return GLAYPAINT_OK;
+}
+
 typedef enum Kind { K_UNDER, K_OVER, K_THROUGH } Kind;
 
-static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g,
-    const Decor * d, Kind kind, double baseline, const Face * f, double zoom) {
+static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td,
+    unsigned spaces, const GLAY_TextRun * run, const TextGlyphs * g, const Decor * d, Kind kind, double baseline, const Face * f, double zoom) {
   const double dpr = t->h.dpr;
   double t_f, rows, gap, top_f, top;
   GLAYINLINE_DecorationLayout lay;
@@ -592,7 +816,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
   /* The stretches of the line, in device px: layout's, less where the line stays clear of ink. */
   {
     double * spans = NULL;
-    size_t span_count = 0;
+    size_t span_count = 0, span_cap = 0;
     Gaps gaps;
     memset(&gaps, 0, sizeof gaps);
     if (d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {
@@ -606,15 +830,38 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
       qsort(gaps.a, gaps.count, 2 * sizeof(double), cmp_gap);
     }
     /* Each gap can cut one more piece out of a segment. */
-    spans = malloc((lay.segment_count + gaps.count + 1) * 2 * sizeof *spans);
+    span_cap = lay.segment_count + gaps.count + run->run->glyph_count + 2;
+    spans = malloc(span_cap * 2 * sizeof *spans);
     if (!spans) {
       free(gaps.a);
       glayinline_decoration_layout_free(&lay);
       return GLAYPAINT_ERR_OOM;
     }
+    /* The line covers the run's own spaces too (white space kept at an end of the line is text that is decorated; whether it is skipped is
+       text-decoration-skip-spaces's to say, below), which layout-inline's segments leave out. */
+    double ext0 = 0, ext1 = 0, seg_lo = 0, seg_hi = 0;
+    for (size_t i = 0; i < run->run->glyph_count; i++) {
+      const GLAYINLINE_PlacedGlyph * p = &run->run->glyphs[i];
+      double a = (g->x + p->pen_x) * dpr, z = (g->x + p->pen_x + p->advance) * dpr;
+      ext0 = i == 0 || a < ext0 ? a : ext0;
+      ext1 = i == 0 || z > ext1 ? z : ext1;
+    }
     for (size_t i = 0; i < lay.segment_count; i++) {
       const GLAYINLINE_Rect * b = &lay.segments[i].box;
-      double x0 = (g->x + b->x) * dpr, x1 = (g->x + b->x + b->width) * dpr, cursor = x0;
+      double a = (g->x + b->x) * dpr, z = (g->x + b->x + b->width) * dpr;
+      seg_lo = i == 0 || a < seg_lo ? a : seg_lo;
+      seg_hi = i == 0 || z > seg_hi ? z : seg_hi;
+    }
+    for (size_t i = 0; i < lay.segment_count; i++) {
+      const GLAYINLINE_Rect * b = &lay.segments[i].box;
+      double x0 = (g->x + b->x) * dpr, x1 = (g->x + b->x + b->width) * dpr, cursor;
+      if (x0 <= seg_lo + 1e-6 && ext0 < x0 && !run->run->hanging) {
+        x0 = ext0;
+      }
+      if (x1 >= seg_hi - 1e-6 && ext1 > x1 && !run->run->hanging) {
+        x1 = ext1;
+      }
+      cursor = x0;
       for (size_t k = 0; k < gaps.count && cursor < x1; k++) {
         double lo = gaps.a[k * 2], hi = gaps.a[k * 2 + 1];
         if (hi <= cursor) {
@@ -640,11 +887,28 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     wave_x0 = lay.segment_count ? (g->x + lay.segments[0].box.x) * dpr : 0.0;
     glayinline_decoration_layout_free(&lay);
     r = GLAYPAINT_OK;
+    if (span_count && (d->inset_start != 0.0 || d->inset_end != 0.0)) {
+      r = apply_inset(item, line, td, run, g, d, dpr, spans, &span_count);
+    }
+    if (r == GLAYPAINT_OK && span_count && spaces) {
+      Gaps cells;
+      memset(&cells, 0, sizeof cells);
+      r = spacer_cells(item, line, run, g, dpr, spaces, &cells);
+      if (r == GLAYPAINT_OK && cells.count) {
+        qsort(cells.a, cells.count, 2 * sizeof(double), cmp_gap);
+        spans_cut(spans, &span_count, span_cap, cells.a, cells.count);
+      }
+      free(cells.a);
+    }
+    if (r != GLAYPAINT_OK) {
+      free(spans);
+      return r;
+    }
     if (d->style == DECOR_WAVY) {
       /* The wave is drawn as a stroke of its center line: the period and the swing grow with the thickness. */
-      double period = 4.0 * t_f + 3.0, amp = t_f, center = top + t_f + (t_f < 2.0 ? 1.0 : 1.5);
+      double period = d->spelling || d->grammar ? 6.0 * dpr : 4.0 * t_f + 3.0, amp = t_f, center = top + t_f + (t_f < 2.0 ? 1.0 : 1.5);
       /* A line one pixel thick is drawn lighter than the stroke of that width: Chromium's covers four fifths of it. */
-      double width = t_f < 2.0 ? 0.8 * t_f : t_f;
+      double width = d->spelling || d->grammar ? 0.73 * t_f : t_f < 2.0 ? 0.8 * t_f : t_f;
       for (size_t i = 0; i < span_count && r == GLAYPAINT_OK; i++) {
         double x0 = spans[i * 2], x1 = spans[i * 2 + 1];
         GSHGEOM_Path * wave = NULL;
@@ -655,7 +919,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
         if ((r = glaypaint__text_path_new(t, &wave)) != GLAYPAINT_OK) {
           break;
         }
-        if ((s = add_wave(wave, x0, x1, wave_x0, center, amp, period)) != GSHGEOM_OK) {
+        if ((s = add_wave(wave, x0, x1, d->spelling || d->grammar ? wave_x0 + period / 4.0 : wave_x0, center, amp, period)) != GSHGEOM_OK) {
           gshgeom_path_destroy(wave);
           r = from_geom(s);
           break;
@@ -747,21 +1011,41 @@ static void displacement_of(const GLAY_PaintItem * item, const GLAY_LineText * l
   }
 }
 
+/** The kinds of line (bits: 1 underline, 2 overline, 4 line-through) an ancestor's decoration may not draw over the text of `run`: the boxes between the run
+    and the decorating box that say `text-decoration-skip-self` (CSS Text Decoration 4: "skip this element ... don't draw across it, don't propagate to it"). */
+static unsigned skipped_kinds(GLAYPAINT_Text * t, const GLAY_TextRun * run, const GLAY_TextDecoration * td) {
+  unsigned mask = 0;
+  for (const GLAY_Box * b = run->box; b && b != td->box; b = glay_box_parent(b)) {
+    const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(b);
+    const GMARK_CSS_Value * v = style ? gmark_css_computed_root(style, t->p.decoration_skip_self) : NULL;
+    if (!v) {
+      continue;
+    }
+    if (has_word(v, "skip-all")) {
+      mask |= 7u;
+    }
+    mask |= (has_word(v, "skip-underline") ? 1u : 0u) | (has_word(v, "skip-overline") ? 2u : 0u) | (has_word(v, "skip-line-through") ? 4u : 0u);
+  }
+  return mask;
+}
+
 GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through) {
   GLAY_LineText line;
   double baseline;
   GLAYPAINT_Result r;
   double own_size;
+  unsigned spaces;
   if (!run->decoration_count || !run->run->glyph_count) {
     return GLAYPAINT_OK;
   }
   if (run->vertical || run->quarter_turns) {
-    return t->h.refuse(t->h.user, "text-decoration-line", "5.3.1");
+    return t->h.refuse(t->h.user, "text-decoration-line", "5.3.2");
   }
   if (!glay_fragment_line_text(item->fragment, &line)) {
     return GLAYPAINT_ERR_INTERNAL;
   }
   own_size = font_px(t, (const GMARK_CSS_Computed_Style *)run->style);
+  spaces = spaces_mode(t, (const GMARK_CSS_Computed_Style *)run->style);
   /* `decorations` is innermost first; the outermost is painted first. */
   for (size_t n = run->decoration_count; n-- > 0;) {
     const GLAY_TextDecoration * td = &run->decorations[n];
@@ -770,15 +1054,37 @@ GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem 
     Face face;
     Decor d;
     double dx, dy, size = style ? font_px(t, style) : 0.0;
+    unsigned skipped;
     if (!style) {
       continue;
     }
     if ((r = read_decor(t, style, run->zoom, &d)) != GLAYPAINT_OK) {
       return r;
     }
+    if (d.spelling || d.grammar) {
+      const bool spelling = d.spelling, grammar = d.grammar;
+      /* The user agent's own line: it disregards every other sub-property, and the color is its own (the pinned Chromium's: red for a
+         misspelling, silver for a grammar error, a wavy line of the automatic thickness). */
+      memset(&d, 0, sizeof d);
+      d.spelling = spelling;
+      d.grammar = grammar;
+      d.under = true;
+      d.style = DECOR_WAVY;
+      d.thick_length = 1.0;
+      d.offset_auto = true;
+      d.position = POS_AUTO;
+      d.skip_ink = GLAYINLINE_DECORATION_SKIP_INK_NONE;
+      d.rgba[0] = style && gmark_css_computed_root(style, t->p.decoration_line) && has_word(gmark_css_computed_root(style, t->p.decoration_line), "grammar-error")
+                      ? 192.0 / 255.0
+                      : 1.0;
+      d.rgba[1] = d.rgba[0] == 1.0 ? 0.0 : 192.0 / 255.0;
+      d.rgba[2] = d.rgba[1];
+      d.rgba[3] = 1.0;
+    }
     if (!(through ? d.through : d.under || d.over)) {
       continue;
     }
+    skipped = skipped_kinds(t, run, td);
     /* A line is the decorating box's: its thickness and position come from that box's font, over every run it covers. */
     face_of(run, t->h.dpr, own_size > 0 && size > 0 ? size / own_size : 1.0, &face);
     displacement_of(item, &line, td, &dx, &dy);
@@ -786,14 +1092,14 @@ GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem 
     where.y = g->y - run->dy + dy;
     baseline = rnd((where.y + run->run->glyphs[0].y) * t->h.dpr);
     if (!through) {
-      if (d.under && (r = one_line(t, item, run, &where, &d, K_UNDER, baseline, &face, run->zoom)) != GLAYPAINT_OK) {
+      if (d.under && !(skipped & 1u) && (r = one_line(t, item, &line, td, spaces, run, &where, &d, K_UNDER, baseline, &face, run->zoom)) != GLAYPAINT_OK) {
         return r;
       }
-      if (d.over && (r = one_line(t, item, run, &where, &d, K_OVER, baseline, &face, run->zoom)) != GLAYPAINT_OK) {
+      if (d.over && !(skipped & 2u) && (r = one_line(t, item, &line, td, spaces, run, &where, &d, K_OVER, baseline, &face, run->zoom)) != GLAYPAINT_OK) {
         return r;
       }
     }
-    else if ((r = one_line(t, item, run, &where, &d, K_THROUGH, baseline, &face, run->zoom)) != GLAYPAINT_OK) {
+    else if (!(skipped & 4u) && (r = one_line(t, item, &line, td, spaces, run, &where, &d, K_THROUGH, baseline, &face, run->zoom)) != GLAYPAINT_OK) {
       return r;
     }
   }

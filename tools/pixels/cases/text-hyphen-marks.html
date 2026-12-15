@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-hyphen-marks</title>
+<meta name="spec" content="css-text-4 §hyphenate-character">
+<meta name="spec" content="css-text-4 §hyphens-property">
+<meta name="assert" content="A line broken at a soft hyphen shows the hyphenation character at the end of the line, a hyphen by default and hyphenate-character's string when set; the mark has the text's font and color (Ahem draws every character as a box).">
+<meta name="pixel-viewport" content="300 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; width: 100px; font: 20px/30px Ahem; color: #222; hyphens: manual; }
+</style>
+<div style="top: 0">XXXX&shy;XXXX&shy;XX</div>
+<div style="top: 100px; hyphenate-character: '*'; color: #c00">XXXX&shy;XXXX&shy;XX</div>

@@ -145,7 +145,7 @@ GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAIN
       !find(t, &p->emphasis_color, "text-emphasis-color") || !find(t, &p->emphasis_position, "text-emphasis-position") ||
       !find(t, &p->emphasis_skip, "text-emphasis-skip") || !find(t, &p->text_overflow, "text-overflow") ||
       !find(t, &p->font_palette, "font-palette") || !find(t, &p->text_rendering, "text-rendering") ||
-      !find(t, &p->writing_mode, "writing-mode")) {
+      !find(t, &p->writing_mode, "writing-mode") || !find(t, &p->display, "display") || !find(t, &p->break_decoration, "box-decoration-break")) {
     mem_free(t, t);
     return GLAYPAINT_ERR_INTERNAL;
   }
@@ -617,7 +617,7 @@ static void applied_of(const GFNT_Face * face, const GFNT_FontQuery * q, GFNT_Fo
   }
 }
 
-static void synthesis_of(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GFNT_Face * face, TextSynth * out) {
+void glaypaint__text_synthesis(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GFNT_Face * face, TextSynth * out) {
   GFNT_FontQuery q;
   GFNT_FontMatch m;
   GFNT_FontSynthesis s;
@@ -680,13 +680,13 @@ static GLAYPAINT_Result taken_next(GLAYPAINT_Text * t, const void * fragment, co
 
 /** The hinting a run asks of the scene: the automatic light hinter, which is what both pinned browsers apply (a case, text-lato, is
     where they do), and none under `text-rendering: geometricPrecision`, which asks for unhinted outlines. */
-static uint32_t hint_of(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style) {
+uint32_t glaypaint__text_hint(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style) {
   return glaypaint__is_keyword(gmark_css_computed_root(style, t->p.text_rendering), "geometricprecision") ? GSHSCENE_HINT_NONE
                                                                                                          : GSHSCENE_HINT_AUTO;
 }
 
 /** The text color of a run: `-webkit-text-fill-color`, whose initial value is `currentcolor`. */
-static GLAYPAINT_Result fill_color(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, double rgba[4], bool * ok) {
+GLAYPAINT_Result glaypaint__text_fill(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, double rgba[4], bool * ok) {
   GLAYPAINT_ColorKind k = glaypaint__read_color(style, gmark_css_computed_root(style, t->p.fill_color), rgba);
   *ok = false;
   if (k == GLAYPAINT_COLOR_OK) {
@@ -700,48 +700,15 @@ static GLAYPAINT_Result fill_color(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
 }
 
 
-/**
- * What a line holds that this step does not draw, each named for what asks for it and owned by 5.3.1: the marks that stand
- * for no text of a box (a hyphen, a truncation, the block ellipsis), a leader's copies, an initial letter's object, and the
- * ruby and emphasis tracks. The text of the line is drawn all the same; only these are missing, and the report says so.
- */
-static GLAYPAINT_Result refuse_unbuilt(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line) {
-  GLAYPAINT_Result r;
-  for (size_t i = 0; i < line->run_count; i++) {
-    GLAY_TextRun run;
-    const char * name = NULL;
-    if (!glay_text_run(item->fragment, i, &run)) {
-      return GLAYPAINT_ERR_INTERNAL;
-    }
-    switch (run.kind) {
-      case GLAY_TEXT_RUN_HYPHEN: name = "hyphens"; break;
-      case GLAY_TEXT_RUN_TRUNCATION: name = "text-overflow"; break;
-      case GLAY_TEXT_RUN_BLOCK_ELLIPSIS: name = "block-ellipsis"; break;
-      case GLAY_TEXT_RUN_LEADER: name = "content"; break;
-      case GLAY_TEXT_RUN_INITIAL_LETTER: name = "initial-letter"; break;
-      default: break;
-    }
-    if (name && (r = t->h.refuse(t->h.user, name, "5.3.1")) != GLAYPAINT_OK) {
-      return r;
-    }
+GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
+  const GLAYINLINE_Line * line = NULL;
+  const char * text = NULL;
+  size_t length = 0;
+  if (!item->fragment || !item->box || !glay_text_letter(item->fragment, &line, &text, &length) || !line) {
+    return GLAYPAINT_OK;
   }
-  for (size_t i = 0; i < line->annotation_count; i++) {
-    GLAY_TextAnnotation a;
-    if (!glay_text_annotation(item->fragment, i, &a)) {
-      return GLAYPAINT_ERR_INTERNAL;
-    }
-    if ((r = t->h.refuse(t->h.user, a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS ? "text-emphasis-style" : "ruby-position", "5.3.1")) != GLAYPAINT_OK) {
-      return r;
-    }
-  }
-  if (line->text_overflow) {
-    GLAY_TextOverflow ov;
-    if (glay_text_overflow(item->fragment, &ov) && (ov.low.marked || ov.high.marked) &&
-        (r = t->h.refuse(t->h.user, "text-overflow", "5.3.1")) != GLAYPAINT_OK) {
-      return r;
-    }
-  }
-  return GLAYPAINT_OK;
+  return glaypaint__marks_letter(t, (const GMARK_CSS_Computed_Style *)glay_box_style(item->box), line, glay_unit_to_px(item->rect.x),
+      glay_unit_to_px(item->rect.y), item->node);
 }
 
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
@@ -762,9 +729,6 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   if (line.suppressed || line.phantom) {
     return GLAYPAINT_OK;
   }
-  if ((r = refuse_unbuilt(t, item, &line)) != GLAYPAINT_OK) {
-    return r;
-  }
   if ((r = taken_next(t, item->fragment, item->box, &want)) != GLAYPAINT_OK) {
     return r;
   }
@@ -779,8 +743,21 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   if (!found) {
     return GLAYPAINT_OK;
   }
+  /* What stands for no text of a box is drawn once for the line, with the first of its items. */
+  {
+    size_t first;
+    if ((r = taken_next(t, item->fragment, (const void *)t, &first)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (first == 0 &&
+        (r = glaypaint__marks_line(t, item, &line, glay_unit_to_px(item->rect.x) - run.x - run.origin_x,
+             glay_unit_to_px(item->rect.y) - run.y - run.origin_y)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
   style = (const GMARK_CSS_Computed_Style *)run.style;
-  if (!style || run.hidden || run.kind == GLAY_TEXT_RUN_ATOMIC || run.kind == GLAY_TEXT_RUN_OTHER) {
+  if (!style || run.hidden || run.kind == GLAY_TEXT_RUN_ATOMIC || run.kind == GLAY_TEXT_RUN_OTHER || run.kind == GLAY_TEXT_RUN_LEADER) {
+    /* A leader's copies were drawn with the line's marks, above. */
     return GLAYPAINT_OK;
   }
   if (!glaypaint__text_visible(t, style)) {
@@ -789,10 +766,10 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {
     return t->h.refuse(t->h.user, "text", "5.3.1");
   }
-  if (gfnt_face_has_color_layers(run.run->face) && (r = t->h.refuse(t->h.user, "font-palette", "5.3.1")) != GLAYPAINT_OK) {
+  if (gfnt_face_has_color_layers(run.run->face) && (r = t->h.refuse(t->h.user, "font-palette", "5.3.2")) != GLAYPAINT_OK) {
     return r;
   }
-  if ((r = fill_color(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
+  if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
     return r;
   }
   memset(&g, 0, sizeof g);
@@ -810,8 +787,8 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   g.x = glay_unit_to_px(item->rect.x) - run.x - run.origin_x + run.dx;
   g.y = glay_unit_to_px(item->rect.y) - run.y - run.origin_y + run.dy;
   g.node = item->node;
-  g.hint = hint_of(t, style);
-  synthesis_of(t, style, run.run->face, &synth);
+  g.hint = glaypaint__text_hint(t, style);
+  glaypaint__text_synthesis(t, style, run.run->face, &synth);
   /* The clusters text-overflow hides. */
   if (line.text_overflow) {
     GLAY_TextOverflow ov;

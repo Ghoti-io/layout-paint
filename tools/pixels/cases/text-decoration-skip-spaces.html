@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-skip-spaces</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-skip-spaces-property">
+<meta name="assert" content="With text-decoration-skip-spaces all, start, end or start end, the spacers it names are not decorated (all of them, those at the start of the line, those at its end); with none, and with the initial value (start end) that neither pinned browser applies, they are. An explicit start end cannot be told from the initial value and is read as it.">
+<meta name="oracle" content="analytic neither pinned browser implements text-decoration-skip-spaces: both decorate every space whatever it says">
+<meta name="reference" content="text-decoration-skip-spaces-ref">
+<meta name="pixel-viewport" content="240 160">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; font: 20px/30px Ahem; white-space: pre; color: transparent; text-decoration: underline #c00 2px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+</style>
+<div style="top: 0">  XX XX  </div>
+<div style="top: 30px; text-decoration-skip-spaces: none">  XX XX  </div>
+<div style="top: 60px; text-decoration-skip-spaces: all">  XX XX  </div>
+<div style="top: 90px; text-decoration-skip-spaces: start">  XX XX  </div>
+<div style="top: 120px; text-decoration-skip-spaces: end">  XX XX  </div>

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>leader-fill</title>
+<meta name="spec" content="css-content-3 §leader-function">
+<meta name="assert" content="content: leader(string) fills the room between the text before it and after it with whole copies of its string, on a grid from the line's end edge, so the copies end where the text after the leader begins and the unfilled remainder is at the start; neither pinned browser implements leader().">
+<meta name="oracle" content="analytic neither pinned browser implements leader(): the generated box is left out">
+<meta name="reference" content="leader-fill-ref">
+<meta name="pixel-viewport" content="230 60">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 10px; width: 205px; font: 10px/20px Ahem; color: #222; }
+div::after { content: leader("X") "XX"; color: #c00; }
+</style>
+<div>XXX</div>

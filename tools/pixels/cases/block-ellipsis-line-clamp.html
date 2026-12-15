@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>block-ellipsis-line-clamp</title>
+<meta name="spec" content="css-overflow-4 §line-clamp">
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="assert" content="line-clamp: 2 with block-ellipsis: auto shows the first two lines of the block and ends the second with the ellipsis, in the block's font and color, and none of the lines after it; neither pinned browser implements the property.">
+<meta name="oracle" content="analytic neither pinned browser implements line-clamp or block-ellipsis: both lay out and draw every line">
+<meta name="reference" content="block-ellipsis-line-clamp-ref">
+<meta name="pixel-viewport" content="300 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 10px; width: 120px; font: 20px/28px Ahem; color: #222; line-clamp: 2; block-ellipsis: auto; continue: auto; overflow: hidden; }
+</style>
+<div>XXXXX XXXXX XXXXX XXXXX</div>

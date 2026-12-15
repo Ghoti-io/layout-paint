@@ -63,6 +63,8 @@ GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAIN
 
 /** Draw the item of a ::GLAY_PAINT_TEXT: one run of a line, with what is drawn with it. */
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * text, const GLAY_PaintItem * item);
+/** An initial letter's glyphs, drawn with its box's decorations: nothing for a box that is not one. */
+GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * text, const GLAY_PaintItem * item);
 
 /** End: free the state, and release the face resources it holds. NULL is accepted. */
 void glaypaint__text_end(GLAYPAINT_Text * text);

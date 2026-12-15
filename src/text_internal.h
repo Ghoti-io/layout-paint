@@ -55,7 +55,7 @@ typedef struct TextProps {
       underline_position, decoration_skip_ink, decoration_skip_spaces, decoration_skip_box, decoration_skip_self,
       decoration_inset;
   GMARK_CSS_Property_Id emphasis_style, emphasis_color, emphasis_position, emphasis_skip;
-  GMARK_CSS_Property_Id text_overflow, font_palette, text_rendering, writing_mode;
+  GMARK_CSS_Property_Id text_overflow, font_palette, text_rendering, writing_mode, display, break_decoration;
 } TextProps;
 
 /** A face the paint has made a scene resource of: its scene font, and the resource at its variation. */
@@ -136,6 +136,29 @@ GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GS
  * @param through false for the underlines and overlines, true for the line-throughs.
  */
 GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through);
+
+/**
+ * @brief What a line holds that no paint item of its own stands for, drawn once per line (marks.c): the emphasis marks and ruby
+ * text of its tracks, the hyphen, the truncation mark and the block ellipsis, the `text-overflow` marks, the leaders' copies.
+ *
+ * @param item The line's text item that comes first; `item->fragment` is the line.
+ * @param line The line's text (glay_fragment_line_text()).
+ * @param tx Added to a glyph's coordinates in the paragraph to bring them to the page, in layout px, ignoring `position: relative`.
+ */
+/** An initial letter's glyphs (its own paragraph's line), drawn from the top left of its box at (`x`, `y`). */
+GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem * item);
+GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_Line * line, double x, double y,
+    size_t node);
+GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty);
+
+/** The synthesis (bold, slant) a style asks of a face. */
+void glaypaint__text_synthesis(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GFNT_Face * face, TextSynth * out);
+
+/** The hinting mode a style asks of the scene. */
+uint32_t glaypaint__text_hint(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style);
+
+/** The fill color of a style's text; `*ok` false with an OK result where a refusal was reported instead. */
+GLAYPAINT_Result glaypaint__text_fill(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, double rgba[4], bool * ok);
 
 /** The face resource of a face at a variation, made on first use. */
 GLAYPAINT_Result glaypaint__text_face(GLAYPAINT_Text * t, const GFNT_Face * face, const GFNT_Variation * variation, TextFace ** out);

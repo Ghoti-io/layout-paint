@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-emphasis-marks</title>
+<meta name="spec" content="css-text-decor-4 §text-emphasis-style-property">
+<meta name="spec" content="css-text-decor-4 §text-emphasis-color-property">
+<meta name="spec" content="css-text-decor-4 §text-emphasis-position-property">
+<meta name="assert" content="With Ahem, whose glyphs are boxes and whose marks are therefore boxes of half the size, each typographic character that is not a space or a control gets a mark of the chosen shape and fill, drawn in text-emphasis-color (the text's color by default), over the text, or under it with text-emphasis-position: under; a string is the mark itself.">
+<meta name="pixel-viewport" content="300 360">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 0; font: 20px/60px Ahem; color: #222; }
+p { margin: 0; }
+</style>
+<div>
+<p style="text-emphasis: filled dot">XX X</p>
+<p style="text-emphasis: filled dot; text-emphasis-color: #c00">XX X</p>
+<p style="text-emphasis: '*' #00c">XX X</p>
+<p style="text-emphasis: filled dot #080; text-emphasis-position: under right">XX X</p>
+<p style="text-emphasis-style: filled dot; text-emphasis-skip: none">XX X</p>
+<p style="text-emphasis: filled dot; font-size: 10px; line-height: 30px">XX XXXX X</p>
+</div>

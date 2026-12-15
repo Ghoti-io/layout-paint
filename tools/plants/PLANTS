@@ -64,3 +64,15 @@ corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[
 padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	            pad[k] = unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];	            pad[k] = 0 * unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];
 slice-positioned-in-the-piece	bdb-slice-image	src/lower.c	          geometry.whole.w = piece_total;\n          geometry.whole.x = forward ? outer.r.x - piece_offset	          geometry.whole.w = piece_total;\n          geometry.whole.x = forward ? outer.r.x - 0 * piece_offset
 padding-percent-ignored-by-the-layers	background-origin-content-percent	src/layer.c	        px = g->pad[k];	        px = 0 * g->pad[k];
+emphasis-mark-in-text-color	text-emphasis-marks	src/marks.c	emphasis ? style_color(t, style, t->p.emphasis_color, rgba, &ok) : glaypaint__text_fill(t, style, rgba, &ok);	glaypaint__text_fill(t, style, rgba, &ok);
+overflow-mark-at-line-start	text-overflow-marks	src/marks.c	      dx = m->pos;	      dx = 0.0;
+hyphen-not-drawn	text-hyphen-marks	src/marks.c	    if (run.kind != GLAY_TEXT_RUN_HYPHEN && run.kind != GLAY_TEXT_RUN_TRUNCATION	    if (run.kind != GLAY_TEXT_RUN_TRUNCATION
+block-ellipsis-not-drawn	block-ellipsis-line-clamp	src/marks.c	 && run.kind != GLAY_TEXT_RUN_BLOCK_ELLIPSIS) {	 ) {
+inset-end-not-trimmed	text-decoration-inset	src/decor.c	  k1 = (run->run->level & 1u) ? hi - trim_s : hi - trim_e;	  k1 = hi;
+inset-percent-of-the-fragment	text-decoration-inset-forms	src/decor.c	  base = (d->clone ? ext : f.total * dpr);	  base = ext * 0.5;
+spacers-not-skipped	text-decoration-skip-spaces	src/decor.c	    if (r == GLAYPAINT_OK && span_count && spaces) {	    if (r == GLAYPAINT_OK && span_count && spaces && 0) {
+skip-self-ignored	text-decoration-skip-self	src/decor.c	    skipped = skipped_kinds(t, run, td);	    skipped = 0;
+spelling-wave-too-thin	text-decoration-spelling-error	src/decor.c	d->spelling || d->grammar ? 0.73 * t_f :	d->spelling || d->grammar ? 0.50 * t_f :
+annotation-track-shifted	ruby-text	src/marks.c	a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx,	a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx + 4.0,
+leader-copies-off-grid	leader-fill	src/marks.c	copy.pos = run.run->leader_pos + (double)k * ll->extent;	copy.pos = run.run->leader_pos + (double)k * ll->extent + 0.5 * ll->extent;
+initial-letter-lowered	initial-letter-sink	src/text.c	glay_unit_to_px(item->rect.y), item->node);	glay_unit_to_px(item->rect.y) + 2.0, item->node);

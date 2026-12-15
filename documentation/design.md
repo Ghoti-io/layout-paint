@@ -269,17 +269,27 @@ and overline) or over them (line-through). Layout says which stretches of a line
 * **Skipping ink.** Under `auto` or `all`, an underline or overline stays clear of the outline of every glyph of the run, by
   a clearance of the thickness (one pixel at least) on each side. The outlines are flattened and the band is cut by the
   ink in the band and along its sample rows. A line-through is never interrupted.
-* **Not drawn yet** (each is refused by name, owned by step 5.3.1): `text-decoration-inset` other than zero, the
-  non-initial `text-decoration-skip-box`, `-skip-self` and `-skip-spaces`, the `spelling-error` and `grammar-error` lines,
-  and the decorations of vertical or turned text.
+* **Insets, skipped spaces and skipped elements.** `text-decoration-inset` moves the start of the line in at the first
+  fragment of the decorating box and its end at the last (out, where negative; one value is both ends; a percentage is of
+  the box's whole inline size, or of the fragment's under `box-decoration-break: clone`); an amount longer than a fragment
+  goes on into the next, which layout measures (`glay_text_box_fragments`). `text-decoration-skip-spaces` set to `all`,
+  `start` or `end` leaves the spacers, and with `all` the word separators too, bare; the initial value, which the draft itself
+  questions, skips nothing, as in both pinned browsers. `text-decoration-skip-self` keeps an ancestor's line off the text of
+  an element that says `skip-all` or the line's own `skip-` keyword. Both browsers leave a descendant inline box's margin,
+  border and padding bare whatever `text-decoration-skip-box` says, which is what is drawn.
+* **`spelling-error` and `grammar-error`** are the user agent's own lines, whose look the draft leaves to it: Chromium's, a
+  one pixel wavy line of period six in red or in silver, whatever the other `text-decoration` properties say.
+* **Not drawn yet** (refused by name, owned by step 5.3.2): the decorations of vertical or turned text.
 
-### 13.2 What a line holds that is not drawn yet
+### 13.2 What a line holds that has no paint item
 
-The text of a line is drawn whole. What stands for no text of a box (a hyphen, a `text-overflow` mark, the block overflow
-ellipsis, a leader's copies, an initial letter's object) and the ruby and emphasis tracks have no paint item of their own;
-a line that holds one is reported by the property that asked for it (`hyphens`, `text-overflow`, `block-ellipsis`,
-`content`, `initial-letter`, `text-emphasis-style`, `ruby-position`), as is a face with color layers (`font-palette`),
-which is drawn from its outlines meanwhile. They are owned by step 5.3.1.
+What stands for no text of a box (a hyphen, a `text-overflow` mark, the block overflow ellipsis, a leader's copies) and the
+ruby and emphasis tracks have no paint item of their own; the painter finds them from the line (`src/marks.c`) and draws
+them with the first item of the line, once. A hyphen has the style of the text it ends, the other marks the block's; a
+mark that stands apart from the text is drawn from a whole device pixel. An emphasis mark is a glyph of its font at half the
+size, centered on the character; ruby text and emphasis marks are drawn where layout puts their tracks. An initial letter's
+glyphs are its own paragraph's, drawn with its box's decorations. A face with color layers (`font-palette`) is drawn from
+its outlines meanwhile, and is owned by step 5.3.2 with `background-clip: text`.
 
 ## 14. Clips, scrolling and scrollbars
 

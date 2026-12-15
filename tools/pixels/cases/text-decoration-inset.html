@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-inset</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-inset-property">
+<meta name="assert" content="text-decoration-inset moves the start and end of the decoration in by the lengths (out, where negative; one value is both ends), the start's inset at the first line the decorating box has and the end's at its last; Chromium draws the line across the whole box, as if the property were not there.">
+<meta name="pixel-viewport" content="260 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 30px; font: 20px/30px Ahem; color: transparent; text-decoration: underline #c00 2px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+</style>
+<div style="top: 0; text-decoration-inset: 5px 10px">XXXX</div>
+<div style="top: 30px; text-decoration-inset: 10px">XXXX</div>
+<div style="top: 60px; text-decoration-inset: -10px">XXXX</div>

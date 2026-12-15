@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>block-ellipsis-line-clamp-ref</title>
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="assert" content="The reference of block-ellipsis-line-clamp: the two lines, the second ending in the ellipsis character.">
+<meta name="pixel-viewport" content="300 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; width: 120px; font: 20px/28px Ahem; color: #222; white-space: nowrap; }
+</style>
+<div style="top: 10px">XXXXX</div>
+<div style="top: 38px">XXXXX&hellip;</div>

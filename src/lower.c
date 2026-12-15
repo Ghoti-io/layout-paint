@@ -1767,7 +1767,11 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     }
     c->partial = NULL; /* an outline is drawn whole whatever the border is */
   }
-  if ((r = draw_scrollbars(c, it, style, map, &outer, bw)) != GLAYPAINT_OK) {
+  if ((r = draw_scrollbars(c, it->fragment, style, map, &outer, bw)) != GLAYPAINT_OK) {
+    return r;
+  }
+  /* An initial letter's glyphs belong to its box, not to a line of the block's text. */
+  if ((r = glaypaint__text_letter(c->text, it)) != GLAYPAINT_OK) {
     return r;
   }
 

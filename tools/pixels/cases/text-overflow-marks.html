@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-overflow-marks</title>
+<meta name="spec" content="css-overflow-4 §text-overflow">
+<meta name="assert" content="A line box that overflows its block container's inline end shows the text-overflow mark (an ellipsis, or the string) in place of the glyphs it hides, with the mark's own text drawn in the container's font and color; a string is drawn as it is by the specification, though one pinned browser clips without a mark.">
+<meta name="pixel-viewport" content="300 90">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; width: 110px; overflow: hidden; white-space: nowrap; font: 24px/40px Lato; color: #222; }
+</style>
+<div style="top: 0; text-overflow: ellipsis">Hello wonderful world</div>
+<div style="top: 40px; text-overflow: '[..]'">Hello wonderful world</div>
