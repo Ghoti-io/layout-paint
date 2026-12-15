@@ -2,12 +2,12 @@
 <meta charset="utf-8">
 <title>corner-shape-opposite</title>
 <meta name="spec" content="css-borders-4 §corner-shape-constrain-radii">
-<meta name="assert" content="A red block covers the place where the two curves meet in a point that no rasterizer draws alike. Two concave corners that face each other are scaled down together, with the others, until their hulls no longer overlap.">
+<meta name="assert" content="A red block covers the place where the two curves meet in a point that no rasterizer draws alike. Two concave corners that face each other (both 80 percent of the box) are scaled down together, with the others, until their hulls no longer overlap.">
 <meta name="oracle" content="analytic Chromium 156 scales further than the draft (its corners stop short of where the draft's hulls touch) and Firefox 158 draws no corner-shape">
 <meta name="reference" content="corner-shape-opposite-ref">
 <style>
 html, body { margin: 0; padding: 0; background: #fff; }
-.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; background: #204080; corner-shape: superellipse(-2); border-top-left-radius: 80%; border-bottom-right-radius: 40%; border-top-right-radius: 10px; border-bottom-left-radius: 10px; }
-.m { position: absolute; left: 108px; top: 94px; width: 40px; height: 24px; background: #c33; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; background: #204080; corner-shape: superellipse(-2); border-top-left-radius: 80%; border-bottom-right-radius: 80%; border-top-right-radius: 10px; border-bottom-left-radius: 10px; }
+.m { position: absolute; left: 80px; top: 78px; width: 40px; height: 24px; background: #c33; }
 </style>
 <div class=b></div><div class=m></div>
