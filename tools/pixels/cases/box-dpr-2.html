@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-dpr-2</title>
+<meta name="spec" content="css-backgrounds-3 #the-border-style">
+<meta name="assert" content="At a device pixel ratio of 2 a 1px border is two device pixels wide and the output is twice the viewport in each direction.">
+<meta name="pixel-dpr" content="2">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 40px; height: 30px; border: 1px solid #006600; background: #ffffcc; }
+</style>
+<div class=b></div>

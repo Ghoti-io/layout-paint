@@ -221,7 +221,7 @@ TESTFLAGS := `PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs --cfla
 #
 # coverage clears this: --coverage links the gcov runtime, whose mangle_path
 # check-symbols is right to reject in a shipping library.
-TEST_GATES ?= check-symbols check-aliasing check-stamps check-fp-contract check-edges check-libm check-no-x87 check-gates examples check-sanitizer-build
+TEST_GATES ?= check-symbols check-aliasing check-stamps check-fp-contract check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels examples check-sanitizer-build
 
 VALGRIND_FLAGS := --leak-check=full --show-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=1
 
@@ -337,7 +337,7 @@ $(APP_DIR)/examples/%$(EXE_EXTENSION): examples/%.c $(APP_DIR)/$(STATIC_TARGET) 
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(INCLUDE) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(DEP_LIBS)
 
-.PHONY: clean cloc docs docs-pdf examples coverage check-symbols check-stamps check-aliasing check-edges check-fp-contract check-libm check-no-x87 check-gates
+.PHONY: clean cloc docs docs-pdf examples coverage check-symbols check-stamps check-aliasing check-edges check-fp-contract check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels pixel-score
 .PHONY: libver-gen
 .PHONY: all install test test-quiet test-asan test-valgrind test-valgrind-quiet test-watch uninstall watch check-sanitizer-build
 .PHONY: all-debug install-debug test-debug test-valgrind-debug test-watch-debug uninstall-debug watch-debug
@@ -410,6 +410,62 @@ check-stamps: ## Fail if a compile rule names no flags stamp, or a stamp omits a
 check-edges: $(APP_DIR)/$(TARGET) ## Fail on an #include or NEEDED edge outside EDGES_ALLOWED
 	@tools/check-edges.sh --allowed '$(EDGES_ALLOWED)' --self $(PROJECT) --includes .
 	@tools/check-edges.sh --allowed '$(EDGES_ALLOWED)' --self $(PROJECT) --links $(APP_DIR)
+
+# The fonts the pixel corpus is recorded in and the renderer sets text in: every file tools/fonts/FONTS pins, which
+# tools/fonts/fetch.sh puts in third_party/fonts/. A file that is missing or does not hash as pinned fails here, naming
+# the fetch.
+FONTS_DIR ?= third_party/fonts
+
+check-fonts: ## Fail unless every pinned font is in third_party/fonts (tools/fonts/fetch.sh)
+	@grep -v '^#' tools/fonts/FONTS | grep -v '^$$' | while IFS='	' read -r name family want source license; do \
+	  test -f $(FONTS_DIR)/$$name || { printf 'check-fonts: %s is missing: run tools/fonts/fetch.sh\n' "$(FONTS_DIR)/$$name" >&2; exit 1; }; \
+	  got=$$(sha256sum $(FONTS_DIR)/$$name | cut -d' ' -f1); \
+	  if [ "$$got" != "$$want" ]; then printf 'check-fonts: %s hashes %s, pinned %s: run tools/fonts/fetch.sh\n' "$(FONTS_DIR)/$$name" "$$got" "$$want" >&2; exit 1; fi; \
+	done
+
+####################################################################
+# The pixel gate (tools/pixels/): the comparator and the renderer are test code, so they
+# link image and shape-cpu, which the library's own sources do not (check-edges reads
+# src, include and examples only). `make test` reads the committed recordings and never
+# starts a browser; tools/pixels/record.py makes them.
+####################################################################
+
+PIXEL_PCS := $(foreach d,image shape-cpu,ghoti.io-$(d)$(BRANCH))
+pixel_pc_missing = $(strip $(foreach pc,$(PIXEL_PCS),$(if $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --exists $(pc) 2>/dev/null && echo yes),,$(pc))))
+pixel_cflags = $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --cflags $(PIXEL_PCS) 2>/dev/null)
+pixel_libs = $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs $(PIXEL_PCS) 2>/dev/null)
+PIXEL_COMPARE := $(APP_DIR)/tools/compare$(EXE_EXTENSION)
+PIXEL_RENDER := $(APP_DIR)/tools/render$(EXE_EXTENSION)
+
+$(PIXEL_COMPARE): tools/pixels/compare.c $(FLAGS_STAMP) | $(LIBVER_GEN)
+	@if [ -n "$(pixel_pc_missing)" ]; then printf '%s was not found by pkg-config. The pixel gate links image and shape-cpu; build and install them into the prefix (install.sh in the suite repository builds every library in order).\n' "$(pixel_pc_missing)" >&2; exit 1; fi
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(INCLUDE) $(pixel_cflags) -o $@ $< $(LDFLAGS) $(pixel_libs)
+
+$(PIXEL_RENDER): tools/pixels/render.c $(APP_DIR)/$(STATIC_TARGET) $(FLAGS_STAMP) | $(APP_DIR)/$(TARGET) $(LIBVER_GEN)
+	@if [ -n "$(pixel_pc_missing)" ]; then printf '%s was not found by pkg-config. The pixel gate links image and shape-cpu; build and install them into the prefix (install.sh in the suite repository builds every library in order).\n' "$(pixel_pc_missing)" >&2; exit 1; fi
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(INCLUDE) $(pixel_cflags) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(pixel_libs)
+
+LEDGER_DUMP := $(APP_DIR)/tools/ledger-dump$(EXE_EXTENSION)
+
+$(LEDGER_DUMP): tools/ledger/dump.c $(FLAGS_STAMP) | $(LIBVER_GEN)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(INCLUDE) -o $@ $< $(LDFLAGS) $(DEP_LIBS)
+
+check-sections: ## Fail unless every citation in the rulings resolves to a pinned section, and prove the checker fails on planted ones
+	@python3 -I tools/specs/sections.py check
+
+check-paint-ledger: $(LEDGER_DUMP) ## Fail unless the drawn-state table covers layout's ledger exactly, and prove the check fails on planted tables
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/ledger/check-paint-ledger.py --dump $(LEDGER_DUMP) selftest
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/ledger/check-paint-ledger.py --dump $(LEDGER_DUMP) check
+
+check-pixels: $(PIXEL_COMPARE) $(PIXEL_RENDER) check-fonts ## Check the recordings and the comparator, prove the comparator refuses planted pictures
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py check --compare $(PIXEL_COMPARE) --fonts $(FONTS_DIR)
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py selftest --compare $(PIXEL_COMPARE)
+
+pixel-score: $(PIXEL_COMPARE) $(PIXEL_RENDER) check-fonts ## Render every case and score it against the recordings (fails on a refused or wrong case)
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py score --compare $(PIXEL_COMPARE) --render $(PIXEL_RENDER) --fonts $(FONTS_DIR)
 
 ####################################################################
 # Symbols
@@ -739,7 +795,7 @@ help: ## Display this help
 
 $(FLAGS_STAMP): force-flags
 	@mkdir -p $(@D)
-	@printf '%s\n' '$(CC) $(CXX) $(LIB_CFLAGS) $(CFLAGS) $(CXXFLAGS) $(LDFLAGS) $(INCLUDE) $(SELF_LIBRARY) $(DEP_LIBS) $(AS_NEEDED) $(TESTFLAGS) $(TEST_LDFLAGS) $(OS_SPECIFIC_LIBRARY_NAME_FLAG)' > $@.new
+	@printf '%s\n' '$(CC) $(CXX) $(LIB_CFLAGS) $(CFLAGS) $(CXXFLAGS) $(LDFLAGS) $(INCLUDE) $(SELF_LIBRARY) $(DEP_LIBS) $(AS_NEEDED) $(TESTFLAGS) $(TEST_LDFLAGS) $(OS_SPECIFIC_LIBRARY_NAME_FLAG) $(pixel_cflags) $(pixel_libs)' > $@.new
 	@cmp -s $@.new $@ 2>/dev/null && rm -f $@.new || mv -f $@.new $@
 
 $(ASAN_FLAGS_STAMP): force-flags

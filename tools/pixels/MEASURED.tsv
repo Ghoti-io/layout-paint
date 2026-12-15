@@ -1,0 +1,11 @@
+# What the two recorded browsers differ by, per case recorded by both: the largest channel difference, the pixels
+# that differ, the pixel count, and the smallest coverage mass (per mille) at which  finds the
+# two pictures the same marks (- when they are not at any mass up to 1000, or the pictures are identical).
+# TOLERANCE cites this file; `check.py check` fails when it is not what `check.py measure --write` makes.
+# case	max	differ	total	textink_mass_permille
+box-border-1px	0	0	40000	0
+box-dpr-2	0	0	40000	0
+box-offset-half	0	0	40000	0
+box-solid	0	0	40000	0
+text-ahem	0	0	40000	0
+text-lato	44	608	40000	23

@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LGPL-3.0-only
+#
+# Copyright (C) 2026 Corey Pennycuff
+#
+# This file is part of Ghoti.io Layout Paint.
+#
+# Ghoti.io Layout Paint is free software: you can redistribute it and/or modify it
+# under the terms of the GNU Lesser General Public License version 3 as
+# published by the Free Software Foundation.
+#
+# Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+# License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Reading the pixel corpus: cases, pins and the manifest of recordings.
+
+A case is tools/pixels/cases/<name>.html, one page written from a section of a specification. What a case declares
+is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>` is accepted:
+
+  spec            the section the case is written from (required, repeatable)
+  assert          what the case asserts (required, repeatable)
+  pixel-viewport  "W H", the viewport in CSS px (default 200 200)
+  pixel-dpr       the device pixel ratio, a positive decimal (default 1)
+  scroll          "ID X Y": that element, or the viewport for `(viewport)`, scrolled to whole CSS px (repeatable)
+  oracle          "both" (default), or "chromium REASON", "firefox REASON", "analytic REASON": which recordings the
+                  case is compared with, and why when it is not both
+  pixel-blank     "yes": the case's picture is one uniform color on purpose (the blank-page guard allows it)
+
+Every function raises PixCaseError for what it cannot read; none skips.
+"""
+
+import hashlib
+import json
+import os
+import re
+
+ENGINES = ("chromium", "firefox")
+ORACLES = ("both", "chromium", "firefox", "analytic")
+NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+RECORD_COLUMNS = ("engine", "case", "case_sha256", "png_sha256", "pins_sha256")
+DEFAULT_VIEWPORT = (200, 200)
+
+META = re.compile(r'<meta name="([a-z-]+)" content="([^"]*)">')
+TAG = re.compile(r"<meta\b[^>]*>")
+CHARSET = re.compile(r"<meta charset=\"?[A-Za-z0-9_-]+\"?>")
+DECLARATIONS = {
+    "spec": re.compile(r"^\S.*$"),
+    "assert": re.compile(r"^\S.*$"),
+    "pixel-viewport": re.compile(r"^([1-9][0-9]*) ([1-9][0-9]*)$"),
+    "pixel-dpr": re.compile(r"^[0-9]+(\.[0-9]+)?$"),
+    "scroll": re.compile(r"^(\S+) (-?[0-9]+) (-?[0-9]+)$"),
+    "oracle": re.compile(r"^(both|chromium|firefox|analytic)( .+)?$"),
+    "pixel-blank": re.compile(r"^yes$"),
+}
+SINGLE = ("pixel-viewport", "pixel-dpr", "oracle", "pixel-blank")
+
+
+class PixCaseError(Exception):
+    """One refusal; the message says what and where."""
+
+
+def sha256_file(path):
+    with open(path, "rb") as handle:
+        return hashlib.sha256(handle.read()).hexdigest()
+
+
+def sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_case(path):
+    """A case's declarations, as a dict: name, sha256, spec, assert (lists), viewport (w, h), dpr (float), scrolls
+    [(id, x, y)], oracle, oracle_reason, blank."""
+    base = os.path.basename(path)
+    if not base.endswith(".html"):
+        raise PixCaseError("%s: not a case (only <name>.html is)" % path)
+    name = base[:-5]
+    if not NAME.match(name):
+        raise PixCaseError("%s: the name is not lowercase letters, digits and hyphens" % path)
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read()
+        text = raw.decode("utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise PixCaseError("%s: %s" % (path, error))
+    found = {}
+    for tag in TAG.findall(text):
+        if CHARSET.fullmatch(tag):
+            continue
+        m = META.fullmatch(tag)
+        if not m or m.group(1) not in DECLARATIONS or not DECLARATIONS[m.group(1)].match(m.group(2)):
+            raise PixCaseError("%s: %s is not a declaration of the pixel corpus (see tools/pixels/pixcase.py)" % (path, tag))
+        found.setdefault(m.group(1), []).append(m.group(2))
+    for key in SINGLE:
+        if len(found.get(key, [])) > 1:
+            raise PixCaseError("%s: more than one %s" % (path, key))
+    for key in ("spec", "assert"):
+        if not found.get(key):
+            raise PixCaseError("%s: no <meta name=\"%s\">: every case names the section it is written from and what it "
+                               "asserts" % (path, key))
+    viewport = DEFAULT_VIEWPORT
+    if "pixel-viewport" in found:
+        m = DECLARATIONS["pixel-viewport"].match(found["pixel-viewport"][0])
+        viewport = (int(m.group(1)), int(m.group(2)))
+    dpr = 1.0
+    if "pixel-dpr" in found:
+        dpr = float(found["pixel-dpr"][0])
+        if dpr <= 0:
+            raise PixCaseError("%s: pixel-dpr must be positive" % path)
+    for side in viewport:
+        if abs(side * dpr - round(side * dpr)) > 1e-9:
+            raise PixCaseError("%s: the viewport %dx%d at a ratio of %g is not whole device pixels (the pinned browsers round "
+                               "a half pixel to different sizes)" % (path, viewport[0], viewport[1], dpr))
+    scrolls = []
+    for content in found.get("scroll", []):
+        m = DECLARATIONS["scroll"].match(content)
+        scrolls.append((m.group(1), int(m.group(2)), int(m.group(3))))
+    oracle, reason = "both", ""
+    if "oracle" in found:
+        m = DECLARATIONS["oracle"].match(found["oracle"][0])
+        oracle, reason = m.group(1), (m.group(2) or "").strip()
+        if oracle != "both" and not reason:
+            raise PixCaseError("%s: an oracle of %s needs its reason" % (path, oracle))
+    return {"name": name, "sha256": sha256_bytes(raw), "text": text, "spec": found["spec"], "assert": found["assert"],
+            "viewport": viewport, "dpr": dpr, "scrolls": scrolls, "oracle": oracle, "oracle_reason": reason,
+            "blank": "pixel-blank" in found}
+
+
+def read_cases(directory):
+    """name -> read_case(), for every case in the directory; an empty directory or a stray file is an error."""
+    out = {}
+    try:
+        entries = sorted(os.listdir(directory))
+    except OSError as error:
+        raise PixCaseError("%s: %s" % (directory, error))
+    for entry in entries:
+        out_case = read_case(os.path.join(directory, entry))
+        out[out_case["name"]] = out_case
+    if not out:
+        raise PixCaseError("%s: no case" % directory)
+    return out
+
+
+def engines_of(case):
+    """The engines whose recordings a case is compared with (analytic cases have none)."""
+    return {"both": list(ENGINES), "chromium": ["chromium"], "firefox": ["firefox"], "analytic": []}[case["oracle"]]
+
+
+def read_pins(path):
+    """The pins: image, image_id, chromium, firefox, font {file: sha}, family {file: family}, flags {engine: [arg]},
+    prefs {name: value}, env {engine: {name: value}}."""
+    pins = {"font": {}, "family": {}, "flags": {e: [] for e in ENGINES}, "prefs": {}, "env": {e: {} for e in ENGINES}}
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().split("\n")
+    except OSError as error:
+        raise PixCaseError("%s: %s" % (path, error))
+    for number, line in enumerate(lines, 1):
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        where = "%s:%d" % (path, number)
+        if parts[0] == "image" and len(parts) == 3:
+            pins["image"], pins["image_id"] = parts[1], parts[2]
+        elif parts[0] in ENGINES and len(parts) == 2:
+            pins[parts[0]] = parts[1]
+        elif parts[0] == "font" and len(parts) in (3, 4):
+            pins["font"][parts[1]] = parts[2]
+            if len(parts) == 4:
+                pins["family"][parts[1]] = parts[3]
+        elif parts[0] == "flag" and len(parts) == 3 and parts[1] in ENGINES:
+            pins["flags"][parts[1]].append(parts[2])
+        elif parts[0] == "pref" and len(parts) == 4 and parts[1] == "firefox":
+            try:
+                pins["prefs"][parts[2]] = json.loads(parts[3])
+            except ValueError:
+                raise PixCaseError("%s: the value of a pref is JSON: %r" % (where, parts[3]))
+        elif parts[0] == "env" and len(parts) == 4 and parts[1] in ENGINES:
+            pins["env"][parts[1]][parts[2]] = parts[3]
+        else:
+            raise PixCaseError("%s: not a pin line: %r" % (where, line))
+    for key in ("image", "image_id", "chromium", "firefox"):
+        if key not in pins:
+            raise PixCaseError("%s: no %s pin" % (path, key))
+    if not pins["font"]:
+        raise PixCaseError("%s: no font pin" % path)
+    return pins
+
+
+def read_manifest(path):
+    """[(engine, case, case_sha256, png_sha256, pins_sha256)], in file order; a malformed row is an error."""
+    rows = []
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().split("\n")
+    except OSError as error:
+        raise PixCaseError("%s: %s" % (path, error))
+    seen = set()
+    for number, line in enumerate(lines, 1):
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) != len(RECORD_COLUMNS) or parts[0] not in ENGINES or not NAME.match(parts[1]) or \
+                any(not re.fullmatch(r"[0-9a-f]{64}", p) for p in parts[2:]):
+            raise PixCaseError("%s:%d: not a manifest row: %r" % (path, number, line))
+        if (parts[0], parts[1]) in seen:
+            raise PixCaseError("%s:%d: %s %s is recorded twice" % (path, number, parts[0], parts[1]))
+        seen.add((parts[0], parts[1]))
+        rows.append(tuple(parts))
+    return rows
+
+
+def write_manifest(path, rows):
+    """Write rows (as read_manifest gives them), sorted by engine then case, atomically."""
+    for row in rows:
+        if len(row) != len(RECORD_COLUMNS):
+            raise PixCaseError("manifest row %r has %d columns" % (row, len(row)))
+    out = ["# engine\tcase\tcase_sha256\tpng_sha256\tpins_sha256"]
+    out += ["\t".join(row) for row in sorted(rows)]
+    with open(path + ".new", "w", encoding="utf-8") as handle:
+        handle.write("\n".join(out) + "\n")
+    os.replace(path + ".new", path)

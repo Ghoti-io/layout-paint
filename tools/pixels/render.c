@@ -1,0 +1,452 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * The renderer of the pixel gate: one case, from HTML to pixels through the whole stack this library sits in.
+ *
+ *   render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam
+ *
+ * CASE.html is parsed by markup's HTML parser and styled as a browser styles a page (the HTML Standard's user-agent
+ * sheet, its quirks sheet in quirks mode, the CSS modules' own rules, the presentational hints, the page's own style
+ * elements); layout runs it in a viewport of WIDTH by HEIGHT CSS px; the painter lowers the result into a scene list;
+ * shape-cpu renders the list at DPR device pixels per CSS px into a raster of the viewport's size in device pixels;
+ * and the raster is written to OUT.pam (P7, RGB_ALPHA, straight, 8 bit), which the comparator reads. Text is set in the
+ * fonts the table FONTS pins, each loaded from FONTS_DIR, and a query naming no pinned family has no face.
+ *
+ * The exit status is the verdict on the render itself: 0 when the picture was written; 3 when the painter refused part
+ * of the page (each refusal is printed on standard error as "refused: PROPERTY (owner SLICE)" and nothing is written,
+ * so a picture that is missing parts is never scored); 2 when the case, the arguments or a stage failed.
+ *
+ * A case declaring states (scroll, top layer, images, restyles) needs the readers layout's own corpus driver has; they
+ * are added with the slice that draws what they decide.
+ */
+
+#include <ghoti.io/font/blob.h>
+#include <ghoti.io/font/face.h>
+#include <ghoti.io/image/image.h>
+#include <ghoti.io/layout-paint/layout-paint.h>
+#include <ghoti.io/layout/layout.h>
+#include <ghoti.io/markup/css.h>
+#include <ghoti.io/markup/html.h>
+#include <ghoti.io/markup/tree.h>
+#include <ghoti.io/shape-cpu/shape-cpu.h>
+#include <ghoti.io/shape-scene/shape-scene.h>
+#include <ghoti.io/shape-scene/sink.h>
+
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+enum { EXIT_REFUSED = 3, MAX_FAMILIES = 8, MAX_LISTS = 16 };
+
+static void die(const char * what, const char * why) {
+  fprintf(stderr, "render: %s%s%s\n", what, why ? ": " : "", why ? why : "");
+  exit(2);
+}
+
+static void * xrealloc(void * p, size_t n) {
+  void * q = realloc(p, n ? n : 1);
+  if (!q) {
+    die("out of memory", NULL);
+  }
+  return q;
+}
+
+static char * read_file(const char * path, size_t * len) {
+  FILE * f = fopen(path, "rb");
+  char * data = NULL;
+  size_t n = 0, cap = 0;
+  if (!f) {
+    die(path, strerror(errno));
+  }
+  for (;;) {
+    size_t got;
+    if (n == cap) {
+      cap = cap ? cap * 2 : 4096;
+      data = (char *)xrealloc(data, cap);
+    }
+    got = fread(data + n, 1, cap - n, f);
+    n += got;
+    if (got == 0) {
+      break;
+    }
+  }
+  if (ferror(f)) {
+    die(path, "read error");
+  }
+  fclose(f);
+  *len = n;
+  return data;
+}
+
+/* ---- the fonts: the pinned families, by name ---- */
+
+static struct {
+  char family[64];
+  GFNT_Blob * blob;
+  GFNT_Face * face;
+} g_fonts[MAX_FAMILIES];
+static size_t g_font_count;
+static const GFNT_Face ** g_lists[MAX_LISTS];
+static size_t g_list_count;
+
+static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_FontMatch * out, GLAY_Error * error) {
+  const GFNT_Face * found[MAX_FAMILIES];
+  size_t n = 0;
+  (void)user;
+  (void)error;
+  out->variations = NULL;
+  out->count = 0;
+  out->faces = NULL;
+  for (size_t i = 0; i < query->family_count; i++) {
+    for (size_t k = 0; k < g_font_count; k++) {
+      bool dup = false;
+      for (size_t m = 0; m < n; m++) {
+        dup = dup || found[m] == g_fonts[k].face;
+      }
+      if (!dup && n < MAX_FAMILIES && strcasecmp(query->families[i], g_fonts[k].family) == 0) {
+        found[n++] = g_fonts[k].face;
+      }
+    }
+  }
+  if (!n) {
+    return GLAY_OK;
+  }
+  for (size_t l = 0; l < g_list_count; l++) {
+    size_t m = 0;
+    while (m < n && g_lists[l][m] == found[m]) {
+      m++;
+    }
+    if (m == n && !g_lists[l][n]) {
+      out->faces = g_lists[l];
+      out->count = n;
+      return GLAY_OK;
+    }
+  }
+  if (g_list_count == MAX_LISTS) {
+    die("the fonts", "more lists of pinned families than render keeps");
+  }
+  g_lists[g_list_count] = (const GFNT_Face **)xrealloc(NULL, sizeof *found * (n + 1));
+  memcpy(g_lists[g_list_count], found, sizeof *found * n);
+  g_lists[g_list_count][n] = NULL;
+  out->faces = g_lists[g_list_count++];
+  out->count = n;
+  return GLAY_OK;
+}
+
+/* Load every font of the table (tab-separated: file, family, ...; `-` a style sheet, `#` a comment) from `dir`. */
+static void load_fonts(const char * table, const char * dir) {
+  FILE * f = fopen(table, "r");
+  char line[2048], path[4096];
+  if (!f) {
+    die(table, strerror(errno));
+  }
+  while (fgets(line, sizeof line, f)) {
+    char * file = line, * family, * end;
+    if (line[0] == '#' || line[0] == '\n') {
+      continue;
+    }
+    if (!(family = strchr(file, '\t')) || !(end = strchr(family + 1, '\t'))) {
+      die(table, "a row is not file, family, ... tab-separated");
+    }
+    *family++ = '\0';
+    *end = '\0';
+    if (strcmp(family, "-") == 0) {
+      continue;
+    }
+    if (g_font_count == MAX_FAMILIES || strlen(family) >= sizeof g_fonts[0].family) {
+      die(table, "more fonts, or a longer family name, than render keeps");
+    }
+    snprintf(path, sizeof path, "%s/%s", dir, file);
+    if (gfnt_blob_create_file(path, NULL, NULL, &g_fonts[g_font_count].blob, NULL) != GFNT_OK ||
+        gfnt_face_load(g_fonts[g_font_count].blob, 0, NULL, NULL, &g_fonts[g_font_count].face, NULL) != GFNT_OK) {
+      die(path, "cannot be loaded as a font (tools/fonts/fetch.sh puts it there)");
+    }
+    memcpy(g_fonts[g_font_count].family, family, strlen(family) + 1);
+    g_font_count++;
+  }
+  fclose(f);
+  if (!g_font_count) {
+    die(table, "no font");
+  }
+}
+
+/* Whether an element whose `content-visibility` is `auto` is relevant to the user: the cases put every such element
+   inside the viewport, as layout's own corpus does. */
+static bool on_screen(void * user, const void * element, int pseudo) {
+  (void)user;
+  (void)element;
+  (void)pseudo;
+  return true;
+}
+
+/* Layout's refusals are not the painter's: a page that layout refuses is not a page to paint. */
+static unsigned g_layout_refusals;
+
+static void layout_refused(void * user, const GLAY_Refusal * r) {
+  (void)user;
+  g_layout_refusals++;
+  fprintf(stderr, "render: layout refuses %s (step %s)\n", r && r->feature ? r->feature : "(unnamed)", r && r->step ? r->step : "?");
+}
+
+static GLAY_Unit css_px(const char * text) {
+  char * end = NULL;
+  long v = strtol(text, &end, 10);
+  GLAY_Unit u;
+  bool clamped = false;
+  if (!end || *end || v <= 0 || v > 16384 || !glay_unit_from_px((double)v, &u, &clamped) || clamped) {
+    die("a viewport size is a positive whole number of CSS px", text);
+  }
+  return u;
+}
+
+static void write_pam(const char * path, const GIMG_Raster * raster) {
+  FILE * f = fopen(path, "wb");
+  uint32_t w = gimg_raster_width(raster), h = gimg_raster_height(raster);
+  if (!f) {
+    die(path, strerror(errno));
+  }
+  fprintf(f, "P7\nWIDTH %u\nHEIGHT %u\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n", w, h);
+  for (uint32_t y = 0; y < h; y++) {
+    if (fwrite((const uint8_t *)gimg_raster_pixels_const(raster) + (size_t)y * gimg_raster_stride_bytes(raster), 4, w, f) != w) {
+      die(path, "write error");
+    }
+  }
+  if (fclose(f) != 0) {
+    die(path, "write error");
+  }
+}
+
+int main(int argc, char ** argv) {
+  const char * case_path;
+  char * html;
+  size_t html_length = 0;
+  GLAY_Unit vw, vh;
+  char * end = NULL;
+  double dpr;
+  GLAY_Fonts fonts;
+  GMARK_Tree_Document * markup = NULL;
+  GMARK_HTML_Result hr;
+  GMARK_CSS_Markup_Adapter * css = NULL;
+  GMARK_CSS_Selector_Match_Options mo;
+  GMARK_CSSOM_Config config;
+  GMARK_CSS_Environment cenv;
+  GLAY_FontMetrics * metrics = NULL;
+  GMARK_CSSOM_Document * doc = NULL;
+  GMARK_CSSOM_Markup_Options bo;
+  GMARK_CSSOM_Markup_Binding * binding = NULL;
+  GMARK_CSS_Markup_Options shown;
+  GMARK_CSS_Element_Interface elements;
+  GMARK_CSS_Registry * registry = NULL;
+  GLAY_MarkupTreeOptions to;
+  GLAY_MarkupTree * adapter = NULL;
+  GLAY_ContextOptions co;
+  GLAY_Context * context = NULL;
+  GLAY_Environment env;
+  GLAY_ViewSource view;
+  GLAY_LayoutResult * result = NULL;
+  GLAY_Error error;
+  GMARK_Tree_Mode mode;
+  GLAYPAINT_Painter * painter = NULL;
+  GLAYPAINT_Error perror;
+  GLAYPAINT_Report * report = NULL;
+  GSHSCENE_Store * store = NULL;
+  GSHSCENE_List * list = NULL;
+  GIMG_Raster * raster = NULL;
+  GIMG_Pixel_Format format = GIMG_PIXEL_RGBA8;
+  GSHSCENE_Sink * sink = NULL;
+  GSHSCENE_Report * srep = NULL;
+  GSHSCENE_Target target;
+  GSHSCENE_Render_Request request;
+  GLAYPAINT_Result pr;
+  int status = 0;
+
+  if (argc != 8) {
+    fprintf(stderr, "usage: render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam\n");
+    return 2;
+  }
+  case_path = argv[3];
+  vw = css_px(argv[4]);
+  vh = css_px(argv[5]);
+  dpr = strtod(argv[6], &end);
+  if (!end || *end || !(dpr > 0) || dpr > 16) {
+    die("the device pixel ratio is a positive number up to 16", argv[6]);
+  }
+  load_fonts(argv[1], argv[2]);
+  memset(&fonts, 0, sizeof fonts);
+  fonts.size = sizeof fonts;
+  fonts.match = &match_pinned;
+
+  html = read_file(case_path, &html_length);
+  memset(&hr, 0, sizeof hr);
+  if (gmark_html_parse(html, html_length, NULL, &markup, &hr) != GMARK_HTML_OK) {
+    die(case_path, "markup's HTML parser refused it");
+  }
+  gmark_html_result_free(&hr);
+  mode = gmark_tree_document_mode(markup);
+
+  memset(&shown, 0, sizeof shown);
+  if (gmark_css_registry_new(NULL, &registry) != GMARK_CSS_OK || gmark_css_markup_adapter_new(markup, &shown, &css) != GMARK_CSS_OK) {
+    die(case_path, "the CSS adapter");
+  }
+  mo = gmark_css_markup_match_options(css);
+  config = gmark_cssom_config_default();
+  config.registry = registry;
+  elements = *gmark_css_markup_interface(css);
+  config.element_interface = &elements;
+  config.match_options = &mo;
+  config.tree_version = &gmark_cssom_markup_tree_version;
+  config.tree_version_user = markup;
+  cenv = gmark_css_environment_default();
+  memset(&error, 0, sizeof error);
+  if (glay_font_metrics_create(&fonts, NULL, &metrics, &error) != GLAY_OK ||
+      glay_font_metrics_environment(metrics, &cenv, &error) != GLAY_OK) {
+    die(case_path, error.message);
+  }
+  config.environment = &cenv;
+  if (gmark_cssom_document_new(&config, &doc) != GMARK_CSS_OK ||
+      gmark_cssom_document_register_html_ua_sheet(doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
+      gmark_cssom_document_register_html_ua_sheet(doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK ||
+      (mode == GMARK_TREE_MODE_QUIRKS &&
+          gmark_cssom_document_register_html_ua_sheet(doc, GMARK_CSS_HTML_UA_QUIRKS, NULL, NULL) != GMARK_CSS_OK) ||
+      gmark_cssom_document_register_html_presentational_hints(doc, NULL, NULL) != GMARK_CSS_OK) {
+    die(case_path, "the CSSOM document or the user-agent sheet");
+  }
+  bo = gmark_cssom_markup_options_default();
+  if (gmark_cssom_markup_binding_new(doc, gmark_cssom_document_scope(doc), markup, &bo, &binding) != GMARK_CSS_OK ||
+      gmark_cssom_markup_sync(binding, NULL) != GMARK_CSS_OK) {
+    die(case_path, "the CSSOM binding");
+  }
+  to = glay_markup_tree_options_default();
+  to.document = doc;
+  to.tree = markup;
+  to.registry = registry;
+  if (glay_markup_tree_create(&to, &adapter, &error) != GLAY_OK) {
+    die(case_path, error.message);
+  }
+  co = glay_context_options_default();
+  co.tree = glay_markup_tree_interface(adapter);
+  co.registry = registry;
+  co.strict = false;
+  co.refused = &layout_refused;
+  co.fonts = &fonts;
+  co.font_metrics = metrics;
+  co.mode = mode == GMARK_TREE_MODE_QUIRKS           ? GLAY_DOCUMENT_QUIRKS
+      : mode == GMARK_TREE_MODE_LIMITED_QUIRKS ? GLAY_DOCUMENT_LIMITED_QUIRKS
+                                               : GLAY_DOCUMENT_NO_QUIRKS;
+  if (glay_context_create(&co, &context, &error) != GLAY_OK) {
+    die(case_path, error.message);
+  }
+  memset(&view, 0, sizeof view);
+  view.size = sizeof view;
+  view.relevant = on_screen;
+  memset(&env, 0, sizeof env);
+  env.view = &view;
+  env.version = 1;
+  env.viewport_width = vw;
+  env.viewport_height = vh;
+  /* No scrollbar room: both browsers' screenshots show none of the root's (tools/pixels/PROBES.md); a scroll
+     container's own are slice 5.5's. */
+  env.device_pixel_ratio = dpr;
+  if (glay_context_layout(context, &env, &result, &error) != GLAY_OK) {
+    die(case_path, error.message ? error.message : "layout failed");
+  }
+  if (g_layout_refusals) {
+    die(case_path, "layout refused part of the page, which is not the painter's to paint around");
+  }
+
+  if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK) {
+    die("the scene store", NULL);
+  }
+  {
+    GLAYPAINT_Options po = glaypaint_options_default();
+    if (glaypaint_painter_create(&po, &painter, &perror) != GLAYPAINT_OK) {
+      die("the painter", perror.message);
+    }
+  }
+  memset(&perror, 0, sizeof perror);
+  pr = glaypaint_paint(painter, context, result, &env, store, &list, &report, &perror);
+  if (pr != GLAYPAINT_OK) {
+    die("the painter", perror.message);
+  }
+  if (glaypaint_report_refusal_count(report) > 0) {
+    for (size_t i = 0; i < glaypaint_report_refusal_count(report); i++) {
+      const GLAYPAINT_Refusal * r = glaypaint_report_refusal(report, i);
+      fprintf(stderr, "refused: %s (owner %s)\n", r->property, r->owner);
+    }
+    status = EXIT_REFUSED;
+    goto done;
+  }
+
+  {
+    uint32_t w = (uint32_t)(glay_unit_to_raw(vw) / 64 * dpr + 0.5), h = (uint32_t)(glay_unit_to_raw(vh) / 64 * dpr + 0.5);
+    if (gimg_raster_create(w, h, &format, GIMG_RASTER_OWNED, NULL, 0, &raster) != GIMG_OK ||
+        gshcpu_sink_create(NULL, NULL, NULL, &sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &srep) != GSHSCENE_OK) {
+      die("the render setup", NULL);
+    }
+    memset(&target, 0, sizeof target);
+    target.kind = GSHSCENE_TARGET_RASTER;
+    target.surface = raster;
+    if (gshgeom_map_scale(2, dpr, dpr, 1, &target.map) != GSHGEOM_OK) {
+      die("the render setup", "the map");
+    }
+    memset(&request, 0, sizeof request);
+    request.list = list;
+    request.target = &target;
+    request.report = srep;
+    if (gshscene_sink_render(sink, &request) != GSHSCENE_OK) {
+      die("shape-cpu", "the render failed");
+    }
+    write_pam(argv[7], raster);
+  }
+
+done:
+  gimg_raster_destroy(raster);
+  gshscene_report_destroy(srep);
+  gshscene_sink_destroy(sink);
+  gshscene_list_destroy(list);
+  glaypaint_report_destroy(report);
+  glaypaint_painter_destroy(painter);
+  gshscene_store_destroy(store);
+  glay_layout_result_unref(result);
+  glay_context_destroy(context);
+  glay_markup_tree_destroy(adapter);
+  gmark_cssom_markup_binding_free(binding);
+  gmark_cssom_document_release(doc);
+  glay_font_metrics_destroy(metrics);
+  gmark_css_markup_adapter_free(css);
+  gmark_css_registry_free(registry);
+  gmark_tree_document_free(markup);
+  free(html);
+  for (size_t i = 0; i < g_list_count; i++) {
+    free(g_lists[i]);
+  }
+  for (size_t i = 0; i < g_font_count; i++) {
+    gfnt_face_free(g_fonts[i].face);
+    gfnt_blob_destroy(g_fonts[i].blob);
+  }
+  return status;
+}

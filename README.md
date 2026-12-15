@@ -7,28 +7,27 @@ renderer can then draw. It is a library of its own so that a program that only
 measures a layout links no painter. It is part of the
 [Ghoti.io suite](https://github.com/Ghoti-io/suite).
 
-**This library is a stub. Nothing is painted.** It builds, installs and reports
-its version. Do not depend on it for anything else yet. The layout library it
-is to read is a stub as well.
+**This library is at its first form.** It has the painter object, its limits and its report, and the gates and the
+pixel harness that the lowering will be held to. Nothing is painted yet: `glaypaint_paint()` returns an empty list and
+reports the page as refused, by name. Do not depend on it for anything else yet. See `documentation/design.md`.
 
 ## What it is to hold
 
-None of the following exists here yet, and no interface for it has been
-decided.
-
-- Walking a fragment tree and emitting a `shape-scene` list for it:
-  backgrounds, borders, shadows, text, images, clips and stacking order.
+- Walking a layout's paint list and emitting a `shape-scene` list for it: backgrounds, borders, outlines, text and
+  decorations, images, gradients, clipping, scrolling and scrollbars, highlights, color management, groups, shadows,
+  filters, masks, clip paths, transforms and 3D rendering contexts, the fill and stroke of text and `foreignObject`.
 
 ## What is implemented
 
 - `glaypaint_version_string()` and `glaypaint_version_number()`.
-- `GLAYPAINT_Result` and `glaypaint_result_string()`. No function returns a
-  result yet.
-- `GLAYPAINT_Allocator` (cutil's `GCU_Allocator`) and
-  `glaypaint_allocator_default()`.
+- `GLAYPAINT_Result` and `glaypaint_result_string()`.
+- `GLAYPAINT_Allocator` (cutil's `GCU_Allocator`) and `glaypaint_allocator_default()`.
+- `GLAYPAINT_Limits`, with a default and a hard maximum for each field.
+- `GLAYPAINT_Painter`, `GLAYPAINT_Options` and `glaypaint_paint()`, which validates its arguments, makes a closed list in
+  the caller's scene store and reports every page as refused (`paint-list`) until the lowering is built.
+- `GLAYPAINT_Report`: refusals by name and owner, and diagnostics.
 
-There is no parser, no limits structure and no fuzzer, because nothing here
-reads input.
+There is no parser and no fuzzer, because nothing here reads input yet.
 
 ## Example
 

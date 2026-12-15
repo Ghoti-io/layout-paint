@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-lato</title>
+<meta name="spec" content="css-fonts-4 #font-family-prop">
+<meta name="assert" content="A real face is anti-aliased text: the starter case of the text-ink class, with the pinned Lato.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+body { font: 24px/30px Lato; color: #000; }
+.t { position: absolute; left: 10px; top: 10px; }
+</style>
+<div class=t>Hamburg 42</div>

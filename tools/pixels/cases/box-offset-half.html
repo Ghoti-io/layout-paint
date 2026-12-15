@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-offset-half</title>
+<meta name="spec" content="css-backgrounds-3 #the-background-color">
+<meta name="assert" content="A box whose edges fall at half pixels: the starter probe of what a browser snaps (css-box-4, layout is exact; painting snaps).">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10.5px; top: 10.5px; width: 40px; height: 40px; background: #000; }
+</style>
+<div class=b></div>

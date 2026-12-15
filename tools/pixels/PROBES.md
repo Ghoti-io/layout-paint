@@ -1,0 +1,192 @@
+# What the two pinned browsers do, measured
+
+The pixel corpus compares our pictures with Chromium and Firefox. Before any case counts, what each browser does with
+the things a painter must decide was measured with pages of its own, photographed through WebDriver BiDi in the image
+`PINS` names (Chromium 156.0.8078.47, Firefox 158.0.1), and read as pixels. This file is those findings and what the
+painter and the cases take from them. A number here is a measurement of that pair of browsers, never a rule of a
+specification; where a specification says something, the case cites it and the finding says which side it supports.
+
+All values below are device pixels unless marked, and "level" is one step of 255 in a channel.
+
+## 1. Screenshots are reproducible, with the device ratio set the way a display sets it
+
+* Every probe page (anti-aliased text, rounded borders, gradients, blur, a rotation, an opacity group, scrollers) was
+  photographed three times with a fresh navigation each, in each browser: bit-identical. A second run of a separate
+  browser process gave the same bytes. `record.py` therefore records every case twice and refuses a case whose pictures
+  differ.
+* Pinned flags: Chromium `--force-color-profile=srgb --disable-lcd-text --font-render-hinting=none` and, per session,
+  `--force-device-scale-factor=R`. Firefox `gfx.webrender.software=true`, `gfx.color_management.mode=2`,
+  `gfx.color_management.rendering_intent=0` and, per session, `layout.css.devPixelsPerPx=R`. (The pictures are the same
+  without the flags, in this image; they are pinned so a different default cannot change them unseen.)
+* **The device pixel ratio is the browser's own, not BiDi's `setViewport` override.** With the override Chromium
+  leaves layout in CSS pixels and snaps there (a box at 10.3px lands on device pixel 20 at ratio 2, where a display of
+  that ratio puts it on 21, and at 1.25 it draws anti-aliased edges), so such a picture is what no one sees. With the real
+  setting the two browsers agree exactly on box edges and borders at 1.25 and 2. A session therefore serves the cases
+  of one ratio; `record.py` groups them.
+* A viewport of W by H CSS px at ratio R must be whole device pixels: at 1.5 a 101 by 77 viewport is 152 by 116 in
+  Chromium and 151 by 115 in Firefox. `pixcase.py` refuses such a case.
+* Chromium's viewport screenshot excludes the root scroller's own scrollbars (a 130 px viewport with a vertical and a
+  horizontal bar gave 115 by 115); Firefox photographs the whole viewport and paints nothing in the gutter. Cases avoid
+  root scrollbars (`scrollbar-width: none` on the root, or content that fits).
+* The pinned image has no spelling dictionary: nothing is painted for `::spelling-error` or `::grammar-error`
+  in either browser, so those cases are `analytic` with the reason.
+* Firefox does not paint `backdrop-filter` in this configuration (`CSS.supports` is true, the backdrop is not
+  filtered, with software WebRender on or off). Backdrop cases are `chromium`-only with that reason.
+
+## 2. Snapping
+
+* At ratio 1 and 2 both browsers round a box edge to the nearest device pixel, a half going up (`left: 10.5px` at
+  ratio 1 starts at 11; width 20.5 gives 21 pixels). Position and size are snapped by edges, not by the box's own width.
+  At 1.25 and 2 with the real ratio the same rule applies in device pixels, and both agree.
+* Border widths reach painting already snapped: computed `border-width` is floored to whole device pixels, at least
+  one for a nonzero width (ratio 1: 0.4 and 1.5 are 1px, 2.5 is 2px; ratio 2: 0.4 is 0.5px, 1.5 stays 1.5px; ratio 1.25:
+  1px is 0.8px, 2.5 is 2.4px). Both browsers draw exactly that many device pixels. The painter draws the computed width.
+* An image's destination rectangle is snapped the same way as a box (left 10.3 with width 20.4 covers columns 10 to 30):
+  both browsers agree, with `pixelated` and with bilinear sampling.
+* Text: the baseline is rounded to a whole device pixel (half up: top 10.3 gives the same picture as 10, 10.5 as 11),
+  in both. The horizontal pen position is not snapped: Ahem at a quarter-pixel offset has a partly covered first and
+  last column (Firefox 63 and 191 of 255, exactly the quarter; Chromium 69 and 192, a few levels off, coverage mass
+  399.5 of 400). At integer positions Ahem is exact in both (a full box, mass 400). Lato "H" at 24px at x offsets 10,
+  10.25, 10.5, 10.75: the ink box does not change, the edge column's coverage moves by a quarter each step in both.
+* A 1px border in a **transformed** box is not snapped alike: under `translate(0.3px, 0)` Chromium anti-aliases it
+  (75 and 179 over two columns) and Firefox moves it to a whole pixel; under `scale(1.5)` Chromium has 1 full pixel and a
+  half, Firefox two full pixels. A rotation by 45 degrees gives the same pixels in both.
+* A rounded corner (radius 10, box at 10 or 10.5): both snap the box first, and the anti-aliased corner differs by up to
+  29 levels (Chromium 179, 124, 74, 24 along the first row; Firefox 168, 95, 51, 11).
+* `background-repeat: space` with a fractional gap: Chromium anti-aliases the tile edges (a column of 88 at each seam),
+  Firefox snaps every tile to whole pixels (gaps of exactly one column). `round` and `repeat` agree.
+
+Consequences. `snap.c` rounds every box edge, border edge and image destination edge to the nearest device pixel, a
+half up, and draws the used border width. Text keeps its pen x and rounds its baseline y. Cases at fractional offsets
+are `EXACT` for boxes, `ENVELOPE` for corners and for text at a fractional x (δ 6 levels covers both browsers).
+Transformed borders at fractional translations and `space` gaps are `SPLIT` with a ruling.
+
+## 3. Text
+
+Covered under snapping. In addition: Ahem is the oracle of position, color, order and clipping at integer baselines;
+real faces (Lato, the Roboto subset) are `TEXTINK` (ink box and coverage mass: Lato "H" mass 109.31 Chromium, 109.72
+Firefox, 0.4%). Letter-spacing of 0.25px on Ahem accumulates in both: the right edge of the four glyphs leaves a
+partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 63 (Firefox).
+
+## 4. Color
+
+* **Neither browser gamut maps.** `color(display-p3 1 0 0)`, `oklch(0.7 0.4 30)`, `oklch(0.9 0.35 150)`, `lab(80 -90 80)`
+  and `color(srgb 1.2 -0.1 0.5)` are drawn as the per-channel clip of the converted value (`#ff0000`, `#ff0000`,
+  `#00ff36`, `#00eb00`, `#ff0080`). CSS Color 4 "CSS Gamut Mapping to an RGB Destination" requires a mapped result
+  (the implementation may choose one of three algorithms); so the text and both browsers split, and an exact
+  value is not fixed by the text either. The cases for out-of-gamut colors are `SPLIT`; the painter maps by the first
+  algorithm of the text and the ruling says so. In-gamut conversions agree: `lab(50 40 30)` `#bb5846`,
+  `oklab(0.6 0.1 0.1)` `#c3602e`, `color(display-p3 0.8 0.4 0.2)` `#db5e1f`, `color(rec2020 0.5 0.3 0.7)` `#9c51c1`,
+  `color(prophoto-rgb 0.8 0.4 0.2)` `#ff522f` (this one is out of gamut and clipped) in both, within one level
+  (display-p3 gray 0.5: `#7f8080` and `#808080`).
+* `color-mix()` in srgb, oklab, oklch (shorter and `longer hue`), hsl, lab, srgb-linear, display-p3, with alpha and with
+  `transparent`, and relative colors, give the same pixels in both to within one level. `color-mix(in hsl, red, blue)` is
+  magenta; `longer hue` in oklch goes through green.
+* A tagged PNG is converted to sRGB by both: an ICC Display P3 profile with gamma 2.2 turns (200, 80, 40) into `#da4303`
+  in both; `cHRM` with P3 primaries and `gAMA` 0.45455 likewise `#da4303`; `gAMA` 1.0 (linear) turns 128 gray into
+  `#bcbcbc` (Chromium) and `#bababa` (Firefox); an `sRGB` chunk changes nothing.
+* `light-dark()` and `color-scheme` agree (light for `normal`; dark picks the second argument). The canvas for
+  `color-scheme: dark` on the root is `#121212` in Chromium and `#1c1b22` in Firefox: the used UA palette differs.
+* Gradients: `in oklab`, `in oklch`, `in srgb-linear`, `in display-p3`, `in lab`, `in hsl` with every hue method agree within
+  one level between the browsers at the 5 samples read; transparent stops interpolate premultiplied in both (a
+  transparent-to-blue gradient has no gray in it).
+
+## 5. System colors, forced colors, highlights, focus rings
+
+* System colors differ between the browsers (light scheme: `ButtonFace` `#efefef` in Chromium, `#e9e9ed` in Firefox;
+  `ActiveText` `#ff0000` and `#ee0000`; `ButtonBorder` black and `#817f84`; `Highlight` and `AccentColor` likewise; dark
+  `Canvas` `#121212` and `#1c1b22`, `CanvasText` `#ffffff` and `#fbfbfe`). The palette is therefore an option of the
+  painter, and cases that name a system color are `SPLIT`.
+* Forced colors: Chromium turns on with `Emulation.setEmulatedMedia` (`forced-colors: active`), Firefox with
+  `browser.display.document_color_use = 2`. In both the forcing is in the **computed style**: `color`, `background-color`,
+  borders and outline colors become system colors, `box-shadow` and `text-shadow` compute to `none`, a gradient
+  `background-image` computes to `none` while a `url()` image is kept, `forced-color-adjust: none` opts out, SVG
+  presentation colors are untouched, `opacity` stays. The palettes differ (Chromium `LinkText` `#00009f`, Firefox
+  `#0000ee`; a button's face white in Chromium, `#e9e9ed` in Firefox), so forced-colors cases are `SPLIT`
+  by palette and `EXACT` where the colors are `Canvas` and `CanvasText`. The backplate was not observable.
+* `::selection`: author colors and `background` apply in both (a selected space cell paints the background, the
+  glyph the text color); the default selection background is `#3367d1` in Chromium, `#3399ff` in Firefox and the
+  selected text white in both. `::highlight()` ranges overlap by priority and, at equal priority, the later registered
+  wins, in both. `::target-text` (a text fragment) paints its background and color; its default is `#e9d2fd` in Chromium
+  and `#f5cc58` in Firefox. Defaults are `SPLIT`; author-styled highlights are `EXACT` or `ENVELOPE`.
+* `outline-style: auto` is UA-defined and differs: Chromium draws a two-pixel ring straddling the border edge (one pixel
+  outside, one inside) in near-black (`#101010`, black when unfocused) and honors `outline-color`; Firefox draws a two-pixel
+  ring wholly outside in `#0060df` whatever the color says, one pixel further out than Chromium. `outline-offset` and
+  a border radius are followed by both. These cases are `SPLIT`.
+
+## 6. Scrollbars
+
+* Default scrollbars are the platform's and differ: Chromium reserves 15px (`clientWidth` 85 of 100) and paints a
+  track (`#fcfcfc`), a thumb and arrow buttons; Firefox reserves 12px (88) and paints nothing visible in this
+  configuration. `scrollbar-width: thin` is 10px (client 90) in Chromium and 6px (94) in Firefox; `none` reserves
+  nothing in both (the picture equals the no-scrollbar one exactly).
+* `scrollbar-color: thumb track` paints a solid track in both (`#ffff00` for a yellow track); Chromium keeps its arrow
+  buttons in the thumb color. The thumb is inset and its length follows the visible fraction in both.
+* `scrollbar-gutter: stable` reserves the same width as a scrollbar (Chromium 85 of 100, Firefox 88) and paints
+  nothing with no overflow. A 4px border moves the scrollbar inside the border in both. `::-webkit-scrollbar` works in
+  Chromium only. Dark `color-scheme` darkens Chromium's track (`#2c2c2c`) and leaves Firefox's unchanged.
+
+Consequences: only `scrollbar-width: none`, a set `scrollbar-color` with our thickness, and the gutter's layout effect have
+a browser oracle, and the thickness is the browser's, so those cases are recorded per engine (one `chromium`, one
+`firefox` case each) and the painter takes the thickness from the options as layout does. The default look is `SPLIT`.
+
+## 7. Blur
+
+Measured by the profile across the edge of a half plane against the exact Gaussian, SVG's three-box rule
+(`d = floor(σ·3·√(2π)/4 + 0.5)`) and a true box.
+
+* `filter: blur(σ)`: both browsers follow the three-box rule for σ of 2.5 and above (maximum difference 0.4 to 0.5 levels at
+  σ 2.5 and 10; the Gaussian differs by up to 2.5) and the exact Gaussian below 2 (σ 1: 6 levels from the Gaussian
+  in Chromium, 2 in Firefox, the three-box rule is 150 levels off). The support is the box rule's: a σ of 10 reaches 24
+  pixels from the edge in both; σ 1 reaches 2 (Chromium) or 3 (Firefox).
+* `box-shadow` and `text-shadow` blur radius B is σ = B/2 in both. Firefox's shadow is the three-box rule (0.4 to 0.5
+  levels) like its filter; **Chromium's box shadow is the true Gaussian** (3 levels from it at σ 1, 2.5, 10 and 40;
+  4 from the three-box rule at σ 10). `drop-shadow()` takes σ as given and equals `blur()` in both.
+* Edge mode: transparent in both. A blurred box whose element edge meets the viewport edge is half-faded at the edge
+  (122 at the border pixel), and a blur inside an `overflow: hidden` parent fades at its own edge, not the parent's.
+* The profile is the same along both axes.
+* `backdrop-filter: blur(6px)` over a hard edge: Chromium blurs the edge across 14 pixels; Firefox does not blur (§1).
+  With `opacity: .99` on the filtered element Chromium's backdrop is the element's own group (no blur of the page); a
+  filtered parent likewise cuts the backdrop root.
+
+Consequences: blur cases are `ENVELOPE` with δ about 4 levels at the box-shadow edge (the span of two browsers' kernels) and
+δ 1 for `filter: blur()`; `shape-scene`'s three-box blur is the Firefox/`filter` kernel and sits within 4 levels of
+Chromium's Gaussian shadow.
+
+## 8. Images and gradients
+
+* Enlargement by bilinear sampling is identical in both (a 16 by 1 ramp enlarged by 10: the same 4, 5, 7, 8, 10, 12, 13
+  across a step); `image-rendering: pixelated` and `crisp-edges` are nearest neighbour, identical in both; `auto`, `smooth` and `high-quality` are one mode in Chromium and `auto` differs from `smooth` in
+  Firefox when reducing (an 8 by 8 checker reduced to 3 by 3: Chromium 127 everywhere in both modes; Firefox `auto`
+  127, 128, 129 (an area average), `smooth` 177, 127, 67). Reductions differ by one level on a ramp (9 and 8). So `auto` and
+  `smooth` reductions are `ENVELOPE`/`SPLIT`; enlargements and the nearest modes are `EXACT`.
+* `image-orientation: flip` alone changed nothing in either browser on a PNG with no EXIF; orientation cases need a tagged
+  image.
+* Gradient **dithering**: Chromium dithers (a gradient from `rgb(10,10,10)` to `rgb(14,14,14)` interleaves two levels
+  in runs of 1 and 3 pixels; a black to white gradient has duplicates and 156 distinct values over 200 pixels); Firefox
+  does not (five clean runs, 200 distinct values). Smooth gradients are `ENVELOPE` with δ of one level; flat stops and hard
+  stops are `EXACT`. Hard stops, hints, `repeating-*` and fractional stop positions (10.5px) agree to within one level.
+* `background-repeat: round` and `repeat` agree exactly; `space` is §2.
+
+## 9. 3D
+
+* Perspective geometry is the textbook one in both: a 100 by 100 box rotated 45 degrees about Y at perspective 400px,
+  origin `50% 50%`, `0 0`, `100% 100%` or `25px 75px`, has the same ink box in both (61 to 133 by 45 to 155 for the
+  first) and it matches the projection formula to under a pixel.
+* **Intersecting planes in one rendering context.** Two planes `rotateY(40deg)` and `rotateY(-40deg)` that cross at the
+  centre: Chromium draws the crossing (red left half, blue right half, split at the line of intersection, whichever is
+  first in the document); Firefox draws one plane over the other and lets document order decide (blue over red, or
+  red over blue after swapping). A flat plane crossed by a plane rotated about X: Chromium splits at the centre line,
+  Firefox lets the tilted plane cover the part of the flat one it is behind. CSS Transforms 2 says elements in a 3D
+  rendering context "are rendered with intersection", so Chromium follows the text and Firefox does not. Cases
+  with intersecting planes are `SPLIT`, reference the text (Chromium's picture).
+* `backface-visibility: hidden` draws nothing for a plane facing away (180 and 150 degrees), in both. Flattening by an
+  ancestor (`overflow: hidden`, `opacity < 1`, `filter`, `clip-path`, `mix-blend-mode`, `isolation: isolate`) ends the
+  rendering context in both: the two planes then render in document order, both browsers equal. `will-change: transform`
+  does not flatten.
+* Edge anti-aliasing of an Ahem glyph rotated 50 degrees about Y: ink mass 6516 (Chromium) and 6533 (Firefox), 0.26%.
+
+## Using this file
+
+Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one
+envelope contains both, a ruling in `rulings.tsv` otherwise). The rulings written now are the splits found above.

@@ -1,0 +1,24 @@
+# What the pixel corpus is recorded with (see PROBES.md). Tab-separated; record.py, pixcase.py and the gate read it, and
+# a recording whose manifest names a different PINS digest is refused.
+#
+# image: the browser image, by reference and by image ID (the ID survives a save and load between container engines, the
+#   manifest digest in the reference does not).
+# chromium, firefox: the browser versions the image holds, as each browser reports itself over WebDriver.
+# font: the SHA-256 of a file served at /fonts/, by name, and the family a case's @font-face gives a font file (a loaded
+#   face of any other family fails the recording). They are the files tools/fonts/FONTS pins, with the same hashes.
+# flag: a command-line argument passed to the browser, beyond the ones that keep it offline and headless.
+# pref: a Firefox preference, as a JSON value.
+# env: an environment variable the browser is started with (the container side sets FONTCONFIG_FILE from fontconfig.xml).
+image	localhost/ghoti-markup-oracle-cssprop:156.0.8078.47-158.0.1@sha256:3273d585257fd0f8dd301249aef91cf8ce4f70b5103eaebf729b1a644bf9bbaf	sha256:1014e99c6fed903e0f8e5706e1f23bd0257be827f878f58284d88a0e662f97a9
+chromium	156.0.8078.47
+firefox	158.0.1
+font	Ahem.ttf	b719ecb31c5b21fc573c03f6421c74ac63c271a5a3ff841e34f9705fb94b8448	Ahem
+font	ahem.css	5d8b9526d7be573871022125d5ec44f4893e4d851c26ab3fb6df44219422111c
+font	Lato-Medium.ttf	be8bbf7105500e8fc1f9429307fb396905a0e6cff63fe1eb751bb319d0f1b0db	Lato
+font	RobotoExtremo-VF.subset.ttf	19422bb684997a7e2ea77a09c2f0c0becba559094aa9662aae63107d81049808	RobotoExtremo
+flag	chromium	--force-color-profile=srgb
+flag	chromium	--disable-lcd-text
+flag	chromium	--font-render-hinting=none
+pref	firefox	gfx.webrender.software	true
+pref	firefox	gfx.color_management.mode	2
+pref	firefox	gfx.color_management.rendering_intent	0
