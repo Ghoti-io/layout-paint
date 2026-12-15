@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>outline-auto-width</title>
+<meta name="spec" content="css-ui-4 §outline-style">
+<meta name="assert" content="The focus ring of outline-style: auto is the size the user agent chooses, whatever outline-width says.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; background: #ffe9a8; }
+.t { left: 30px; top: 30px; outline: auto 1px #cc3333; }
+.w { left: 130px; top: 30px; outline: auto 12px #cc3333; }
+.z { left: 30px; top: 110px; outline: auto 0 #cc3333; }
+.h { left: 130px; top: 110px; outline: auto thick #cc3333; }
+</style>
+<div class="b t"></div><div class="b w"></div><div class="b z"></div><div class="b h"></div>

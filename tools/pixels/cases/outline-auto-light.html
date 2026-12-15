@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>outline-auto-light</title>
+<meta name="spec" content="css-ui-4 §outline-style">
+<meta name="assert" content="The light edge of the focus ring is the same for a light ring color as for a dark one.">
+<style>
+html, body { margin: 0; padding: 0; background: #202830; }
+.b { position: absolute; width: 60px; height: 40px; background: #405060; }
+.l { left: 30px; top: 30px; outline: auto 5px #ffee99; }
+.m { left: 130px; top: 30px; outline: auto 5px #808080; }
+.k { left: 30px; top: 110px; outline: auto 5px #000000; }
+.t { left: 130px; top: 110px; outline: auto 5px rgb(204 51 51 / 0.5); }
+</style>
+<div class="b l"></div><div class="b m"></div><div class="b k"></div><div class="b t"></div>
