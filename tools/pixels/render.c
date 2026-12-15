@@ -165,6 +165,8 @@ static GMARK_Tree_Node * element_by_id(GMARK_Tree_Document * markup, const char 
 
 #include "render_view.h"
 
+#include "render_images.h"
+
 /* Shows what the case declares in the top layer, before any style is computed: a modal dialog gets the `open`
    attribute showModal() sets; a popover needs none, its state is `:popover-open`. */
 static void read_top_layer(GMARK_Tree_Document * markup, const char * file) {
@@ -446,6 +448,9 @@ int main(int argc, char ** argv) {
   to.document = doc;
   to.tree = markup;
   to.registry = registry;
+  ri_set_directory(case_path);
+  to.replaced = &ri_replaced;
+  to.image = &ri_image;
   if (glay_markup_tree_create(&to, &adapter, &error) != GLAY_OK) {
   to.top_layer = top_element;
     die(case_path, error.message);
@@ -487,6 +492,7 @@ int main(int argc, char ** argv) {
   {
     GLAYPAINT_Options po = glaypaint_options_default();
     po.registry = registry;
+    po.content = &g_ri_content;
     po.tree = glay_markup_tree_interface(adapter);
     if (glaypaint_painter_create(&po, &painter, &perror) != GLAYPAINT_OK) {
       die("the painter", perror.message);
@@ -547,6 +553,7 @@ done:
   gmark_css_registry_free(registry);
   gmark_tree_document_free(markup);
   free(html);
+  ri_free();
   for (size_t i = 0; i < g_list_count; i++) {
     free(g_lists[i]);
   }

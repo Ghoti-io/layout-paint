@@ -32,6 +32,8 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
   reference       NAME: with an analytic oracle, the case whose recordings are this case's expected picture (a page of
                   the same picture built from features the browsers draw, the way a specification's own examples are
                   drawn: a border masked by boxes in the page's color). The case it names is an ordinary case.
+  pixel-image     "NAME.png SHA256": a picture of tools/pixels/images/ the case uses (repeatable); the file is checked against
+                  the digest, so a picture cannot change under a recording
   top-layer       "modal ID" or "popover ID" (repeatable): the dialog or popover with that id is shown (showModal(),
                   showPopover()) before the picture is taken, so that it is in the top layer
 
@@ -61,6 +63,7 @@ DECLARATIONS = {
     "oracle": re.compile(r"^(both|chromium|firefox|analytic)( .+)?$"),
     "pixel-blank": re.compile(r"^yes$"),
     "reference": re.compile(r"^[a-z0-9][a-z0-9-]*$"),
+    "pixel-image": re.compile(r"^[a-z0-9][a-z0-9-]*\.png [0-9a-f]{64}$"),
     "top-layer": re.compile(r"^(modal|popover) [A-Za-z][A-Za-z0-9_-]*$"),
 }
 SINGLE = ("pixel-viewport", "pixel-dpr", "oracle", "pixel-blank", "reference")
@@ -109,6 +112,16 @@ def read_case(path):
         if not found.get(key):
             raise PixCaseError("%s: no <meta name=\"%s\">: every case names the section it is written from and what it "
                                "asserts" % (path, key))
+    for content in found.get("pixel-image", []):
+        image, digest = content.split(" ")
+        where = os.path.join(os.path.dirname(os.path.abspath(path)), "..", "images", image)
+        try:
+            with open(where, "rb") as handle:
+                actual = sha256_bytes(handle.read())
+        except OSError as error:
+            raise PixCaseError("%s: the picture %s: %s" % (path, image, error))
+        if actual != digest:
+            raise PixCaseError("%s: the picture %s is %s, not the %s the case names" % (path, image, actual, digest))
     viewport = DEFAULT_VIEWPORT
     if "pixel-viewport" in found:
         m = DECLARATIONS["pixel-viewport"].match(found["pixel-viewport"][0])

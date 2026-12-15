@@ -55,8 +55,8 @@ TOLERANCE = os.path.join(HERE, "TOLERANCE")
 RULINGS = os.path.join(HERE, "rulings.tsv")
 MEASURED = os.path.join(HERE, "MEASURED.tsv")
 FONTS_TABLE = os.path.join(ROOT, "tools", "fonts", "FONTS")
-CLASSES = ("EXACT", "ENVELOPE", "TEXTINK", "SPLIT", "ANALYTIC")
-RULING_CLASSES = ("EXACT", "ENVELOPE", "TEXTINK", "ANALYTIC")
+CLASSES = ("EXACT", "ENVELOPE", "FILTER", "TEXTINK", "SPLIT", "ANALYTIC")
+RULING_CLASSES = ("EXACT", "ENVELOPE", "FILTER", "TEXTINK", "ANALYTIC")
 REFERENCES = ("chromium", "firefox", "text", "none")
 
 
@@ -91,11 +91,11 @@ def read_tolerance(path=None):
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
-        if len(parts) != 4 or parts[0] not in ("EXACT", "ENVELOPE", "MUTUAL", "TEXTINK") or parts[0] in rows or \
+        if len(parts) != 4 or parts[0] not in ("EXACT", "ENVELOPE", "FILTER", "MUTUAL", "TEXTINK") or parts[0] in rows or \
                 not parts[1].isdigit() or not parts[2].isdigit():
             raise Failure("%s:%d: not a tolerance row (class, delta, ppm, evidence; each class once): %r" % (path, number, line))
         rows[parts[0]] = (int(parts[1]), int(parts[2]), parts[3])
-    for need in ("EXACT", "ENVELOPE", "MUTUAL", "TEXTINK"):
+    for need in ("EXACT", "ENVELOPE", "FILTER", "MUTUAL", "TEXTINK"):
         if need not in rows:
             raise Failure("%s: no %s row" % (path, need))
     if rows["EXACT"][:2] != (0, 0):
@@ -189,6 +189,9 @@ def classify(compare, name, case, rulings, tolerance, problems):
     verdict, fields, _ = run_compare(compare, "distance", a, b)
     differ, total = int(fields["differ"]), int(fields["total"])
     if differ == 0:
+        if ruling is not None and ruling["class"] == "FILTER":
+            # The browsers agree to the bit, and our resampling filter is not theirs: the picture is held to FILTER's delta.
+            return "FILTER", "both"
         if ruling is not None and ruling["pattern"] == name:
             problems.append("%s: rulings.tsv:%d rules a case the browsers do not split" % (name, ruling["line"]))
         return "EXACT", "both"
@@ -196,7 +199,7 @@ def classify(compare, name, case, rulings, tolerance, problems):
         # A ruling is a decision made on purpose, and holds whatever tolerance would have let the pair pass. Its class is
         # the one our picture is held to against the picture it follows (a family of dots and dashes, whose marks agree
         # and whose pixels cannot, is TEXTINK); a ruling that names none of the three leaves the case SPLIT.
-        return (ruling["class"] if ruling["class"] in ("EXACT", "ENVELOPE", "TEXTINK") else "SPLIT"), ruling["reference"]
+        return (ruling["class"] if ruling["class"] in ("EXACT", "ENVELOPE", "FILTER", "TEXTINK") else "SPLIT"), ruling["reference"]
     delta, ppm, _ = tolerance["MUTUAL"]
     # The two browsers are within MUTUAL when no more than ppm of the pixels differ by more than delta in a channel.
     v, _, _ = run_compare(compare, "envelope", delta, ppm, a, b, b)
@@ -652,18 +655,19 @@ def command_selftest(args):
                 expect("%s/EXACT %s" % (label, pname), run_compare(compare, "exact", pam("p", pic), png)[0], "FAIL")
             # --- ENVELOPE: the two references are the recording itself; a picture is refused when it leaves the
             # tolerance (more than ppm of the pixels more than delta from it). Smaller defects are reported.
-            delta, ppm, _ = tolerance["ENVELOPE"]
-            expect("%s/ENVELOPE control" % label, run_compare(compare, "envelope", delta, ppm, clean, png, png)[0], "PASS")
-            for pname, pic in planted.items():
-                mx, share = changed(base, pic)
-                required = mx > delta + 1 and share * 1e6 > ppm
-                verdict = run_compare(compare, "envelope", delta, ppm, pam("p", pic), png, png)[0]
-                if pname in ("transposed", "wrong size") and mx == 0:
-                    continue
-                if required:
-                    expect("%s/ENVELOPE %s" % (label, pname), verdict, "FAIL")
-                elif verdict == "PASS" and mx:
-                    refused_report.append("%s/ENVELOPE accepts %s (changed %d levels in %.4f of pixels, inside delta %d)" % (label, pname, mx, share, delta))
+            for tclass in ("ENVELOPE", "FILTER"):
+                delta, ppm, _ = tolerance[tclass]
+                expect("%s/%s control" % (label, tclass), run_compare(compare, "envelope", delta, ppm, clean, png, png)[0], "PASS")
+                for pname, pic in planted.items():
+                    mx, share = changed(base, pic)
+                    required = mx > delta + 1 and share * 1e6 > ppm
+                    verdict = run_compare(compare, "envelope", delta, ppm, pam("p", pic), png, png)[0]
+                    if pname in ("transposed", "wrong size") and mx == 0:
+                        continue
+                    if required:
+                        expect("%s/%s %s" % (label, tclass, pname), verdict, "FAIL")
+                    elif verdict == "PASS" and mx:
+                        refused_report.append("%s/%s accepts %s (changed %d levels in %.4f of pixels, inside delta %d)" % (label, tclass, pname, mx, share, delta))
         # --- TEXTINK on the real face: the clean picture passes; what moves a mark or removes its ink is refused.
         w, h, rgb = read_png_rgb(recording("chromium", "text-lato"))
         base = (w, h, rgb)
@@ -792,8 +796,8 @@ def command_score(args):
                 continue
             if cls == "EXACT":
                 verdict = all(run_compare(args.compare, "exact", out, p)[0] == "PASS" for p in pics)
-            elif cls in ("ENVELOPE", "SPLIT"):
-                d, p_, _ = tolerance["ENVELOPE"]
+            elif cls in ("ENVELOPE", "FILTER", "SPLIT"):
+                d, p_, _ = tolerance["FILTER" if cls == "FILTER" else "ENVELOPE"]
                 verdict = run_compare(args.compare, "envelope", d, p_, out, pics[0], pics[-1])[0] == "PASS"
             elif cls == "TEXTINK":
                 ink, mass, _ = tolerance["TEXTINK"]

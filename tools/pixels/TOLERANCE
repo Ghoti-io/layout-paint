@@ -8,8 +8,12 @@
 #           further apart is a split and needs a ruling.
 # TEXTINK   delta is the ink threshold in levels from the corner pixel, ppm is read as per mille of coverage mass: a mark
 #           of ours must have its box within 1 px of the reference's and its mass within that share.
+#           FILTER    a raster scaled by a factor that is not whole: the browsers agree to the bit with each other and use one
+#           resampling filter, which is not the scene's, so our pixels are held to a measured delta (the same range test as
+#           ENVELOPE, against the one picture). A case that needs no filter uses `image-rendering: pixelated` and is EXACT.
 # The first pair may only tighten. check.py selftest shows each planted perturbation refused.
 EXACT	0	0	-
 ENVELOPE	0	0	-
 MUTUAL	1	0	MEASURED.tsv
 TEXTINK	32	50	MEASURED.tsv
+FILTER	0	0	-

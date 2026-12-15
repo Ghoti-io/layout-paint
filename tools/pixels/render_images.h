@@ -1,0 +1,244 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * The pictures of the pixel gate: what an `img` element and a CSS `url()` show, read from the corpus's images beside the
+ * cases (`images/`, made by images.py), decoded with the image library, and told both to layout (the natural size) and to
+ * the painter (the content table). Included by render.c; nothing here is shared with any other file.
+ *
+ * A `src` or `url()` is `/images/NAME`, as the browsers are served it. A name that is not a file there is a picture that
+ * failed to load (CSS Images 3, 2.2: an invalid image), which both browsers show as nothing for a `url()`.
+ */
+
+#include <ghoti.io/image/codec.h>
+#include <ghoti.io/image/doc.h>
+#include <ghoti.io/image/meta.h>
+#include <ghoti.io/image/ops.h>
+#include <ghoti.io/image/stream.h>
+#include <ghoti.io/layout/markup_tree.h>
+
+#define RI_MAX 32
+
+typedef struct RiImage {
+  char name[96];
+  GIMG_Doc * doc;
+  GIMG_Raster * raster;
+  int orientation;
+  double resolution; ///< Image pixels per CSS px, from the file's pixel density; 0 for none.
+  bool loaded;
+} RiImage;
+
+static RiImage g_ri[RI_MAX];
+static size_t g_ri_count;
+static char g_ri_dir[4096];
+
+static void ri_set_directory(const char * case_path) {
+  const char * slash = strrchr(case_path, '/');
+  size_t n = slash ? (size_t)(slash - case_path) : 0;
+  if (n + 12 >= sizeof g_ri_dir) {
+    die("the case path is too long", case_path);
+  }
+  memcpy(g_ri_dir, case_path, n);
+  snprintf(g_ri_dir + n, sizeof g_ri_dir - n, "%s../images", n ? "/" : "");
+}
+
+/** The picture `/images/NAME` names, decoded once; NULL when it is not one of the corpus's files or fails to decode. */
+static RiImage * ri_find(const char * url, size_t length) {
+  char name[96], path[4200];
+  size_t n;
+  if (length < 8 || memcmp(url, "/images/", 8) != 0 || length - 8 >= sizeof name || memchr(url + 8, '/', length - 8)) {
+    return NULL;
+  }
+  n = length - 8;
+  memcpy(name, url + 8, n);
+  name[n] = '\0';
+  for (size_t i = 0; i < g_ri_count; i++) {
+    if (strcmp(g_ri[i].name, name) == 0) {
+      return g_ri[i].loaded ? &g_ri[i] : NULL;
+    }
+  }
+  if (g_ri_count == RI_MAX) {
+    die("the case draws more pictures than render keeps", name);
+  }
+  {
+    RiImage * ri = &g_ri[g_ri_count++];
+    size_t bytes = 0;
+    char * data;
+    FILE * f;
+    GIMG_Stream * stream = NULL;
+    GIMG_Diagnostics diag = GIMG_DIAGNOSTICS_INIT;
+    memset(ri, 0, sizeof *ri);
+    memcpy(ri->name, name, n + 1);
+    snprintf(path, sizeof path, "%s/%s", g_ri_dir, name);
+    if (!(f = fopen(path, "rb"))) {
+      return NULL;
+    }
+    fclose(f);
+    data = read_file(path, &bytes);
+    if (gimg_stream_create_memory(data, bytes, &stream) == GIMG_OK && gimg_doc_load(stream, NULL, &diag, &ri->doc) == GIMG_OK &&
+        gimg_doc_item_count(ri->doc) >= 1 && gimg_item_decode(gimg_doc_item(ri->doc, 0), NULL, &ri->raster) == GIMG_OK && ri->raster) {
+      GIMG_Meta_Common * meta = gimg_item_meta_common(gimg_doc_item(ri->doc, 0));
+      uint32_t dx = 0, dy = 0;
+      if (!meta) {
+        meta = gimg_doc_meta_common(ri->doc);
+      }
+      ri->orientation = meta ? (int)gimg_meta_common_orientation(meta) : 0;
+      /* The decoder turns a PNG's samples by its eXIf datum; the painter is given the samples as stored, with the datum. */
+      if (ri->orientation >= 2 && ri->orientation <= 8) {
+        int inverse = ri->orientation == 6 ? 8 : ri->orientation == 8 ? 6 : ri->orientation;
+        if (gimg_ops_apply_orientation(ri->raster, (GIMG_Orientation)inverse) != GIMG_OK) {
+          ri->orientation = 0;
+        }
+      }
+      if (meta && gimg_meta_common_dpi(meta, &dx, &dy) == GIMG_OK && dx > 0 && dx == dy) {
+        ri->resolution = (double)dx / 96.0;
+      }
+      ri->loaded = true;
+    }
+    gimg_diagnostics_destroy(&diag);
+    gimg_stream_destroy(stream);
+    free(data);
+    return ri->loaded ? ri : NULL;
+  }
+}
+
+static const char * ri_attribute(const GMARK_Tree_Node * e, const char * name, size_t * length) {
+  GMARK_Tree_Attribute a;
+  if (!gmark_tree_element_get_attribute(e, NULL, name, &a)) {
+    return NULL;
+  }
+  *length = a.value_length;
+  return a.value;
+}
+
+static void ri_describe(const RiImage * ri, GLAY_Replaced * out) {
+  uint32_t w = gimg_raster_width(ri->raster), h = gimg_raster_height(ri->raster);
+  bool clamped = false;
+  out->has_natural_width = out->has_natural_height = out->has_natural_ratio = true;
+  out->natural_width = glay_unit_from_raw((int64_t)w * 64, &clamped);
+  out->natural_height = glay_unit_from_raw((int64_t)h * 64, &clamped);
+  out->ratio_width = (double)w;
+  out->ratio_height = (double)h;
+  out->orientation_swaps = ri->orientation >= 5 && ri->orientation <= 8;
+  out->raster = true;
+  if (ri->resolution > 0) {
+    out->has_resolution = true;
+    out->resolution = ri->resolution;
+  }
+  out->version = 1;
+}
+
+/** layout's `replaced`: an `img` whose src is a picture of the corpus is replaced and has its size. */
+static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, bool * is_replaced, GLAY_Replaced * out, GLAY_Error * error) {
+  const char * local = gmark_tree_element_local_name(element);
+  size_t length = 0;
+  const char * src;
+  RiImage * ri;
+  (void)user;
+  (void)error;
+  *is_replaced = false;
+  if (!local || strcmp(local, "img") != 0) {
+    return GLAY_OK;
+  }
+  *is_replaced = true;
+  if ((src = ri_attribute(element, "src", &length)) && (ri = ri_find(src, length))) {
+    ri_describe(ri, out);
+  }
+  return GLAY_OK;
+}
+
+static bool ri_value_url(const GMARK_CSS_Value * v, const char ** url, size_t * length) {
+  if (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1) {
+    v = &v->children[0];
+  }
+  if (!v || v->kind != GMARK_CSS_VAL_URL || !v->text.data) {
+    return false;
+  }
+  *url = v->text.data;
+  *length = v->text.length;
+  return true;
+}
+
+/** layout's `image`: a url() in generated content or a marker image is measured; any other image function has no size. */
+static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_Pseudo pseudo, const GMARK_CSS_Value * image, bool * valid,
+    GLAY_Replaced * out, GLAY_Error * error) {
+  const char * url;
+  size_t length;
+  RiImage * ri;
+  (void)user;
+  (void)element;
+  (void)pseudo;
+  (void)error;
+  *valid = true;
+  if (ri_value_url(image, &url, &length)) {
+    if ((ri = ri_find(url, length))) {
+      ri_describe(ri, out);
+    }
+    else {
+      *valid = false;
+    }
+  }
+  return GLAY_OK;
+}
+
+static void ri_fill(const RiImage * ri, GLAYPAINT_ContentImage * out) {
+  memset(out, 0, sizeof *out);
+  out->size = sizeof *out;
+  out->raster = ri->raster;
+  out->orientation = ri->orientation;
+  out->resolution = ri->resolution;
+  out->key = 1;
+}
+
+static GLAYPAINT_Result ri_content_replaced(void * user, GLAY_Node element, int pseudo, GLAYPAINT_ContentImage * out, bool * found) {
+  size_t length = 0;
+  const char * src;
+  RiImage * ri;
+  (void)user;
+  (void)pseudo;
+  *found = false;
+  if (!(src = ri_attribute((const GMARK_Tree_Node *)element, "src", &length)) || !(ri = ri_find(src, length))) {
+    return GLAYPAINT_OK;
+  }
+  ri_fill(ri, out);
+  *found = true;
+  return GLAYPAINT_OK;
+}
+
+static GLAYPAINT_Result ri_content_image(void * user, const char * url, size_t length, GLAYPAINT_ContentImage * out, bool * found) {
+  RiImage * ri = ri_find(url, length);
+  (void)user;
+  *found = ri != NULL;
+  if (ri) {
+    ri_fill(ri, out);
+  }
+  return GLAYPAINT_OK;
+}
+
+static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image};
+
+static void ri_free(void) {
+  for (size_t i = 0; i < g_ri_count; i++) {
+    gimg_raster_destroy(g_ri[i].raster);
+    gimg_doc_destroy(g_ri[i].doc);
+  }
+}
