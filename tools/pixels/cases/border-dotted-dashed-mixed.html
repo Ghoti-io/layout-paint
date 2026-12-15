@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dotted-dashed-mixed</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="Sides of different styles and colors meet at the corners without a seam: dotted, dashed, solid, dotted.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border-width: 8px; border-style: dotted dashed solid dotted; border-color: #cc3333 #339933 #336699 #000; }
+</style>
+<div class=b></div>

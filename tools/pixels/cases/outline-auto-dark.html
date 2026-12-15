@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>outline-auto-dark</title>
+<meta name="spec" content="css-ui-4 §outline-style">
+<meta name="assert" content="The focus ring of outline-style: auto stays visible against a dark page (the ring has a light edge).">
+<style>
+html, body { margin: 0; padding: 0; background: #202830; }
+.b { position: absolute; left: 40px; top: 40px; width: 80px; height: 50px; outline: auto 5px #cc3333; background: #ffe9a8; }
+</style>
+<div class=b></div>

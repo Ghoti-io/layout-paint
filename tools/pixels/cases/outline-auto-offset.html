@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>outline-auto-offset</title>
+<meta name="spec" content="css-ui-4 §outline-offset">
+<meta name="assert" content="The focus ring is moved by outline-offset, outward and inward.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; outline: auto 5px #cc3333; background: #ffe9a8; }
+.o { left: 25px; top: 25px; outline-offset: 8px; }
+.i { left: 110px; top: 110px; outline-offset: -8px; }
+</style>
+<div class="b o"></div><div class="b i"></div>

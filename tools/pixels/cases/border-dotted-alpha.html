@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dotted-alpha</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="A translucent dotted border blends once, over the background and not over its own dots.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 60px; border: 10px dotted rgba(0, 0, 0, 0.5); background: #ffe9a8; }
+</style>
+<div class=b></div>

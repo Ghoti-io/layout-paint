@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dotted-thin</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="Dotted borders of 1, 2 and 5 pixels are dots of that width spaced to fit each side.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 30px; }
+.b1 { left: 10px; top: 10px; border: 1px dotted #000; }
+.b2 { left: 100px; top: 10px; border: 2px dotted #000; }
+.b5 { left: 100px; top: 80px; border: 5px dotted #000; }
+</style>
+<div class="b b1"></div><div class="b b2"></div><div class="b b5"></div>

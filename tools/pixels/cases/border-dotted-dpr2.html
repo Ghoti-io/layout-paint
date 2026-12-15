@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dotted-dpr2</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="Dots and dashes are laid out in device pixels at a device pixel ratio of 2.">
+<meta name="pixel-viewport" content="100 100">
+<meta name="pixel-dpr" content="2">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 50px; height: 30px; border: 5px dotted #336699; }
+.d { position: absolute; left: 10px; top: 60px; width: 50px; height: 30px; border: 5px dashed #336699; }
+</style>
+<div class=b></div><div class=d></div>
