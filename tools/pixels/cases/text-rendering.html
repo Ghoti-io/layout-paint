@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-rendering</title>
+<meta name="spec" content="html §drawing-text-to-the-bitmap">
+
+<meta name="assert" content="text-rendering: geometricprecision turns off the hinting of glyph outlines; auto and optimizespeed keep it, so the three lines are drawn as both browsers draw them.">
+<meta name="pixel-viewport" content="260 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { font: 24px/30px Lato; letter-spacing: 8px; color: #222; }
+div { position: absolute; left: 10px; }
+.a { top: 5px; }
+.b { top: 35px; text-rendering: geometricPrecision; }
+.c { top: 65px; text-rendering: optimizeSpeed; }
+.d { top: 95px; text-rendering: optimizeLegibility; font-size: 21px; }
+</style>
+<div class=a>HxQy 5g</div>
+<div class=b>HxQy 5g</div>
+<div class=c>HxQy 5g</div>
+<div class=d>HxQy 5g</div>

@@ -109,6 +109,7 @@ text-decoration-thickness	255	720	50000	-
 text-fill-color	0	0	40000	0
 text-lato	44	608	40000	23
 text-relative-offset	0	0	40000	0
+text-rendering	221	1892	33800	63
 text-visibility	0	0	40000	0
 visibility-collapse	0	0	40000	0
 visibility-hidden-child-visible	0	0	40000	0

@@ -201,3 +201,11 @@ and overline) or over them (line-through). Layout says which stretches of a line
 * **Not drawn yet** (each is refused by name, owned by step 5.3.1): `text-decoration-inset` other than zero, the
   non-initial `text-decoration-skip-box`, `-skip-self` and `-skip-spaces`, the `spelling-error` and `grammar-error` lines,
   and the decorations of vertical or turned text.
+
+### 13.2 What a line holds that is not drawn yet
+
+The text of a line is drawn whole. What stands for no text of a box (a hyphen, a `text-overflow` mark, the block overflow
+ellipsis, a leader's copies, an initial letter's object) and the ruby and emphasis tracks have no paint item of their own;
+a line that holds one is reported by the property that asked for it (`hyphens`, `text-overflow`, `block-ellipsis`,
+`content`, `initial-letter`, `text-emphasis-style`, `ruby-position`), as is a face with color layers (`font-palette`),
+which is drawn from its outlines meanwhile. They are owned by step 5.3.1.

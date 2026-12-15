@@ -35,6 +35,7 @@
 
 #include "text_internal.h"
 
+#include <ghoti.io/font/color.h>
 #include <ghoti.io/font/match.h>
 #include <ghoti.io/font/shape.h>
 #include <ghoti.io/font/metrics.h>
@@ -699,6 +700,50 @@ static GLAYPAINT_Result fill_color(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
 }
 
 
+/**
+ * What a line holds that this step does not draw, each named for what asks for it and owned by 5.3.1: the marks that stand
+ * for no text of a box (a hyphen, a truncation, the block ellipsis), a leader's copies, an initial letter's object, and the
+ * ruby and emphasis tracks. The text of the line is drawn all the same; only these are missing, and the report says so.
+ */
+static GLAYPAINT_Result refuse_unbuilt(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line) {
+  GLAYPAINT_Result r;
+  for (size_t i = 0; i < line->run_count; i++) {
+    GLAY_TextRun run;
+    const char * name = NULL;
+    if (!glay_text_run(item->fragment, i, &run)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    switch (run.kind) {
+      case GLAY_TEXT_RUN_HYPHEN: name = "hyphens"; break;
+      case GLAY_TEXT_RUN_TRUNCATION: name = "text-overflow"; break;
+      case GLAY_TEXT_RUN_BLOCK_ELLIPSIS: name = "block-ellipsis"; break;
+      case GLAY_TEXT_RUN_LEADER: name = "content"; break;
+      case GLAY_TEXT_RUN_INITIAL_LETTER: name = "initial-letter"; break;
+      default: break;
+    }
+    if (name && (r = t->h.refuse(t->h.user, name, "5.3.1")) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  for (size_t i = 0; i < line->annotation_count; i++) {
+    GLAY_TextAnnotation a;
+    if (!glay_text_annotation(item->fragment, i, &a)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if ((r = t->h.refuse(t->h.user, a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS ? "text-emphasis-style" : "ruby-position", "5.3.1")) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  if (line->text_overflow) {
+    GLAY_TextOverflow ov;
+    if (glay_text_overflow(item->fragment, &ov) && (ov.low.marked || ov.high.marked) &&
+        (r = t->h.refuse(t->h.user, "text-overflow", "5.3.1")) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
   GLAY_LineText line;
   GLAY_TextRun run;
@@ -712,10 +757,13 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   TextSynth synth;
   TextGlyphs g;
   if (!item->fragment || !glay_fragment_line_text(item->fragment, &line)) {
-    return t->h.refuse(t->h.user, "text", "5.3");
+    return t->h.refuse(t->h.user, "text", "5.3.1");
   }
   if (line.suppressed || line.phantom) {
     return GLAYPAINT_OK;
+  }
+  if ((r = refuse_unbuilt(t, item, &line)) != GLAYPAINT_OK) {
+    return r;
   }
   if ((r = taken_next(t, item->fragment, item->box, &want)) != GLAYPAINT_OK) {
     return r;
@@ -739,7 +787,10 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     return GLAYPAINT_OK;
   }
   if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {
-    return t->h.refuse(t->h.user, "text", "5.3");
+    return t->h.refuse(t->h.user, "text", "5.3.1");
+  }
+  if (gfnt_face_has_color_layers(run.run->face) && (r = t->h.refuse(t->h.user, "font-palette", "5.3.1")) != GLAYPAINT_OK) {
+    return r;
   }
   if ((r = fill_color(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
     return r;

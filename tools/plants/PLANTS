@@ -21,6 +21,7 @@ ink-not-skipped	text-decoration-skip-ink	src/decor.c	    if (d->skip_ink != GLAY
 line-through-under-text	text-decoration-lato-lines	src/text.c	  r = glaypaint__decor_draw(t, item, &run, &g, false);	  r = glaypaint__decor_draw(t, item, &run, &g, true);
 double-gap-dropped	text-decoration-double	src/decor.c	top + rows + 1.0, x1 - x0, rows, 0, 0);	top + rows, x1 - x0, rows, 0, 0);
 thickness-truncated	text-decoration-thickness	src/decor.c	    *rows = rnd(*t_f) < 1.0 ? 1.0 : rnd(*t_f);\n  }\n}	    *rows = floor(*t_f) < 1.0 ? 1.0 : floor(*t_f);\n  }\n}
+hinting-ignores-text-rendering	text-rendering	src/text.c	"geometricprecision") ? GSHSCENE_HINT_NONE	"geometricprecision") ? GSHSCENE_HINT_AUTO
 dash-gap-picks-the-farther-count	border-dashed-uniform	src/dash.c	plan.gap = more_gap <= 0 || d_fit < d_more ? fit_gap : more_gap;	plan.gap = more_gap <= 0 || d_fit > d_more ? fit_gap : more_gap;
 dot-without-round-cap	border-dotted-uniform	src/lower.c	style.cap = dotted ? GSHSCENE_STROKE_CAP_ROUND : GSHSCENE_STROKE_CAP_BUTT;	style.cap = dotted ? GSHSCENE_STROKE_CAP_BUTT : GSHSCENE_STROKE_CAP_BUTT;
 thin-dots-round	border-dotted-thin	src/dash.c	return dotted && width <= 3;	return dotted && width <= 0;
