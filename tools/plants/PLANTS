@@ -4,6 +4,7 @@
 corner-join-side	border-widths-colors	src/lower.c	cut_end(oc[end_corner], ic[end_corner], center, pts[count]);	cut_end(oc[end_corner], ic[(end_corner + 3) & 3], center, pts[count]);
 double-middle-filled	border-double-9	src/lower.c	        at[k] = third;	        at[k] = w[k] - third;
 groove-ridge-swapped	shaded-side-groove	src/lower.c	bool outer_dark = tl == (sides[s].style == BS_GROOVE);	bool outer_dark = tl == (sides[s].style == BS_RIDGE);
+radius-clip-on-border-edge	clip-overflow-hidden-radius	src/lower.c	      RRect inner = rrect_inset(&border, bw);\n      inner.r = rr.r;	      RRect inner = border;\n      inner.r = rr.r;
 background-clip-ignored	bg-clip-padding-box	src/lower.c	            ins[k] = bw[k];	            ins[k] = 0;
 outline-in-borders-phase	outline-over-later-sibling	src/lower.c	        r = draw_decorations(c, it);\n        break;	        r = draw_decorations(c, it);\n        if (r == GLAYPAINT_OK && c->outline_count > 0) {\n          r = draw_outline(c, &c->outlines[--c->outline_count]);\n        }\n        break;
 visibility-hides-descendants	visibility-hidden-child-visible	src/lower.c	  if (!is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  zoom =	  {\n    static int hidden_seen;\n    if (!is_visible(c, style)) {\n      hidden_seen = 1;\n    }\n    if (hidden_seen) {\n      return GLAYPAINT_OK;\n    }\n  }\n  zoom =
