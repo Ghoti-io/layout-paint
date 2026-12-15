@@ -501,34 +501,6 @@ Measured with `mk-em` pages (Ahem string marks, Lato at 16 to 40px) and kept as 
   Chromium puts it over the text's first rows, Firefox and ours above the line. That and the place of a mark over a font whose
   metrics are not Ahem's is the annotation ascent (section 13.2 of the design).
 
-## 18. `clip-path`, `mask` and `border-shape`
-
-Measured with `clip-path-*`, `mask-*` and `border-shape-*` pages in Chromium 156 and Firefox 158.
-
-* **Agreed:** `inset()` with radii, `circle()`, `ellipse()`, `polygon()` with either fill rule, `path()`, `shape()`, `rect()`,
-  `xywh()`, every geometry box (`margin-box` for a box whose margins are pixels), a lone box keyword, `clip: rect()` on a
-  positioned box, and an invalid shape (no clip) are the same pictures in both, and in ours but for anti-aliasing of slanted
-  edges (class `TEXTINK`). A clip is applied after the filter and before the mask and the opacity, and clips what is below it
-  in the box, as css-masking-1 "Order of Operations" says. `mask-image` of a gradient or a raster, `mask-mode`, `mask-repeat`,
-  `mask-position`, `mask-size`, `mask-origin`, `mask-clip` (including `no-clip`), `mask-composite` of every operator and the
-  `-webkit-mask-*` aliases are the same in both.
-* **`mask-image: none, <gradient>`:** Chromium draws the box as the gradient masks it, since `none` is a layer of transparent
-  black and adds nothing to the layer above; Firefox draws nothing. Ours follows the text and Chromium (ruling
-  `mask-image-gradients`).
-* **A mask image that fails to load** is a transparent black layer, and the box is hidden, in both browsers.
-* **`<radial-size>`** is one or two lengths or one or two extent keywords, never a keyword with a length, so
-  `ellipse(farthest-side 20px)` is invalid and clips nothing, in both browsers and in markup.
-* **`mask-border` and `mask-border-source`, unprefixed:** neither browser draws them. Chromium draws `-webkit-mask-box-image` and its
-  longhands; Firefox 158 does not. Cases for the unprefixed properties are analytic:
-  their reference page is the same picture drawn by Chromium's `-webkit-` longhands with `fill`, which is where the legacy
-  property's middle is the image's (the unprefixed one fills the middle with opaque white unless `fill` is given, css-masking-1
-  "mask-border-slice"). A mask border is applied after the mask layers, to the box they have already masked.
-* **`polygon()` with a rounding radius** (css-shapes-2 `round`): Chromium rounds the vertices; Firefox does not and draws the sharp
-  polygon (ruling `clip-path-polygon-round`).
-* **`border-shape`** (css-borders-4): Chromium draws it; Firefox 158 does not and draws the plain box. With one shape the border is
-  a stroke of the border width centered on the shape (default `half-border-box`); with two it is the area between them; the
-  box's radii are ignored (`border-shape-radius-ignored`) and the background is clipped to the outer shape.
-
 ## 19. Color fonts and `font-palette`
 
 Measured with `font-palette-*` and `colrv1-*` pages in Chromium 156 and Firefox 158, in the palette test font (COLR v0, sixteen CPAL
@@ -594,6 +566,34 @@ rows' coverage. The cases are `text-decoration-vertical-{lines,position,styles,d
   pixel, so it is left as measured.
 * **Upright Lato**: the column's length for a run of upright Latin glyphs differs from Chromium's by a pixel or two in layout
   (the text, not the line, and not this section's to settle); the cases use Ahem for upright text.
+
+## 21. `clip-path`, `mask` and `border-shape`
+
+Measured with `clip-path-*`, `mask-*` and `border-shape-*` pages in Chromium 156 and Firefox 158.
+
+* **Agreed:** `inset()` with radii, `circle()`, `ellipse()`, `polygon()` with either fill rule, `path()`, `shape()`, `rect()`,
+  `xywh()`, every geometry box (`margin-box` for a box whose margins are pixels), a lone box keyword, `clip: rect()` on a
+  positioned box, and an invalid shape (no clip) are the same pictures in both, and in ours but for anti-aliasing of slanted
+  edges (class `TEXTINK`). A clip is applied after the filter and before the mask and the opacity, and clips what is below it
+  in the box, as css-masking-1 "Order of Operations" says. `mask-image` of a gradient or a raster, `mask-mode`, `mask-repeat`,
+  `mask-position`, `mask-size`, `mask-origin`, `mask-clip` (including `no-clip`), `mask-composite` of every operator and the
+  `-webkit-mask-*` aliases are the same in both.
+* **`mask-image: none, <gradient>`:** Chromium draws the box as the gradient masks it, since `none` is a layer of transparent
+  black and adds nothing to the layer above; Firefox draws nothing. Ours follows the text and Chromium (ruling
+  `mask-image-gradients`).
+* **A mask image that fails to load** is a transparent black layer, and the box is hidden, in both browsers.
+* **`<radial-size>`** is one or two lengths or one or two extent keywords, never a keyword with a length, so
+  `ellipse(farthest-side 20px)` is invalid and clips nothing, in both browsers and in markup.
+* **`mask-border` and `mask-border-source`, unprefixed:** neither browser draws them. Chromium draws `-webkit-mask-box-image` and its
+  longhands; Firefox 158 does not. Cases for the unprefixed properties are analytic:
+  their reference page is the same picture drawn by Chromium's `-webkit-` longhands with `fill`, which is where the legacy
+  property's middle is the image's (the unprefixed one fills the middle with opaque white unless `fill` is given, css-masking-1
+  "mask-border-slice"). A mask border is applied after the mask layers, to the box they have already masked.
+* **`polygon()` with a rounding radius** (css-shapes-2 `round`): Chromium rounds the vertices; Firefox does not and draws the sharp
+  polygon (ruling `clip-path-polygon-round`).
+* **`border-shape`** (css-borders-4): Chromium draws it; Firefox 158 does not and draws the plain box. With one shape the border is
+  a stroke of the border width centered on the shape (default `half-border-box`); with two it is the area between them; the
+  box's radii are ignored (`border-shape-radius-ignored`) and the background is clipped to the outer shape.
 
 ## Using this file
 
