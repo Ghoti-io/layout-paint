@@ -90,6 +90,13 @@ partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 6
 * Gradients: `in oklab`, `in oklch`, `in srgb-linear`, `in display-p3`, `in lab`, `in hsl` with every hue method agree within
   one level between the browsers at the 5 samples read; transparent stops interpolate premultiplied in both (a
   transparent-to-blue gradient has no gray in it).
+* **A translucent color over an opaque one is truncated by both browsers and rounded to nearest by our sink.** Channel 51
+  under a 60 percent black is 30 in Chromium and in Firefox (30.6 truncated) and 31 from the sink, one level apart on
+  every pixel of the blend, so a case that uses such a value is not EXACT with either. Values that blend exactly (a
+  channel of 200 or 50 under an alpha of 0.4, whose product is a whole level) agree to the bit, and the cases that blend
+  (`top-layer-order`, the translucent borders) use only those. The difference is the sink's (`shape-scene`'s compositing
+  rule), not the painter's, and is not claimed away: a case that needs a value that does not blend exactly takes
+  ENVELOPE with a delta of 1 once `TOLERANCE` has measured one.
 
 ## 5. System colors, forced colors, highlights, focus rings
 
