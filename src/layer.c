@@ -351,7 +351,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     goto done;
   }
   if (attach == ATTACH_LOCAL && g->scroll_container) {
-    r = glaypaint_report_refuse(s->report, "background-attachment", "5.5");
+    r = glaypaint_report_refuse(s->report, "background-attachment", "5.5.1");
     goto done;
   }
   if (!area_of(s, g, clip_kind, &clip_area) || !area_of(s, g, origin_kind, &origin_area)) {

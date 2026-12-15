@@ -158,7 +158,7 @@ reorders: stacking is layout's, tested there.
   lowered, not approximated: a `round` tile is a fractional length and the picture is sampled at that length with the edges
   of the tile covering the pixels they round to; `space` snaps each destination, as Firefox does (section 6). `fixed`
   positions against the viewport through the root's chain; `local` on a box that scrolls is refused
-  (`background-attachment`, 5.5). A repeating layer has at most 65,536 tiles, and a diagnostic when it would have more.
+  (`background-attachment`, 5.5.1). A repeating layer has at most 65,536 tiles, and a diagnostic when it would have more.
 * **Pictures.** A raster is interned in the scene store as the caller decoded it (an orientation datum, a resolution and the
   color space come with it) and sampled with the scene's bilinear filter when enlarged and its area filter when reduced, or
   nearest-neighbor under `image-rendering: pixelated` and `crisp-edges`. A device pixel whose center is on the edge between
