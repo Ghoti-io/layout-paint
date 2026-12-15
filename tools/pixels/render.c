@@ -564,6 +564,24 @@ int main(int argc, char ** argv) {
     if (gshscene_sink_render(sink, &request) != GSHSCENE_OK) {
       die("shape-cpu", "the render failed");
     }
+    /* A sink that leaves something out says so in its report, and a picture with a part missing is never scored: what the scene
+       refused is reported, not dropped. */
+    {
+      GSHSCENE_Report_Summary sum;
+      if (gshscene_report_summary(srep, &sum) != GSHSCENE_OK) {
+        die("shape-cpu", "the report");
+      }
+      if (sum.by_class[GSHSCENE_ENTRY_REFUSED] > 0) {
+        for (size_t i = 0; i < gshscene_report_count(srep); i++) {
+          GSHSCENE_Report_Entry e;
+          if (gshscene_report_entry(srep, i, &e) == GSHSCENE_OK && e.entry_class == GSHSCENE_ENTRY_REFUSED) {
+            fprintf(stderr, "refused by the scene: %s\n", gshscene_reason_string(e.reason));
+          }
+        }
+        status = EXIT_REFUSED;
+        goto done;
+      }
+    }
     write_pam(argv[7], raster);
   }
 

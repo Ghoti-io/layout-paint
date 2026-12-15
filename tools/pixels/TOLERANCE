@@ -10,6 +10,11 @@
 #           resampling filter, which is not the scene's, so our pixels are held to the delta measured in MEASURED-RENDER.tsv
 #           (the same range test as ENVELOPE, against the one picture). A case that needs no filter uses `image-rendering:
 #           pixelated` and is EXACT.
+#           BLUR      a Gaussian blur (box-shadow, text-shadow, blur() and drop-shadow()): both browsers run the three-box rule for a deviation
+#           of 2.5 or more and the true Gaussian below 2 (PROBES.md section 14), and the scene runs the same rule with its own rounding
+#           of the box sizes' edges, so our pixel is within delta of the browsers' picture (the range of the two, where they split)
+#           measured in MEASURED-RENDER.tsv, at most 2 levels from a picture the browsers agree on. (That table gives the distance from the
+#           nearer picture, which for a case the browsers themselves split by up to 18 levels is up to half of that: ours lies between.)
 # MUTUAL    how far the two browsers may be from each other (the same measure) and the case still be ENVELOPE; a case
 #           further apart is a split and needs a ruling.
 # TEXTINK   delta is the ink threshold in levels from the corner pixel, ppm is read as per mille of coverage mass: a mark
@@ -20,3 +25,4 @@ ENVELOPE	1	0	MEASURED-RENDER.tsv
 MUTUAL	1	0	MEASURED.tsv
 TEXTINK	32	50	MEASURED.tsv
 FILTER	25	0	MEASURED-RENDER.tsv
+BLUR	2	0	MEASURED-RENDER.tsv

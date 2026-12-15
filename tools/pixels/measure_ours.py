@@ -16,13 +16,13 @@
 #
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""How far the renderer's picture is from the recordings, for the cases whose class allows a difference (ENVELOPE, FILTER).
+"""How far the renderer's picture is from the recordings, for the cases whose class allows a difference (ENVELOPE, FILTER, BLUR).
 
 Usage: measure_ours.py --compare COMPARE --render RENDER --fonts DIR [--write]
 
 For every case of those classes it renders the case and measures it against the picture or pictures it is held to (the
 recordings it is scored against), as `compare distance` does for two recordings. With --write the table is written to
-MEASURED-RENDER.tsv, which TOLERANCE cites for the ENVELOPE and FILTER rows; without it the table is printed and the
+MEASURED-RENDER.tsv, which TOLERANCE cites for the ENVELOPE, FILTER and BLUR rows; without it the table is printed and the
 exit status says whether the file is what is measured now. The largest of a class is the delta TOLERANCE gives it.
 """
 
@@ -40,7 +40,7 @@ import pixcase  # noqa: E402
 OUT = os.path.join(HERE, "MEASURED-RENDER.tsv")
 HEADER = ("# How far our picture is from the recordings it is held to, per case whose class allows a difference: the class, the\n"
           "# largest channel difference from the nearest of those pictures, the pixels that differ from the nearer of them, and the\n"
-          "# pixel count. TOLERANCE cites this file for the ENVELOPE and FILTER rows; `measure_ours.py --write` makes it.\n"
+          "# pixel count. TOLERANCE cites this file for the ENVELOPE, FILTER and BLUR rows; `measure_ours.py --write` makes it.\n"
           "# case\tclass\tmax\tdiffer\ttotal\n")
 
 
@@ -56,7 +56,7 @@ def measure(args):
                 continue
             problems = []
             cls, ref = check.classify(args.compare, name, case, rulings, tolerance, problems)
-            if cls not in ("ENVELOPE", "FILTER"):
+            if cls not in ("ENVELOPE", "FILTER", "BLUR"):
                 continue
             out = os.path.join(tmp, name + ".pam")
             done = subprocess.run([args.render, check.FONTS_TABLE, args.fonts, os.path.join(check.CASES, name + ".html"),
@@ -94,7 +94,7 @@ def main():
     if args.write:
         with open(OUT, "w", encoding="utf-8") as handle:
             handle.write(text)
-        for cls in ("ENVELOPE", "FILTER"):
+        for cls in ("ENVELOPE", "FILTER", "BLUR"):
             print("%s: largest difference %d" % (cls, max([r[2] for r in rows if r[1] == cls] or [0])))
         return 0
     sys.stdout.write(text)
