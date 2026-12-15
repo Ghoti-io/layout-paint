@@ -37,6 +37,7 @@
 #include "dash.h"
 #include "internal.h"
 #include "paintimg.h"
+#include "partial.h"
 #include "text.h"
 
 #include <ghoti.io/layout/paint.h>
@@ -148,6 +149,8 @@ typedef struct Ctx {
 
   /* Boxes that are drawn in more than one piece. */
   Piece * pieces;
+  GLAYPAINT_Partial partial_data;    ///< What `partial` points at, released when the next box is drawn.
+  const GLAYPAINT_Partial * partial; ///< The stretches of each border side that are drawn (border-limit, border-clip); NULL when the whole border is.
   size_t piece_cap;
 
   /* The canvas. */
@@ -763,15 +766,11 @@ static void cut_end(const double o[2], const double in[2], const double center[2
 /** The region of `n` consecutive sides from `first`, clockwise, as a polygon: the outer corners they pass, then back by
     the cuts to the center. Where the neighbor at an end draws nothing the side takes the whole corner (its inner edge runs
     out to the outer one), as the pinned browsers draw it. */
-static GLAYPAINT_Result run_path(Ctx * c, const Rect * o, const Rect * in, int first, int n, bool start_drawn, bool end_drawn, GSHGEOM_Path ** out) {
+static int run_points(const Rect * o, const Rect * in, int first, int n, bool start_drawn, bool end_drawn, double pts[12][2]) {
   double oc[4][2] = {{o->x, o->y}, {o->x + o->w, o->y}, {o->x + o->w, o->y + o->h}, {o->x, o->y + o->h}};
   double ic[4][2] = {{in->x, in->y}, {in->x + in->w, in->y}, {in->x + in->w, in->y + in->h}, {in->x, in->y + in->h}};
   double center[2] = {o->x + o->w / 2, o->y + o->h / 2};
-  double pts[12][2];
   int count = 0, last = (first + n - 1) & 3, end_corner = (first + n) & 3, start_corner = first;
-  GSHGEOM_Path * p = NULL;
-  GLAYPAINT_Result r;
-  GSHGEOM_Point q[12];
   for (int k = 0; k <= n; k++) {
     pts[count][0] = oc[(first + k) & 3][0];
     pts[count][1] = oc[(first + k) & 3][1];
@@ -807,6 +806,15 @@ static GLAYPAINT_Result run_path(Ctx * c, const Rect * o, const Rect * in, int f
     pts[count][1] = horizontal ? ic[start_corner][1] : oc[start_corner][1];
     count++;
   }
+  return count;
+}
+
+static GLAYPAINT_Result run_path(Ctx * c, const Rect * o, const Rect * in, int first, int n, bool start_drawn, bool end_drawn, GSHGEOM_Path ** out) {
+  double pts[12][2];
+  int count = run_points(o, in, first, n, start_drawn, end_drawn, pts);
+  GSHGEOM_Path * p = NULL;
+  GLAYPAINT_Result r;
+  GSHGEOM_Point q[12];
   if ((r = path_new(c, &p)) != GLAYPAINT_OK) {
     return r;
   }
@@ -1142,6 +1150,116 @@ static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const 
   return GLAYPAINT_OK;
 }
 
+/** `poly` (n points) cut to the half-plane where coordinate `axis` is at least `v` (`keep_ge`) or at most `v`; the points kept, at most n + 1. */
+static int poly_halfplane(double poly[][2], int n, int axis, double v, bool keep_ge, double out[][2]) {
+  int count = 0;
+  for (int i = 0; i < n; i++) {
+    const double * a = poly[i], * b = poly[(i + 1) % n];
+    bool ain = keep_ge ? a[axis] >= v : a[axis] <= v, bin = keep_ge ? b[axis] >= v : b[axis] <= v;
+    if (ain) {
+      out[count][0] = a[0];
+      out[count][1] = a[1];
+      count++;
+    }
+    if (ain != bin) {
+      double t = (v - a[axis]) / (b[axis] - a[axis]);
+      out[count][0] = a[0] + t * (b[0] - a[0]);
+      out[count][1] = a[1] + t * (b[1] - a[1]);
+      count++;
+    }
+  }
+  return count;
+}
+
+/** Add to `path` the part of side `s`'s wedge that lies in each of the stretches `partial` draws of it (a closed polygon each). */
+static GLAYPAINT_Result add_side_stretches(GSHGEOM_Path * path, const Rect * o, const Rect * in, int s, bool start_drawn, bool end_drawn,
+    const GLAYPAINT_Partial * partial) {
+  double wedge[12][2];
+  int n = run_points(o, in, s, 1, start_drawn, end_drawn, wedge);
+  bool horizontal = s == GLAYPAINT_TOP || s == GLAYPAINT_BOTTOM;
+  int axis = horizontal ? 0 : 1;
+  double from = horizontal ? o->x : o->y;
+  size_t spans = partial->limited[s] ? partial->n[s] : 1;
+  for (size_t k = 0; k < spans; k++) {
+    double a[26][2], b[26][2];
+    int na = n, nb;
+    GSHGEOM_Point q;
+    memcpy(a, wedge, (size_t)n * sizeof a[0]);
+    if (partial->limited[s]) {
+      nb = poly_halfplane(a, na, axis, from + partial->span[s][2 * k], true, b);
+      na = poly_halfplane(b, nb, axis, from + partial->span[s][2 * k + 1], false, a);
+    }
+    if (na < 3) {
+      continue;
+    }
+    for (int i = 0; i < na; i++) {
+      q.x = a[i][0];
+      q.y = a[i][1];
+      q.z = 0;
+      if ((i == 0 ? gshgeom_path_move_to(path, q) : gshgeom_path_line_to(path, q)) != GSHGEOM_OK) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+    }
+    if (gshgeom_path_close(path) != GSHGEOM_OK) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+/**
+ * A border some of whose sides are drawn in stretches only (border-limit, border-clip). Each run of alike sides is clipped to
+ * the union of its sides' wedges cut to their stretches, drawn as one path so that two sides that meet at a corner leave no seam.
+ */
+static GLAYPAINT_Result draw_border_partial(Ctx * c, Aff map, const RRect * outer, const Side sides[4]) {
+  double w[4];
+  RRect inner;
+  bool ring_alike;
+  GLAYPAINT_Result r;
+  for (int k = 0; k < 4; k++) {
+    w[k] = sides[k].w;
+  }
+  inner = rrect_inset(outer, w);
+  ring_alike = side_merges(sides, 0, 1) && side_merges(sides, 1, 2) && side_merges(sides, 2, 3) && side_merges(sides, 3, 0);
+  for (int s = 0; s < 4; s++) {
+    GSHGEOM_Path * clip = NULL;
+    int n = 1;
+    if (!side_visible(&sides[s]) || (ring_alike ? s != 0 : side_merges(sides, (s + 3) & 3, s))) {
+      continue; /* not drawn, or the end of a run that an earlier side starts (the four alike are one run from the top) */
+    }
+    while (n < 4 && side_merges(sides, (s + n - 1) & 3, (s + n) & 3)) {
+      n++;
+    }
+    if ((r = path_new(c, &clip)) != GLAYPAINT_OK) {
+      return r;
+    }
+    for (int k = 0; k < n; k++) {
+      int side = (s + k) & 3;
+      if ((r = add_side_stretches(clip, &outer->r, &inner.r, side, side_visible(&sides[(side + 3) & 3]), side_visible(&sides[(side + 1) & 3]),
+               c->partial)) != GLAYPAINT_OK) {
+        gshgeom_path_destroy(clip);
+        return r;
+      }
+    }
+    if ((r = clip_push_path(c, clip, map)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (sides[s].style == BS_DOTTED || sides[s].style == BS_DASHED) {
+      r = run_stroke(c, map, outer, sides, s, n);
+    }
+    else {
+      r = side_ring(c, map, outer, sides, s);
+    }
+    if (r != GLAYPAINT_OK) {
+      return r;
+    }
+    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
 /** A border (or an outline, as one uniform border) around `outer`, each side in its own style, width and color. */
 static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const Side sides[4]) {
   double w[4];
@@ -1154,6 +1272,9 @@ static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const
   }
   if (!any) {
     return GLAYPAINT_OK;
+  }
+  if (c->partial) {
+    return draw_border_partial(c, map, outer, sides);
   }
   inner = rrect_inset(outer, w);
   /* Four sides alike in style and color are one ring (or two): cutting them at the corners would leave a seam. */
@@ -1396,6 +1517,25 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     sides[k].w = bw[k];
   }
 
+  /* Partial borders: the stretches of each side that are drawn. */
+  glaypaint__partial_free(c->painter, &c->partial_data);
+  c->partial = NULL;
+  {
+    double rx[4], ry[4];
+    for (int k = 0; k < 4; k++) {
+      rx[k] = outer.c[k].rx;
+      ry[k] = outer.c[k].ry;
+    }
+    if ((r = glaypaint__partial_read(c->painter, style, zoom, c->dpr, outer.r.w, outer.r.h, rx, ry, &c->partial_data)) != GLAYPAINT_OK) {
+      return r;
+    }
+    for (int k = 0; k < 4; k++) {
+      if (c->partial_data.limited[k]) {
+        c->partial = &c->partial_data;
+      }
+    }
+  }
+
   /* The background color, in the area background-clip names. The root's goes to the canvas, and the body's when it went too. */
   {
     double rgba[4];
@@ -1521,6 +1661,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     if (!image_drawn && (r = draw_border(c, map, &outer, sides)) != GLAYPAINT_OK) {
       return r;
     }
+    c->partial = NULL; /* an outline is drawn whole whatever the border is */
   }
 
   /* The outline is drawn with the others of its group, after the content. */
@@ -2026,6 +2167,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.outlines);
     a->free_fn(a->ctx, c.frames);
     a->free_fn(a->ctx, c.pieces);
+    glaypaint__partial_free(painter, &c.partial_data);
     a->free_fn(a->ctx, c.checked);
   }
   glaypaint__text_end(c.text);

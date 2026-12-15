@@ -87,6 +87,16 @@ GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Er
     FIND(p->padding[i], padding[i]);
     FIND(p->radius[i], radius[i]);
   }
+  {
+    static const char * const clip[4] = {"border-top-clip", "border-right-clip", "border-bottom-clip", "border-left-clip"};
+    static const char * const shape[4] = {"corner-top-left-shape", "corner-top-right-shape", "corner-bottom-right-shape",
+        "corner-bottom-left-shape"};
+    for (int i = 0; i < 4; i++) {
+      FIND(p->border_clip[i], clip[i]);
+      FIND(p->corner_shape[i], shape[i]);
+    }
+    FIND(p->border_limit, "border-limit");
+  }
   FIND(p->background_color, "background-color");
   FIND(p->background_clip, "background-clip");
   FIND(p->background_image, "background-image");

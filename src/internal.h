@@ -48,6 +48,8 @@ enum { GLAYPAINT_TL = 0, GLAYPAINT_TR, GLAYPAINT_BR, GLAYPAINT_BL };
 typedef struct GLAYPAINT_Props {
   GMARK_CSS_Property_Id border_color[4], border_style[4], border_width[4], padding[4];
   GMARK_CSS_Property_Id radius[4];
+  GMARK_CSS_Property_Id border_limit, border_clip[4]; ///< `border-limit` and the physical `border-*-clip`, top, right, bottom, left.
+  GMARK_CSS_Property_Id corner_shape[4];             ///< The physical `corner-*-shape`, in the order of the radii.
   GMARK_CSS_Property_Id background_color, background_clip, background_image;
   GMARK_CSS_Property_Id outline_color, outline_style, outline_width, outline_offset;
   GMARK_CSS_Property_Id visibility, color, box_sizing;

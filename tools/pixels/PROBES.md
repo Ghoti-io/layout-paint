@@ -228,6 +228,16 @@ cases of that name:
   the background), no side that is `none` or `hidden`, and the whole band for groove, ridge, inset and outset
   (`bg-clip-border-area-styles`, `bg-clip-border-area-dotted`; Firefox clips to nothing, the pinned version has no
   border-area).
+* **Partial borders** (`border-limit`, `border-*-clip`) are drawn by neither pinned browser: a declaration is dropped and
+  the whole border is drawn. Their cases are `analytic`, each with a reference page that draws the whole border and masks
+  what the property leaves out with boxes in the page color, the way the draft draws its own examples. A border
+  whose corners are square or whose cut falls on a straight side matches the reference to the bit; a rounded ring is
+  anti-aliased differently by the two browsers (64 levels, 224 pixels apart in every case with a curve), so those
+  cases are ruled to Chromium's ring and compared by ink marks. Read from the draft: a stretch is measured along the
+  whole side of the border box, from its left or top end; a corner area is the radius box; `corners` and a side keyword draw a
+  corner whole, both of its halves; a length reaches into the side from the edge of the corner area, a percentage from the
+  corner of the border box. Where the text leaves a point open (the draft is marked not ready for implementation) the
+  reading is the one the draft's own examples draw, and each such reading is a case here.
 * **Outlines** follow the same layout as the border of the box grown by the offset and the width.
 * Firefox places the dots of a straight side where Chromium does and differs in the anti-aliasing of their edge; it
   lays dashes and rounded borders out differently. `MEASURED.tsv` has how far apart the two are per case.
