@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mask-with-clip-path-opacity</title>
+<meta name="spec" content="css-masking-1 §the-mask-image">
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="assert" content="Clip, mask and opacity all apply to the box: the result is as if each were applied in turn.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;clip-path:circle(30px);mask-image:linear-gradient(90deg,#000,transparent);opacity:.7"></div>
+<div class=b style="left:100px;top:10px;filter:blur(1px);clip-path:inset(4px);mask-image:linear-gradient(#000,transparent)"></div>

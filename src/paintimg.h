@@ -45,6 +45,8 @@ typedef struct GLAYPAINT_ImageProps {
   GMARK_CSS_Property_Id border_image_source, border_image_slice, border_image_width, border_image_outset, border_image_repeat;
   GMARK_CSS_Property_Id object_fit, object_position, object_view_box, image_rendering, image_orientation, image_resolution, list_style_image, image_animation, content;
   GMARK_CSS_Property_Id padding[4];
+  GMARK_CSS_Property_Id mask_image, mask_mode, mask_repeat, mask_position, mask_size, mask_origin, mask_clip, mask_composite;
+  GMARK_CSS_Property_Id mask_border_source, mask_border_slice, mask_border_width, mask_border_outset, mask_border_repeat, mask_border_mode;
 } GLAYPAINT_ImageProps;
 
 /** An axis-aligned rectangle in device pixels. */
@@ -196,8 +198,33 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
 GLAYPAINT_Result glaypaint__picture_draw(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, GLAYPAINT_Picture * pic,
     double size_w, double size_h, GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip, const GLAYPAINT_Rect * window);
 
+/** The properties of one kind of image layer: `background-*`, or `mask-*` (mask.c), which the same tiling draws. A zero is absent. */
+typedef struct GLAYPAINT_LayerIds {
+  GMARK_CSS_Property_Id image, repeat, repeat_x, repeat_y, size, position, position_x, position_y, origin, clip, attachment;
+  bool mask; ///< The layers are mask layers: their boxes may be the geometry boxes, `no-clip` is a clip, and a refusal names `mask-*`.
+} GLAYPAINT_LayerIds;
+
+/**
+ * Run `paint` (which draws what a `background-clip: text` layer or color shows) cut to the geometry of the box's text: the surface's
+ * `clip_text` draws the text. Refused as `background-clip` (5.3.2) when the surface has none.
+ */
+GLAYPAINT_Result glaypaint__text_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg);
+
+/** Draw layer `index` (0 is the top) of the layers `ids` names. */
+GLAYPAINT_Result glaypaint__draw_layer(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_LayerIds * ids, size_t index);
+/** How many layers the list property `image` has (one for a value that is not a list). */
+size_t glaypaint__layer_count(const GMARK_CSS_Computed_Style * style, GMARK_CSS_Property_Id image);
+
 /** Fill a rectangle with a solid color through `map`. */
 GLAYPAINT_Result glaypaint__fill_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GLAYPAINT_Rect r, const double rgba[4]);
+
+/** The border (0), padding (1) or content (2) edge of a box, rounded as it is, or (3) the unlimited painting area of `no-clip`: false where the padding is not known (layer.c). */
+bool glaypaint__box_edge(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, GLAYPAINT_RoundRect * out);
+
+/** Add the outline of a rounded rectangle (its corner shaping included) to `path`. */
+GSHGEOM_Result glaypaint__path_add_round_rect(GSHGEOM_Path * path, const GLAYPAINT_RoundRect * rr);
+/** Push a clip of `path` (which is destroyed) with the fill rule `rule` through `map`; the caller pops it with ::glaypaint__clip_pop. */
+GLAYPAINT_Result glaypaint__clip_push_path(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule);
 
 /** Push, and pop, a clip of a rounded rectangle through `map`. */
 GLAYPAINT_Result glaypaint__clip_round_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, const GLAYPAINT_RoundRect * rr);
@@ -247,16 +274,20 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
  * Draw the background layers of a box, last layer first (below), each in the area its `background-clip` names, over the
  * color the caller has already drawn (CSS Backgrounds 3, 2.1: the color is below every layer).
  */
-/**
- * Run `paint` (which draws what a `background-clip: text` layer or color shows) cut to the geometry of the box's text: the surface's
- * `clip_text` draws the text. Refused as `background-clip` (5.3.2) when the surface has none.
- */
-GLAYPAINT_Result glaypaint__text_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg);
-
 GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g);
 
 /** Draw a box's `border-image` in place of its border; sets `*drawn` when it did (the border style is then not drawn). */
 GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool * drawn);
+
+/** The five properties of a border image: `border-image-*`, or `mask-border-*` (mask.c), which the same slicing draws. */
+typedef struct GLAYPAINT_BorderImageIds {
+  GMARK_CSS_Property_Id source, slice, width, outset, repeat;
+  bool mask; ///< A mask border: the middle piece, unless `fill`, is opaque white, and a refusal names `mask-border-*`.
+} GLAYPAINT_BorderImageIds;
+
+/** A border image drawn from the properties `ids` name. */
+GLAYPAINT_Result glaypaint__draw_border_image_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_BorderImageIds * ids,
+    bool * drawn);
 
 /** Draw a replaced element's picture in its content box, with `object-fit`, `object-position` and the box's radii. */
 GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo);

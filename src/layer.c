@@ -34,7 +34,7 @@
 #include <string.h>
 
 enum { REPEAT_REPEAT, REPEAT_SPACE, REPEAT_ROUND, REPEAT_NONE };
-enum { AREA_BORDER, AREA_PADDING, AREA_CONTENT, AREA_TEXT, AREA_BORDER_AREA };
+enum { AREA_BORDER, AREA_PADDING, AREA_CONTENT, AREA_TEXT, AREA_BORDER_AREA, AREA_NOCLIP };
 enum { ATTACH_SCROLL, ATTACH_LOCAL, ATTACH_FIXED };
 enum { TILES_MAX = 1u << 16 };
 
@@ -71,7 +71,10 @@ static int read_repeat(const GMARK_CSS_Value * v) {
 
 static int read_area(const GMARK_CSS_Value * v) {
   if (glaypaint__is_keyword(v, "padding-box")) return AREA_PADDING;
-  if (glaypaint__is_keyword(v, "content-box")) return AREA_CONTENT;
+  /* The geometry boxes of `mask-clip` and `mask-origin` (CSS Masking 1, "Reference Boxes"): a CSS box has no SVG viewport, so
+     fill-box is its content box and stroke-box and view-box are its border box; `no-clip` is only for the painting area. */
+  if (glaypaint__is_keyword(v, "content-box") || glaypaint__is_keyword(v, "fill-box")) return AREA_CONTENT;
+  if (glaypaint__is_keyword(v, "no-clip")) return AREA_NOCLIP;
   if (glaypaint__is_keyword(v, "text")) return AREA_TEXT;
   if (glaypaint__is_keyword(v, "border-area")) return AREA_BORDER_AREA;
   return AREA_BORDER;
@@ -117,6 +120,17 @@ static bool area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g
     *out = base;
     return true;
   }
+  if (which == AREA_NOCLIP) {
+    /* No painting limit: a square rectangle about the border box, as far out as the viewport is wide and high on each side, which
+       is as far as anything the box shows can lie. */
+    double ex = s->viewport_w > 1 ? s->viewport_w : 1, ey = s->viewport_h > 1 ? s->viewport_h : 1;
+    memset(out, 0, sizeof *out);
+    out->r.x = base.r.x - ex;
+    out->r.y = base.r.y - ey;
+    out->r.w = base.r.w + 2 * ex;
+    out->r.h = base.r.h + 2 * ey;
+    return true;
+  }
   for (int k = 0; k < 4; k++) {
     ins[k] = bw[k];
   }
@@ -135,6 +149,11 @@ static bool area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g
   }
   *out = inset(&base, ins);
   return true;
+}
+
+/** The border (0), padding (1) or content (2) edge of the box, rounded as it is, or (3) the unlimited painting area of `mask-clip: no-clip` (clippath.c, mask.c): false where the padding is not known. */
+bool glaypaint__box_edge(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, GLAYPAINT_RoundRect * out) {
+  return area_of(s, g, which == 0 ? AREA_BORDER : which == 1 ? AREA_PADDING : which == 2 ? AREA_CONTENT : AREA_NOCLIP, false, out);
 }
 
 /**
@@ -378,10 +397,9 @@ static bool axis_tiles(int mode, double area0, double alen, double t, double p, 
 
 /* ---- one layer --------------------------------------------------------------------------------------------------- */
 
-static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, size_t index) {
-  const GLAYPAINT_ImageProps * P = s->painter->images;
+static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_LayerIds * P, size_t index) {
   const GMARK_CSS_Computed_Style * style = g->style;
-  const GMARK_CSS_Value * imgv = layer_at(gmark_css_computed_root(style, P->bg_image), index, NULL);
+  const GMARK_CSS_Value * imgv = layer_at(gmark_css_computed_root(style, P->image), index, NULL);
   GLAYPAINT_Picture pic;
   GLAYPAINT_Result r;
   GLAYPAINT_RoundRect clip_area, origin_area;
@@ -407,28 +425,35 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   }
   {
     /* `background-repeat` holds the pair a declaration of the shorthand gave; -x and -y hold what a longhand gave. */
-    const GMARK_CSS_Value * pair = layer_at(gmark_css_computed_root(style, P->bg_repeat), index, NULL);
+    const GMARK_CSS_Value * pair = layer_at(gmark_css_computed_root(style, P->repeat), index, NULL);
     const GMARK_CSS_Value * px = pair && pair->kind == GMARK_CSS_VAL_LIST && pair->child_count > 0 ? &pair->children[0] : pair;
     const GMARK_CSS_Value * py = pair && pair->kind == GMARK_CSS_VAL_LIST && pair->child_count > 1 ? &pair->children[1] : px;
-    if (!gmark_css_computed_is_initial(style, P->bg_repeat_x)) {
-      px = layer_at(gmark_css_computed_root(style, P->bg_repeat_x), index, NULL);
+    if (P->repeat_x && !gmark_css_computed_is_initial(style, P->repeat_x)) {
+      px = layer_at(gmark_css_computed_root(style, P->repeat_x), index, NULL);
     }
-    if (!gmark_css_computed_is_initial(style, P->bg_repeat_y)) {
-      py = layer_at(gmark_css_computed_root(style, P->bg_repeat_y), index, NULL);
+    if (P->repeat_y && !gmark_css_computed_is_initial(style, P->repeat_y)) {
+      py = layer_at(gmark_css_computed_root(style, P->repeat_y), index, NULL);
     }
     rep_x = read_repeat(px);
     rep_y = read_repeat(py);
   }
-  clip_kind = read_area(layer_at(gmark_css_computed_root(style, P->bg_clip), index, NULL));
-  origin_kind = read_area(layer_at(gmark_css_computed_root(style, P->bg_origin), index, NULL));
+  clip_kind = read_area(layer_at(gmark_css_computed_root(style, P->clip), index, NULL));
+  origin_kind = read_area(layer_at(gmark_css_computed_root(style, P->origin), index, NULL));
+  if (origin_kind == AREA_NOCLIP) {
+    origin_kind = AREA_BORDER; /* not a value of `mask-origin`; it cannot reach here */
+  }
   {
-    const GMARK_CSS_Value * a = layer_at(gmark_css_computed_root(style, P->bg_attachment), index, NULL);
+    const GMARK_CSS_Value * a = P->attachment ? layer_at(gmark_css_computed_root(style, P->attachment), index, NULL) : NULL;
     attach = glaypaint__is_keyword(a, "fixed") ? ATTACH_FIXED : glaypaint__is_keyword(a, "local") ? ATTACH_LOCAL : ATTACH_SCROLL;
     /* CSS Transforms 1, "transform-rendering": for an element a transform affects, `fixed` is treated as `scroll`, unless the
        background went to the canvas, which no transform affects. */
     if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {
       attach = ATTACH_SCROLL;
     }
+  }
+  if (clip_kind == AREA_TEXT && P->mask) {
+    r = glaypaint_report_refuse(s->report, "mask-clip", "5.3.2");
+    goto done;
   }
   if (clip_kind == AREA_BORDER_AREA) {
     r = glaypaint_report_refuse(s->report, "background-clip", "5.2.2");
@@ -465,7 +490,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   aw = origin_area.r.w;
   ah = origin_area.r.h;
 
-  if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_size), index, NULL), &size_toks, &size_n)) != GLAYPAINT_OK) {
+  if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->size), index, NULL), &size_toks, &size_n)) != GLAYPAINT_OK) {
     goto done;
   }
   if (!resolve_size(s, g, &pic, size_toks, size_n, aw, ah, &size)) {
@@ -499,8 +524,8 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   basis[0] = aw - tw;
   basis[1] = ah - th;
   {
-    bool xi = gmark_css_computed_is_initial(style, P->bg_position_x), yi = gmark_css_computed_is_initial(style, P->bg_position_y);
-    if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position), index, NULL), &pos, &pos_n)) != GLAYPAINT_OK) {
+    bool xi = !P->position_x || gmark_css_computed_is_initial(style, P->position_x), yi = !P->position_y || gmark_css_computed_is_initial(style, P->position_y);
+    if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->position), index, NULL), &pos, &pos_n)) != GLAYPAINT_OK) {
       goto done;
     }
     posn[0].pct = posn[0].len = posn[1].pct = posn[1].len = 0;
@@ -512,14 +537,14 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     }
     if (!xi || !yi) {
       if (!xi) {
-        if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position_x), index, NULL), &px_toks, &px_n)) != GLAYPAINT_OK ||
+        if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->position_x), index, NULL), &px_toks, &px_n)) != GLAYPAINT_OK ||
             !glaypaint__read_axis(px_toks, px_n, false, g->zoom, s->dpr, basis[0], &posn[0])) {
           r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-x", "5.4.2");
           goto done;
         }
       }
       if (!yi) {
-        if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->bg_position_y), index, NULL), &py_toks, &py_n)) != GLAYPAINT_OK ||
+        if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->position_y), index, NULL), &py_toks, &py_n)) != GLAYPAINT_OK ||
             !glaypaint__read_axis(py_toks, py_n, true, g->zoom, s->dpr, basis[1], &posn[1])) {
           r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-y", "5.4.2");
           goto done;
@@ -665,31 +690,58 @@ GLAYPAINT_Result glaypaint__text_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_
 
 typedef struct OneLayer {
   const GLAYPAINT_BoxGeometry * g;
+  const GLAYPAINT_LayerIds * ids;
   size_t index;
 } OneLayer;
 
 static GLAYPAINT_Result paint_one(const GLAYPAINT_Surface * s, void * arg) {
   const OneLayer * o = arg;
-  return draw_one(s, o->g, o->index);
+  return draw_one(s, o->g, o->ids, o->index);
 }
 
-static GLAYPAINT_Result draw_layer_masked(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, size_t index) {
-  OneLayer o = {g, index};
-  if (!g->canvas && read_area(layer_at(gmark_css_computed_root(g->style, s->painter->images->bg_clip), index, NULL)) == AREA_TEXT) {
+static GLAYPAINT_Result draw_layer_masked(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_LayerIds * ids, size_t index) {
+  OneLayer o = {g, ids, index};
+  if (!ids->mask && !g->canvas && read_area(layer_at(gmark_css_computed_root(g->style, ids->clip), index, NULL)) == AREA_TEXT) {
     return glaypaint__text_clipped(s, paint_one, &o);
   }
-  return draw_one(s, g, index);
+  return draw_one(s, g, ids, index);
+}
+
+GLAYPAINT_Result glaypaint__draw_layer(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_LayerIds * ids, size_t index) {
+  return draw_layer_masked(s, g, ids, index);
+}
+
+size_t glaypaint__layer_count(const GMARK_CSS_Computed_Style * style, GMARK_CSS_Property_Id image) {
+  size_t count = 0;
+  const GMARK_CSS_Value * v = gmark_css_computed_root(style, image);
+  if (v) {
+    (void)layer_at(v, 0, &count);
+  }
+  return count;
 }
 
 GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g) {
   const char * missing = NULL;
   const GLAYPAINT_ImageProps * P = glaypaint__image_props(s->painter, &missing);
+  GLAYPAINT_LayerIds ids;
   const GMARK_CSS_Value * bg;
   size_t count = 0;
   GLAYPAINT_Result r;
   if (!P) {
     return missing ? GLAYPAINT_ERR_INVALID : GLAYPAINT_ERR_OOM;
   }
+  memset(&ids, 0, sizeof ids);
+  ids.image = P->bg_image;
+  ids.repeat = P->bg_repeat;
+  ids.repeat_x = P->bg_repeat_x;
+  ids.repeat_y = P->bg_repeat_y;
+  ids.size = P->bg_size;
+  ids.position = P->bg_position;
+  ids.position_x = P->bg_position_x;
+  ids.position_y = P->bg_position_y;
+  ids.origin = P->bg_origin;
+  ids.clip = P->bg_clip;
+  ids.attachment = P->bg_attachment;
   bg = gmark_css_computed_root(g->style, P->bg_image);
   if (!bg) {
     return GLAYPAINT_OK;
@@ -707,7 +759,7 @@ GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYP
         return r;
       }
     }
-    r = draw_layer_masked(s, g, i);
+    r = draw_layer_masked(s, g, &ids, i);
     if (mode != GSHSCENE_COMPOSITE_SRC_OVER) {
       GLAYPAINT_Result p = glaypaint__group_pop(s->list);
       r = r != GLAYPAINT_OK ? r : p;

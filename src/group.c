@@ -26,6 +26,7 @@
  */
 
 #include "group.h"
+#include "mask.h"
 
 #include "filter.h"
 
@@ -126,11 +127,12 @@ GLAYPAINT_Result glaypaint__group_effect(const GLAYPAINT_Painter * painter, cons
   out->isolate = glaypaint__is_keyword(gmark_css_computed_root(style, isolation), "isolate");
   out->filtered = glaypaint__filter_active(painter, style, false);
   out->backdrop = glaypaint__filter_active(painter, style, true);
+  out->masked = glaypaint__mask_active(painter, style);
   return GLAYPAINT_OK;
 }
 
 bool glaypaint__group_effect_visible(const GLAYPAINT_GroupEffect * e) {
-  return e->opacity < 1.0 || e->blends || e->filtered || e->backdrop;
+  return e->opacity < 1.0 || e->blends || e->filtered || e->backdrop || e->masked;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -209,12 +211,22 @@ void glaypaint__group_plan_free(const GLAYPAINT_Painter * painter, GLAYPAINT_Gro
 /* ---------------------------------------------------------------------------------------------------------------- */
 
 GLAYPAINT_Result glaypaint__group_push(GSHSCENE_List * list, const GLAYPAINT_GroupEffect * e) {
+  return glaypaint__group_push_full(list, e, NULL, NULL);
+}
+
+GLAYPAINT_Result glaypaint__group_push_full(GSHSCENE_List * list, const GLAYPAINT_GroupEffect * e, const GSHSCENE_Resource * filter,
+    const GSHSCENE_Resource * mask) {
   GSHSCENE_Group g;
   GSHSCENE_Result s;
   memset(&g, 0, sizeof g);
   g.opacity = e->opacity;
   g.composite = (uint32_t)e->blend;
   g.isolation = GSHSCENE_ISOLATION_ISOLATED;
+  g.filter = filter;
+  if (filter) {
+    g.filter_mode = GSHSCENE_FILTER_MODE_OWN;
+  }
+  g.soft_mask = mask; /* the placement map stays zero-filled: the mask's space is the items' */
   s = gshscene_list_group_push(list, &g, 0, 0.0);
   if (s == GSHSCENE_OK) {
     return GLAYPAINT_OK;

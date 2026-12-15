@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mask-composite</title>
+<meta name="spec" content="css-masking-1 §the-mask-composite">
+<meta name="spec" content="css-masking-1 §layering">
+<meta name="assert" content="Layers are composited from the bottom up, each with the operator it names against everything below it; the bottom layer's operator is not used.">
+<meta name="pixel-viewport" content="260 190">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;mask-image:linear-gradient(#000 0 50%,transparent 0),linear-gradient(90deg,#000 0 50%,transparent 0);mask-composite:add"></div>
+<div class=b style="left:90px;top:10px;mask-image:linear-gradient(#000 0 50%,transparent 0),linear-gradient(90deg,#000 0 50%,transparent 0);mask-composite:subtract"></div>
+<div class=b style="left:170px;top:10px;mask-image:linear-gradient(#000 0 50%,transparent 0),linear-gradient(90deg,#000 0 50%,transparent 0);mask-composite:intersect"></div>
+<div class=b style="left:10px;top:100px;mask-image:linear-gradient(#000 0 50%,transparent 0),linear-gradient(90deg,#000 0 50%,transparent 0);mask-composite:exclude"></div>
+<div class=b style="left:90px;top:100px;mask-image:linear-gradient(#000 0 30%,transparent 0),linear-gradient(90deg,#000 0 60%,transparent 0),radial-gradient(#000 70%,transparent 72%);mask-composite:subtract,add"></div>
+<div class=b style="left:170px;top:100px;mask-image:linear-gradient(#000 0 50%,transparent 0),linear-gradient(90deg,#000 0 50%,transparent 0);mask-composite:intersect,add"></div>

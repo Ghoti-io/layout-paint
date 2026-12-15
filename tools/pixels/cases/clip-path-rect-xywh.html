@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-rect-xywh</title>
+<meta name="spec" content="css-shapes-1 §supported-basic-shapes">
+<meta name="assert" content="rect() takes insets from the top, right, bottom and left of the reference box, auto being the edge, and xywh() takes a position and a size, both with an optional round.">
+<meta name="pixel-viewport" content="260 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;clip-path:rect(10px 50px 50px 10px)"></div>
+<div class=b style="left:90px;top:10px;clip-path:rect(auto 80% auto 20% round 10px)"></div>
+<div class=b style="left:170px;top:10px;clip-path:xywh(10px 5px 70% 40px round 6px)"></div>

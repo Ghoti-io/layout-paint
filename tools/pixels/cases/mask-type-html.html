@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mask-type-html</title>
+<meta name="spec" content="css-masking-1 §the-mask-type">
+<meta name="assert" content="mask-type is the preference of a mask element and has no effect on a mask image of a CSS box.">
+<meta name="pixel-viewport" content="200 100">
+<meta name="oracle" content="analytic mask-type belongs to the mask element; neither browser applies it to a CSS image">
+<meta name="reference" content="mask-type-html-reference">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;mask-image:linear-gradient(90deg,#000,#fff);mask-type:alpha"></div>
+<div class=b style="left:100px;top:10px;mask-image:linear-gradient(90deg,#000,#fff);mask-type:luminance"></div>

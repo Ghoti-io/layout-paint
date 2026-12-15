@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-invalid</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="assert" content="A value that is not valid leaves the box unclipped, and none clips nothing; a path() whose string is not path data is not a valid value.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+.b { width: 50px; height: 50px; }
+</style>
+<div class=b style="left:10px;top:10px;clip-path:none"></div>
+<div class=b style="left:80px;top:10px;clip-path:path('not a path')"></div>
+<div class=b style="left:150px;top:10px;clip-path:circle(-5px)"></div>

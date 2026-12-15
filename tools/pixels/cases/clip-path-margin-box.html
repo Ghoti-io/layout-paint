@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-margin-box</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="spec" content="css-shapes-1 §shapes-from-box-values">
+<meta name="assert" content="The margin box is the reference box that takes the margins into the box: a shape in it reaches out over them, and a box alone clips to the margin edge with its radii grown by the margin.">
+<meta name="pixel-viewport" content="260 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+.b { width: 40px; height: 40px; border-radius: 12px; }
+</style>
+<div class=b style="left:20px;top:20px;margin:10px;clip-path:margin-box"></div>
+<div class=b style="left:110px;top:20px;margin:6px 14px;clip-path:inset(0) margin-box"></div>
+<div class=b style="left:200px;top:20px;margin:10px;clip-path:circle(farthest-side) margin-box"></div>

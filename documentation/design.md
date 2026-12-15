@@ -508,8 +508,8 @@ recordings are bit-identical (the class `FILTER` does the same for resampling, s
 is the pin: `tools/pixels/MEASURED-RENDER.tsv` shows the largest difference of every case of the family, and none is above one.
 A case that is exact stays exact. The measurement, its formula and the candidates it rejected are `PROBES.md` 13.
 
-**Not built.** `filter`, `mask`, `clip-path` and `backdrop-filter` on a context that is also a group are drawn by 5.9 and 5.10
-and refused by name until then: the context they make is still a group here. A transform makes a context and a group
+**Not built.** `backdrop-filter` on a context that is also a group is refused by name (section 16). `filter` (5.9), `mask` and
+`clip-path` (section 18) are drawn: the context they make is a group here, and its effects are applied in the order the text gives. A transform makes a context and a group
 (section 17). The painter groups exactly the contexts that layout's paint list has. `container-type` and `offset-path` are
 stacking contexts in the text of their drafts and in neither pinned browser, whose blending children blend with the page past
 them; no case asserts either, and the difference is a question for the text.
@@ -600,3 +600,40 @@ it maps is dropped. The painter composes the nodes and draws; it does not read t
 * **Not built (5.11b).** The 3D rendering context: `perspective`, `perspective-origin`, `transform-style: preserve-3d`, the depth
   sort and splitting of the planes of one context and `backface-visibility` for a plane in one. The matrices layout hands for them
   are already complete; what is missing is the scene's planar projective map.
+
+## 18. Clip paths, masks and border shapes
+
+`clip-path` and `clip` (`src/clippath.c`), `mask-*` and `-webkit-mask-*` (`src/mask.c`) and `border-shape` (`src/bordershape.c`).
+All three are built from the shape waist's paths, clips, soft masks and group operators; nothing is rasterized by the painter.
+
+* **Order.** A box's effects are applied as css-masking-1 "Order of Operations" gives: the filter, then the clip, then the mask,
+  then the opacity, and then the blend. A `clip-path` is a scene clip pushed around the box's whole group, after the clips of its
+  chain are closed, so it also clips the descendants the box paints. Its map is the box's own (a transform moves it, as it moves the box).
+* **Reference boxes.** `border-box`, `padding-box`, `content-box`, `fill-box`, `stroke-box`, `view-box` and `half-border-box` are
+  read from the box's own geometry; `fill-box` is the content box and `stroke-box` and `view-box` the border box, as for a box
+  that is not an SVG element. `margin-box` is read when the margins are lengths; a percentage or `auto` margin, or a shaped box,
+  is refused by name. A lone box keyword clips to that box's edge, rounded as the box is. The default is `border-box` for
+  `clip-path` and `half-border-box` for a single `border-shape`.
+* **Shapes.** `inset()` (with radii, and `rect()` and `xywh()`, which markup computes into it), `circle()`, `ellipse()`
+  (`closest-side`, `farthest-side`, lengths and percentages of the reference box; a keyword mixed with a length is invalid),
+  `polygon()` (with `nonzero` or `evenodd`, and the vertex rounding of css-shapes-2), `path()` (the full SVG path data, with arcs
+  converted to the scene's curves) and `shape()` (every command, `by` and `to`). A shape that is invalid, or a `path()` string that
+  is not path data, clips nothing; one with no area clips everything. `clip-rule` applies to the shapes of SVG graphics elements, so a box takes its rule only from the shape (`polygon(evenodd, ...)`).
+* **`clip`.** The deprecated `clip: rect()` applies to an absolutely or fixed positioned box only, as `auto` does everywhere
+  else, with its edges taken from the border box.
+* **Masks.** Each `mask-image` layer is drawn as a background layer is (position, size, repeat, origin and clip are the
+  background's own code, with `no-clip` meaning the whole surface), and the layers are composited bottom to top by `mask-composite`
+  (add, subtract, intersect, exclude; the bottom layer's is ignored) into one picture. `mask-mode` (`luminance` reads the
+  layer's luminance; `alpha` and `match-source`, which is alpha for an image, read its alpha) selects the soft mask's reading. A layer that is `none` adds nothing; an image that cannot be shown is a layer
+  of transparent black, which hides the box, as both pinned browsers do. The `mask-border` picture is the border image of section
+  12 drawn into the mask (the middle opaque white unless `fill`), and masks the box a second time. `mask-type` applies to SVG
+  elements and so has no effect here. The `-webkit-mask-*` and `-webkit-mask-box-image-*` properties are the same properties for
+  markup.
+* **`border-shape`.** One shape is a stroke of the border width centered on the shape; two shapes are the area between them. The
+  background is clipped to the outer shape and the box's own `border-radius` is ignored while a shape is given. The border draws
+  in the color of the first side that has a style.
+* **Not built, and who owns it.** The `url(#id)` forms of `clip-path`, `mask-image` and `mask-border-source` (5.9.1, with the
+  `filter` form), which name an element of an SVG document and need the vector library's effects lowering as a dependency; and
+  (5.10.1) `border-shape` together with a
+  `box-shadow`, an `overflow` clip, or a border style other than `solid`; a `margin-box` with percentage or `auto` margins, or of a
+  shaped box; and `mask-clip: text` (which markup does not accept). Each is refused by name with its owner.

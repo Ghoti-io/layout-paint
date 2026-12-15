@@ -180,6 +180,22 @@ static GLAYPAINT_Result draw_piece(const GLAYPAINT_Surface * s, GLAYPAINT_Pictur
 GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool * drawn) {
   const char * missing = NULL;
   const GLAYPAINT_ImageProps * P = glaypaint__image_props(s->painter, &missing);
+  GLAYPAINT_BorderImageIds ids;
+  *drawn = false;
+  if (!P) {
+    return GLAYPAINT_ERR_INVALID;
+  }
+  ids.source = P->border_image_source;
+  ids.slice = P->border_image_slice;
+  ids.width = P->border_image_width;
+  ids.outset = P->border_image_outset;
+  ids.repeat = P->border_image_repeat;
+  ids.mask = false;
+  return glaypaint__draw_border_image_of(s, g, &ids, drawn);
+}
+
+GLAYPAINT_Result glaypaint__draw_border_image_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_BorderImageIds * P,
+    bool * drawn) {
   GLAYPAINT_Picture pic;
   GLAYPAINT_Tok * st = NULL, * wt = NULL, * ot = NULL, * rt = NULL;
   size_t sn = 0, wn = 0, on = 0, rn = 0, map[4];
@@ -191,10 +207,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
   const GMARK_CSS_Value * src;
   double zoom = g->zoom;
   *drawn = false;
-  if (!P) {
-    return GLAYPAINT_ERR_INVALID;
-  }
-  src = gmark_css_computed_root(g->style, P->border_image_source);
+  src = gmark_css_computed_root(g->style, P->source);
   if (!src || glaypaint__is_keyword(src, "none")) {
     return GLAYPAINT_OK;
   }
@@ -206,10 +219,10 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
     return GLAYPAINT_OK;
   }
   *drawn = true;
-  if ((r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->border_image_slice), &st, &sn)) != GLAYPAINT_OK ||
-      (r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->border_image_width), &wt, &wn)) != GLAYPAINT_OK ||
-      (r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->border_image_outset), &ot, &on)) != GLAYPAINT_OK ||
-      (r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->border_image_repeat), &rt, &rn)) != GLAYPAINT_OK) {
+  if ((r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->slice), &st, &sn)) != GLAYPAINT_OK ||
+      (r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->width), &wt, &wn)) != GLAYPAINT_OK ||
+      (r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->outset), &ot, &on)) != GLAYPAINT_OK ||
+      (r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->repeat), &rt, &rn)) != GLAYPAINT_OK) {
     goto done;
   }
   /* The picture's concrete size: natural for a raster; the border image area for what has none (CSS Backgrounds 3, 6.1). */
@@ -277,7 +290,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
       for (int k = 0; k < 4; k++) slice[k] = 1;
     }
     else if (nn > 4 || !expand4(nn, map)) {
-      r = glaypaint_report_refuse(s->report, "border-image-slice", "5.4.2");
+      r = glaypaint_report_refuse(s->report, (P->mask ? "mask-border-slice" : "border-image-slice"), "5.4.2");
       goto done;
     }
     else {
@@ -291,7 +304,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
           f = number_of(v) / basis;
         }
         else {
-          r = glaypaint_report_refuse(s->report, "border-image-slice", "5.4.2");
+          r = glaypaint_report_refuse(s->report, (P->mask ? "mask-border-slice" : "border-image-slice"), "5.4.2");
           goto done;
         }
         slice[k] = f < 0 ? 0 : f > 1 ? 1 : f;
@@ -306,7 +319,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
       for (int k = 0; k < 4; k++) width[k] = g->bw[k];
     }
     else if (!expand4(wn, map)) {
-      r = glaypaint_report_refuse(s->report, "border-image-width", "5.4.2");
+      r = glaypaint_report_refuse(s->report, (P->mask ? "mask-border-width" : "border-image-width"), "5.4.2");
       goto done;
     }
     else {
@@ -321,7 +334,7 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
           width[k] = number_of(v) * g->bw[k];
         }
         else if (!glaypaint__read_length(v, zoom, s->dpr, basis, &width[k])) {
-          r = glaypaint_report_refuse(s->report, "border-image-width", "5.4.2");
+          r = glaypaint_report_refuse(s->report, (P->mask ? "mask-border-width" : "border-image-width"), "5.4.2");
           goto done;
         }
       }
@@ -366,6 +379,19 @@ GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const
           double kx, ky;
           int mx = RM_STRETCH, my = RM_STRETCH;
           if (i == 1 && j == 1 && !fill) {
+            /* The middle of a mask border image is not part of the image: it is opaque white, the content shows through it (CSS
+               Masking 1, mask-border-slice). */
+            if (P->mask && dw[1] > 0 && dh[1] > 0) {
+              static const double white[4] = {1, 1, 1, 1};
+              GLAYPAINT_Rect mid;
+              mid.x = dx[1];
+              mid.y = dy[1];
+              mid.w = dw[1];
+              mid.h = dh[1];
+              if ((r = glaypaint__fill_rect(s, s->map, mid, white)) != GLAYPAINT_OK) {
+                goto done;
+              }
+            }
             continue;
           }
           p.sx = sx[i];

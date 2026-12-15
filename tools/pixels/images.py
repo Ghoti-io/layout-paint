@@ -35,6 +35,8 @@ The pictures are small and asymmetric, so that a flip, a quarter turn, a wrong c
   tile-4x4.png     4 by 4: a pattern in which every pixel is told from its neighbours and from its mirror image
   dot-1x1.png      1 by 1: one opaque green pixel
   alpha-8x8.png    8 by 8: blue with an alpha ramp from 0 at the left to 255 at the right (straight alpha)
+  frame-12x12.png  12 by 12, RGBA: blue, nine pieces of a 3 pixel slice told apart by alpha (a mask border image): corners 0, 64, 128 and
+                   192 (top-left clockwise), edges 100 (top), 140 (right), 180 (bottom) and 220 (left), an opaque middle
   ramp-16x16.png   16 by 16: a diagonal gray ramp, for what a filter does between pixels
   turned-6x4.png   6 by 4 with an EXIF orientation of 6 (turned a quarter clockwise on show): quad-like quadrants
   dense-300x2.png  300 by 2: 2 dppx resolution tag (pHYs 2x): natural size 150 by 1 under `from-image`
@@ -51,7 +53,8 @@ import sys
 import zlib
 
 NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-1x1.png", "alpha-8x8.png", "ramp-16x16.png",
-         "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png")
+         "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png",
+         "frame-12x12.png")
 
 
 def chunk(kind, data):
@@ -165,6 +168,23 @@ def nine():
     return png(12, 12, rows)
 
 
+def frame():
+    corners = {(0, 0): 0, (2, 0): 64, (2, 2): 128, (0, 2): 192}
+    edges = {(1, 0): 100, (2, 1): 140, (1, 2): 180, (0, 1): 220}
+    rows = []
+    for y in range(12):
+        row = []
+        for x in range(12):
+            # the 3 pixel slice: the pieces are the first three and the last three columns and rows; the middle is the six between
+            cx = 0 if x < 3 else (2 if x >= 9 else 1)
+            cy = 0 if y < 3 else (2 if y >= 9 else 1)
+            cell = (cx, cy)
+            a = corners.get(cell, edges.get(cell, 255))
+            row.append((0, 0, 255, a))
+        rows.append(row)
+    return png(12, 12, rows, color_type=6)
+
+
 def solid4(color):
     return [[(255, 255, 255) if (x, y) == (0, 0) else color for x in range(4)] for y in range(4)]
 
@@ -197,7 +217,7 @@ def animated(cover):
 
 
 MAKERS = {"anim-cover-4x4.png": lambda: animated(True), "anim-plain-4x4.png": lambda: animated(False), "nine-12x12.png": nine, "quad-8x6.png": quad, "wide-12x4.png": lambda: bands(12, 4, True), "tall-4x12.png": lambda: bands(4, 12, False),
-          "tile-4x4.png": tile, "dot-1x1.png": dot, "alpha-8x8.png": alpha, "ramp-16x16.png": ramp, "turned-6x4.png": turned,
+          "tile-4x4.png": tile, "dot-1x1.png": dot, "alpha-8x8.png": alpha, "frame-12x12.png": frame, "ramp-16x16.png": ramp, "turned-6x4.png": turned,
           "dense-300x2.png": dense, "rgb16-4x4.png": rgb16}
 
 

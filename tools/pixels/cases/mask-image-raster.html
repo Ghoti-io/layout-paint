@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mask-image-raster</title>
+<meta name="spec" content="css-masking-1 §the-mask-image">
+<meta name="assert" content="A raster mask image masks by its alpha: the picture is sized, placed and tiled like a background image, and a mask that has no picture because it cannot be shown leaves the box unmasked.">
+<meta name="pixel-viewport" content="260 100">
+<meta name="pixel-image" content="alpha-8x8.png f675cbb2f6101b4734b0f1f0733eca6201cabc1f77c03926b39960e42e2576d0">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;mask-image:url(/images/alpha-8x8.png);mask-size:100% 100%;image-rendering:pixelated"></div>
+<div class=b style="left:90px;top:10px;mask-image:url(/images/alpha-8x8.png);mask-size:16px 16px;mask-repeat:repeat;image-rendering:pixelated"></div>
+<div class=b style="left:170px;top:10px;mask-image:url(/images/missing.png)"></div>

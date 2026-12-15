@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-shape</title>
+<meta name="spec" content="css-shapes-1 §shape-function">
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="assert" content="shape() starts from a point and follows its commands (move, line, hline, vline, curve, smooth, arc, close) to or by an offset, with control points and arc radii as the commands give them.">
+<meta name="pixel-viewport" content="260 190">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;clip-path:shape(from 10px 10px, line to 50px 10px, line to 30px 50px, close)"></div>
+<div class=b style="left:90px;top:10px;clip-path:shape(from 5px 5px, hline to 55px, vline by 40px, hline by -50px, close)"></div>
+<div class=b style="left:170px;top:10px;clip-path:shape(from 10px 40px, curve to 50px 40px with 10px 0px / 50px 0px, close)"></div>
+<div class=b style="left:10px;top:100px;clip-path:shape(from 10px 30px, arc to 50px 30px of 20px cw, arc to 10px 30px of 20px cw)"></div>
+<div class=b style="left:90px;top:100px;clip-path:shape(from 10px 40px, curve to 50px 40px with 30px 0px, smooth to 90px 40px with 70px 60px, line to 90px 55px, line to 10px 55px, close)"></div>
+<div class=b style="left:170px;top:100px;clip-path:shape(from 0% 0%, line to 100% 0%, move to 0% 50%, line to 100% 50%, line to 50% 100%, close)"></div>

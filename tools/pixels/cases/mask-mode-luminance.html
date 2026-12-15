@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mask-mode-luminance</title>
+<meta name="spec" content="css-masking-1 §the-mask-mode">
+<meta name="spec" content="css-masking-1 §MaskValues">
+<meta name="assert" content="A luminance mask weighs by the luminance of the image times its alpha; an alpha mask by its alpha only; match-source is alpha for an image.">
+<meta name="pixel-viewport" content="260 190">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;mask-image:linear-gradient(90deg,#000,#fff);mask-mode:luminance"></div>
+<div class=b style="left:90px;top:10px;mask-image:linear-gradient(90deg,#000,#fff);mask-mode:alpha"></div>
+<div class=b style="left:170px;top:10px;mask-image:linear-gradient(90deg,#000,#fff)"></div>
+<div class=b style="left:10px;top:100px;mask-image:linear-gradient(90deg,#f00,#0f0,#00f);mask-mode:luminance"></div>
+<div class=b style="left:90px;top:100px;mask-image:linear-gradient(90deg,#ffff,#fff0);mask-mode:luminance"></div>
+<div class=b style="left:170px;top:100px;mask-image:linear-gradient(#fff,#fff),linear-gradient(90deg,#fff,#000);mask-mode:alpha,luminance;mask-composite:intersect"></div>

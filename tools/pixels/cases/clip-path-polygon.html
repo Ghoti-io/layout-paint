@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-polygon</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="spec" content="css-shapes-1 §supported-basic-shapes">
+<meta name="assert" content="polygon() joins its points, closed, and the fill rule (nonzero by default, or evenodd) says what a self-crossing outline encloses.">
+<meta name="pixel-viewport" content="260 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;clip-path:polygon(50% 0, 100% 100%, 0 100%)"></div>
+<div class=b style="left:90px;top:10px;clip-path:polygon(nonzero, 50% 0, 95% 95%, 0 35%, 100% 35%, 5% 95%)"></div>
+<div class=b style="left:170px;top:10px;clip-path:polygon(evenodd, 50% 0, 95% 95%, 0 35%, 100% 35%, 5% 95%)"></div>

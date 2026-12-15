@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-filter-opacity</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="assert" content="A filter is applied before the clip (a shadow reaching beyond the clip is cut), and opacity after it.">
+<meta name="pixel-viewport" content="260 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:15px;top:15px;filter:drop-shadow(10px 10px 0 #000);clip-path:inset(0 round 8px)"></div>
+<div class=b style="left:100px;top:15px;opacity:.5;clip-path:circle(30px)"></div>
+<div class=b style="left:185px;top:15px;filter:drop-shadow(8px 8px 0 #c00);opacity:.6;clip-path:inset(0 -20px -20px 0)"></div>

@@ -157,3 +157,8 @@ sideways-orientation-takes-the-typographic-edge	text-decoration-vertical-lines	s
 stroked-column-through-not-moved-over	text-decoration-vertical-dotted	src/decor.c	      top -= 1.0;\n	      top -= 0.0;\n
 column-ink-gaps-left-fractional	text-decoration-vertical-skip-ink	src/decor.c	          gaps.a[k * 2] = fr->s > 0 ? floor(gaps.a[k * 2] + 0.5) : ceil(gaps.a[k * 2] - 0.5);\n          gaps.a[k * 2 + 1] = fr->s > 0 ? floor(gaps.a[k * 2 + 1] + 0.5) : ceil(gaps.a[k * 2 + 1] - 0.5);	          gaps.a[k * 2] = gaps.a[k * 2];\n          gaps.a[k * 2 + 1] = gaps.a[k * 2 + 1];
 column-ink-dilation-of-a-row	text-decoration-vertical-skip-ink	src/decor.c	(fr->vertical ? 0.0 : 0.2)	0.2
+mask-subtract-as-intersect	mask-composite	src/mask.c	if (glaypaint__is_keyword(v, "subtract")) return GSHSCENE_COMPOSITE_SRC_OUT;	if (glaypaint__is_keyword(v, "subtract")) return GSHSCENE_COMPOSITE_SRC_IN;
+mask-exclude-as-add	mask-composite	src/mask.c	if (glaypaint__is_keyword(v, "exclude")) return GSHSCENE_COMPOSITE_XOR;	if (glaypaint__is_keyword(v, "exclude")) return GSHSCENE_COMPOSITE_SRC_OVER;
+mask-luminance-read-as-alpha	mask-mode-luminance	src/mask.c	m.mode = luminance ? GSHSCENE_MASK_LUMINANCE : GSHSCENE_MASK_ALPHA;	m.mode = luminance ? GSHSCENE_MASK_ALPHA : GSHSCENE_MASK_ALPHA;
+clip-path-evenodd-ignored	clip-path-polygon	src/clippath.c	  bool option = false;\n  if (eat(e, "evenodd")) {\n    *rule = GSHGEOM_FILL_EVEN_ODD;	  bool option = false;\n  if (eat(e, "evenodd")) {\n    *rule = GSHGEOM_FILL_NONZERO;
+clip-path-padding-box-as-border	clip-path-geometry-box	src/clippath.c	    return glaypaint__box_edge(s, g, 1, out);\n  }\n  if (strcmp(name, "content-box")	    return glaypaint__box_edge(s, g, 0, out);\n  }\n  if (strcmp(name, "content-box")

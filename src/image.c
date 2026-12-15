@@ -176,6 +176,20 @@ const GLAYPAINT_ImageProps * glaypaint__image_props(GLAYPAINT_Painter * painter,
   FIND(p->list_style_image, "list-style-image");
   FIND(p->image_animation, "image-animation");
   FIND(p->content, "content");
+  FIND(p->mask_image, "mask-image");
+  FIND(p->mask_mode, "mask-mode");
+  FIND(p->mask_repeat, "mask-repeat");
+  FIND(p->mask_position, "mask-position");
+  FIND(p->mask_size, "mask-size");
+  FIND(p->mask_origin, "mask-origin");
+  FIND(p->mask_clip, "mask-clip");
+  FIND(p->mask_composite, "mask-composite");
+  FIND(p->mask_border_source, "mask-border-source");
+  FIND(p->mask_border_slice, "mask-border-slice");
+  FIND(p->mask_border_width, "mask-border-width");
+  FIND(p->mask_border_outset, "mask-border-outset");
+  FIND(p->mask_border_repeat, "mask-border-repeat");
+  FIND(p->mask_border_mode, "mask-border-mode");
   for (int i = 0; i < 4; i++) {
     FIND(p->padding[i], padding[i]);
   }
@@ -514,14 +528,8 @@ GLAYPAINT_Result glaypaint__fill_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff
   return fill_rect_paint(s, map, r, &paint);
 }
 
-GLAYPAINT_Result glaypaint__clip_round_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, const GLAYPAINT_RoundRect * rr) {
-  GSHGEOM_Path * path = NULL;
-  const GSHSCENE_Resource * res = NULL;
-  GSHGEOM_Map m = glaypaint__aff_map(map);
+GSHGEOM_Result glaypaint__path_add_round_rect(GSHGEOM_Path * path, const GLAYPAINT_RoundRect * rr) {
   GSHGEOM_Corner c[4];
-  GSHGEOM_Result g;
-  GLAYPAINT_Result r;
-  GSHSCENE_Result sr;
   bool square = true;
   memcpy(c, rr->c, sizeof c);
   for (int k = 0; k < 4; k++) {
@@ -536,21 +544,18 @@ GLAYPAINT_Result glaypaint__clip_round_rect(const GLAYPAINT_Surface * s, GLAYPAI
       c[k].ry *= 1.0 - 9.094947017729282e-13;
     }
   }
-  if ((g = gshgeom_path_create(NULL, NULL, 2, &path)) != GSHGEOM_OK) {
-    return from_geom(g);
-  }
   if (rr->shaped) {
-    g = glaypaint__path_add_shaped(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, rr->c, rr->k, rr->ax, rr->ay);
+    return glaypaint__path_add_shaped(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, rr->c, rr->k, rr->ax, rr->ay);
   }
-  else {
-    g = square ? gshgeom_path_add_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, 0, 0)
-               : gshgeom_path_add_rounded_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, 0, 0);
-  }
-  if (g != GSHGEOM_OK) {
-    gshgeom_path_destroy(path);
-    return from_geom(g);
-  }
-  sr = gshscene_store_intern_path(s->store, path, &res);
+  return square ? gshgeom_path_add_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, 0, 0)
+                : gshgeom_path_add_rounded_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, 0, 0);
+}
+
+GLAYPAINT_Result glaypaint__clip_push_path(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule) {
+  const GSHSCENE_Resource * res = NULL;
+  GSHGEOM_Map m = glaypaint__aff_map(map);
+  GLAYPAINT_Result r;
+  GSHSCENE_Result sr = gshscene_store_intern_path(s->store, path, &res);
   gshgeom_path_destroy(path);
   if (sr != GSHSCENE_OK) {
     return from_scene(sr);
@@ -559,9 +564,22 @@ GLAYPAINT_Result glaypaint__clip_round_rect(const GLAYPAINT_Surface * s, GLAYPAI
     gshscene_resource_release(res);
     return r;
   }
-  sr = gshscene_list_clip_push(s->list, res, &m, GSHGEOM_FILL_NONZERO, 0, 0.0);
+  sr = gshscene_list_clip_push(s->list, res, &m, rule, 0, 0.0);
   gshscene_resource_release(res);
   return from_scene(sr);
+}
+
+GLAYPAINT_Result glaypaint__clip_round_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, const GLAYPAINT_RoundRect * rr) {
+  GSHGEOM_Path * path = NULL;
+  GSHGEOM_Result g;
+  if ((g = gshgeom_path_create(NULL, NULL, 2, &path)) != GSHGEOM_OK) {
+    return from_geom(g);
+  }
+  if ((g = glaypaint__path_add_round_rect(path, rr)) != GSHGEOM_OK) {
+    gshgeom_path_destroy(path);
+    return from_geom(g);
+  }
+  return glaypaint__clip_push_path(s, map, path, GSHGEOM_FILL_NONZERO);
 }
 
 GLAYPAINT_Result glaypaint__clip_pop(const GLAYPAINT_Surface * s) {

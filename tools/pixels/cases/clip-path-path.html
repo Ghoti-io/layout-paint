@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-path</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="spec" content="css-shapes-1 §supported-basic-shapes">
+<meta name="assert" content="path() takes SVG path data in CSS pixels from the reference box's top left corner: lines, curves, arcs and closepath, with the fill rule it names.">
+<meta name="pixel-viewport" content="260 190">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;clip-path:path('M 10 10 L 50 10 L 30 50 Z')"></div>
+<div class=b style="left:90px;top:10px;clip-path:path('M 10 30 C 10 0 50 0 50 30 S 10 60 10 30 Z')"></div>
+<div class=b style="left:170px;top:10px;clip-path:path('M 5 5 Q 30 -10 55 5 T 55 55 H 5 V 5 z')"></div>
+<div class=b style="left:10px;top:100px;clip-path:path('M 30 5 A 25 25 0 1 1 29.9 5 Z')"></div>
+<div class=b style="left:90px;top:100px;clip-path:path(evenodd, 'M 5 5 H 55 V 55 H 5 Z M 15 15 H 45 V 45 H 15 Z')"></div>
+<div class=b style="left:170px;top:100px;clip-path:path(nonzero, 'M 5 5 H 55 V 55 H 5 Z M 15 15 H 45 V 45 H 15 Z')"></div>

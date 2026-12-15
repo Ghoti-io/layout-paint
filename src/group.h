@@ -52,6 +52,7 @@ typedef struct GLAYPAINT_GroupEffect {
   bool isolate;              ///< `isolation: isolate`.
   bool filtered;             ///< `filter` is not `none`: the group is processed by it (filter.c).
   bool backdrop;             ///< `backdrop-filter` is not `none`: what is behind the group is processed by it, under the group.
+  bool masked;               ///< `mask-image` or `mask-border-source` is not `none`: the group's result is weighed by a mask (mask.c).
 } GLAYPAINT_GroupEffect;
 
 /** The effects `style` asks for. `GLAYPAINT_ERR_INTERNAL` when the registry lacks a property the painter reads. */
@@ -83,6 +84,9 @@ void glaypaint__group_plan_free(const GLAYPAINT_Painter * painter, GLAYPAINT_Gro
 
 /** Begin a scene group of `e`'s opacity and operator (isolated, as every stacking context is). */
 GLAYPAINT_Result glaypaint__group_push(GSHSCENE_List * list, const GLAYPAINT_GroupEffect * e);
+/** Begin a scene group of `e`'s opacity and operator, processed by the filter resource `filter` (or NULL) and weighed by the mask resource `mask` (or NULL). */
+GLAYPAINT_Result glaypaint__group_push_full(GSHSCENE_List * list, const GLAYPAINT_GroupEffect * e, const GSHSCENE_Resource * filter,
+    const GSHSCENE_Resource * mask);
 /** End the innermost group. */
 GLAYPAINT_Result glaypaint__group_pop(GSHSCENE_List * list);
 

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-transform</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="The clip path is in the element's own coordinate system, so a transform on the element turns and scales the clip with it.">
+<meta name="pixel-viewport" content="200 120">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:20px;top:20px;transform:rotate(20deg);clip-path:circle(24px)"></div>
+<div class=b style="left:110px;top:20px;transform:scale(1.3,.8);clip-path:polygon(50% 0,100% 100%,0 100%)"></div>

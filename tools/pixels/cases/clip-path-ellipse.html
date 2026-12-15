@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-ellipse</title>
+<meta name="spec" content="css-shapes-1 §supported-basic-shapes">
+<meta name="assert" content="ellipse() takes two radii, a percentage of the width then of the height or a keyword, at a position; with none given both are closest-side.">
+<meta name="pixel-viewport" content="260 190">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;clip-path:ellipse(30px 15px)"></div>
+<div class=b style="left:90px;top:10px;clip-path:ellipse()"></div>
+<div class=b style="left:170px;top:10px;clip-path:ellipse(farthest-side closest-side at 30% 70%)"></div>
+<div class=b style="left:10px;top:100px;clip-path:ellipse(25% 50% at 50% 50%)"></div>
+<div class=b style="left:90px;top:100px;clip-path:ellipse(closest-side farthest-side at 10px 10px)"></div>
+<div class=b style="left:170px;top:100px;clip-path:ellipse(50% 25% at 0 100%)"></div>

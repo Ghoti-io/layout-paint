@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mask-image-gradients</title>
+<meta name="spec" content="css-masking-1 §the-mask-image">
+<meta name="assert" content="A mask image's alpha scales the box's alpha where it is drawn: a linear, a radial and a conic gradient, a layer none counts as transparent black, and a box with only none layers is not masked.">
+<meta name="pixel-viewport" content="260 190">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+</style>
+<div class=b style="left:10px;top:10px;mask-image:linear-gradient(90deg,#000,transparent)"></div>
+<div class=b style="left:90px;top:10px;mask-image:radial-gradient(closest-side,#000 40%,transparent)"></div>
+<div class=b style="left:170px;top:10px;mask-image:conic-gradient(#000 25%,transparent 0 50%,#000 0 75%,transparent 0)"></div>
+<div class=b style="left:10px;top:100px;mask-image:none"></div>
+<div class=b style="left:90px;top:100px;mask-image:none,linear-gradient(#000,#0000)"></div>
+<div class=b style="left:170px;top:100px;mask-image:linear-gradient(#0008,#0008)"></div>

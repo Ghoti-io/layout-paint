@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-geometry-box</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="assert" content="A geometry box alone clips to that box's edge, rounded as the box is; with a shape it is the shape's reference box; for a CSS box the fill box is its content box and the stroke and view boxes are its border box.">
+<meta name="pixel-viewport" content="260 190">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #2060d0; border: 6px solid #d04020; }
+.b { padding: 8px; border-radius: 14px; }
+</style>
+<div class=b style="left:10px;top:10px;clip-path:border-box"></div>
+<div class=b style="left:90px;top:10px;clip-path:padding-box"></div>
+<div class=b style="left:170px;top:10px;clip-path:content-box"></div>
+<div class=b style="left:10px;top:100px;clip-path:inset(0) content-box"></div>
+<div class=b style="left:90px;top:100px;clip-path:circle(farthest-side) padding-box"></div>
+<div class=b style="left:170px;top:100px;clip-path:inset(0) fill-box"></div>
