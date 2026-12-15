@@ -30,6 +30,9 @@
 #include <ghoti.io/layout-paint/allocator.h>
 #include <ghoti.io/layout-paint/core.h>
 #include <ghoti.io/layout-paint/libver.h>
+#include <ghoti.io/layout-paint/limits.h>
 #include <ghoti.io/layout-paint/macros.h>
+#include <ghoti.io/layout-paint/painter.h>
+#include <ghoti.io/layout-paint/report.h>
 
 #endif // GHOTI_IO_GLAYPAINT_GLAYPAINT_H

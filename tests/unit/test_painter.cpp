@@ -1,0 +1,94 @@
+/**
+ * @file
+ *
+ * The painter object: its options, its limits, and what its entry point refuses before it looks at a page. The page
+ * path is run end to end by the pixel harness (tools/pixels/render.c), which has a real layout to give it.
+ *
+ * Copyright 2026 by Corey Pennycuff
+ */
+
+#include <gtest/gtest.h>
+
+#include <ghoti.io/layout-paint/layout-paint.h>
+
+#include <cstring>
+
+TEST(Painter, DefaultOptionsNameTheirOwnSize) {
+  GLAYPAINT_Options o = glaypaint_options_default();
+  EXPECT_EQ(o.size, sizeof o);
+  EXPECT_FALSE(o.strict);
+  EXPECT_EQ(o.allocator, nullptr);
+}
+
+TEST(Painter, ResolvesItsLimitsAndKeepsThem) {
+  GLAYPAINT_Options o = glaypaint_options_default();
+  o.limits.max_items = 99;
+  GLAYPAINT_Painter * p = nullptr;
+  GLAYPAINT_Error e{};
+  ASSERT_EQ(glaypaint_painter_create(&o, &p, &e), GLAYPAINT_OK);
+  const GLAYPAINT_Limits * l = glaypaint_painter_limits(p);
+  ASSERT_NE(l, nullptr);
+  EXPECT_EQ(l->max_items, 99u);
+  EXPECT_EQ(l->max_depth, 1ull << 20);
+  glaypaint_painter_destroy(p);
+  glaypaint_painter_destroy(nullptr);
+  EXPECT_EQ(glaypaint_painter_limits(nullptr), nullptr);
+  ASSERT_EQ(glaypaint_painter_create(nullptr, &p, nullptr), GLAYPAINT_OK) << "NULL options are the defaults";
+  glaypaint_painter_destroy(p);
+}
+
+TEST(Painter, ALimitAboveItsMaximumNamesTheField) {
+  GLAYPAINT_Options o = glaypaint_options_default();
+  o.limits.max_planes = (1ull << 20) + 1;
+  GLAYPAINT_Painter * p = nullptr;
+  GLAYPAINT_Error e{};
+  EXPECT_EQ(glaypaint_painter_create(&o, &p, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_EQ(p, nullptr);
+  EXPECT_EQ(e.result, GLAYPAINT_ERR_INVALID);
+  ASSERT_NE(e.field, nullptr);
+  EXPECT_STREQ(e.field, "max_planes");
+  EXPECT_STRNE(e.message, "");
+}
+
+TEST(Painter, ABadCreateIsRefusedWithAReason) {
+  GLAYPAINT_Error e{};
+  EXPECT_EQ(glaypaint_painter_create(nullptr, nullptr, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "out");
+  GLAYPAINT_Options o = glaypaint_options_default();
+  o.size = 3;
+  GLAYPAINT_Painter * p = nullptr;
+  EXPECT_EQ(glaypaint_painter_create(&o, &p, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "size");
+  EXPECT_EQ(glaypaint_painter_create(&o, &p, nullptr), GLAYPAINT_ERR_INVALID) << "a NULL error is accepted";
+}
+
+TEST(Painter, PaintNamesTheFirstMissingArgument) {
+  GLAYPAINT_Painter * p = nullptr;
+  ASSERT_EQ(glaypaint_painter_create(nullptr, &p, nullptr), GLAYPAINT_OK);
+  // The pointers are never read before the first argument that is missing is found.
+  GLAY_Context * context = reinterpret_cast<GLAY_Context *>(std::uintptr_t{16});
+  const GLAY_LayoutResult * result = reinterpret_cast<const GLAY_LayoutResult *>(std::uintptr_t{16});
+  GLAY_Environment env{};
+  GSHSCENE_Store * store = reinterpret_cast<GSHSCENE_Store *>(std::uintptr_t{16});
+  GSHSCENE_List * list = nullptr;
+  GLAYPAINT_Error e{};
+  EXPECT_EQ(glaypaint_paint(nullptr, context, result, &env, store, &list, nullptr, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "painter");
+  EXPECT_EQ(glaypaint_paint(p, nullptr, result, &env, store, &list, nullptr, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "context");
+  EXPECT_EQ(glaypaint_paint(p, context, nullptr, &env, store, &list, nullptr, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "result");
+  EXPECT_EQ(glaypaint_paint(p, context, result, nullptr, store, &list, nullptr, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "environment");
+  EXPECT_EQ(glaypaint_paint(p, context, result, &env, nullptr, &list, nullptr, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "store");
+  EXPECT_EQ(glaypaint_paint(p, context, result, &env, store, nullptr, nullptr, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "list");
+  EXPECT_EQ(list, nullptr);
+  glaypaint_painter_destroy(p);
+}
+
+int main(int argc, char ** argv) {
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
+}

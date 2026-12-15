@@ -41,6 +41,14 @@
 /* Public types. */
 #define GLAYPAINT_Allocator GHOTIIO_LAYOUT_PAINT(GLAYPAINT_Allocator)
 #define GLAYPAINT_Result GHOTIIO_LAYOUT_PAINT(GLAYPAINT_Result)
+#define GLAYPAINT_Diagnostic GHOTIIO_LAYOUT_PAINT(GLAYPAINT_Diagnostic)
+#define GLAYPAINT_DiagnosticKind GHOTIIO_LAYOUT_PAINT(GLAYPAINT_DiagnosticKind)
+#define GLAYPAINT_Error GHOTIIO_LAYOUT_PAINT(GLAYPAINT_Error)
+#define GLAYPAINT_Limits GHOTIIO_LAYOUT_PAINT(GLAYPAINT_Limits)
+#define GLAYPAINT_Options GHOTIIO_LAYOUT_PAINT(GLAYPAINT_Options)
+#define GLAYPAINT_Painter GHOTIIO_LAYOUT_PAINT(GLAYPAINT_Painter)
+#define GLAYPAINT_Refusal GHOTIIO_LAYOUT_PAINT(GLAYPAINT_Refusal)
+#define GLAYPAINT_Report GHOTIIO_LAYOUT_PAINT(GLAYPAINT_Report)
 
 /* Public functions. */
 #define glaypaint_allocator_default                                            \
@@ -48,6 +56,22 @@
 #define glaypaint_result_string GHOTIIO_LAYOUT_PAINT(glaypaint_result_string)
 #define glaypaint_version_number GHOTIIO_LAYOUT_PAINT(glaypaint_version_number)
 #define glaypaint_version_string GHOTIIO_LAYOUT_PAINT(glaypaint_version_string)
+#define glaypaint_limits_field_count GHOTIIO_LAYOUT_PAINT(glaypaint_limits_field_count)
+#define glaypaint_limits_field_info GHOTIIO_LAYOUT_PAINT(glaypaint_limits_field_info)
+#define glaypaint_limits_resolve GHOTIIO_LAYOUT_PAINT(glaypaint_limits_resolve)
+#define glaypaint_options_default GHOTIIO_LAYOUT_PAINT(glaypaint_options_default)
+#define glaypaint_paint GHOTIIO_LAYOUT_PAINT(glaypaint_paint)
+#define glaypaint_painter_create GHOTIIO_LAYOUT_PAINT(glaypaint_painter_create)
+#define glaypaint_painter_destroy GHOTIIO_LAYOUT_PAINT(glaypaint_painter_destroy)
+#define glaypaint_painter_limits GHOTIIO_LAYOUT_PAINT(glaypaint_painter_limits)
+#define glaypaint_report_create GHOTIIO_LAYOUT_PAINT(glaypaint_report_create)
+#define glaypaint_report_destroy GHOTIIO_LAYOUT_PAINT(glaypaint_report_destroy)
+#define glaypaint_report_diagnostic GHOTIIO_LAYOUT_PAINT(glaypaint_report_diagnostic)
+#define glaypaint_report_diagnostic_count GHOTIIO_LAYOUT_PAINT(glaypaint_report_diagnostic_count)
+#define glaypaint_report_note GHOTIIO_LAYOUT_PAINT(glaypaint_report_note)
+#define glaypaint_report_refusal GHOTIIO_LAYOUT_PAINT(glaypaint_report_refusal)
+#define glaypaint_report_refusal_count GHOTIIO_LAYOUT_PAINT(glaypaint_report_refusal_count)
+#define glaypaint_report_refuse GHOTIIO_LAYOUT_PAINT(glaypaint_report_refuse)
 
 /// @endcond
 
