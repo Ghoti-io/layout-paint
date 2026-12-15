@@ -140,3 +140,4 @@ clip-text-emphasis-color-read	background-clip-text-decorations	src/text.c	  if (
 clip-text-shadow-drawn	background-clip-text	src/text.c	  if (t->mask_on) {\n    return GLAYPAINT_OK; /* a shadow is not the geometry of the text */	  if (t->mask_on && false) {\n    return GLAYPAINT_OK; /* a shadow is not the geometry of the text */
 clip-text-decorations-left-out	background-clip-text-decorations	src/decor.c	    skipped = skipped_kinds(t, run, td);\n	    skipped = skipped_kinds(t, run, td);\n    if (t->mask_on) {\n      continue;\n    }\n
 clip-text-color-clip-of-first-layer	background-clip-text-layers	src/lower.c	(layers - 1) % clip->child_count]	clip->child_count - 1 + 0 * layers]
+emphasis-mark-size-grown	text-emphasis-size	src/marks.c	  g.size = run->size;\n	  g.size = run->size * 1.5;\n

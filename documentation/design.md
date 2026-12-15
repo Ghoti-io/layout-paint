@@ -306,7 +306,8 @@ What stands for no text of a box (a hyphen, a `text-overflow` mark, the block ov
 ruby and emphasis tracks have no paint item of their own; the painter finds them from the line (`src/marks.c`) and draws
 them with the first item of the line, once. A hyphen has the style of the text it ends, the other marks the block's; a
 mark that stands apart from the text is drawn from a whole device pixel. An emphasis mark is a glyph of its font at half the
-size, centered on the character; ruby text and emphasis marks are drawn where layout puts their tracks. An initial letter's
+size (CSS Text Decoration 4, "scaled down 50%"; the three agree to the pixel, `text-emphasis-size`; where the font lacks the mark's
+character the fallback font decides the size and the text leaves it to the user agent), centered on the character; ruby text and emphasis marks are drawn where layout puts their tracks. An initial letter's
 glyphs are its own paragraph's, drawn with its box's decorations. A face with color layers (`font-palette`) is drawn from
 its outlines meanwhile, and is owned by step 5.3.2.
 
