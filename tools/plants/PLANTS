@@ -55,3 +55,9 @@ gradient-space-dropped	gradient-smooth-in-srgb-linear	src/gradient.c	  sg.space 
 object-fit-contain-and-cover-swapped	object-fit-contain	src/layer.c	bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit == FIT_CONTAIN);	bool by_height = (box.r.w > box.r.h * pic.ratio) == (fit != FIT_CONTAIN);
 border-image-round-floors	border-image-round	src/borderimage.c	      double k = round_d(rl / t);	      double k = floor_d(rl / t);
 nearest-tie-goes-later	object-fit-fill	src/image.c	    m.e += 1.0 / 4096;\n    m.f += 1.0 / 4096;	    m.e -= 1.0 / 4096;\n    m.f -= 1.0 / 4096;
+corner-concave-centered-on-the-box	corner-shape-scoop	src/contour.c	const double * cc = K < 0 ? outer : center;	const double * cc = K < 0 ? center : outer;
+corner-inner-edge-ignores-the-border	corner-shape-border-double	src/contour.c	sx[i] * (cx[i] - ax[i]), sy[i] * (cy[i] - ay[i]), pts);	0 * sx[i] * (cx[i] - ax[i]), 0 * sy[i] * (cy[i] - ay[i]), pts);
+corner-opposite-scale-dropped	corner-shape-opposite	src/contour.c	return a < b ? a : b;	return 1 + 0 * (a < b ? a : b);
+corner-clip-edge-ignores-the-shape	corner-shape-overflow-bevel	src/clip.c	      memcpy(out->c, base, sizeof out->c);	memset(out->c, 0, sizeof out->c);
+corner-notch-and-square-swapped	corner-shape-notch	src/style.c	return a->text.data[0] == '-' ? -1e308 : 1e308;	return a->text.data[0] == '-' ? 1e308 : -1e308;
+corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[0] = sN[0] * wx;      adjS[1] = er + sN[1] * wx;	adjS[0] = wx;              adjS[1] = er;

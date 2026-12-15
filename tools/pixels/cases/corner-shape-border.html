@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>corner-shape-border</title>
+<meta name="spec" content="css-borders-4 §corner-shaping">
+<meta name="assert" content="A border follows the shaped corner, outside and inside.">
+<meta name="oracle" content="chromium Firefox 158 draws no corner-shape; Chromium 156 is the only pinned reading of the draft">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; box-sizing: border-box; background: #cc8833; border: 8px solid #204080; border-radius: 30px; corner-shape: bevel scoop notch squircle; }
+</style>
+<div class=b></div>

@@ -153,6 +153,7 @@ contain-paint-margin	0	0	40000	0
 contain-strict-clips	0	0	40000	0
 content-visibility-auto-relevant	43	157	40000	1
 content-visibility-hidden	0	0	40000	0
+corner-shape-opposite-ref	0	0	40000	0
 display-contents-no-box	0	0	40000	0
 gradient-exact-canvas-root	0	0	6400	0
 gradient-exact-conic-quadrants	0	0	40000	0

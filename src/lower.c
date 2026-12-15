@@ -38,6 +38,7 @@
 #include "internal.h"
 #include "scroll.h"
 #include "paintimg.h"
+#include "contour.h"
 #include "partial.h"
 #include "text.h"
 
@@ -229,6 +230,9 @@ typedef struct Rect {
 typedef struct RRect {
   Rect r;
   GSHGEOM_Corner c[4];
+  double k[4];  ///< The `K` of each corner's superellipse (corner-shape); only read when `shaped`.
+  double ax[4], ay[4]; ///< The corner point of the box a concave corner (K < 0) was cut from: its curve is centered there whatever the box.
+  bool shaped;  ///< Some corner is not round: the outline is made by glaypaint__path_add_shaped.
 } RRect;
 
 static double dmax(double a, double b) {
@@ -239,6 +243,21 @@ static double dmin(double a, double b) {
   return a < b ? a : b;
 }
 
+/**
+ * The radii of corner `k` of `o` after its edge moves out by `dx` and `dy` (in when negative). A round corner's curve moves
+ * with the edge, so its radius grows with it. A shaped box keeps the radii of the box it was cut from: its corners are made
+ * from those and from how far the edge has moved (glaypaint__corner_points).
+ */
+static void radii_moved(const RRect * o, int k, double dx, double dy, double * rx, double * ry) {
+  if (o->shaped || o->c[k].rx <= 0 || o->c[k].ry <= 0) {
+    *rx = o->c[k].rx;
+    *ry = o->c[k].ry;
+    return;
+  }
+  *rx = dmax(0, o->c[k].rx + dx);
+  *ry = dmax(0, o->c[k].ry + dy);
+}
+
 /** The rounded rectangle inset by `ins` (top, right, bottom, left), its radii reduced by the same: the padding edge of a border edge. */
 static RRect rrect_inset(const RRect * o, const double ins[4]) {
   RRect i = *o;
@@ -246,14 +265,14 @@ static RRect rrect_inset(const RRect * o, const double ins[4]) {
   i.r.y += ins[GLAYPAINT_TOP];
   i.r.w = dmax(0, o->r.w - ins[GLAYPAINT_LEFT] - ins[GLAYPAINT_RIGHT]);
   i.r.h = dmax(0, o->r.h - ins[GLAYPAINT_TOP] - ins[GLAYPAINT_BOTTOM]);
-  i.c[GLAYPAINT_TL].rx = dmax(0, o->c[GLAYPAINT_TL].rx - ins[GLAYPAINT_LEFT]);
-  i.c[GLAYPAINT_TL].ry = dmax(0, o->c[GLAYPAINT_TL].ry - ins[GLAYPAINT_TOP]);
-  i.c[GLAYPAINT_TR].rx = dmax(0, o->c[GLAYPAINT_TR].rx - ins[GLAYPAINT_RIGHT]);
-  i.c[GLAYPAINT_TR].ry = dmax(0, o->c[GLAYPAINT_TR].ry - ins[GLAYPAINT_TOP]);
-  i.c[GLAYPAINT_BR].rx = dmax(0, o->c[GLAYPAINT_BR].rx - ins[GLAYPAINT_RIGHT]);
-  i.c[GLAYPAINT_BR].ry = dmax(0, o->c[GLAYPAINT_BR].ry - ins[GLAYPAINT_BOTTOM]);
-  i.c[GLAYPAINT_BL].rx = dmax(0, o->c[GLAYPAINT_BL].rx - ins[GLAYPAINT_LEFT]);
-  i.c[GLAYPAINT_BL].ry = dmax(0, o->c[GLAYPAINT_BL].ry - ins[GLAYPAINT_BOTTOM]);
+  {
+    /* Which sides a corner joins: its horizontal edge is the top or the bottom, its vertical one the left or the right. */
+    static const int horizontal[4] = {GLAYPAINT_LEFT, GLAYPAINT_RIGHT, GLAYPAINT_RIGHT, GLAYPAINT_LEFT};
+    static const int vertical[4] = {GLAYPAINT_TOP, GLAYPAINT_TOP, GLAYPAINT_BOTTOM, GLAYPAINT_BOTTOM};
+    for (int k = 0; k < 4; k++) {
+      radii_moved(o, k, -ins[horizontal[k]], -ins[vertical[k]], &i.c[k].rx, &i.c[k].ry);
+    }
+  }
   return i;
 }
 
@@ -270,13 +289,16 @@ static GLAYPAINT_Result path_add_rrect(GSHGEOM_Path * path, const RRect * rr) {
       c[k].rx = c[k].ry = 0;
     }
   }
-  if (gshgeom_rounded_rect_check(rr->r.w, rr->r.h, c) != GSHGEOM_OK) {
+  if (!rr->shaped && gshgeom_rounded_rect_check(rr->r.w, rr->r.h, c) != GSHGEOM_OK) {
     for (int k = 0; k < 4; k++) {
       c[k].rx *= 1.0 - 9.094947017729282e-13;
       c[k].ry *= 1.0 - 9.094947017729282e-13;
     }
   }
-  if (c[0].rx == 0 && c[1].rx == 0 && c[2].rx == 0 && c[3].rx == 0) {
+  if (rr->shaped) {
+    g = glaypaint__path_add_shaped(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, rr->k, rr->ax, rr->ay);
+  }
+  else if (c[0].rx == 0 && c[1].rx == 0 && c[2].rx == 0 && c[3].rx == 0) {
     g = gshgeom_path_add_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, 0, 0);
   }
   else {
@@ -466,6 +488,10 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
   rr.r.w = shape.w;
   rr.r.h = shape.h;
   memcpy(rr.c, shape.c, sizeof rr.c);
+  rr.shaped = shape.shaped;
+  memcpy(rr.k, shape.k, sizeof rr.k);
+  memcpy(rr.ax, shape.ax, sizeof rr.ax);
+  memcpy(rr.ay, shape.ay, sizeof rr.ay);
   if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
   }
@@ -560,6 +586,10 @@ static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * st
     }
     out->c[k].rx = dmax(0, rx);
     out->c[k].ry = dmax(0, ry);
+    out->k[k] = glaypaint__read_corner_shape(gmark_css_computed_root(style, c->painter->props.corner_shape[k]));
+    out->shaped = out->shaped || out->k[k] != 1;
+    out->ax[k] = k == GLAYPAINT_TL || k == GLAYPAINT_BL ? border.x : border.x + border.w;
+    out->ay[k] = k == GLAYPAINT_TL || k == GLAYPAINT_TR ? border.y : border.y + border.h;
   }
   /* CSS Backgrounds 3, 5.5: when two curves would overlap, every radius is scaled by the smallest ratio. */
   {
@@ -569,6 +599,10 @@ static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * st
     if (bottom > border.w && bottom > 0) f = dmin(f, border.w / bottom);
     if (left > border.h && left > 0) f = dmin(f, border.h / left);
     if (right > border.h && right > 0) f = dmin(f, border.h / right);
+    if (out->shaped) {
+      /* CSS Borders 4, corner-shape-constrain-radii: concave corners may not overlap the corner opposite them. */
+      f = dmin(f, glaypaint__opposite_scale(border.w, border.h, out->c, out->k));
+    }
     if (f < 1) {
       for (int k = 0; k < 4; k++) {
         out->c[k].rx *= f;
@@ -577,6 +611,26 @@ static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * st
     }
   }
   return GLAYPAINT_OK;
+}
+
+GLAYPAINT_Result glaypaint__style_corners(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
+    double y, double w, double h, GSHGEOM_Corner out[4], double k[4], double ax[4], double ay[4], bool * shaped) {
+  Ctx probe;
+  Rect border = {x, y, w, h};
+  RRect rr;
+  GLAYPAINT_Result r;
+  memset(&probe, 0, sizeof probe);
+  probe.painter = (GLAYPAINT_Painter *)painter;
+  probe.dpr = dpr;
+  r = style_radii(&probe, style, border, &rr);
+  if (r == GLAYPAINT_OK) {
+    memcpy(out, rr.c, 4 * sizeof *out);
+    memcpy(k, rr.k, 4 * sizeof *k);
+    memcpy(ax, rr.ax, 4 * sizeof *ax);
+    memcpy(ay, rr.ay, 4 * sizeof *ay);
+    *shaped = rr.shaped;
+  }
+  return r;
 }
 
 GLAYPAINT_Result glaypaint__style_radii(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
@@ -1185,6 +1239,17 @@ static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const
   if (!any) {
     return GLAYPAINT_OK;
   }
+  if (outer->shaped) {
+    /* Dots and dashes are laid along the round arcs of the corners; along a shaped corner Chromium places and cuts them by its own rule. */
+    for (int k = 0; k < 4; k++) {
+      if (side_visible(&sides[k]) && (sides[k].style == BS_DOTTED || sides[k].style == BS_DASHED)) {
+        return refuse(c, "corner-shape", "5.2.2");
+      }
+    }
+    if (c->partial) {
+      return refuse(c, "corner-shape", "5.2.2");
+    }
+  }
   if (c->partial) {
     return draw_border_partial(c, map, outer, sides);
   }
@@ -1665,8 +1730,7 @@ static RRect grown(const RRect * mid, double g) {
   rr.r.w = dmax(0, mid->r.w + 2 * g);
   rr.r.h = dmax(0, mid->r.h + 2 * g);
   for (int k = 0; k < 4; k++) {
-    rr.c[k].rx = dmax(0, mid->c[k].rx + g);
-    rr.c[k].ry = dmax(0, mid->c[k].ry + g);
+    radii_moved(mid, k, g, g, &rr.c[k].rx, &rr.c[k].ry);
   }
   return rr;
 }
@@ -1722,8 +1786,12 @@ static GLAYPAINT_Result draw_focus_ring(Ctx * c, const Outline * o, const GMARK_
   }
   for (int k = 0; k < 4; k++) {
     bool round = base->c[k].rx > 0 && base->c[k].ry > 0;
-    mid.c[k].rx = round ? dmax(0, base->c[k].rx + expand) : 3 * u;
-    mid.c[k].ry = round ? dmax(0, base->c[k].ry + expand) : 3 * u;
+    if (round) {
+      radii_moved(base, k, expand, expand, &mid.c[k].rx, &mid.c[k].ry);
+    }
+    else {
+      mid.c[k].rx = mid.c[k].ry = 3 * u;
+    }
   }
   /* The white band, from 2 pixels outside the middle of the ring to the middle, then the ring: 1 pixel each side of the middle. */
   if ((r = focus_band(c, map, &mid, 2 * u, 0, white)) != GLAYPAINT_OK) {
@@ -1796,8 +1864,7 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
     return GLAYPAINT_OK;
   }
   for (int k = 0; k < 4; k++) {
-    outline.c[k].rx = base.c[k].rx > 0 && base.c[k].ry > 0 ? dmax(0, base.c[k].rx + offset + width) : 0;
-    outline.c[k].ry = base.c[k].rx > 0 && base.c[k].ry > 0 ? dmax(0, base.c[k].ry + offset + width) : 0;
+    radii_moved(&base, k, offset + width, offset + width, &outline.c[k].rx, &outline.c[k].ry);
     sides[k].style = bs;
     sides[k].w = width;
     memcpy(sides[k].rgba, rgba, sizeof rgba);

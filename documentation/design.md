@@ -150,6 +150,20 @@ reorders: stacking is layout's, tested there.
   measures it.
 * **Backgrounds.** The color is filled in the shape `background-clip` names (border, padding or content box, rounded by the
   radii for that edge; `border-area`). `background-clip: text` is refused (`background-clip`, 5.3).
+* **Partial borders.** `border-limit` and `border-*-clip` (CSS Borders 4, "not ready for implementation", read here from its
+  own examples) are drawn by cutting the border: a run of sides alike in style and color is one path, the union of the
+  wedges of its sides cut to the stretches that stay. A stretch is measured along the whole side of the border box from its
+  left or top end; a corner area is the radius box; a length reaches into the side from the edge of the corner area, a
+  percentage from the corner of the border box. Dots and dashes are cut by the same clip, not re-laid out to end on a whole
+  dot, so a dotted border limited to `sides` has a cut dot at each end. The pinned browsers draw neither property, so each
+  case is a page that draws the whole border and masks what the property leaves out.
+* **Corner shapes.** `corner-*-shape` (every superellipse parameter: `round`, `bevel`, `scoop`, `notch`, `square`,
+  `squircle`, `superellipse(K)`) makes the outline of a box from the border contour path of CSS Borders 4: each corner is cut
+  from the box its radii were measured in, the edge of a border or of the padding box is that box inset, and the corner
+  follows the original shape moved in along its normals by the widths (src/contour.c), clipped to the inset box. Curves are
+  flattened to 1/256 pixel. Concave corners also scale the radii so that two opposite ones do not overlap (the hull test of
+  the draft). Backgrounds, borders (`solid` and `double`), outlines and the overflow clip follow it. Where it is not drawn:
+  a `dotted` or `dashed` border or a partial border on a shaped box (`corner-shape`, 5.2.2).
 * **Background layers.** `background-image` is a list drawn last layer first. Each layer resolves its picture (a `url()`
   asked of the content table, a gradient, `image-set()` by the device pixel ratio, `image()` with its color fallback),
   takes its tile size from `background-size` (CSS Backgrounds 3, 2.9, with CSS Images 3, 5.3 for the default size), the

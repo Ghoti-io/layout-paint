@@ -70,6 +70,9 @@ GLAYPAINT_Result glaypaint__scroll_shifts(const GLAYPAINT_Painter * painter, GLA
 typedef struct GLAYPAINT_ClipShape {
   double x, y, w, h;
   GSHGEOM_Corner c[4];
+  bool shaped;         ///< Some corner is not round (`corner-shape`): `c` are then the radii of the border box, and the corners follow from `k` and the anchors.
+  double k[4];         ///< The `K` of each corner's superellipse, when `shaped`.
+  double ax[4], ay[4]; ///< The corner of the border box each corner was cut from, when `shaped`.
 } GLAYPAINT_ClipShape;
 
 /**
@@ -91,6 +94,10 @@ void glaypaint__physical_gutters(const GLAY_Fragment * fragment, double out[4]);
  */
 GLAYPAINT_Result glaypaint__style_radii(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
     double y, double w, double h, GSHGEOM_Corner out[4]);
+
+/** The same, and the shape of each corner: `k` (see glaypaint__read_corner_shape) and the corner of the border box it is cut from. */
+GLAYPAINT_Result glaypaint__style_corners(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
+    double y, double w, double h, GSHGEOM_Corner out[4], double k[4], double ax[4], double ay[4], bool * shaped);
 
 /** One flat shape of a scrollbar, in device px: a rectangle, or a pill where `radius` is not zero. */
 typedef struct GLAYPAINT_BarFill {

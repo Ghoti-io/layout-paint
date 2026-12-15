@@ -136,6 +136,28 @@ static const GMARK_CSS_Value * single(const GMARK_CSS_Value * v) {
   return v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1 ? &v->children[0] : v;
 }
 
+double glaypaint__read_corner_shape(const GMARK_CSS_Value * v) {
+  /* The computed value is `superellipse(K)` (the keywords are already that). Infinity is a 1e308 of either sign. */
+  const GMARK_CSS_Value * a;
+  if (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1) {
+    v = &v->children[0];
+  }
+  if (!v || v->kind != GMARK_CSS_VAL_FUNCTION || v->child_count != 1) {
+    return 1;
+  }
+  a = &v->children[0];
+  if (a->kind == GMARK_CSS_VAL_NUMBER || a->kind == GMARK_CSS_VAL_INTEGER) {
+    return a->number > 1e300 ? 1e308 : a->number < -1e300 ? -1e308 : a->number;
+  }
+  if (a->kind == GMARK_CSS_VAL_ZERO) {
+    return 0;
+  }
+  if (a->kind == GMARK_CSS_VAL_KEYWORD && a->text.data && a->text.length >= 8) {
+    return a->text.data[0] == '-' ? -1e308 : 1e308;
+  }
+  return 1;
+}
+
 bool glaypaint__is_keyword(const GMARK_CSS_Value * v, const char * word) {
   size_t n = strlen(word);
   v = single(v);

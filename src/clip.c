@@ -160,9 +160,15 @@ GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const 
     }
     ew = bw * dpr;
     eh = bh * dpr;
-    r = glaypaint__style_radii(painter, style, dpr, out->x - in[GMARK_CSS_SIDE_LEFT], out->y - in[GMARK_CSS_SIDE_TOP], ew, eh, base);
+    r = glaypaint__style_corners(painter, style, dpr, out->x - in[GMARK_CSS_SIDE_LEFT], out->y - in[GMARK_CSS_SIDE_TOP], ew, eh, base,
+        out->k, out->ax, out->ay, &out->shaped);
     if (r != GLAYPAINT_OK) {
       return r;
+    }
+    if (out->shaped) {
+      /* The corners are made from the border box's radii and how far inside it this edge lies. */
+      memcpy(out->c, base, sizeof out->c);
+      return GLAYPAINT_OK;
     }
     /* Each corner's radius moves to the clip edge by the outset of the two sides it joins (negative inside the border edge). */
     for (int k = 0; k < 4; k++) {

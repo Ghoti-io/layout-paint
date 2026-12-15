@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>corner-shape-overflow-bevel</title>
+<meta name="spec" content="css-borders-4 §corner-shaping">
+<meta name="assert" content="overflow: hidden clips a child to the padding edge of a box with beveled corners.">
+<meta name="oracle" content="chromium Firefox 158 draws no corner-shape; Chromium 156 is the only pinned reading of the draft">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; box-sizing: border-box; border: 12px solid #333; border-radius: 60px 40px 60px 40px; corner-shape: bevel; overflow: hidden; }
+</style>
+<div class=b><div style="position:absolute;left:-12px;top:-12px;width:160px;height:100px;background:#3a3"></div></div>

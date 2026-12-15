@@ -90,6 +90,9 @@ bool glaypaint__refused_table_at(size_t index, const char ** property, const cha
 /** Whether `v` is the keyword `word` (ASCII case-insensitive), looking through a list of one. */
 bool glaypaint__is_keyword(const GMARK_CSS_Value * v, const char * word);
 
+/** The `K` of a computed `corner-*-shape` (`superellipse(K)`): 1 for round, 0 bevel, -1 scoop, 2 squircle, 1e308 square, -1e308 notch; 1 for a value it does not know. */
+double glaypaint__read_corner_shape(const GMARK_CSS_Value * v);
+
 /** What reading a color gave. */
 typedef enum GLAYPAINT_ColorKind {
   GLAYPAINT_COLOR_OK = 0,   ///< `rgba` holds a straight sRGB color, red, green and blue in 0 to 1.

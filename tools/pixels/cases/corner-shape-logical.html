@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>corner-shape-logical</title>
+<meta name="spec" content="css-borders-4 §corner-shaping">
+<meta name="assert" content="The logical corner-*-shape properties map to the physical corners by the writing mode: in a right-to-left box the start-end corner is the top left.">
+<meta name="oracle" content="chromium Firefox 158 draws no corner-shape; Chromium 156 is the only pinned reading of the draft">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 60px; background: #204080; border-radius: 20px;
+  corner-start-start-shape: bevel; corner-start-end-shape: scoop; corner-end-end-shape: notch; corner-end-start-shape: squircle; }
+.r { top: 100px; direction: rtl; }
+</style>
+<div class=b></div><div class="b r"></div>

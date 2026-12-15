@@ -257,6 +257,16 @@ cases of that name:
   corner whole, both of its halves; a length reaches into the side from the edge of the corner area, a percentage from the
   corner of the border box. Where the text leaves a point open (the draft is marked not ready for implementation) the
   reading is the one the draft's own examples draw, and each such reading is a case here.
+* **Corner shapes** (`corner-*-shape`) are drawn by Chromium 156 and not by Firefox 158, so every case is Chromium's.
+  The outline of a box, the edge of a border and the padding edge of an overflow clip all agree with the draft's border
+  contour path to the anti-aliasing of the curve (up to about 100 levels on the pixels of an edge, 290 pixels in a case, so
+  those cases are TEXTINK; a corner made only of straight lines, a bevel or a notch or a square, is exact when its lines fall on pixel
+  corners). Two readings are the draft's and not Chromium's. The inner edge of a bevel is the bevel line moved in along its
+  normal by the width (Chromium agrees); a notch or scoop grows by the width about the corner it was cut from. And when two
+  opposite concave corners are scaled apart ("opposite corner scale factor"), Chromium 156 stops short of the draft: for scoops
+  of 80% on a 160 by 100 box its radii end at 65% of the width where the draft's hulls touch at 70.7% (at 52.5% for
+  superellipse(-2), against 59.5%, and 47.5% for notch, against 50%). Chromium's rule was not recovered, so the case
+  names a reference page drawn from the draft's scale.
 * **Outlines** follow the same layout as the border of the box grown by the offset and the width.
 * Firefox places the dots of a straight side where Chromium does and differs in the anti-aliasing of their edge; it
   lays dashes and rounded borders out differently. `MEASURED.tsv` has how far apart the two are per case.
