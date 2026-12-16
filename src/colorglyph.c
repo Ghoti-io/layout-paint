@@ -43,6 +43,9 @@
 #include <ghoti.io/markup/css/css_computed.h>
 #include <ghoti.io/shape-scene/paint.h>
 #include <ghoti.io/shape-scene/resource.h>
+#include <ghoti.io/image/ops.h>
+#include <ghoti.io/image/raster.h>
+#include <ghoti.io/shape-scene/image.h>
 
 #include <math.h>
 #include <string.h>
@@ -593,19 +596,162 @@ bool glaypaint__text_pictured_face(const GFNT_Face * face) {
 }
 
 const char * glaypaint__text_picture_of(const GFNT_Face * face, uint32_t glyph) {
-  size_t strikes = 0;
   GFNT_SvgDocument doc;
   bool found = false;
   if (gfnt_face_has_svg(face) && gfnt_face_glyph_svg(face, glyph, &doc, &found, NULL) == GFNT_OK && found) {
     return "color-svg";
   }
-  if (gfnt_face_strike_count(face, &strikes, NULL) == GFNT_OK) {
-    for (size_t i = 0; i < strikes; i++) {
-      GFNT_GlyphImage image;
-      if (gfnt_face_glyph_image(face, glyph, i, &image, NULL) == GFNT_OK) {
-        return "color-bitmap";
-      }
+  return NULL;
+}
+
+bool glaypaint__text_bitmap_face(const GFNT_Face * face) {
+  return gfnt_face_has_table(face, GFNT_TAG('C', 'B', 'L', 'C')) || gfnt_face_has_table(face, GFNT_TAG('s', 'b', 'i', 'x'));
+}
+
+/** The strike that draws `glyph` at `size` px to the em: the smallest at least that large, else the largest (as Skia chooses). */
+static bool strike_of(const GFNT_Face * face, uint32_t glyph, double size, GFNT_GlyphImage * out, size_t * index) {
+  size_t count = 0;
+  double best = 0;
+  bool found = false;
+  if (gfnt_face_strike_count(face, &count, NULL) != GFNT_OK) {
+    return false;
+  }
+  for (size_t i = 0; i < count; i++) {
+    GFNT_GlyphImage image;
+    double ppem;
+    if (gfnt_face_glyph_image(face, glyph, i, &image, NULL) != GFNT_OK || !image.strike.ppem_y) {
+      continue;
+    }
+    ppem = image.strike.ppem_y;
+    if (!found || (best < size ? ppem > best : ppem >= size && ppem < best)) {
+      *out = image;
+      *index = i;
+      best = ppem;
+      found = true;
     }
   }
-  return NULL;
+  return found;
+}
+
+static double unit01(double v) {
+  return v > 0 ? (v < 1 ? v : 1) : 0;
+}
+
+/** `bitmap` (8 bit) as a straight-alpha raster; with `tint`, its silhouette in that color. */
+static GIMG_Raster * strike_raster(const GFNT_ColorBitmap * bitmap, const double * tint) {
+  GIMG_Raster * raster = NULL;
+  uint8_t * out;
+  if (gimg_raster_create(bitmap->width, bitmap->height, &GIMG_PIXEL_RGBA8, GIMG_RASTER_OWNED, NULL, (size_t)bitmap->width * 4, &raster) != GIMG_OK) {
+    return NULL;
+  }
+  out = (uint8_t *)gimg_raster_pixels(raster);
+  for (uint32_t y = 0; y < bitmap->height; y++) {
+    const uint8_t * in = bitmap->rgba + y * bitmap->stride;
+    for (uint32_t x = 0; x < bitmap->width; x++, in += 4, out += 4) {
+      unsigned a = in[3];
+      for (int k = 0; k < 3; k++) {
+        unsigned c = in[k];
+        if (tint) {
+          c = (unsigned)(unit01(tint[k]) * 255.0 + 0.5);
+        }
+        else if (bitmap->premultiplied && a) {
+          c = c >= a ? 255u : (c * 255u + a / 2) / a;
+        }
+        out[k] = (uint8_t)c;
+      }
+      out[3] = tint ? (uint8_t)(a * unit01(tint[3]) + 0.5) : (uint8_t)a;
+    }
+  }
+  return raster;
+}
+
+GLAYPAINT_Result glaypaint__text_bitmap_glyph(GLAYPAINT_Text * t, const TextFace * face, uint32_t glyph, double size, size_t node,
+    const GSHGEOM_Map * map, const double * tint, bool * drawn, bool * outline) {
+  GFNT_GlyphImage image;
+  GFNT_ColorBitmap bitmap;
+  GIMG_Raster * raster = NULL;
+  GSHSCENE_Image_Params params;
+  GSHSCENE_Image_Paint ip;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Path * path = NULL;
+  const GSHSCENE_Resource * pixels = NULL, * shape = NULL, * picture = NULL;
+  GSHSCENE_Result s;
+  GFNT_Result f;
+  GLAYPAINT_Result r;
+  size_t strike = 0;
+  double scale, x, y, w, h;
+  *drawn = false;
+  *outline = true;
+  if (!(size > 0) || !strike_of(face->face, glyph, size, &image, &strike)) {
+    return GLAYPAINT_OK;
+  }
+  memset(&bitmap, 0, sizeof bitmap);
+  f = gfnt_face_glyph_color_bitmap(face->face, glyph, strike, &bitmap, NULL);
+  if (f == GFNT_ERR_OOM) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  if (f != GFNT_OK) {
+    return GLAYPAINT_OK; /* a picture that does not decode: the outline stands for it */
+  }
+  if (gfnt_color_bitmap_to_8bit(&bitmap) != GFNT_OK || !bitmap.width || !bitmap.height) {
+    gfnt_color_bitmap_free(&bitmap);
+    return GLAYPAINT_OK;
+  }
+  scale = size / image.strike.ppem_y;
+  x = bitmap.bearing_x * scale;
+  /* The picture's top stands on a whole device pixel above the baseline, as Chromium places it. */
+  y = -floor(bitmap.bearing_y * scale + 0.5);
+  w = bitmap.width * scale;
+  h = bitmap.height * scale;
+  raster = strike_raster(&bitmap, tint);
+  gfnt_color_bitmap_free(&bitmap);
+  if (!raster) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  memset(&params, 0, sizeof params);
+  s = gshscene_store_intern_image(t->h.store, raster, &params, &pixels);
+  gimg_raster_destroy(raster);
+  if (s != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  gshscene_image_paint_init(&ip);
+  ip.image = pixels;
+  {
+    const double lin[4] = {scale, 0, 0, scale}, at[2] = {x, y};
+    if (gshgeom_map_from_matrix(2, lin, at, &ip.map) != GSHGEOM_OK) {
+      gshscene_resource_release(pixels);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  ip.extend_x = ip.extend_y = GSHSCENE_IMAGE_EXTEND_PAD;
+  ip.magnify = GSHSCENE_IMAGE_FILTER_LINEAR;
+  ip.minify = GSHSCENE_IMAGE_FILTER_LINEAR;
+  s = gshscene_store_intern_image_paint(t->h.store, &ip, &picture);
+  if (s == GSHSCENE_OK) {
+    if (gshgeom_path_create(NULL, NULL, 2, &path) != GSHGEOM_OK || gshgeom_path_add_rect(path, x, y, w, h, 0, 0) != GSHGEOM_OK) {
+      s = GSHSCENE_ERR_OOM;
+    }
+    else {
+      s = gshscene_store_intern_path(t->h.store, path, &shape);
+    }
+    gshgeom_path_destroy(path);
+  }
+  r = from_scene(s);
+  if (r == GLAYPAINT_OK && (r = t->h.activate(t->h.user, node)) == GLAYPAINT_OK && (r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
+    memset(&paint, 0, sizeof paint);
+    paint.kind = GSHSCENE_PAINT_IMAGE;
+    paint.rgba[3] = 1.0;
+    paint.resource = picture;
+    r = from_scene(gshscene_list_fill(t->h.list, shape, map, GSHGEOM_FILL_NONZERO, &paint, 0, 0.0));
+  }
+  if (shape) {
+    gshscene_resource_release(shape);
+  }
+  if (picture) {
+    gshscene_resource_release(picture);
+  }
+  gshscene_resource_release(pixels);
+  *drawn = r == GLAYPAINT_OK;
+  *outline = !*drawn || image.draw_outlines;
+  return r;
 }

@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-combine-upright</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-decoration-style-property">
+<meta name="assert" content="The underline and overline of a column run through an upright composition of a horizontal digit.">
+<meta name="pixel-viewport" content="300 140">
+<meta name="oracle" content="analytic An upright composition of one digit whose glyph fills the em is that character; the line of the decorating box runs straight through it">
+<meta name="reference" content="text-decoration-combine-upright-ref">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { color: #222222; }
+.b { position: absolute; top: 10px; font: 40px/60px Ahem; writing-mode: vertical-rl; text-decoration-color: #cc0000; text-decoration-skip-ink: none; text-decoration-thickness: 4px; }
+.t { text-combine-upright: all; }
+</style>
+<div class=b style="left:20px;text-decoration-line:underline">X<span class=t>1</span>X</div>
+<div class=b style="left:120px;text-decoration-line:overline">X<span class=t>1</span>X</div>
+<div class=b style="left:220px;text-decoration-line:line-through">X<span class=t>1</span>X</div>

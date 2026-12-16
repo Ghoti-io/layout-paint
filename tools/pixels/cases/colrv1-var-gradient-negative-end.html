@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>colrv1-var-gradient-negative-end</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="A variation that takes the second radius of a radial gradient below zero: the circles of positive radius are still painted.">
+<meta name="pixel-viewport" content="208 54">
+<style>
+@font-face { font-family: ColrV1Var; src: url(/fonts/test_glyphs-glyf_colr_1_variable.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Var; white-space: pre; color: #000; }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+</style>
+<div style="top: 0px"><span style='font-variation-settings: "GRR1" -200'>&#xF0503;</span><span style='font-variation-settings: "GRR1" -400'>&#xF0503;</span><span style='font-variation-settings: "GRR1" -600'>&#xF0503;</span><span style='font-variation-settings: "GRR1" -800'>&#xF0503;</span><span style='font-variation-settings: "GRR1" -1000'>&#xF0503;</span></div>

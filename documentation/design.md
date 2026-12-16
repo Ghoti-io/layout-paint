@@ -272,6 +272,9 @@ reorders: stacking is layout's, tested there.
   gradient interpolated in a space the scene carries (`srgb-linear`, `display-p3`, `a98-rgb`, `rec2020`) is drawn in it;
   any other is sampled (section 4). The painter does not dither: Chromium does (by one level in a
   smooth gradient) and Firefox does not, so a smooth gradient is an ENVELOPE case and a gradient with hard stops EXACT.
+* **The `-webkit-` gradients** are the syntax of css3-images-20110217, as the Compatibility Standard says: an angle counts
+  counterclockwise from east, a side or corner is where the line starts, and a radial one gives its position first. A
+  corner's line runs from that corner to the opposite one, without the `to` forms' magic angle, as both browsers draw it.
 * **Replaced content.** A box that layout gives as replaced content takes its picture from the content table, sizes it by
   `object-fit` (CSS Images 3, 5.5; `scale-down` is the smaller of `none` and `contain`), places it by `object-position` in
   the content box, puts its edges on device pixels, and clips it to the content box (rounded by the inner radii). With no
@@ -282,7 +285,8 @@ reorders: stacking is layout's, tested there.
   picture shows the transparent space round it); a view box with no area draws nothing. A gradient has no natural size and
   takes the content box for its object size, which is how a gradient marker is 1em square. The marker image of a list item
   (`list-style-image`, the anonymous replaced box layout makes) is the image its style holds, asked of the content table as a
-  CSS `url()` is; the pinned browsers put a fixed gap after it where Lists 3 gives a space, so the cases are analytic.
+  CSS `url()` is; the pinned browsers put a fixed gap after it where Lists 3 gives a space, so the cases are analytic. Where a
+  pseudo-element's `content` has several images, the box says which it is (`glay_box_content_image()`).
 * **Animated images.** The painter draws the picture it is handed and the caller keeps the clock: before each call to the
   content table it sets `GLAYPAINT_ContentImage::animation` to the element's computed `image-animation`, which affects every
   declarative image of the element (a replaced picture, backgrounds, a border image, a marker). Only the root element's value
@@ -418,9 +422,13 @@ text color. A paint graph that names itself, or runs past the font's walk bound,
   an index past the palette is ignored, a repeated index takes the last. The text color is the font's foreground paint (index 0xFFFF).
 * **A shadow and the mask of `background-clip: text`** take the silhouette of a color glyph: its layers in one color, the alpha of
   the layers kept, so the glyph's own colors never show in a shadow.
-* **Refused by name:** a glyph that is a picture or an SVG document (`CBDT`, `sbix`, `SVG `: `color-bitmap`, `color-svg`): the
-  font exposes the pictures and the documents, and the painter does not draw them yet. Synthetic bold is not applied to a
-  color glyph; the case `font-palette-synthetic-bold` records what the browsers do.
+* **A picture glyph** (`CBDT`, `sbix`) is the image of the smallest strike at least as large as the font size, else of the
+  largest, scaled to that size and placed by the font's bearings; `sbix` draws the outline over it where the font asks. Its
+  shadow and text mask are the image's alpha in one color. Chromium draws `sbix` and Firefox does not; css-fonts-4 counts
+  it among the color formats, so the painter draws it.
+* **Refused by name:** a glyph that is an SVG document (`SVG `: `color-svg`): the font exposes the document, and the painter
+  does not draw it yet. Synthetic bold is not applied to a color glyph; the case `font-palette-synthetic-bold` records what
+  the browsers do.
 
 ### 13.6 Decorations of columns
 
@@ -431,7 +439,8 @@ line keeps clear of are the row's, worked in `u` and `v`; only where the lines s
 (PROBES.md section 20): the baseline of an upright run lies half the difference of its rounded ascent and descent from the central
 axis, the underline of `sideways-*` under is `floor(typographic descent) + 1` below it and that of `vertical-*` stands off the
 em box, `text-orientation: sideways` takes the sideways rule, and a column's ink gaps keep the thickness clear and end on whole rows.
-Refused (owner 5.3.2): a wavy line in a column and the lines of `text-combine-upright`.
+A wave over or through a column stands nearer the over side than a turned row would (PROBES.md, section 20), and a line runs
+straight through an upright composition, which is narrowed across the column only when it is wider than the em.
 
 ## 14. Clips, scrolling and scrollbars
 

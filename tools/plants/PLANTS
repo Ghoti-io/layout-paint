@@ -99,7 +99,7 @@ leader-copies-off-grid	leader-fill	src/marks.c	copy.pos = run.run->leader_pos + 
 initial-letter-lowered	initial-letter-sink	src/text.c	glay_unit_to_px(item->rect.y), item->node);	glay_unit_to_px(item->rect.y) + 2.0, item->node);
 marker-image-not-resolved-from-the-style	list-style-image-url	src/image.c	    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;	    return image && glaypaint__is_keyword(image, "none") ? image : NULL;
 gradient-marker-has-no-object-size	list-style-image-gradient	src/layer.c	pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {	pic.kind == GLAYPAINT_PIC_NONE && box.r.w > 0 && box.r.h > 0) {
-marker-box-asked-as-the-element	list-style-image-inside	src/lower.c	return glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box));	return glaypaint__draw_replaced(&surface, &geometry, node, 0);
+marker-box-asked-as-the-element	list-style-image-inside	src/lower.c	node, (int)glay_box_pseudo(box),	node, 0,
 animation-not-told-for-a-css-image	image-animation-background	src/image.c	  ci.animation = glaypaint__animation_of(s, style);	  ci.animation = 0;
 animation-not-told-for-a-replaced-element	image-animation-stopped-cover	src/layer.c	    ci.animation = glaypaint__animation_of(s, g->style);	    ci.animation = 0;
 animation-of-the-body-reaches-the-canvas	image-animation-canvas-body-only	src/lower.c	surface.animation_style = canvas ? style : NULL;	surface.animation_style = NULL;
@@ -107,7 +107,7 @@ animation-of-the-root-not-given-to-the-canvas	image-animation-canvas-root	src/lo
 animation-paused-read-as-running	image-animation-paused	src/image.c	    return GLAYPAINT_ANIMATION_PAUSED;	    return GLAYPAINT_ANIMATION_RUNNING;
 animation-running-read-as-normal	image-animation-running	src/image.c	    return GLAYPAINT_ANIMATION_RUNNING;	    return GLAYPAINT_ANIMATION_NORMAL;
 animation-stopped-read-as-normal	image-animation-stopped-cover	src/image.c	    return GLAYPAINT_ANIMATION_STOPPED;	    return GLAYPAINT_ANIMATION_NORMAL;
-generated-image-asked-of-the-caller	content-url-before	src/layer.c	generated = glaypaint__generated_image(P, g->style, pseudo, &several);	generated = NULL;
+generated-image-asked-of-the-caller	content-url-before	src/layer.c	generated = glaypaint__generated_image(P, g->style, pseudo, content_image);	generated = content_image > 1000 ? glaypaint__generated_image(P, g->style, pseudo, content_image) : NULL;
 shadow-sigma-taken-as-radius	box-shadow-blur-large	src/shadow.c	return glaypaint__blur_filter(s->store, sigma * kx, sigma * ky, out);	return glaypaint__blur_filter(s->store, sigma * 2 * kx, sigma * 2 * ky, out);
 text-shadow-sigma-taken-as-radius	text-shadow-blur	src/text.c	glaypaint__blur_filter(t->h.store, sigma * kx, sigma * ky, &b->filter)	glaypaint__blur_filter(t->h.store, sigma * 2 * kx, sigma * 2 * ky, &b->filter)
 shadow-drawn-over-the-box	box-shadow-hidden-under-box	src/shadow.c	if ((r = clip_push(s, path, GSHGEOM_FILL_EVEN_ODD)) != GLAYPAINT_OK) {	if ((r = clip_push(s, path, GSHGEOM_FILL_NONZERO)) != GLAYPAINT_OK) {
@@ -220,3 +220,9 @@ shaped-dash-starts-with-a-dash	corner-shape-dashed-bevel	src/lower.c	      plan.
 shaped-partial-not-cut	border-limit-shaped-corners	src/lower.c	  if (c->partial) {\n    return draw_border_partial(c, map, outer, sides);\n  }	  if (c->partial && !outer->shaped) {\n    return draw_border_partial(c, map, outer, sides);\n  }
 border-area-layer-not-cut	bg-clip-border-area-shaped-layer	src/layer.c	return glaypaint__area_clipped(s, s->clip_border, paint_one, &o);	return paint_one(s, &o);
 canvas-forced-by-body-adjust	forced-colors-canvas-body-opts-out	src/lower.c	root_forced.forced &&\n	root_forced.forced && 0 &&\n
+webkit-gradient-angle-clockwise	gradient-webkit-linear	src/gradient.c	g->angle = 90 - d;	g->angle = d;
+webkit-gradient-corner-is-magic	gradient-webkit-linear	src/gradient.c	g->corner_to_corner = true;	g->corner_to_corner = false;
+bitmap-glyph-largest-strike-unscaled	color-bitmap-cbdt	src/colorglyph.c	scale = size / image.strike.ppem_y;	scale = 1.0;
+content-second-image-drawn-as-the-first	content-image-list	src/image.c	count == (ordinal ? ordinal : 1)	count == (ordinal ? 1 : 1)
+composition-not-squeezed	text-combine-squeezed	src/text.c	cs = g->combine_scale > 0 ? g->combine_scale : 1.0;	cs = 1.0;
+column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c	center -= kind == K_OVER ? shift : shift / 2.0;	(void)shift;

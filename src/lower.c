@@ -2781,7 +2781,8 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   }
   surface_make(c, map, &surface);
   geometry_make(c, it, style, &outer, bw, zoom, &geometry);
-  return glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box));
+  return glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box),
+      glay_box_content_image(box));
 }
 
 

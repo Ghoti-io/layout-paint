@@ -860,7 +860,8 @@ static bool read_view_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeomet
  * A replaced element's picture (CSS Images 3, 5.5): the concrete object size from `object-fit`, the object placed in the content
  * box by `object-position`, and everything outside the content box clipped.
  */
-GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo) {
+GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo,
+    size_t content_image) {
   const char * missing = NULL;
   const GLAYPAINT_ImageProps * P = glaypaint__image_props(s->painter, &missing);
   const GLAYPAINT_Content * content = s->painter->content;
@@ -873,7 +874,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   bool found = false, clipped = false;
   size_t n = 0, at = 0;
   double ow, oh, basis[2], ox, oy, view[4] = {0, 0, 0, 0}, nat_w, nat_h, nat_ratio;
-  bool vb_ok, vb_empty = false, several = false;
+  bool vb_ok, vb_empty = false;
   const GMARK_CSS_Value * generated;
   int fit;
   if (!P) {
@@ -891,11 +892,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     }
     return glaypaint__draw_nested(s, g, element, &box, g->zoom);
   }
-  generated = glaypaint__generated_image(P, g->style, pseudo, &several);
-  if (several) {
-    /* Layout makes a box for each image of the content and the box does not say which of them it is. */
-    return glaypaint_report_refuse(s->report, "content-image-list", "5.4.2");
-  }
+  generated = glaypaint__generated_image(P, g->style, pseudo, content_image);
   if (generated) {
     /* The anonymous replaced box layout made for a marker image or for a generated image shows the image the style holds, which the
        content table is asked for as it is for any CSS image (`url()` through its `image` callback), and not for the box. */

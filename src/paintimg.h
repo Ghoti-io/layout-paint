@@ -190,11 +190,11 @@ int glaypaint__animation_of(const GLAYPAINT_Surface * s, const GMARK_CSS_Compute
 
 /**
  * The image a replaced box that layout made from generated content shows, which the style holds: the `list-style-image` of a marker
- * whose `content` is `normal`, else the one image of the box's `content` (the whole list for the element itself, where `content` makes
- * it replaced; an item of the list for a pseudo-element). NULL when there is none to be found there; `*several` says the content has
- * more than one image, which layout does not say apart (the box does not name its own).
+ * whose `content` is `normal`, else an image of the box's `content` (the whole list for the element itself, where `content` makes
+ * it replaced; for a pseudo-element the `ordinal`-th image of the list, which glay_box_content_image() gives). NULL when there is
+ * none to be found there.
  */
-const GMARK_CSS_Value * glaypaint__generated_image(const GLAYPAINT_ImageProps * P, const GMARK_CSS_Computed_Style * style, int pseudo, bool * several);
+const GMARK_CSS_Value * glaypaint__generated_image(const GLAYPAINT_ImageProps * P, const GMARK_CSS_Computed_Style * style, int pseudo, size_t ordinal);
 
 /** Intern a picture's raster from the content table's answer (or take its natural size from it). */
 GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
@@ -318,6 +318,7 @@ GLAYPAINT_Result glaypaint__draw_border_image_of(const GLAYPAINT_Surface * s, co
     bool * drawn);
 
 /** Draw a replaced element's picture in its content box, with `object-fit`, `object-position` and the box's radii. */
-GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo);
+GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo,
+    size_t content_image);
 
 #endif // GHOTI_IO_GLAYPAINT_PAINTIMG_H

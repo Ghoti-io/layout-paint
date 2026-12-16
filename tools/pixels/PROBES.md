@@ -536,8 +536,13 @@ palettes, three of them flagged for light and dark backgrounds) and Google's COL
   a few levels; Firefox draws the stops of a gradient and the edge of a layer up to 134 levels from Chromium's. The format fixes neither,
   so ours follows Chromium (rulings `colrv1-*`, class `TEXTINK`, which holds the ink and its mass). Every extend mode, every sweep,
   every transform and every Porter-Duff and blend mode of the test font is in a case.
-* **Not compared:** a variation that makes a radius or a color stop's alpha negative (Chromium draws a one-pixel ring at the
-  limit of a clamped radial gradient where ours draws none; the cases stay clear of it).
+* **A radius taken below zero** by a variation: where the first radius is negative, Chromium draws a ring of its own at the
+  limit and Firefox does not (ours follows Firefox); where the second is, the first color pads outward, which Chromium
+  paints and Firefox leaves unpainted (ours follows Chromium). A variation that makes a color stop's alpha negative is in
+  no case.
+* **Picture glyphs** (`CBDT`, `sbix`): the strike is the smallest at least as large as the size, its picture's top stands
+  on a whole device pixel. Chromium resamples by its own filter, so the cases hold the ink (`TEXTINK`). Firefox draws no
+  `sbix` glyph of the test font and will not load the `CBDT` subset.
 * **`palette-mix()` and a wide-gamut `override-colors` color** are converted as any other color (section 4).
 
 ## 20. Text decorations of columns
@@ -581,6 +586,13 @@ rows' coverage. The cases are `text-decoration-vertical-{lines,position,styles,d
   pixel, so it is left as measured.
 * **Upright Lato**: the column's length for a run of upright Latin glyphs differs from Chromium's by a pixel or two in layout
   (the text, not the line, and not this section's to settle); the cases use Ahem for upright text.
+
+* **A wave over or through a column** stands nearer the over side than a row turned a quarter would, in both browsers: by
+  twice the thickness and two pixels for the overline (and a pixel and a half under 2px), half that for the line-through.
+  An underline is where the turned row puts it.
+* **A line through an upright composition** runs straight in Firefox; Chromium moves it with the composition's baseline
+  and stands the composition off the column's axis. Ours follows Firefox. A composition too wide for the em is narrowed
+  across the column only.
 
 ## 21. `clip-path`, `mask` and `border-shape`
 

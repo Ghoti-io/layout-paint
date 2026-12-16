@@ -836,7 +836,8 @@ void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture *
 
 static bool is_gradient_name(const GMARK_CSS_Value * f) {
   static const char * const names[] = {"linear-gradient", "radial-gradient", "conic-gradient", "repeating-linear-gradient",
-      "repeating-radial-gradient", "repeating-conic-gradient"};
+      "repeating-radial-gradient", "repeating-conic-gradient", "-webkit-linear-gradient", "-webkit-radial-gradient",
+      "-webkit-repeating-linear-gradient", "-webkit-repeating-radial-gradient"};
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     if (f->text.length == strlen(names[i]) && memcmp(f->text.data, names[i], f->text.length) == 0) {
       return true;
@@ -869,10 +870,9 @@ static bool is_image_item(const GMARK_CSS_Value * v) {
   return false;
 }
 
-const GMARK_CSS_Value * glaypaint__generated_image(const GLAYPAINT_ImageProps * P, const GMARK_CSS_Computed_Style * style, int pseudo, bool * several) {
+const GMARK_CSS_Value * glaypaint__generated_image(const GLAYPAINT_ImageProps * P, const GMARK_CSS_Computed_Style * style, int pseudo, size_t ordinal) {
   const GMARK_CSS_Value * content = gmark_css_computed_root(style, P->content), * list, * found = NULL;
   size_t n, count = 0;
-  *several = false;
   if (pseudo == (int)GLAY_PSEUDO_MARKER && glaypaint__is_keyword(content, "normal")) {
     /* Lists 3, 3.2: the marker is the image of `list-style-image`, followed by a space. */
     const GMARK_CSS_Value * image = gmark_css_computed_root(style, P->list_style_image);
@@ -887,15 +887,16 @@ const GMARK_CSS_Value * glaypaint__generated_image(const GLAYPAINT_ImageProps * 
   for (size_t i = 0; i < n; i++) {
     const GMARK_CSS_Value * item = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;
     if (is_image_item(item)) {
-      found = item;
       count++;
+      if (pseudo == 0 || count == (ordinal ? ordinal : 1)) { /* 0: the box is replaced by its one image */
+        found = item;
+      }
     }
   }
   if (pseudo == 0 && n != 1) {
     return NULL; /* the element is replaced by its content only when the content is one image */
   }
-  *several = count > 1;
-  return count == 1 ? found : NULL;
+  return found; /* layout says which of several images the box is for (glay_box_content_image()) */
 }
 
 int glaypaint__animation_of(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style) {

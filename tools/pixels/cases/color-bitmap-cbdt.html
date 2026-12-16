@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-bitmap-cbdt</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="A CBDT color glyph is drawn from its strike, scaled to the font size below the strike size, and its text shadow is its silhouette.">
+<meta name="pixel-viewport" content="260 230">
+<meta name="oracle" content="chromium Firefox will not load this subset, which has no outline table">
+<style>
+@font-face { font-family: EmojiCbdt; src: url(/fonts/NotoColorEmoji-subset.ttf); }
+html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+.b { position: absolute; left: 20px; font: 60px/70px EmojiCbdt; }
+</style>
+<div class=b style="top:10px">&#x1F600;</div>
+<div class=b style="top:10px;left:110px;font-size:100px;line-height:110px">&#x1F600;</div>
+<div class=b style="top:155px;text-shadow:8px 6px #0000ff">&#x1F600;</div>

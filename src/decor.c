@@ -495,6 +495,9 @@ static GLAYPAINT_Result ink_gaps(const GLAY_TextRun * run, const TextGlyphs * g,
     w.out = gp;
     w.sx = run->run->size * dpr * scale / (double)upm / 64.0;
     w.sy = w.sx;
+    if (g->combine_scale > 0) {
+      w.sx *= g->combine_scale;
+    }
     if (!fr->vertical) {
       w.fu0 = (g->x + p->x) * dpr;
       w.fv0 = baseline;
@@ -1060,6 +1063,13 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     if (d->style == DECOR_WAVY) {
       /* The wave is drawn as a stroke of its center line: the period and the swing grow with the thickness. */
       double period = d->spelling || d->grammar ? 6.0 * dpr : 4.0 * t_f + 3.0, amp = t_f, center = top + t_f + (t_f < 2.0 ? 1.0 : 1.5);
+      /* In a column both pinned browsers put a wave over the text, or through it, nearer the over side than a row turned a
+         quarter would: by twice the thickness and two pixels for the overline, by half that for the line-through, and an
+         underline not at all (PROBES.md, section 20). */
+      if (fr->vertical && kind != K_UNDER) {
+        const double shift = 2.0 * t_f + (t_f < 2.0 ? 1.5 : 2.0);
+        center -= kind == K_OVER ? shift : shift / 2.0;
+      }
       /* A line one pixel thick is drawn lighter than the stroke of that width: Chromium's covers four fifths of it. */
       double width = d->spelling || d->grammar ? 0.73 * t_f : t_f < 2.0 ? 0.8 * t_f : t_f;
       for (size_t i = 0; i < span_count && r == GLAYPAINT_OK; i++) {
@@ -1079,7 +1089,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
         }
         {
           /* The wave is kept to the band it swings in: its rectangle, which in a column is the page's rectangle that contains the frame's. */
-          const GSHGEOM_Point c0 = fr_point(fr, x0, top - 4.0 * t_f - 4.0), c1 = fr_point(fr, x1, top + 4.0 * t_f + 8.0 + rows);
+          const GSHGEOM_Point c0 = fr_point(fr, x0, top - 6.0 * t_f - 6.0), c1 = fr_point(fr, x1, top + 4.0 * t_f + 8.0 + rows);
           r = glaypaint__text_stroke_path(t, g->node, wave, width, d->rgba,
               (const double[4]){c0.x < c1.x ? c0.x : c1.x, c0.y < c1.y ? c0.y : c1.y, c0.x < c1.x ? c1.x : c0.x, c0.y < c1.y ? c1.y : c0.y});
         }
@@ -1281,17 +1291,6 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
     }
     if (!(through ? d.through : d.under || d.over)) {
       continue;
-    }
-    if (fr.vertical && run->run->combined) {
-      /* A composition's lines stand on the composed box's own baseline and in its own scale, which the pinned Chromium places a few
-         pixels off the column's (PROBES.md, section 20); the lines are not drawn until that is modeled. */
-      return t->h.refuse(t->h.user, "text-decoration-line", "5.3.2");
-    }
-    if (fr.vertical && d.style == DECOR_WAVY) {
-      /* A wavy line in a column stands, in the pinned Chromium, a thickness-dependent distance from where the same line of a row
-         turned a quarter would (three pixels for the line-through and six for the overline at two pixels thick); the rule is not
-         modeled yet, and a wave in the wrong place is worse than none (PROBES.md, section 20). */
-      return t->h.refuse(t->h.user, "text-decoration-style", "5.3.2");
     }
     skipped = skipped_kinds(t, run, td);
     /* A line is the decorating box's: its thickness and position come from that box's font, over every run it covers. */

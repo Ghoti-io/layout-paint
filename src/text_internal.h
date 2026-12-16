@@ -156,10 +156,19 @@ typedef struct TextPalette {
 GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * face, const GMARK_CSS_Computed_Style * style, TextPalette * out);
 void glaypaint__text_palette_free(GLAYPAINT_Text * t, TextPalette * p);
 
-/** Whether the face has a table of pictures (`CBLC`, `sbix`) or SVG documents (`SVG `) for glyphs (colorglyph.c): the glyphs it describes are not drawn yet. */
+/** Whether the face has a table of pictures (`CBLC`, `sbix`) or SVG documents (`SVG `) for glyphs (colorglyph.c). */
 bool glaypaint__text_pictured_face(const GFNT_Face * face);
-/** The refusal property of a glyph that is a picture (`color-bitmap`) or an SVG document (`color-svg`), else NULL (colorglyph.c). */
+/** The refusal property of a glyph that is an SVG document (`color-svg`), else NULL (colorglyph.c). */
 const char * glaypaint__text_picture_of(const GFNT_Face * face, uint32_t glyph);
+/** Whether the face has strikes of color pictures (`CBDT`, `sbix`). */
+bool glaypaint__text_bitmap_face(const GFNT_Face * face);
+
+/**
+ * Draw one glyph's picture from a color strike, `size` device px to the em, under `map`, as glaypaint__text_color_glyph() does a `COLR` glyph.
+ * `*drawn` is false for a glyph no strike pictures, and `*outline` true where the font asks for its outline over the picture (`sbix`).
+ */
+GLAYPAINT_Result glaypaint__text_bitmap_glyph(GLAYPAINT_Text * t, const TextFace * face, uint32_t glyph, double size, size_t node,
+    const GSHGEOM_Map * map, const double * tint, bool * drawn, bool * outline);
 
 /**
  * Draw one glyph of a face with a `COLR` description, `size` device px to the em, under `map` (the map of the glyph's origin to the page's

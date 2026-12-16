@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-combine-upright-ref</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-decoration-style-property">
+<meta name="assert" content="The underline and overline of a column run through an upright composition of horizontal digits.">
+<meta name="pixel-viewport" content="300 140">
+<meta name="oracle" content="chromium Firefox places a column underline 4px from where Chromium does, as text-decoration-vertical-position rules">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { color: #222222; }
+.b { position: absolute; top: 10px; font: 40px/60px Ahem; writing-mode: vertical-rl; text-decoration-color: #cc0000; text-decoration-skip-ink: none; text-decoration-thickness: 4px; }
+.t { text-combine-upright: all; }
+</style>
+<div class=b style="left:20px;text-decoration-line:underline">XXX</div>
+<div class=b style="left:120px;text-decoration-line:overline">XXX</div>
+<div class=b style="left:220px;text-decoration-line:line-through">XXX</div>

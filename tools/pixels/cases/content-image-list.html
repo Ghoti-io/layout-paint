@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>content-image-list</title>
+<meta name="spec" content="css-content-3 §content-property">
+<meta name="assert" content="A pseudo-element whose content holds two different images draws each in its own box, in order, and text between them">
+<meta name="pixel-viewport" content="100 60">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #ffffff; font: 20px/20px Ahem; }
+div { margin: 10px; color: #000000; }
+div::before { content: url(/images/quad-8x6.png) "x" url(/images/tile-4x4.png) url(/images/quad-8x6.png); image-rendering: pixelated; }
+</style>
+<div></div>

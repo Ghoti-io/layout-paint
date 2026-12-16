@@ -279,6 +279,8 @@ colrv1-sweep-extend	197	13355	50752	2
 colrv1-sweep-pad	183	5533	50752	12
 colrv1-transforms	56	7407	62832	143
 colrv1-var-gradient	153	3491	32032	1
+colrv1-var-gradient-negative-end	255	6421	11232	-
+colrv1-var-gradient-negative-start	112	1159	11232	-
 colrv1-var-rotate	52	1437	13392	145
 colrv1-var-sweep	183	1593	21632	3
 colrv1-var-transform	43	2804	21632	141
@@ -286,6 +288,7 @@ contain-content-clips	0	0	40000	0
 contain-paint-clips	48	250	40000	1
 contain-paint-margin	0	0	40000	0
 contain-strict-clips	0	0	40000	0
+content-image-list	0	0	6000	0
 content-url-after-with-text-reference	0	0	40000	0
 content-url-before	255	25	40000	0
 content-url-element	0	0	40000	0
@@ -448,6 +451,8 @@ gradient-smooth-radial-sizes	1	8005	40000	0
 gradient-smooth-repeating-conic	1	8089	40000	0
 gradient-smooth-repeating-linear	1	7987	40000	0
 gradient-smooth-repeating-radial	1	7954	40000	0
+gradient-webkit-linear	1	11577	40000	2
+gradient-webkit-radial	1	9092	40000	1
 gradient-wide-stops-ref	0	0	20000	0
 group-bbm-body	1	4125	40000	0
 group-bbm-border	0	0	40000	0
@@ -789,6 +794,7 @@ text-ahem	0	0	40000	0
 text-baseline-dpr2	0	0	106400	0
 text-color	0	0	40000	0
 text-color-inherit	0	0	40000	0
+text-combine-squeezed	221	400	19600	-
 text-decoration-color-alpha	83	40	28000	4
 text-decoration-double	255	720	28000	-
 text-decoration-dpr2	255	4160	57600	-
@@ -800,6 +806,7 @@ text-decoration-lines	255	1875	40000	-
 text-decoration-offset	255	540	44000	-
 text-decoration-propagation	255	1080	40000	-
 text-decoration-relative	255	346	20000	-
+text-decoration-sideways-wavy	255	2748	49400	-
 text-decoration-size-sweep	255	3607	80000	-
 text-decoration-skip-box	0	0	33800	0
 text-decoration-skip-ink	255	3990	60000	-
@@ -814,6 +821,7 @@ text-decoration-vertical-lines	255	2400	44800	-
 text-decoration-vertical-position	255	2560	72800	-
 text-decoration-vertical-skip-ink	255	872	32000	-
 text-decoration-vertical-styles	255	4070	72800	-
+text-decoration-vertical-wavy	255	14738	176800	-
 text-emphasis-marks	0	0	108000	0
 text-emphasis-size	0	0	35200	0
 text-fill-color	0	0	40000	0

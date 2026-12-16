@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-bitmap-sbix</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="An sbix color glyph is drawn from its strike at its origin offset, scaled to the font size.">
+<meta name="pixel-viewport" content="300 180">
+<meta name="oracle" content="chromium Firefox draws nothing for these sbix glyphs, which css-fonts-4 counts among the color formats to support">
+<style>
+@font-face { font-family: SamplesSbix; src: url(/fonts/samples-sbix.ttf); }
+html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+.b { position: absolute; left: 20px; font: 60px/70px SamplesSbix; }
+</style>
+<div class=b style="top:10px">simple_linear</div>
+<div class=b style="top:90px;font-size:32px">simple_radial</div>

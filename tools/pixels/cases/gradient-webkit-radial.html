@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-webkit-radial</title>
+<meta name="spec" content="css-images-3 §gradients">
+<meta name="pixel-viewport" content="200 200">
+<meta name="assert" content="The Compatibility Standard's prefixed gradients: -webkit-radial-gradient takes its position first and without at, then a shape and size or two lengths; contain is closest-side and cover farthest-corner">
+<style>
+body { margin: 0; background: #ffffff; }
+div { width: 180px; height: 40px; margin: 8px 10px; }
+#a { background: -webkit-radial-gradient(left center, circle contain, #000000, #ffffff); }
+#b { background: -webkit-radial-gradient(30px 10px, ellipse cover, #002266, #ffcc00); }
+#c { background: -webkit-radial-gradient(60px 30px, #000000, #00aa55 50%, #ffffff); }
+#d { background: -webkit-repeating-radial-gradient(center, 40px 16px, #000000, #ffffff); }
+</style>
+<div id="a"></div><div id="b"></div><div id="c"></div><div id="d"></div>

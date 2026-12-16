@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-sideways-wavy</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-decoration-style-property">
+<meta name="assert" content="A wavy underline, overline and line-through in a column, in vertical-rl and in sideways-lr.">
+<meta name="pixel-viewport" content="260 190">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+.c { position: absolute; top: 10px; font: 40px/60px Ahem; text-decoration: wavy #cc0000; text-decoration-skip-ink: none; }
+</style>
+<div class=c style="left:10px;top:10px;writing-mode:sideways-lr;text-decoration-line:underline;text-decoration-thickness:2px">XXXX</div>
+<div class=c style="left:90px;top:10px;writing-mode:sideways-lr;text-decoration-line:overline;text-decoration-thickness:2px">XXXX</div>
+<div class=c style="left:170px;top:10px;writing-mode:sideways-lr;text-decoration-line:line-through;text-decoration-thickness:2px">XXXX</div>

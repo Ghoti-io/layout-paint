@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-webkit-linear</title>
+<meta name="spec" content="css-images-3 §gradients">
+<meta name="pixel-viewport" content="200 200">
+<meta name="assert" content="The Compatibility Standard's prefixed gradients: -webkit-linear-gradient takes the side or corner the line starts at, or an angle counted counterclockwise from east">
+<style>
+body { margin: 0; background: #ffffff; }
+div { width: 180px; height: 40px; margin: 8px 10px; }
+#a { background: -webkit-linear-gradient(left, #000000, #ffffff 50%, #cc0000); }
+#b { background: -webkit-linear-gradient(30deg, #002266, #ffcc00); }
+#c { background: -webkit-linear-gradient(left top, #000000, #00aa55, #ffffff); }
+#d { background: -webkit-repeating-linear-gradient(#000000, #ffffff 16px); }
+</style>
+<div id="a"></div><div id="b"></div><div id="c"></div><div id="d"></div>

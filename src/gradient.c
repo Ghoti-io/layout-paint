@@ -59,6 +59,7 @@ struct GLAYPAINT_GradientSpec {
   double zoom, dpr;
   /* linear */
   bool to_corner_or_side;
+  bool corner_to_corner; /* a -webkit- corner: the line runs from that corner to the opposite one, no magic angle */
   double dir_x, dir_y;     ///< For `to ...`: the direction as a ratio to the box (side: unit; corner: (h, w) pattern), see below.
   int to_sx, to_sy;        ///< -1, 0, 1: the side(s) `to` names (x: left -1, right 1; y: top -1, bottom 1).
   double angle;            ///< Degrees, CSS (0 is up, clockwise).
@@ -244,6 +245,86 @@ static bool name_is(const GMARK_CSS_Value * f, const char * name) {
   return f->text.length == strlen(name) && memcmp(f->text.data, name, f->text.length) == 0;
 }
 
+/**
+ * The first arguments of a -webkit- gradient (css3-images-20110217 5.1.1 and 5.2.1, which the Compatibility Standard
+ * names for the four prefixed functions). A linear one has the side or corner the line starts at, or an angle counted
+ * counterclockwise from east. A radial one has a position without `at`, then a shape and a size or two radii, each
+ * ended by a comma. @p at is left on the last comma read, or at 0 when the arguments are color stops alone.
+ *
+ * @return false on a form that draws nothing.
+ */
+static bool read_legacy_config(const GLAYPAINT_Tok * toks, size_t n, size_t * at, double zoom, double dpr, GLAYPAINT_GradientSpec * g) {
+  const double unknown[2] = {-1, -1};
+  double d;
+  if (n == 0 || is_color_tok(&toks[0])) {
+    return true;
+  }
+  if (g->kind == GK_LINEAR) {
+    if (toks[0].v && glaypaint__read_angle_degrees(toks[0].v, &d)) {
+      g->angle = 90 - d;
+      *at = 1;
+      return true;
+    }
+    g->to_sx = g->to_sy = 0;
+    for (; *at < n && !toks[*at].comma; (*at)++) {
+      if (glaypaint__tok_is(&toks[*at], "left") && g->to_sx == 0) g->to_sx = 1;
+      else if (glaypaint__tok_is(&toks[*at], "right") && g->to_sx == 0) g->to_sx = -1;
+      else if (glaypaint__tok_is(&toks[*at], "top") && g->to_sy == 0) g->to_sy = 1;
+      else if (glaypaint__tok_is(&toks[*at], "bottom") && g->to_sy == 0) g->to_sy = -1;
+      else return false;
+    }
+    g->to_corner_or_side = true;
+    g->corner_to_corner = true;
+    return *at > 0;
+  }
+  if (!glaypaint__read_position(toks, n, at, zoom, dpr, unknown, g->at)) {
+    *at = 0; /* no position: a shape, a size */
+  }
+  if (*at > 0) {
+    if (*at >= n || !toks[*at].comma) {
+      return false;
+    }
+    if (*at + 1 < n && is_color_tok(&toks[*at + 1])) {
+      return true;
+    }
+    (*at)++;
+  }
+  if (*at + 1 < n && is_lp_tok(&toks[*at]) && !toks[*at + 1].comma) {
+    if (!is_lp_tok(&toks[*at + 1]) || !read_radius(toks[*at].v, zoom, dpr, &g->rx) || !read_radius(toks[*at + 1].v, zoom, dpr, &g->ry)) {
+      return false;
+    }
+    g->size = RS_EXPLICIT;
+    *at += 2;
+    return true;
+  }
+  {
+    bool saw_shape = false, saw_size = false;
+    for (; *at < n && !toks[*at].comma; (*at)++) {
+      const GLAYPAINT_Tok * t = &toks[*at];
+      if (!saw_shape && (glaypaint__tok_is(t, "circle") || glaypaint__tok_is(t, "ellipse"))) {
+        g->circle = glaypaint__tok_is(t, "circle");
+        saw_shape = true;
+      }
+      else if (!saw_size && (glaypaint__tok_is(t, "closest-side") || glaypaint__tok_is(t, "contain"))) {
+        g->size = RS_CLOSEST_SIDE;
+        saw_size = true;
+      }
+      else if (!saw_size && (glaypaint__tok_is(t, "farthest-corner") || glaypaint__tok_is(t, "cover"))) {
+        g->size = RS_FARTHEST_CORNER;
+        saw_size = true;
+      }
+      else if (!saw_size && (glaypaint__tok_is(t, "closest-corner") || glaypaint__tok_is(t, "farthest-side"))) {
+        g->size = glaypaint__tok_is(t, "closest-corner") ? RS_CLOSEST_CORNER : RS_FARTHEST_SIDE;
+        saw_size = true;
+      }
+      else {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
 GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
     const GMARK_CSS_Value * fn, GLAYPAINT_GradientSpec ** out, bool * refused) {
   GLAYPAINT_Painter * painter = s->painter;
@@ -251,6 +332,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
   GLAYPAINT_Tok * toks = NULL;
   size_t n = 0, at = 0, cap = 0;
   GLAYPAINT_Result r;
+  bool legacy = false;
   bool bad = false, has_config;
   const double unknown[2] = {-1, -1};
   const char * refuse_what = NULL, * refuse_owner = "5.7.1";
@@ -267,15 +349,29 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
   g->painter = painter;
   g->zoom = zoom;
   g->dpr = s->dpr;
-  g->repeating = fn->text.length > 9 && memcmp(fn->text.data, "repeating", 9) == 0;
-  g->kind = name_is(fn, "linear-gradient") || name_is(fn, "repeating-linear-gradient")   ? GK_LINEAR
-            : name_is(fn, "radial-gradient") || name_is(fn, "repeating-radial-gradient") ? GK_RADIAL
-                                                                                          : GK_CONIC;
+  {
+    GMARK_CSS_Value plain = *fn; /* the name without the prefix of an old WebKit gradient */
+    legacy = fn->text.length > 8 && memcmp(fn->text.data, "-webkit-", 8) == 0;
+    if (legacy) {
+      plain.text.data += 8;
+      plain.text.length -= 8;
+    }
+    g->repeating = plain.text.length > 9 && memcmp(plain.text.data, "repeating", 9) == 0;
+    g->kind = name_is(&plain, "linear-gradient") || name_is(&plain, "repeating-linear-gradient")   ? GK_LINEAR
+              : name_is(&plain, "radial-gradient") || name_is(&plain, "repeating-radial-gradient") ? GK_RADIAL
+                                                                                                    : GK_CONIC;
+  }
   g->angle = 180; /* `to bottom` */
   g->circle = false;
   g->size = RS_FARTHEST_CORNER;
   g->at[0].pct = g->at[1].pct = 0.5;
-  has_config = n > 0 && !is_color_tok(&toks[0]);
+  has_config = !legacy && n > 0 && !is_color_tok(&toks[0]);
+  if (legacy && n > 0 && !is_color_tok(&toks[0])) {
+    bad = !read_legacy_config(toks, n, &at, zoom, s->dpr, g) || at >= n || !toks[at].comma;
+    if (!bad) {
+      at++; /* the comma */
+    }
+  }
   if (has_config) {
     bool saw_shape = false, saw_size = false, saw_at = false;
     while (at < n && !toks[at].comma && !bad) {
@@ -760,7 +856,11 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
     case GK_LINEAR: {
       double dx, dy, c, sn, len;
       if (g->to_corner_or_side) {
-        if (g->to_sx != 0 && g->to_sy != 0) {
+        if (g->to_sx != 0 && g->to_sy != 0 && g->corner_to_corner) {
+          dx = g->to_sx * w;
+          dy = g->to_sy * h;
+        }
+        else if (g->to_sx != 0 && g->to_sy != 0) {
           dx = g->to_sx * h;
           dy = g->to_sy * w;
         }

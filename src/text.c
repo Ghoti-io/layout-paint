@@ -407,7 +407,7 @@ GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GS
   return from_scene(s);
 }
 
-/** Whether `a` and `b` are the same glyph scale: the run's synthetic small capitals and its sub- and superscripts, and a composition's. */
+/** A glyph's scale in both directions: the run's synthetic small capitals and its sub- and superscripts. A composition's is across only (combine_scale). */
 double glaypaint__text_glyph_scale(const TextGlyphs * g, const GLAYINLINE_PlacedGlyph * p) {
   double s = 1.0;
   if ((p->synthetic & GFNT_SYNTHETIC_SMALL_CAP) && g->small_caps_scale > 0) {
@@ -415,9 +415,6 @@ double glaypaint__text_glyph_scale(const TextGlyphs * g, const GLAYINLINE_Placed
   }
   if ((p->synthetic & GFNT_SYNTHETIC_POSITION) && g->position_scale > 0) {
     s *= g->position_scale;
-  }
-  if (g->combine_scale > 0) {
-    s *= g->combine_scale;
   }
   return s;
 }
@@ -556,14 +553,19 @@ static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, con
     TAff at = map, shift = {1, 0, 0, 1, glyphs[k].x, glyphs[k].y};
     GSHGEOM_Map gm;
     GSHSCENE_Glyph one = glyphs[k];
-    bool drawn = false;
+    bool drawn = false, outline = false;
     GLAYPAINT_Result r;
     at = taff_compose(map, shift);
     gm = taff_map(at);
-    if ((r = glaypaint__text_color_glyph(t, face, g->hint, glyphs[k].id, size, g->node, &gm, pal, rgba, tint, &drawn)) != GLAYPAINT_OK) {
+    if (gfnt_face_has_color_layers(face->face) &&
+        (r = glaypaint__text_color_glyph(t, face, g->hint, glyphs[k].id, size, g->node, &gm, pal, rgba, tint, &drawn)) != GLAYPAINT_OK) {
       return r;
     }
-    if (!drawn) {
+    if (!drawn && glaypaint__text_bitmap_face(face->face) &&
+        (r = glaypaint__text_bitmap_glyph(t, face, glyphs[k].id, size, g->node, &gm, tint, &drawn, &outline)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (!drawn || outline) {
       one.x = 0;
       one.y = 0;
       /* A glyph without a color description is its outline, in the text color, as a face of no color tables draws it. */
@@ -634,10 +636,12 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     }
     has_color = true;
   }
+  has_color = has_color || glaypaint__text_bitmap_face(g->face);
   while (at < g->count) {
     size_t first, n = 0, end;
     double scale, dx0, dy0, snap_dy = 0.0;
-    TAff placed, turn, shear, m;
+    TAff placed, turn, shear, narrow, m;
+    double cs;
     /* The next glyph that is drawn, and the glyphs after it of the same scale. */
     while (at < g->count && g->skip && g->skip[at]) {
       at++;
@@ -668,6 +672,8 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
       double moved = chain.a == 1 && chain.b == 0 && chain.c == 0 && chain.d == 1 ? chain.f : 0.0;
       snap_dy = snap(base + moved) - (base + moved);
     }
+    /* A composition that does not fit its em is narrowed across the column, each glyph about its own origin (CSS Writing Modes 4, 9.1.3). */
+    cs = g->combine_scale > 0 ? g->combine_scale : 1.0;
     for (size_t i = first; i < end; i++) {
       double px, py, lx, ly;
       if (g->skip && g->skip[i]) {
@@ -678,7 +684,7 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
       lx = ia * px + ic * py;
       ly = ib * px + id * py;
       out[n].id = g->glyphs[i].glyph;
-      out[n].x = lx + tn * ly;
+      out[n].x = (lx + tn * ly) / cs;
       out[n].y = ly;
       n++;
     }
@@ -687,7 +693,8 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     placed.f = dy0 + snap_dy;
     turn.a = qa; turn.b = qb; turn.c = qc; turn.d = qd; turn.e = 0; turn.f = 0;
     shear.a = 1; shear.b = 0; shear.c = -tn; shear.d = 1; shear.e = 0; shear.f = 0;
-    local = taff_compose(placed, taff_compose(turn, shear));
+    narrow.a = cs; narrow.b = 0; narrow.c = 0; narrow.d = 1; narrow.e = 0; narrow.f = 0;
+    local = taff_compose(placed, taff_compose(turn, taff_compose(narrow, shear)));
     m = taff_compose(chain, local);
     if (n && has_color) {
       /* The colors of a color glyph are the font's: a stroke or an image of the text is not laid over them yet. */
