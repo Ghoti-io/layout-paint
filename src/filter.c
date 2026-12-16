@@ -26,6 +26,7 @@
 
 #include "filter.h"
 
+#include "effects.h"
 #include "shadow.h"
 
 #include <stdint.h>
@@ -144,24 +145,125 @@ static GLAYPAINT_Result drop_shadow_args(const GLAYPAINT_Surface * s, const GMAR
   return r;
 }
 
+void glaypaint__filter_chain_release(GLAYPAINT_FilterChain * chain) {
+  for (size_t i = 0; i < chain->count; i++) {
+    gshscene_resource_release(chain->step[i].filter);
+  }
+  chain->count = 0;
+}
+
+/** The run of functions gathered so far, interned as one filter and appended to the chain. */
+static GLAYPAINT_Result flush(const GLAYPAINT_Surface * s, const GSHSCENE_Filter_Primitive * prim, size_t * used, bool skew,
+    GLAYPAINT_FilterChain * chain, const char * prop) {
+  GSHSCENE_Filter filter;
+  GLAYPAINT_FilterStep * step;
+  GLAYPAINT_Result r;
+  if (!*used) {
+    return GLAYPAINT_OK;
+  }
+  if (chain->count == GLAYPAINT_FILTER_STEPS) {
+    return glaypaint_report_refuse(s->report, prop, "5.9.2");
+  }
+  memset(&filter, 0, sizeof filter);
+  filter.region_mode = GSHSCENE_FILTER_REGION_AUTO;
+  filter.color_space = GSHSCENE_FILTER_SPACE_SRGB;
+  filter.primitive_count = *used;
+  filter.primitives = prim;
+  step = &chain->step[chain->count];
+  if ((r = from_scene(gshscene_store_intern_filter(s->store, &filter, &step->filter))) != GLAYPAINT_OK) {
+    return r;
+  }
+  step->skew = skew;
+  step->map = s->map;
+  chain->count++;
+  *used = 0;
+  return GLAYPAINT_OK;
+}
+
+/** Close `list`, which is consumed, and intern it as a picture. */
+static GLAYPAINT_Result picture_of(const GLAYPAINT_Surface * s, GSHSCENE_List * list, const GSHSCENE_Resource ** out) {
+  GSHSCENE_Result sr = gshscene_list_close(list);
+  *out = NULL;
+  if (sr == GSHSCENE_OK) {
+    sr = gshscene_store_intern_picture(s->store, list, out);
+  }
+  gshscene_list_destroy(list);
+  return from_scene(sr);
+}
+
+/** `picture` through `map`, into `list`. */
+static GLAYPAINT_Result instance(const GLAYPAINT_Surface * s, GSHSCENE_List * list, const GSHSCENE_Resource * picture, GLAYPAINT_Aff map) {
+  GSHGEOM_Map m = glaypaint__aff_map(map);
+  GLAYPAINT_Result r = s->count(s->ctx);
+  return r != GLAYPAINT_OK ? r : from_scene(gshscene_list_instance(list, picture, &m, 0, 0.0));
+}
+
+/** A group filtered by `filter` holding `picture` through `map`, in `list`. */
+static GLAYPAINT_Result filtered(const GLAYPAINT_Surface * s, GSHSCENE_List * list, const GSHSCENE_Resource * filter,
+    const GSHSCENE_Resource * picture, GLAYPAINT_Aff map) {
+  GLAYPAINT_Result r = s->count(s->ctx), q;
+  if (r != GLAYPAINT_OK || (r = glaypaint__filter_group_push(list, filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+    return r;
+  }
+  r = instance(s, list, picture, map);
+  q = from_scene(gshscene_list_group_pop(list));
+  return r != GLAYPAINT_OK ? r : q;
+}
+
+GLAYPAINT_Result glaypaint__filtered_instance(const GLAYPAINT_Surface * s, GSHSCENE_List * content, const GLAYPAINT_FilterStep * step) {
+  const GSHSCENE_Resource * pic = NULL, * own = NULL;
+  GSHSCENE_List * local = NULL;
+  const GLAYPAINT_Aff * m = &step->map;
+  GLAYPAINT_Aff inverse;
+  double det = m->a * m->d - m->b * m->c;
+  GLAYPAINT_Result r = picture_of(s, content, &pic);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  if (!step->skew) {
+    r = filtered(s, s->list, step->filter, pic, glaypaint__aff_identity());
+  }
+  else if (det != 0) {
+    inverse.a = m->d / det;
+    inverse.b = -m->b / det;
+    inverse.c = -m->c / det;
+    inverse.d = m->a / det;
+    inverse.e = -(inverse.a * m->e + inverse.c * m->f);
+    inverse.f = -(inverse.b * m->e + inverse.d * m->f);
+    if (gshscene_list_create(NULL, NULL, s->store, &local) != GSHSCENE_OK) {
+      r = GLAYPAINT_ERR_OOM;
+    }
+    else if ((r = filtered(s, local, step->filter, pic, inverse)) != GLAYPAINT_OK) {
+      gshscene_list_destroy(local);
+    }
+    else if ((r = picture_of(s, local, &own)) == GLAYPAINT_OK) {
+      r = instance(s, s->list, own, *m);
+    }
+  }
+  gshscene_resource_release(own);
+  gshscene_resource_release(pic);
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, bool backdrop,
-    const GSHSCENE_Resource ** out) {
+    const GLAYPAINT_Rect * box, GLAYPAINT_FilterChain * chain) {
   const GMARK_CSS_Value * list = root_of(s->painter, style, backdrop);
   const char * prop = backdrop ? "backdrop-filter" : "filter";
   const GLAYPAINT_Allocator * al = &s->painter->allocator;
   static const GSHSCENE_Filter_Input previous = {GSHSCENE_FILTER_INPUT_PREVIOUS, 0};
   GSHSCENE_Filter_Primitive * prim = NULL;
   double * words = NULL;
-  GSHSCENE_Filter filter;
   size_t n, used = 0;
   double kx = 1, ky = 1;
+  bool uneven, spatial = false;
   GLAYPAINT_Result r = GLAYPAINT_OK;
-  *out = NULL;
+  memset(chain, 0, sizeof *chain);
   if (!glaypaint__filter_active(s->painter, style, backdrop)) {
     return GLAYPAINT_OK;
   }
-  if (!glaypaint__map_scales(&s->map, &kx, &ky)) {
-    return glaypaint_report_refuse(s->report, prop, "5.9.1");
+  uneven = !glaypaint__map_scales(&s->map, &kx, &ky);
+  if (uneven) {
+    kx = ky = 1; /* a spatial step is then in the box's own space */
   }
   n = list->kind == GMARK_CSS_VAL_LIST ? list->child_count : 1;
   prim = al->calloc_fn(al->ctx, n ? n : 1, sizeof *prim);
@@ -172,17 +274,53 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
   }
   for (size_t i = 0; i < n; i++) {
     const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;
-    GSHSCENE_Filter_Primitive * p = &prim[used];
-    double * w = &words[used * WORDS];
+    GSHSCENE_Filter_Primitive * p;
+    double * w;
     double a;
+    if (glaypaint__is_url(f)) {
+      GVEC_Effect effect;
+      GLAYPAINT_Aff local;
+      if ((r = flush(s, prim, &used, uneven && spatial, chain, prop)) != GLAYPAINT_OK) {
+        goto done;
+      }
+      spatial = false;
+      if ((r = glaypaint__effect(s, box, zoom, f, GVEC_EFFECT_FILTER, 0, prop, &effect, &local)) != GLAYPAINT_OK) {
+        goto done;
+      }
+      if (effect.state == GVEC_EFFECT_NONE) {
+        /* A reference to no `filter` element: the whole chain is ignored (Filter Effects 1, "filter"). */
+        glaypaint__filter_chain_release(chain);
+        chain->hides = false;
+        gvec_effect_release(&effect);
+        goto done;
+      }
+      if (effect.state == GVEC_EFFECT_HIDES) {
+        chain->hides = true;
+      }
+      else if (effect.state == GVEC_EFFECT_APPLY && effect.filter) {
+        if (chain->count == GLAYPAINT_FILTER_STEPS) {
+          r = glaypaint_report_refuse(s->report, prop, "5.9.2");
+        }
+        else {
+          GLAYPAINT_FilterStep * step = &chain->step[chain->count++];
+          step->filter = effect.filter;
+          step->skew = effect.own_space;
+          step->map = local;
+          effect.filter = NULL;
+        }
+      }
+      gvec_effect_release(&effect);
+      if (r != GLAYPAINT_OK) {
+        goto done;
+      }
+      continue;
+    }
+    p = &prim[used];
+    w = &words[used * WORDS];
+    memset(p, 0, sizeof *p);
     p->color_space = GSHSCENE_FILTER_SPACE_INHERIT;
     p->input_count = 1;
     p->inputs = &previous;
-    if (f->kind == GMARK_CSS_VAL_URL) {
-      /* A reference to an element of the document (`filter: url(#id)`) is a filter that markup's SVG describes: not drawn on a box yet. */
-      r = glaypaint_report_refuse(s->report, prop, "5.9.1");
-      goto done;
-    }
     if (f->kind != GMARK_CSS_VAL_FUNCTION) {
       r = GLAYPAINT_ERR_INTERNAL;
       goto done;
@@ -196,16 +334,31 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
       if (!(sd > 0)) {
         continue; /* a blur of nothing is the identity */
       }
-      if (backdrop) {
-        /* A backdrop's blur takes the edge of the border box as its edge, mirrored (Filter Effects 2, "Filtering and Clipping"); the
-           scene's blur has no mirrored edge, and it would draw what lies outside the box into it. */
-        r = glaypaint_report_refuse(s->report, prop, "5.9.1");
-        goto done;
-      }
       p->kind = GSHSCENE_FILTER_GAUSSIAN_BLUR;
       p->sx = sd * kx;
       p->sy = sd * ky;
       p->edge_mode = GSHSCENE_FILTER_EDGE_NONE;
+      spatial = true;
+      if (backdrop) {
+        /* A backdrop's blur takes the edge of the clipped, transformed border box as its edge, mirrored (Filter Effects 2, "Filtering and
+           Clipping"). Where the map turns the box off the axes, the edge is a quadrilateral the scene cannot mirror at. */
+        const GLAYPAINT_Aff * m = &s->map;
+        double x0, y0, x1, y1;
+        if (!((m->b == 0 && m->c == 0) || (m->a == 0 && m->d == 0))) {
+          r = glaypaint_report_refuse(s->report, prop, "5.9.2");
+          goto done;
+        }
+        x0 = m->a * box->x + m->c * box->y + m->e;
+        y0 = m->b * box->x + m->d * box->y + m->f;
+        x1 = m->a * (box->x + box->w) + m->c * (box->y + box->h) + m->e;
+        y1 = m->b * (box->x + box->w) + m->d * (box->y + box->h) + m->f;
+        p->edge_mode = GSHSCENE_FILTER_EDGE_MIRROR;
+        p->subregion_mask = 0xF;
+        p->subregion[0] = x0 < x1 ? x0 : x1;
+        p->subregion[1] = y0 < y1 ? y0 : y1;
+        p->subregion[2] = x0 < x1 ? x1 - x0 : x0 - x1;
+        p->subregion[3] = y0 < y1 ? y1 - y0 : y0 - y1;
+      }
     }
     else if (is(f, "drop-shadow")) {
       double rgba[4], dx, dy, sd;
@@ -220,8 +373,9 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
       p->sx = sd * kx;
       p->sy = sd * ky;
       /* The offset is in the box's space: the map's linear part turns it into the group's. */
-      p->dx = s->map.a * dx + s->map.c * dy;
-      p->dy = s->map.b * dx + s->map.d * dy;
+      p->dx = uneven ? dx : s->map.a * dx + s->map.c * dy;
+      p->dy = uneven ? dy : s->map.b * dx + s->map.d * dy;
+      spatial = true;
       memcpy(p->color.rgba, rgba, sizeof p->color.rgba);
       glaypaint__label_paint(s->painter, p->color.rgba, &p->color.space);
       p->opacity = 1.0;
@@ -298,22 +452,27 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
       }
     }
     else {
-      r = glaypaint_report_refuse(s->report, prop, "5.9.1"); /* a function the registry grammar knows and this painter does not */
+      r = glaypaint_report_refuse(s->report, prop, "5.9.2"); /* a function the registry grammar knows and this painter does not */
       goto done;
     }
     used++;
   }
-  if (!used) {
-    goto done;
+  r = flush(s, prim, &used, uneven && spatial, chain, prop);
+  if (r == GLAYPAINT_OK && backdrop && chain->count > 1) {
+    /* A backdrop's later filter takes the earlier one's output, which a group of the scene cannot nest under a backdrop read. */
+    r = glaypaint_report_refuse(s->report, prop, "5.9.2");
   }
-  memset(&filter, 0, sizeof filter);
-  filter.region_mode = GSHSCENE_FILTER_REGION_AUTO;
-  filter.color_space = GSHSCENE_FILTER_SPACE_SRGB;
-  filter.primitive_count = used;
-  filter.primitives = prim;
-  r = from_scene(gshscene_store_intern_filter(s->store, &filter, out));
+  if (r == GLAYPAINT_OK && backdrop && chain->count && chain->step[0].skew) {
+    r = glaypaint_report_refuse(s->report, prop, "5.9.2"); /* the backdrop cannot be read into a picture of the box */
+  }
+  if (backdrop && (chain->count > 1 || (chain->count && chain->step[0].skew))) {
+    glaypaint__filter_chain_release(chain); /* refused: nothing of it is drawn */
+  }
 done:
   al->free_fn(al->ctx, prim);
   al->free_fn(al->ctx, words);
+  if (r != GLAYPAINT_OK) {
+    glaypaint__filter_chain_release(chain);
+  }
   return r;
 }

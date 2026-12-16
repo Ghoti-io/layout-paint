@@ -27,6 +27,8 @@
 
 #include "shadow.h"
 
+#include "filter.h"
+
 #include "clipmath.h"
 #include "contour.h"
 
@@ -397,17 +399,18 @@ static GLAYPAINT_Result path_new(GSHGEOM_Path ** out) {
   return from_geom(gshgeom_path_create(NULL, NULL, 2, out));
 }
 
-/** The box shadow's blur as a filter in the group's space: false (and a refusal) when the chain's map blurs unevenly. */
-static GLAYPAINT_Result blur_filter_for(const GLAYPAINT_Surface * s, double sigma, const GSHSCENE_Resource ** out, bool * ok) {
+/** The box shadow's blur as a filter: in the group's space, or, where the chain's map would blur unevenly there, in the box's own
+    (`*skew`), in which the shadow is then drawn as a picture of its own. */
+static GLAYPAINT_Result blur_filter_for(const GLAYPAINT_Surface * s, double sigma, const GSHSCENE_Resource ** out, bool * skew) {
   double kx, ky;
   *out = NULL;
-  *ok = true;
+  *skew = false;
   if (!(sigma > 0)) {
     return GLAYPAINT_OK;
   }
   if (!glaypaint__map_scales(&s->map, &kx, &ky)) {
-    *ok = false;
-    return glaypaint_report_refuse(s->report, "box-shadow-blur", "5.9.1");
+    *skew = true;
+    kx = ky = 1;
   }
   return glaypaint__blur_filter(s->store, sigma * kx, sigma * ky, out);
 }
@@ -494,10 +497,25 @@ static double reach_of(double sigma) {
 
 /** Fill `path` in the shadow's color: through a group that blurs it, when the shadow has a blur. */
 static GLAYPAINT_Result cast(const GLAYPAINT_Surface * s, GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule, const GLAYPAINT_Shadow * sh,
-    const GSHSCENE_Resource * filter) {
+    const GSHSCENE_Resource * filter, bool skew) {
   GLAYPAINT_Result r;
   if (!filter) {
     return fill(s, path, rule, sh->rgba);
+  }
+  if (skew) {
+    GLAYPAINT_Surface own = *s;
+    GLAYPAINT_FilterStep step = {filter, true, s->map};
+    GSHSCENE_List * content = NULL;
+    if (gshscene_list_create(NULL, NULL, s->store, &content) != GSHSCENE_OK) {
+      gshgeom_path_destroy(path);
+      return GLAYPAINT_ERR_OOM;
+    }
+    own.list = content;
+    if ((r = fill(&own, path, rule, sh->rgba)) != GLAYPAINT_OK) {
+      gshscene_list_destroy(content);
+      return r;
+    }
+    return glaypaint__filtered_instance(s, content, &step);
   }
   if ((r = count(s)) != GLAYPAINT_OK || (r = glaypaint__filter_group_push(s->list, filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
     gshgeom_path_destroy(path);
@@ -515,11 +533,11 @@ static GLAYPAINT_Result draw_outer(const GLAYPAINT_Surface * s, const GLAYPAINT_
   GSHGEOM_Path * path = NULL;
   double reach = reach_of(sh->blur / 2), x0, y0, x1, y1;
   GLAYPAINT_Result r;
-  bool ok;
+  bool skew;
   if (!(shape.r.w > 0 && shape.r.h > 0)) {
     return GLAYPAINT_OK; /* a shadow of no area casts nothing */
   }
-  if ((r = blur_filter_for(s, sh->blur / 2, &filter, &ok)) != GLAYPAINT_OK || !ok) {
+  if ((r = blur_filter_for(s, sh->blur / 2, &filter, &skew)) != GLAYPAINT_OK) {
     return r;
   }
   /* The shadow is not seen under the border box: a ring clip, the rectangle that holds the shadow and its blur with the border box
@@ -545,7 +563,7 @@ static GLAYPAINT_Result draw_outer(const GLAYPAINT_Surface * s, const GLAYPAINT_
     gshgeom_path_destroy(path);
     goto popped;
   }
-  r = cast(s, path, GSHGEOM_FILL_NONZERO, sh, filter);
+  r = cast(s, path, GSHGEOM_FILL_NONZERO, sh, filter, skew);
 popped:
   {
     GLAYPAINT_Result q = from_scene(gshscene_list_clip_pop(s->list));
@@ -564,11 +582,11 @@ static GLAYPAINT_Result draw_inner(const GLAYPAINT_Surface * s, const GLAYPAINT_
   GSHGEOM_Path * path = NULL;
   double reach = reach_of(sh->blur / 2) + dmax(dabs(sh->dx), dabs(sh->dy)) + dabs(sh->spread), x0, y0, x1, y1;
   GLAYPAINT_Result r;
-  bool ok;
+  bool skew;
   if (!(pad.r.w > 0 && pad.r.h > 0)) {
     return GLAYPAINT_OK; /* no padding box to cast onto */
   }
-  if ((r = blur_filter_for(s, sh->blur / 2, &filter, &ok)) != GLAYPAINT_OK || !ok) {
+  if ((r = blur_filter_for(s, sh->blur / 2, &filter, &skew)) != GLAYPAINT_OK) {
     return r;
   }
   /* The shadow is seen inside the padding edge only. */
@@ -596,7 +614,7 @@ static GLAYPAINT_Result draw_inner(const GLAYPAINT_Surface * s, const GLAYPAINT_
     gshgeom_path_destroy(path);
     goto popped;
   }
-  r = cast(s, path, GSHGEOM_FILL_EVEN_ODD, sh, filter);
+  r = cast(s, path, GSHGEOM_FILL_EVEN_ODD, sh, filter, skew);
 popped:
   {
     GLAYPAINT_Result q = from_scene(gshscene_list_clip_pop(s->list));
@@ -611,22 +629,42 @@ done:
 
 GLAYPAINT_Result glaypaint__box_shadows_draw(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool inset) {
   GLAYPAINT_Shadow * list = NULL;
+  GLAYPAINT_BoxGeometry whole;
+  bool clipped = false;
   size_t n = 0;
   GLAYPAINT_Result r;
   if ((r = glaypaint__shadows_read(s->painter, s->dpr, g->style, g->zoom, false, s->report, NULL, NULL, &list, &n)) != GLAYPAINT_OK || !n) {
     return r;
   }
   if (g->sliced) {
-    /* The shadows of a box broken over lines under `slice` are the unbroken box's, cut at each break: not drawn yet (owner 5.9.1). */
-    r = inset ? GLAYPAINT_OK : glaypaint_report_refuse(s->report, "box-decoration-break", "5.9.1");
-  }
-  else {
-    for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {
-      if (list[i].inset != inset) {
-        continue;
+    /* The shadows of a box broken over lines under `slice` are the unbroken box's, cut at each break (CSS Break 4, "Fragmented
+       Borders and Backgrounds"): nothing is cut on a side that is not a break. */
+    double x0 = g->cut[GLAYPAINT_LEFT] ? g->border.r.x : -1e6, y0 = g->cut[GLAYPAINT_TOP] ? g->border.r.y : -1e6;
+    double x1 = g->cut[GLAYPAINT_RIGHT] ? g->border.r.x + g->border.r.w : 1e6, y1 = g->cut[GLAYPAINT_BOTTOM] ? g->border.r.y + g->border.r.h : 1e6;
+    GSHGEOM_Path * path = NULL;
+    whole = *g;
+    whole.border = g->whole_border;
+    memcpy(whole.bw, g->bw_full, sizeof whole.bw);
+    g = &whole;
+    if ((r = path_new(&path)) == GLAYPAINT_OK) {
+      if ((r = rect_add(path, x0, y0, x1 - x0, y1 - y0)) != GLAYPAINT_OK) {
+        gshgeom_path_destroy(path);
       }
-      r = inset ? draw_inner(s, g, &list[i]) : draw_outer(s, g, &list[i]);
+      else {
+        r = clip_push(s, path, GSHGEOM_FILL_NONZERO);
+        clipped = r == GLAYPAINT_OK;
+      }
     }
+  }
+  for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {
+    if (list[i].inset != inset) {
+      continue;
+    }
+    r = inset ? draw_inner(s, g, &list[i]) : draw_outer(s, g, &list[i]);
+  }
+  if (clipped) {
+    GLAYPAINT_Result q = from_scene(gshscene_list_clip_pop(s->list));
+    r = r != GLAYPAINT_OK ? r : q;
   }
   glaypaint__shadows_free(s->painter, list);
   return r;

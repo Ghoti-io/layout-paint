@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mask-border-source-url</title>
+<meta name="spec" content="css-masking-1 §the-mask-border-source">
+<meta name="assert" content="mask-border-source: url() that names a mask element is not an image.">
+<meta name="pixel-viewport" content="100 70">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px Ahem; }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; background: #c33; }
+.t { left: 10px; top: 10px; border: 8px solid #333; }
+</style>
+<svg width=0 height=0 style="position:absolute"><mask id=a maskContentUnits="objectBoundingBox"><rect width="0.5" height="1" fill="#fff"/></mask></svg>
+<div class="b t" style="mask-border-source:url(#a)"></div>

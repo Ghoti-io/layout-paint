@@ -90,6 +90,7 @@ typedef struct GLAYPAINT_Surface {
   /** The style whose `image-animation` the images drawn through this surface take, or NULL for the style they are drawn for: the
       canvas's images take the root element's, whichever element gives the background (CSS Image Animation 1). */
   const GMARK_CSS_Computed_Style * animation_style;
+  struct GLAYPAINT_Effects * effects; ///< The `url()` effects of boxes (effects.h).
 } GLAYPAINT_Surface;
 
 /** What is known of the box whose background and border image are drawn. */
@@ -113,6 +114,10 @@ typedef struct GLAYPAINT_BoxGeometry {
   bool canvas;                 ///< The layers are the canvas's: painted over `canvas_rect` whatever `background-clip` says.
   GLAYPAINT_Rect canvas_rect;  ///< The viewport in the box's own space.
   double zoom;
+  GLAYPAINT_RoundRect whole_border; ///< When `sliced`: the unbroken box's border box with its own radii.
+  bool cut[4];                      ///< When `sliced`: the sides of `border` that are a cut, physical.
+  bool margin_used;                 ///< `margin` is what layout used.
+  double margin[4];                 ///< The used margins in device pixels, top, right, bottom, left.
 } GLAYPAINT_BoxGeometry;
 
 /* ---- pictures: a CSS <image> made ready to draw ---------------------------------------------------------------- */

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-shadow-inset-reference</title>
+<meta name="spec" content="css-text-decor-4 §text-shadow-property">
+<meta name="assert" content="The inset shadow as boxes.">
+<meta name="pixel-viewport" content="200 80">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px Ahem; }
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; top: 20px; width: 40px; height: 40px; background: #222; } .a { left: 20px; } .b { left: 100px; } i { position: absolute; left: 0; top: 0; background: #c00; }
+</style>
+<div class=a><i style="width:40px;height:4px"></i><i style="width:6px;height:40px"></i></div><div class=b><i style="width:40px;height:8px"></i><i style="width:10px;height:40px"></i></div>

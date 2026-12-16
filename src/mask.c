@@ -28,6 +28,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "effects.h"
 #include "group.h"
 #include "mask.h"
 
@@ -86,14 +87,22 @@ static bool is_fragment_url(const GMARK_CSS_Value * v) {
 
 /**
  * Whether the image `v` is a mask layer: anything but `none`. An image that cannot be shown still counts, and masks as a transparent
- * black one (both pinned browsers hide the box); a reference to an element is refused, by name, and masks the same way.
+ * black one (both pinned browsers hide the box). `mask-image: url(#id)` names a `mask` element. `mask-border-source: url(#id)` names
+ * no image and masks nothing.
  */
 static GLAYPAINT_Result counts(const GLAYPAINT_Surface * s, const GMARK_CSS_Value * v, const char * property, bool * has) {
   *has = v && !glaypaint__is_keyword(v, "none");
-  if (*has && is_fragment_url(v)) {
-    return glaypaint_report_refuse(s->report, property, "5.9.1");
+  if (*has && is_fragment_url(v) && strcmp(property, "mask-border-source") == 0) {
+    *has = false; /* an element is no border image: nothing is masked by it, as both pinned browsers have it */
   }
+  (void)s;
   return GLAYPAINT_OK;
+}
+
+static GLAYPAINT_Result mask_of(const GLAYPAINT_Surface * s, GSHSCENE_List * list, bool luminance, const GSHSCENE_Resource ** out);
+
+GLAYPAINT_Result glaypaint__alpha_mask(const GLAYPAINT_Surface * s, GSHSCENE_List * list, const GSHSCENE_Resource ** out) {
+  return mask_of(s, list, false, out);
 }
 
 /** A closed picture of `list` (which is destroyed) as an alpha or luminance mask resource. */
@@ -184,7 +193,37 @@ static GSHSCENE_Composite operator_of(const GMARK_CSS_Value * v) {
 }
 
 /** One part, composited onto what is below it in `s->list` with `op`. */
-static GLAYPAINT_Result composite_part(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const Part * p, GSHSCENE_Composite op, bool luminance) {
+/**
+ * A layer that is a `mask` element of an `svg` element of the page: the coverage vector makes of it, as white through a soft mask. A
+ * reference that names no `mask` element is a layer of transparent black (CSS Masking 1, "mask-image"), which draws nothing.
+ */
+static GLAYPAINT_Result draw_element_layer(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GMARK_CSS_Value * v, uint32_t mode) {
+  static const double white[4] = {1, 1, 1, 1};
+  const GLAYPAINT_Rect * box = g->sliced ? &g->whole : &g->border.r;
+  GVEC_Effect effect;
+  GLAYPAINT_Aff local;
+  GLAYPAINT_GroupEffect e;
+  GLAYPAINT_Result r = glaypaint__effect(s, box, g->zoom, v, GVEC_EFFECT_MASK, mode, "mask-image", &effect, &local), q;
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  if (effect.state == GVEC_EFFECT_APPLY && effect.mask) {
+    GLAYPAINT_Rect all = {-1e6, -1e6, 2e6, 2e6};
+    memset(&e, 0, sizeof e);
+    e.opacity = 1.0;
+    e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
+    if ((r = s->count(s->ctx)) == GLAYPAINT_OK && (r = glaypaint__group_push_full(s->list, &e, NULL, effect.mask)) == GLAYPAINT_OK) {
+      r = glaypaint__fill_rect(s, glaypaint__aff_identity(), all, white);
+      q = glaypaint__group_pop(s->list);
+      r = r != GLAYPAINT_OK ? r : q;
+    }
+  }
+  gvec_effect_release(&effect);
+  return r;
+}
+
+static GLAYPAINT_Result composite_part(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const Part * p, GSHSCENE_Composite op, bool luminance,
+    const GMARK_CSS_Value * element, uint32_t mode) {
   GLAYPAINT_GroupEffect e;
   GLAYPAINT_Result r, q;
   memset(&e, 0, sizeof e);
@@ -193,7 +232,7 @@ static GLAYPAINT_Result composite_part(const GLAYPAINT_Surface * s, const GLAYPA
   if ((r = s->count(s->ctx)) != GLAYPAINT_OK || (r = glaypaint__group_push_full(s->list, &e, NULL, NULL)) != GLAYPAINT_OK) {
     return r;
   }
-  r = draw_alpha_form(s, g, p, luminance);
+  r = element ? draw_element_layer(s, g, element, mode) : draw_alpha_form(s, g, p, luminance);
   q = glaypaint__group_pop(s->list);
   return r != GLAYPAINT_OK ? r : q;
 }
@@ -258,7 +297,9 @@ GLAYPAINT_Result glaypaint__mask_build(const GLAYPAINT_Surface * s, const GLAYPA
       p.border = NULL;
       /* The bottom layer is composited onto nothing: its operator is of no consequence. */
       r = composite_part(&inner, g, &p, i + 1 == count ? GSHSCENE_COMPOSITE_SRC_OVER : operator_of(item(composites, i)),
-          glaypaint__is_keyword(item(modes, i), "luminance"));
+          glaypaint__is_keyword(item(modes, i), "luminance"), is_fragment_url(item(images, i)) ? item(images, i) : NULL,
+          glaypaint__is_keyword(item(modes, i), "luminance") ? (uint32_t)GSHSCENE_MASK_LUMINANCE :
+              glaypaint__is_keyword(item(modes, i), "alpha") ? (uint32_t)GSHSCENE_MASK_ALPHA : 0);
     }
     first = false;
   }
@@ -269,7 +310,7 @@ GLAYPAINT_Result glaypaint__mask_build(const GLAYPAINT_Surface * s, const GLAYPA
     p.layer = NULL;
     p.border = &bids;
     /* The box is masked by the layers and by the border image one after the other: the product of the two. */
-    r = composite_part(&inner, g, &p, first ? GSHSCENE_COMPOSITE_SRC_OVER : GSHSCENE_COMPOSITE_SRC_IN, glaypaint__is_keyword(border_mode, "luminance"));
+    r = composite_part(&inner, g, &p, first ? GSHSCENE_COMPOSITE_SRC_OVER : GSHSCENE_COMPOSITE_SRC_IN, glaypaint__is_keyword(border_mode, "luminance"), NULL, 0);
   }
   if (r != GLAYPAINT_OK) {
     gshscene_list_destroy(list);

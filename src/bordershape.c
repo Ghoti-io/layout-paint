@@ -30,7 +30,10 @@
 
 #include "bordershape.h"
 #include "clippath.h"
+#include "filter.h"
 #include "group.h"
+#include "mask.h"
+#include "shadow.h"
 
 #include <ghoti.io/shape-geometry/shapes.h>
 #include <ghoti.io/shape-scene/shape-scene.h>
@@ -129,7 +132,7 @@ static GLAYPAINT_Result shape_path(const GLAYPAINT_Surface * s, const GLAYPAINT_
   *out = NULL;
   *valid = true;
   if (!glaypaint__shape_box(s, g, box, &edge)) {
-    return glaypaint_report_refuse(s->report, "border-shape", "5.10.1");
+    return glaypaint_report_refuse(s->report, "border-shape", "5.9.2");
   }
   /* The border radii are ignored (as if zero) under `border-shape`: the reference box is square. */
   r = glaypaint__basic_shape_path(s->painter, g->zoom, s->dpr, sh->fn[k], &edge.r, out, rule, valid, &empty);
@@ -304,4 +307,251 @@ GLAYPAINT_Result glaypaint__border_shape_draw(const GLAYPAINT_Surface * s, const
     gshscene_resource_release(style_res);
     return r;
   }
+}
+
+double glaypaint__border_shape_width(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, const double bw[4]) {
+  static const char * const names[4] = {"border-top-style", "border-right-style", "border-bottom-style", "border-left-style"};
+  GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
+  const GMARK_CSS_Side order[4] = {gmark_css_flow_block_side(&flow, false), gmark_css_flow_inline_side(&flow, false),
+      gmark_css_flow_block_side(&flow, true), gmark_css_flow_inline_side(&flow, true)};
+  for (int k = 0; k < 4; k++) {
+    const char * name = names[order[k]];
+    GMARK_CSS_Property_Id id = gmark_css_registry_find_property(painter->registry, name, strlen(name));
+    const GMARK_CSS_Value * v = id ? gmark_css_computed_root(style, id) : NULL;
+    if (v && !glaypaint__is_keyword(v, "none") && !glaypaint__is_keyword(v, "hidden")) {
+      return bw[order[k]];
+    }
+  }
+  return 0;
+}
+
+/** A rectangle holding everything a shape of the box can reach, and more. */
+static const double FAR_OFF = 1048576.0;
+
+static GLAYPAINT_Result group_begin(const GLAYPAINT_Surface * s, double opacity, GSHSCENE_Composite composite) {
+  GLAYPAINT_GroupEffect e;
+  GLAYPAINT_Result r = s->count(s->ctx);
+  memset(&e, 0, sizeof e);
+  e.opacity = opacity;
+  e.blend = composite;
+  return r != GLAYPAINT_OK ? r : glaypaint__group_push(s->list, &e);
+}
+
+static GLAYPAINT_Result group_end(const GLAYPAINT_Surface * s, GLAYPAINT_Result r) {
+  GLAYPAINT_Result q = glaypaint__group_pop(s->list);
+  return r != GLAYPAINT_OK ? r : q;
+}
+
+/** `path`, filled by `rule` and grown (`grow` above 0) or shrunk by `grow` from its edge, in the color `rgba`, through `map`. */
+static GLAYPAINT_Result region(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, const GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule, double grow,
+    const double rgba[4]) {
+  const GSHSCENE_Resource * res = NULL, * style_res = NULL;
+  GSHSCENE_Stroke_Style style;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map m = glaypaint__aff_map(map);
+  GSHSCENE_Result sr = gshscene_store_intern_path(s->store, path, &res);
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  bool grouped = false;
+  if (sr != GSHSCENE_OK) {
+    return from_scene(sr);
+  }
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_SOLID;
+  memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  glaypaint__label_paint(s->painter, paint.rgba, &paint.space);
+  if (grow != 0) {
+    r = group_begin(s, 1.0, GSHSCENE_COMPOSITE_SRC_OVER);
+    grouped = r == GLAYPAINT_OK;
+  }
+  if (r == GLAYPAINT_OK && (r = s->count(s->ctx)) == GLAYPAINT_OK) {
+    r = from_scene(gshscene_list_fill(s->list, res, &m, rule, &paint, 0, 0.0));
+  }
+  if (r == GLAYPAINT_OK && grow != 0) {
+    gshscene_stroke_style_init(&style);
+    style.width = 2 * (grow < 0 ? -grow : grow);
+    style.join = GSHSCENE_STROKE_JOIN_ROUND;
+    if ((sr = gshscene_store_intern_stroke_style(s->store, &style, &style_res)) != GSHSCENE_OK) {
+      r = from_scene(sr);
+    }
+    else if (grow > 0 || (r = group_begin(s, 1.0, GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
+      if ((r = s->count(s->ctx)) == GLAYPAINT_OK) {
+        r = from_scene(gshscene_list_stroke(s->list, res, style_res, &m, &paint, 0, 0.0));
+      }
+      if (grow < 0) {
+        r = group_end(s, r);
+      }
+    }
+  }
+  if (grouped) {
+    r = group_end(s, r);
+  }
+  gshscene_resource_release(style_res);
+  gshscene_resource_release(res);
+  return r;
+}
+
+GLAYPAINT_Result glaypaint__border_shape_overflow(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, unsigned * pushed,
+    const GSHSCENE_Resource ** mask) {
+  static const double white[4] = {1, 1, 1, 1};
+  Shapes sh;
+  GSHGEOM_Path * paths[2] = {NULL, NULL};
+  GSHGEOM_Fill_Rule rules[2];
+  bool valid;
+  GLAYPAINT_Result r = paths_of(s, g, &sh, paths, rules, &valid);
+  double width = 0;
+  *pushed = 0;
+  *mask = NULL;
+  if (r == GLAYPAINT_OK && valid && sh.count == 1 && paths[0]) {
+    width = glaypaint__border_shape_width(s->painter, g->style, g->bw);
+  }
+  if (r == GLAYPAINT_OK && valid && sh.count == 2 && paths[1]) {
+    *pushed = 1;
+    r = glaypaint__clip_push_path(s, s->map, paths[1], rules[1]);
+    paths[1] = NULL;
+  }
+  else if (r == GLAYPAINT_OK && valid && sh.count == 1 && paths[0] && width <= 0) {
+    *pushed = 1;
+    r = glaypaint__clip_push_path(s, s->map, paths[0], rules[0]);
+    paths[0] = NULL;
+  }
+  else if (r == GLAYPAINT_OK && valid && sh.count == 1 && paths[0]) {
+    /* The inner edge of the stroke: inside the shape, and outside the stroke along it. No clip of the scene subtracts, so it is a mask. */
+    GLAYPAINT_Surface own = *s;
+    GSHSCENE_List * list = NULL;
+    if (gshscene_list_create(NULL, NULL, s->store, &list) != GSHSCENE_OK) {
+      r = GLAYPAINT_ERR_OOM;
+    }
+    else {
+      own.list = list;
+      if ((r = region(&own, s->map, paths[0], rules[0], -width / 2, white)) != GLAYPAINT_OK) {
+        gshscene_list_destroy(list);
+      }
+      else {
+        r = glaypaint__alpha_mask(s, list, mask);
+      }
+    }
+  }
+  for (int i = 0; i < 2; i++) {
+    if (paths[i]) {
+      gshgeom_path_destroy(paths[i]);
+    }
+  }
+  return r;
+}
+
+/** What casts one shadow, into `s->list`: `half` is half the stroke's width, 0 for two shapes. */
+static GLAYPAINT_Result shadow_cast(const GLAYPAINT_Surface * s, const GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule, double half,
+    const GLAYPAINT_Shadow * sh, const double color[4]) {
+  static const double opaque[4] = {0, 0, 0, 1};
+  const GLAYPAINT_Aff moved = glaypaint__aff_compose(s->map, glaypaint__aff_translate(sh->dx, sh->dy));
+  GSHGEOM_Path * all = NULL;
+  GLAYPAINT_Result r;
+  if (!sh->inset) {
+    const double solid[4] = {color[0], color[1], color[2], 1.0};
+    return region(s, moved, path, rule, half + sh->spread, solid);
+  }
+  if (gshgeom_path_create(NULL, NULL, 2, &all) != GSHGEOM_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  if (gshgeom_path_add_rect(all, -FAR_OFF / 64, -FAR_OFF / 64, FAR_OFF / 32, FAR_OFF / 32, 0, 0) != GSHGEOM_OK) {
+    gshgeom_path_destroy(all);
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  r = region(s, s->map, all, GSHGEOM_FILL_NONZERO, 0, color);
+  gshgeom_path_destroy(all);
+  if (r == GLAYPAINT_OK && (r = group_begin(s, 1.0, GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
+    r = group_end(s, region(s, moved, path, rule, -half - sh->spread, opaque));
+  }
+  return r;
+}
+
+/** One shadow: what casts it, blurred, and cut by the shape. */
+static GLAYPAINT_Result shadow_one(const GLAYPAINT_Surface * s, const GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule, double half,
+    const GLAYPAINT_Shadow * sh) {
+  static const double opaque[4] = {0, 0, 0, 1};
+  const GSHSCENE_Resource * filter = NULL;
+  GLAYPAINT_Surface own = *s;
+  GSHSCENE_List * content = NULL;
+  double kx = 1, ky = 1;
+  bool skew = false;
+  GLAYPAINT_Result r;
+  /* An outer shadow is cast opaque and takes its alpha as a whole: the shapes it is made of overlap. */
+  if ((r = group_begin(s, sh->inset ? 1.0 : sh->rgba[3], GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (sh->blur > 0) {
+    skew = !glaypaint__map_scales(&s->map, &kx, &ky);
+    if (skew) {
+      kx = ky = 1;
+    }
+    r = glaypaint__blur_filter(s->store, sh->blur / 2 * kx, sh->blur / 2 * ky, &filter);
+    if (r == GLAYPAINT_OK && skew) {
+      if (gshscene_list_create(NULL, NULL, s->store, &content) != GSHSCENE_OK) {
+        r = GLAYPAINT_ERR_OOM;
+      }
+      own.list = content;
+    }
+    else if (r == GLAYPAINT_OK && (r = s->count(s->ctx)) == GLAYPAINT_OK) {
+      r = glaypaint__filter_group_push(s->list, filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+    }
+  }
+  if (r == GLAYPAINT_OK) {
+    double color[4];
+    memcpy(color, sh->rgba, sizeof color);
+    r = shadow_cast(&own, path, rule, half, sh, color);
+  }
+  if (content) {
+    if (r == GLAYPAINT_OK) {
+      GLAYPAINT_FilterStep step = {filter, true, s->map};
+      r = glaypaint__filtered_instance(s, content, &step);
+    }
+    else {
+      gshscene_list_destroy(content);
+    }
+  }
+  else if (filter && r == GLAYPAINT_OK) {
+    r = group_end(s, r);
+  }
+  gshscene_resource_release(filter);
+  /* Seen outside the outer path, or inside the inner one. */
+  if (r == GLAYPAINT_OK && (r = group_begin(s, 1.0, sh->inset ? GSHSCENE_COMPOSITE_DEST_IN : GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
+    r = group_end(s, region(s, s->map, path, rule, sh->inset ? -half : half, opaque));
+  }
+  return group_end(s, r);
+}
+
+GLAYPAINT_Result glaypaint__border_shape_shadows(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool inset) {
+  GLAYPAINT_Shadow * list = NULL;
+  Shapes sh;
+  GSHGEOM_Path * paths[2] = {NULL, NULL};
+  GSHGEOM_Fill_Rule rules[2];
+  size_t n = 0, k;
+  bool valid = false;
+  double half;
+  GLAYPAINT_Result r;
+  if ((r = glaypaint__shadows_read(s->painter, s->dpr, g->style, g->zoom, false, s->report, NULL, NULL, &list, &n)) != GLAYPAINT_OK || !n) {
+    return r;
+  }
+  r = paths_of(s, g, &sh, paths, rules, &valid);
+  k = r == GLAYPAINT_OK && valid && sh.count == 2 && inset ? 1 : 0;
+  half = r == GLAYPAINT_OK && valid && sh.count == 1 ? glaypaint__border_shape_width(s->painter, g->style, g->bw) / 2 : 0;
+  for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK && valid && paths[k];) {
+    if (list[i].inset == inset) {
+      r = shadow_one(s, paths[k], rules[k], half, &list[i]);
+    }
+  }
+  for (int i = 0; i < 2; i++) {
+    if (paths[i]) {
+      gshgeom_path_destroy(paths[i]);
+    }
+  }
+  glaypaint__shadows_free(s->painter, list);
+  return r;
+}
+
+bool glaypaint__border_shape_masks(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style) {
+  static const double unit[4] = {1, 1, 1, 1};
+  const GMARK_CSS_Value * v = value_of(painter, style);
+  Shapes sh;
+  return v && !glaypaint__is_keyword(v, "none") && read_shapes(v, &sh) && sh.count == 1 && glaypaint__border_shape_width(painter, style, unit) > 0;
 }

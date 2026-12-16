@@ -29,7 +29,7 @@ section 7), and the strict form fails on it, so the interface cannot be mistaken
 The library reads computed values from `markup` (`GMARK_CSS_Computed_Style`, which layout hands over opaquely; names are
 markup's and are never re-spelled), draws glyph runs from `layout-inline`'s line types and `font`, builds paths with
 `shape-geometry`, takes colors from `color`, decodes nothing (the caller decodes, section 8) but converts pixels with
-`image`, lowers SVG content with `vector`, and takes trigonometry and powers from `math`: `libm` is forbidden (section 9).
+`image`, lowers SVG content and the `url()` effects of a box with `vector`, and takes trigonometry and powers from `math`: `libm` is forbidden (section 9).
 `shape-cpu` is a dependency of the tests, tools and examples only. `check-edges` holds every `#include` and every linked
 shared object to the manifest.
 
@@ -133,7 +133,8 @@ it does not draw, by name, from the same table.
 Layout never decodes. The painter asks the caller, per replaced element and per CSS image, for what to draw through a
 content table in its options: a decoded raster, a vector document, an already lowered scene picture (a canvas, a video
 frame, another painter's output), a nested layout (an `iframe`), or a widget (a form control, drawn by the toolkit's
-callback, which gets the used `accent-color`, `color-scheme` and `appearance`). A missing answer is a diagnostic and an
+callback, which gets the used `accent-color`, `color-scheme` and `appearance`). It is asked, too, for the element an
+identifier names, which is where a `url(#id)` effect starts. A missing answer is a diagnostic and an
 empty replaced box, never a guess.
 
 ## 9. Determinism
@@ -573,13 +574,20 @@ in by the border widths, its radii by the same), it fills what lies outside the 
 by the spread, moved by the offset and its radii reduced by the spread (a hole with no area leaves the whole padding box
 shadowed). A shaped box (`corner-shape`) keeps its corner parameters, and the corner points they are cut from move with the
 offset. The measures are device pixels, the zoom and the ratio applied; the blur's deviation is multiplied by the scale of the
-box's map to the device, which must be a similarity (the two rows of its linear part orthogonal), and an offset turns with the box
-because the shape is filled through the box's map.
+box's map to the device, and an offset turns with the box because the shape is filled through the box's map. A box broken over
+lines under `box-decoration-break: slice` casts the shadows of the unbroken box, cut where the box is cut.
+
+**A blur under a map that is not a similarity** (a skew, or unequal scales) cannot be a group of the scene, whose deviations are
+along the device axes. What is blurred is drawn into a picture in the box's own space, blurred there and drawn through the map
+(`glaypaint__filtered_instance`), which is what both pinned browsers do; box shadows, text shadows and the spatial functions of
+`filter` share the one function.
 
 **A text shadow** is the run, with its decorations, drawn once for each shadow in the shadow's color (the text's own color, also
 transparent, is not read) moved by the offset in the run's own space and, when it has a blur, inside such a group, and drawn
-before the run and its decorations are. Emphasis marks are drawn with the line and not the run; a text shadow on a line that has
-them is refused, as is an `inset` one.
+before the run and its decorations are. Emphasis marks, ruby annotations, hyphens and ellipses are drawn with the line and cast
+their shadows where they are drawn. A spread outsets every point of the glyph outlines, with round corners. An `inset` shadow is
+drawn over the text, seen inside the glyphs only: the canvas around them, moved, with the hole it is cast through shrunk by the
+spread (CSS Text Decoration 4). Neither pinned browser reads a spread or `inset`, so the cases of both are analytic.
 
 **A filter** is one scene filter on the group of the stacking context that has it, which is why the group plan counts a filter or
 a backdrop filter as an effect: the filter applies to the group's picture, and the opacity and the blend mode after it, as the
@@ -592,11 +600,16 @@ the target, so what lies outside it is not seen by a blur that reaches in.
 
 **A backdrop filter** is a group of the scene in its backdrop mode with nothing in it, drawn before the element's own group
 begins and clipped to the border edge (rounded as it is), so that the picture the page has painted so far is what the filter
-processes; the weight of the filtered backdrop against the plain one is the element's opacity. The blur of a backdrop takes
-the border box as its edge, mirrored, which the scene cannot do: a backdrop filter with a blur is refused.
+processes; the weight of the filtered backdrop against the plain one is the element's opacity. A blur of a backdrop takes the
+border box as its input and mirrors it at the edges (the scene's mirrored edge mode), as Filter Effects 2 has it.
 
-**Refused**, by name: `filter` and `backdrop-filter` with a `url()` reference; a backdrop blur; a box shadow on a box broken
-over lines under `slice`; any of these under a map that is not a similarity; a text shadow on a line with emphasis marks.
+**`url()` in a filter** names a `filter` element of an inline SVG, and the vector library's effects lowering builds it
+(`src/effects.c`). A reference to nothing that is a filter makes the whole list do nothing (Filter Effects 1), where one pinned
+browser skips the one function and the other draws nothing at all.
+
+**Refused**, by name (owner 5.9.2): a `url()` into another document (of `filter` and `clip-path`; of `mask-image` it is an image the caller supplies), or to an effect that reaches outside its own SVG; a backdrop
+blur under a map that turns the box off the axes, and a backdrop list with a `url()` among other functions or under a skew; a
+shadow with a spread, outer or `inset`, of text that has stroke paints of its own or color glyphs.
 
 **The pixel gate.** Blurs are held to the class `BLUR` of `tools/pixels/TOLERANCE` (two levels from a picture the browsers agree
 on, and from the range of the two where they differ, which for a box shadow is Chromium's Gaussian against Firefox's three-box
@@ -647,8 +660,8 @@ All three are built from the shape waist's paths, clips, soft masks and group op
   chain are closed, so it also clips the descendants the box paints. Its map is the box's own (a transform moves it, as it moves the box).
 * **Reference boxes.** `border-box`, `padding-box`, `content-box`, `fill-box`, `stroke-box`, `view-box` and `half-border-box` are
   read from the box's own geometry; `fill-box` is the content box and `stroke-box` and `view-box` the border box, as for a box
-  that is not an SVG element. `margin-box` is read when the margins are lengths; a percentage or `auto` margin, or a shaped box,
-  is refused by name. A lone box keyword clips to that box's edge, rounded as the box is. The default is `border-box` for
+  that is not an SVG element. `margin-box` takes the used margins, which layout's paint item carries (percentages and `auto`
+  resolved). A lone box keyword clips to that box's edge, rounded as the box is. The default is `border-box` for
   `clip-path` and `half-border-box` for a single `border-shape`.
 * **Shapes.** `inset()` (with radii, and `rect()` and `xywh()`, which markup computes into it), `circle()`, `ellipse()`
   (`closest-side`, `farthest-side`, lengths and percentages of the reference box; a keyword mixed with a length is invalid),
@@ -666,13 +679,17 @@ All three are built from the shape waist's paths, clips, soft masks and group op
   elements and so has no effect here. The `-webkit-mask-*` and `-webkit-mask-box-image-*` properties are the same properties for
   markup.
 * **`border-shape`.** One shape is a stroke of the border width centered on the shape; two shapes are the area between them. The
-  background is clipped to the outer shape and the box's own `border-radius` is ignored while a shape is given. The border draws
-  in the color of the first side that has a style.
-* **Not built, and who owns it.** The `url(#id)` forms of `clip-path`, `mask-image` and `mask-border-source` (5.9.1, with the
-  `filter` form), which name an element of an SVG document and need the vector library's effects lowering as a dependency; and
-  (5.10.1) `border-shape` together with a
-  `box-shadow`, an `overflow` clip, or a border style other than `solid`; a `margin-box` with percentage or `auto` margins, or of a
-  shaped box; and `mask-clip: text` (which markup does not accept). Each is refused by name with its owner.
+  background is clipped to the outer shape and the box's own `border-radius` is ignored while a shape is given. The border is
+  solid whatever its style, in the color and width of the first side that has one (block-start, inline-start, block-end,
+  inline-end). A box shadow is cast by the outer path (the stroke's outer edge, for one shape) and an inner one by what is outside
+  the inner path; `overflow` clips to the inner path. The inner edge of one
+  shape's stroke is no clip the scene has, so that clip is a masked group, and a blend or backdrop filter under it is refused.
+* **`url(#id)`.** `clip-path` and `mask-image` naming a `clipPath` or `mask` element of an inline SVG are built by the vector
+  library's effects lowering; the page's style sheets do not reach into that SVG. A `mask-border-source` naming a mask masks
+  nothing, as both pinned browsers do.
+* **Not built, and who owns it** (5.9.2). `url()` into another document, and a `clip-path` or mask that refers outside its own
+  SVG; a blend or `backdrop-filter` inside an `overflow` clip along one `border-shape`. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
+  `mask-clip-text` case records.
 
 ## 19. Color scheme, forced colors, highlights and widgets
 

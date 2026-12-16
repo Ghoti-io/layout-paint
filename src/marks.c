@@ -103,7 +103,14 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
   g.line = t->line_fragment;
   g.hint = glaypaint__text_hint(t, style);
   glaypaint__text_synthesis(t, style, run->face, &synth);
-  return glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+  /* What is drawn for a line that is not a run of its text (an emphasis mark, ruby text, a hyphen, an ellipsis) casts the shadows too. */
+  {
+    GLAYPAINT_Result r = glaypaint__text_shadows(t, NULL, NULL, style, &g, &synth, false, false);
+    if (r == GLAYPAINT_OK) {
+      r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+    }
+    return r != GLAYPAINT_OK ? r : glaypaint__text_shadows(t, NULL, NULL, style, &g, &synth, false, true);
+  }
 }
 
 /** The color of a property of `style` that is a color (`text-emphasis-color`), `currentcolor` the style's. */

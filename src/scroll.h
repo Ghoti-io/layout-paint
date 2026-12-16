@@ -85,6 +85,9 @@ typedef struct GLAYPAINT_ClipShape {
   bool shaped;         ///< Some corner is not round (`corner-shape`): `c` are then the radii of the border box, and the corners follow from `k` and the anchors.
   double k[4];         ///< The `K` of each corner's superellipse, when `shaped`.
   double ax[4], ay[4]; ///< The corner of the border box each corner was cut from, when `shaped`.
+  bool boxed;          ///< `border` and `inset` are set: the edge is a box's own.
+  double border[4];    ///< The border box: x, y, width, height.
+  double inset[4];     ///< From the border box in to the edge, per side (top, right, bottom, left).
 } GLAYPAINT_ClipShape;
 
 /**

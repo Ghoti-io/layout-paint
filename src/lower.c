@@ -45,6 +45,7 @@
 #include "clippath.h"
 #include "mask.h"
 #include "bordershape.h"
+#include "effects.h"
 #include "filter.h"
 #include "shadow.h"
 #include "plane.h"
@@ -131,6 +132,7 @@ typedef struct Piece {
   size_t seen;          ///< How many the walk has passed.
   double total;         ///< The inline extents of all its pieces, in device pixels: the unbroken box's inline size.
   double offset;        ///< The inline extents of the pieces the walk has passed.
+  double before;        ///< `offset` before the piece being drawn.
 } Piece;
 
 /** One plane of a paint (see chain_make): what is drawn in it, the clips open in its list, and how far its ink reaches. */
@@ -152,6 +154,13 @@ typedef struct Virtual {
   size_t plane;           ///< Its plane, 0 until something is drawn in it.
   const GLAY_Box * box;
 } Virtual;
+
+/** What an open stacking context pushed: how many scene groups to pop, and the picture its content is drawn into, if it is. */
+typedef struct Group {
+  unsigned pops;               ///< Scene groups to pop.
+  GSHSCENE_List * outer;       ///< With `chain`: the list to draw the filtered content into.
+  GLAYPAINT_FilterChain * chain; ///< The steps the captured content goes through, or NULL.
+} Group;
 
 typedef struct Ctx {
   GLAYPAINT_Painter * painter;
@@ -176,6 +185,7 @@ typedef struct Ctx {
   unsigned char * root_node; ///< Per node: the transform node of an element that begins a 3D rendering context.
   size_t max_clip_depth;
   double * shift_x, * shift_y; ///< Per node, what a scroll, sticky or anchor node shifts its content by, in CSS px (scroll.c).
+  bool * clip_group;        ///< Per node, its clip is a masked group, not a scene clip (`border-shape`).
   size_t * clip_parent;   ///< Per node, the nearest ancestor node (not itself) that is a clip.
   size_t * clip_depth;    ///< Per node, how many clips are in its chain, itself included.
   bool * is_clip;
@@ -210,7 +220,8 @@ typedef struct Ctx {
 
   /* The groups (group.c): which stacking contexts are scene groups, and which of the open ones are. */
   GLAYPAINT_GroupPlan plan;
-  unsigned char * groups; ///< Per open stacking context, from the outermost: 1 when it is a scene group.
+  struct Group * groups;  ///< Per open stacking context, from the outermost.
+  GLAYPAINT_Effects * effects; ///< The `url()` effects of boxes (effects.h).
   size_t group_count, group_cap;
   bool canvas_group;      ///< An isolated group holds the canvas's color and layers (`background-blend-mode` on the canvas).
   size_t canvas_depth;    ///< The number of open contexts when it began.
@@ -420,6 +431,16 @@ static GLAYPAINT_Result clip_pop(Ctx * c) {
   return from_scene(gshscene_list_clip_pop(c->list));
 }
 
+/** Pop what the clip node `id` pushed: a scene clip, or the masked group of a `border-shape` of one shape. */
+static GLAYPAINT_Result node_pop(Ctx * c, size_t id) {
+  return c->clip_group && c->clip_group[id] ? glaypaint__group_pop(c->list) : clip_pop(c);
+}
+
+/** Pop the innermost open clip node. */
+static GLAYPAINT_Result node_clip_pop(Ctx * c) {
+  return node_pop(c, c->open[c->open_count - 1]);
+}
+
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* The chain: roots, clips, scroll offsets, sticky shifts and transforms                                             */
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -536,7 +557,8 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
   c->pending = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->pending);
   c->shift_x = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_x);
   c->shift_y = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_y);
-  if (!c->map || !c->plane_of || !c->node_plane || !c->bpar || !c->raw4 || !c->root_node || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending || !c->shift_x || !c->shift_y) {
+  c->clip_group = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->clip_group);
+  if (!c->clip_group || !c->map || !c->plane_of || !c->node_plane || !c->bpar || !c->raw4 || !c->root_node || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending || !c->shift_x || !c->shift_y) {
     return GLAYPAINT_ERR_OOM;
   }
   /* The transform node of an element that begins a 3D rendering context is a plane: the box's own paint takes part in the depth sort. */
@@ -625,6 +647,8 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
 /** The radii of the box whose padding box a scroll or clip node cuts, inner to the border, in device px. */
 static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * style, Rect border, RRect * out);
 
+static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface);
+
 static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
   /* An id past the nodes is the scrollport clip of a scroll container with scrollbars (see chain_make). */
   bool port = id >= c->node_count;
@@ -647,6 +671,43 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
   memcpy(rr.k, shape.k, sizeof rr.k);
   memcpy(rr.ax, shape.ax, sizeof rr.ax);
   memcpy(rr.ay, shape.ay, sizeof rr.ay);
+  if (!port && shape.boxed) {
+    /* `border-shape`: overflow is clipped by the inner shape (CSS Borders 4, "Interaction with Overflow and Clipping"). */
+    const GLAY_Box * box = glay_fragment_box(n->fragment);
+    const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
+    if (style && box != c->root_box && glaypaint__border_shape_active(c->painter, style)) {
+      GLAYPAINT_Surface surface;
+      GLAYPAINT_BoxGeometry geometry;
+      const GSHSCENE_Resource * mask = NULL;
+      unsigned count = 0;
+      surface_make(c, c->map[n->parent], &surface);
+      memset(&geometry, 0, sizeof geometry);
+      geometry.style = style;
+      geometry.zoom = gmark_css_computed_effective_zoom(style);
+      geometry.border.r.x = shape.border[0];
+      geometry.border.r.y = shape.border[1];
+      geometry.border.r.w = shape.border[2];
+      geometry.border.r.h = shape.border[3];
+      memcpy(geometry.bw, shape.inset, sizeof geometry.bw);
+      memcpy(geometry.bw_full, shape.inset, sizeof geometry.bw_full);
+      if ((r = glaypaint__border_shape_overflow(&surface, &geometry, &count, &mask)) != GLAYPAINT_OK) {
+        return r;
+      }
+      if (mask) {
+        GLAYPAINT_GroupEffect e;
+        memset(&e, 0, sizeof e);
+        e.opacity = 1.0;
+        e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
+        r = glaypaint__group_push_full(c->list, &e, NULL, mask);
+        gshscene_resource_release(mask);
+        c->clip_group[id] = r == GLAYPAINT_OK;
+        return r;
+      }
+      if (count) {
+        return GLAYPAINT_OK;
+      }
+    }
+  }
   if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
   }
@@ -671,13 +732,13 @@ static GLAYPAINT_Result activate(Ctx * c, size_t node) {
     db--;
   }
   while (da > db) {
-    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+    if ((r = node_clip_pop(c)) != GLAYPAINT_OK) {
       return r;
     }
     c->open_count = --da;
   }
   while (da > 0 && c->open[da - 1] != b) {
-    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+    if ((r = node_clip_pop(c)) != GLAYPAINT_OK) {
       return r;
     }
     c->open_count = --da;
@@ -1644,9 +1705,29 @@ static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   memcpy(&surface->root_map, &c->map[0], sizeof surface->root_map);
   surface->count = &count_item_cb;
   surface->ctx = c;
+  surface->effects = c->effects;
   surface->clip_text = &text_mask;
   surface->viewport_w = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
   surface->viewport_h = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
+}
+
+/** The border box of the unbroken box of which `piece` is one: moved back by the pieces before it, and as long as all of them. */
+static void piece_whole(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, const Rect * piece, Rect * whole) {
+  Piece * found = piece_find(c, it->box, false);
+  bool forward = true;
+  GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
+  GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false);
+  double offset = found ? found->before : 0, total = found ? found->total : 0;
+  (void)piece_extent(c, it, style, &forward);
+  *whole = *piece;
+  if (start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT) {
+    whole->w = total;
+    whole->x = forward ? piece->x - offset : piece->x + piece->w + offset - total;
+  }
+  else {
+    whole->h = total;
+    whole->y = forward ? piece->y - offset : piece->y + piece->h + offset - total;
+  }
 }
 
 /** What the box is: its border box (rounded), its border widths, its scroll offset. */
@@ -1679,6 +1760,12 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
   }
   geometry->scroll_container = sc && sc->scroll_container;
   geometry->zoom = zoom;
+  if (it->has_margin) {
+    geometry->margin_used = true;
+    for (int k = 0; k < 4; k++) {
+      geometry->margin[k] = unit_px(it->margin[k]) * zoom * c->dpr;
+    }
+  }
   if (it->fragment) {
     scroll_offset(c, it->fragment, &geometry->scroll_dx, &geometry->scroll_dy);
     geometry->scroll_dx *= c->dpr;
@@ -1695,7 +1782,7 @@ static GLAYPAINT_Result canvas_group_end(Ctx * c);
 
 /** The box shadows of a box (shadow.c): the outer ones under its background, the inner ones over it and under its borders. */
 static GLAYPAINT_Result draw_box_shadows(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, const RRect * outer,
-    const double bw[4], double zoom, Aff map, bool first, bool last, bool cloned, bool inset) {
+    const double bw[4], const double bw_full[4], double zoom, Aff map, bool first, bool last, bool cloned, bool inset) {
   GLAYPAINT_Surface surface;
   GLAYPAINT_BoxGeometry geometry;
   surface_make(c, map, &surface);
@@ -1703,6 +1790,38 @@ static GLAYPAINT_Result draw_box_shadows(Ctx * c, const GLAY_PaintItem * it, con
   geometry.first = first;
   geometry.last = last;
   geometry.sliced = (!first || !last) && !cloned;
+  if (geometry.sliced) {
+    /* The shadows are the unbroken box's: its border box, rounded by its own radii, and its borders, cut where this piece is. */
+    GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
+    GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false), end = gmark_css_flow_inline_side(&flow, true);
+    Rect whole;
+    RRect round;
+    GLAYPAINT_Result r;
+    piece_whole(c, it, style, &outer->r, &whole);
+    if ((r = style_radii(c, style, whole, &round)) != GLAYPAINT_OK) {
+      return r;
+    }
+    geometry.whole.x = whole.x;
+    geometry.whole.y = whole.y;
+    geometry.whole.w = whole.w;
+    geometry.whole.h = whole.h;
+    geometry.whole_border.r = geometry.whole;
+    memcpy(geometry.whole_border.c, round.c, sizeof round.c);
+    geometry.whole_border.shaped = round.shaped;
+    memcpy(geometry.whole_border.k, round.k, sizeof round.k);
+    memcpy(geometry.whole_border.ax, round.ax, sizeof round.ax);
+    memcpy(geometry.whole_border.ay, round.ay, sizeof round.ay);
+    memcpy(geometry.bw_full, bw_full, sizeof geometry.bw_full);
+    if (!first) {
+      geometry.cut[start] = true;
+    }
+    if (!last) {
+      geometry.cut[end] = true;
+    }
+  }
+  if (it->box != c->root_box && glaypaint__border_shape_active(c->painter, style)) {
+    return glaypaint__border_shape_shadows(&surface, &geometry, inset);
+  }
   return glaypaint__box_shadows_draw(&surface, &geometry, inset);
 }
 
@@ -1837,7 +1956,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   double zoom, pad[4], bw[4];
   bool first = true, last = true, cloned = false, ok, own_group = false, shape_clip = false, native = false, drop;
   Piece * piece;
-  double x0, y0, x1, y1, piece_offset = 0, piece_total = 0, bw_full[4];
+  double x0, y0, x1, y1, bw_full[4];
   const GMARK_CSS_Value * v;
 
   if (!box || !style || glay_box_force_hidden(box)) {
@@ -1848,8 +1967,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     first = piece->seen == 0;
     last = piece->seen + 1 == piece->count;
     piece->seen++;
-    piece_offset = piece->offset;
-    piece_total = piece->total;
+    piece->before = piece->offset; /* what the pieces before this one take */
     piece->offset += piece_extent(c, it, style, NULL);
   }
   if (!is_visible(c, style)) {
@@ -1966,7 +2084,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   }
 
   /* The outer shadows are drawn immediately below the background (CSS Borders 4, "Layering, Layout, and Other Details"). */
-  if ((r = draw_box_shadows(c, it, style, &outer, bw, zoom, map, first, last, cloned, false)) != GLAYPAINT_OK) {
+  if ((r = draw_box_shadows(c, it, style, &outer, bw, bw_full, zoom, map, first, last, cloned, false)) != GLAYPAINT_OK) {
     return r;
   }
 
@@ -1975,20 +2093,8 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   if (box != c->root_box && glaypaint__border_shape_active(c->painter, style)) {
     GLAYPAINT_Surface surface;
     GLAYPAINT_BoxGeometry geometry;
-    static const char * const named[3] = {"box-shadow-offset", "overflow-x", "overflow-y"};
-    bool unlike = false;
-    for (int k = 0; k < 3; k++) {
-      GMARK_CSS_Property_Id id = gmark_css_registry_find_property(c->painter->registry, named[k], strlen(named[k]));
-      bool initial = true;
-      unlike = unlike || (id && gmark_css_computed_is_initial_status(style, id, &initial) == GMARK_CSS_OK && !initial);
-    }
     surface_make(c, map, &surface);
     geometry_make(c, it, style, &outer, bw, zoom, &geometry);
-    if (unlike) {
-      if ((r = refuse(c, "border-shape", "5.10.1")) != GLAYPAINT_OK) {
-        return r;
-      }
-    }
     if ((r = glaypaint__border_shape_clip(&surface, &geometry, &shape_clip)) != GLAYPAINT_OK) {
       return r;
     }
@@ -2124,24 +2230,13 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       geometry.sliced = (!first || !last) && !cloned;
       memcpy(geometry.bw_full, bw_full, sizeof bw_full);
       if (geometry.sliced) {
-        /* The positioning area is the unbroken box: this piece's border box moved back by the pieces before it, and as long as all. */
-        bool forward = true;
-        GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
-        GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false);
-        bool horizontal = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT;
-        (void)piece_extent(c, it, style, &forward);
-        geometry.whole.x = outer.r.x;
-        geometry.whole.y = outer.r.y;
-        geometry.whole.w = outer.r.w;
-        geometry.whole.h = outer.r.h;
-        if (horizontal) {
-          geometry.whole.w = piece_total;
-          geometry.whole.x = forward ? outer.r.x - piece_offset : outer.r.x + outer.r.w + piece_offset - piece_total;
-        }
-        else {
-          geometry.whole.h = piece_total;
-          geometry.whole.y = forward ? outer.r.y - piece_offset : outer.r.y + outer.r.h + piece_offset - piece_total;
-        }
+        /* The positioning area is the unbroken box. */
+        Rect whole;
+        piece_whole(c, it, style, &outer.r, &whole);
+        geometry.whole.x = whole.x;
+        geometry.whole.y = whole.y;
+        geometry.whole.w = whole.w;
+        geometry.whole.h = whole.h;
       }
       {
         GLAY_Unit used[4];
@@ -2201,7 +2296,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   }
 
   /* The inner shadows are drawn immediately above the background, under the border and its image. */
-  if ((r = draw_box_shadows(c, it, style, &outer, bw, zoom, map, first, last, cloned, true)) != GLAYPAINT_OK) {
+  if ((r = draw_box_shadows(c, it, style, &outer, bw, bw_full, zoom, map, first, last, cloned, true)) != GLAYPAINT_OK) {
     return r;
   }
 
@@ -2212,8 +2307,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     surface_make(c, map, &surface);
     geometry_make(c, it, style, &outer, bw, zoom, &geometry);
     if (box != c->root_box && glaypaint__border_shape_active(c->painter, style)) {
-      /* The relevant side: the first of block-start, inline-start, block-end and inline-end that has a border style (CSS Borders 4,
-         "Determining the Relevant Side"); its width is the stroke's and its color the fill's. */
+      /* A border is painted solid along a shape, whatever its style, in the color of the relevant side (CSS Borders 4, "Determining the
+         Relevant Side"), as the one browser that draws `border-shape` has it. */
+      const double width = glaypaint__border_shape_width(c->painter, style, bw);
       GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
       GMARK_CSS_Side order[4] = {gmark_css_flow_block_side(&flow, false), gmark_css_flow_inline_side(&flow, false), gmark_css_flow_block_side(&flow, true),
           gmark_css_flow_inline_side(&flow, true)};
@@ -2224,12 +2320,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           break;
         }
       }
-      if (sides[side].style != BS_NONE && sides[side].style != BS_SOLID) {
-        if ((r = refuse(c, "border-shape", "5.10.1")) != GLAYPAINT_OK) {
-          return r;
-        }
-      }
-      if ((r = glaypaint__border_shape_draw(&surface, &geometry, sides[side].style == BS_NONE ? 0 : bw[side], sides[side].rgba, &image_drawn)) != GLAYPAINT_OK) {
+      if ((r = glaypaint__border_shape_draw(&surface, &geometry, width, sides[side].rgba, &image_drawn)) != GLAYPAINT_OK) {
         return r;
       }
     }
@@ -2668,7 +2759,7 @@ static GLAYPAINT_Result frame_push(Ctx * c) {
 static GLAYPAINT_Result clips_close(Ctx * c) {
   GLAYPAINT_Result r;
   while (c->open_count) {
-    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+    if ((r = node_clip_pop(c)) != GLAYPAINT_OK) {
       return r;
     }
     c->open_count--;
@@ -2705,8 +2796,19 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
   }
   surface_make(c, map, &surface);
   geometry_make(c, it, style, &outer, none, zoom, &geometry);
-  if ((r = glaypaint__filter_read(&surface, style, zoom, true, &res)) != GLAYPAINT_OK || !res) {
-    return r;
+  {
+    GLAYPAINT_FilterChain chain;
+    if ((r = glaypaint__filter_read(&surface, style, zoom, true, &geometry.border.r, &chain)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (chain.count && !chain.hides) {
+      res = chain.step[0].filter;
+      chain.count = 0; /* the reference is `res`'s now */
+    }
+    glaypaint__filter_chain_release(&chain);
+    if (!res) {
+      return GLAYPAINT_OK;
+    }
   }
   if ((r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__clip_round_rect(&surface, surface.map, &geometry.border)) != GLAYPAINT_OK) {
     gshscene_resource_release(res);
@@ -2782,7 +2884,7 @@ static GLAYPAINT_Result clip_frame_begin(Ctx * c, const GLAY_PaintItem * it) {
     GLAYPAINT_Surface surface;
     GLAYPAINT_BoxGeometry geometry;
     GLAYPAINT_Result r;
-    bool pushed = false;
+    unsigned pushed = 0;
     if (!glaypaint__clip_path_active(c->painter, style, kinds[k])) {
       continue;
     }
@@ -2791,7 +2893,8 @@ static GLAYPAINT_Result clip_frame_begin(Ctx * c, const GLAY_PaintItem * it) {
       return r;
     }
     if (pushed) {
-      c->fflags[c->frame_count - 1] |= k ? FRAME_CLIP : FRAME_CLIP_PATH;
+      /* `clip-path` can be several clips: how many past the first is kept above the two flags. */
+      c->fflags[c->frame_count - 1] |= k ? FRAME_CLIP : (unsigned char)(FRAME_CLIP_PATH | ((pushed - 1) << 2));
     }
   }
   return GLAYPAINT_OK;
@@ -2802,29 +2905,67 @@ static GLAYPAINT_Result clip_frame_end(Ctx * c, unsigned flags) {
   GLAYPAINT_Result r;
   for (unsigned bit = FRAME_CLIP; bit; bit = bit == FRAME_CLIP ? FRAME_CLIP_PATH : 0) {
     if (flags & bit) {
-      if ((r = clips_close(c)) != GLAYPAINT_OK || (r = clip_pop(c)) != GLAYPAINT_OK) {
-        return r;
+      unsigned n = bit == FRAME_CLIP_PATH ? 1 + (flags >> 2) : 1;
+      for (unsigned i = 0; i < n; i++) {
+        if ((r = clips_close(c)) != GLAYPAINT_OK || (r = clip_pop(c)) != GLAYPAINT_OK) {
+          return r;
+        }
       }
     }
   }
   return GLAYPAINT_OK;
 }
 
+/** Draw into `list` from here on: the walker's surfaces, the text, and the plane that is open. */
+static void list_set(Ctx * c, GSHSCENE_List * list) {
+  c->list = list;
+  if (c->planes) {
+    c->planes[c->cur].list = list;
+  }
+  glaypaint__text_set_list(c->text, list);
+}
+
+/**
+ * Whether what `node` draws is under the overflow clip of a `border-shape` of one shape, which is a masked group: a blend or a
+ * backdrop filter in it would see the group and not the page, so it is refused.
+ */
+static bool under_masked_overflow(const Ctx * c, size_t node) {
+  if (node >= c->node_count) {
+    return false;
+  }
+  for (size_t b = c->is_clip[node] ? node : c->clip_parent[node]; b; b = c->clip_parent[b]) {
+    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, b);
+    const GLAY_Box * box = n ? glay_fragment_box(n->fragment) : NULL;
+    const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
+    if (style && box != c->root_box && glaypaint__border_shape_masks(c->painter, style)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** A stacking context begins: a scene group when the plan says so (group.c), else only a place in the stack of contexts. */
 static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t index) {
   GLAYPAINT_GroupEffect e;
   GLAYPAINT_Result r;
-  const GSHSCENE_Resource * filter = NULL, * mask = NULL;
+  const GSHSCENE_Resource * mask = NULL;
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
-  bool grouped = index < c->plan.count && c->plan.grouped[index];
+  bool grouped = index < c->plan.count && c->plan.grouped[index], capture = false;
+  GLAYPAINT_FilterChain chain;
+  Group * g;
+  memset(&chain, 0, sizeof chain);
   if (!(c->groups = grow(c, c->groups, &c->group_cap, c->group_count + 1, sizeof *c->groups))) {
     return GLAYPAINT_ERR_OOM;
   }
-  c->groups[c->group_count++] = grouped ? 1 : 0;
+  g = &c->groups[c->group_count++];
+  memset(g, 0, sizeof *g);
   if (!grouped) {
     return GLAYPAINT_OK;
   }
   if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((e.blends || e.backdrop) && under_masked_overflow(c, it->node) && (r = refuse(c, "border-shape", "5.9.2")) != GLAYPAINT_OK) {
     return r;
   }
   if (e.backdrop && (r = backdrop_draw(c, it, style, e.opacity)) != GLAYPAINT_OK) {
@@ -2832,28 +2973,100 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   }
   if (e.filtered) {
     GLAYPAINT_Surface surface;
+    Rect border = device_border_box(c, it);
+    GLAYPAINT_Rect box = {border.x, border.y, border.w, border.h};
     surface_make(c, c->map[it->node], &surface);
-    if ((r = glaypaint__filter_read(&surface, style, gmark_css_computed_effective_zoom(style), false, &filter)) != GLAYPAINT_OK) {
+    if ((r = glaypaint__filter_read(&surface, style, gmark_css_computed_effective_zoom(style), false, &box, &chain)) != GLAYPAINT_OK) {
       return r;
     }
   }
+  for (size_t k = 0; k < chain.count; k++) {
+    capture = capture || chain.step[k].skew;
+  }
+  capture = capture || chain.hides;
   if (e.masked) {
     GLAYPAINT_Surface surface;
     GLAYPAINT_BoxGeometry geometry;
     if ((r = box_surface(c, it, style, &surface, &geometry)) != GLAYPAINT_OK || (r = glaypaint__mask_build(&surface, &geometry, &mask)) != GLAYPAINT_OK) {
-      gshscene_resource_release(filter);
+      glaypaint__filter_chain_release(&chain);
       return r;
     }
   }
-  if ((r = clips_close(c)) != GLAYPAINT_OK || (r = count_item(c)) != GLAYPAINT_OK) {
-    gshscene_resource_release(filter);
-    gshscene_resource_release(mask);
-    return r;
+  if ((r = clips_close(c)) == GLAYPAINT_OK && (r = count_item(c)) == GLAYPAINT_OK) {
+    /* One step that needs no picture is the context's own group; more, or a picture, are groups inside it, the first step innermost. */
+    const bool folded = !capture && chain.count == 1;
+    r = glaypaint__group_push_full(c->list, &e, folded ? chain.step[0].filter : NULL, mask);
+    if (r == GLAYPAINT_OK) {
+      g->pops = 1;
+    }
+    for (size_t k = chain.count; r == GLAYPAINT_OK && !folded && !capture && k-- > 0;) {
+      if ((r = count_item(c)) == GLAYPAINT_OK &&
+          (r = glaypaint__filter_group_push(c->list, chain.step[k].filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) == GLAYPAINT_OK) {
+        g->pops++;
+      }
+    }
   }
-  r = glaypaint__group_push_full(c->list, &e, filter, mask);
-  gshscene_resource_release(filter);
   gshscene_resource_release(mask);
+  if (r == GLAYPAINT_OK && capture) {
+    GSHSCENE_List * content = NULL;
+    g->chain = c->painter->allocator.malloc_fn(c->painter->allocator.ctx, sizeof *g->chain);
+    if (!g->chain || gshscene_list_create(NULL, NULL, c->store, &content) != GSHSCENE_OK) {
+      c->painter->allocator.free_fn(c->painter->allocator.ctx, g->chain);
+      g->chain = NULL;
+      r = GLAYPAINT_ERR_OOM;
+    }
+    else {
+      *g->chain = chain;
+      g->outer = c->list;
+      list_set(c, content);
+      return GLAYPAINT_OK;
+    }
+  }
+  glaypaint__filter_chain_release(&chain);
   return r;
+}
+
+/** The content captured for the filters of `g` goes through them, one step inside the next, into the list it was begun in. */
+static GLAYPAINT_Result group_capture_end(Ctx * c, Group * g) {
+  GSHSCENE_List * content = c->list;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  list_set(c, g->outer);
+  if (g->chain->hides) {
+    gshscene_list_destroy(content);
+  }
+  else {
+    GLAYPAINT_Surface surface;
+    for (size_t k = 0; r == GLAYPAINT_OK && k < g->chain->count; k++) {
+      GSHSCENE_List * next = NULL;
+      surface_make(c, c->map[0], &surface);
+      if (k + 1 < g->chain->count) {
+        if (gshscene_list_create(NULL, NULL, c->store, &next) != GSHSCENE_OK) {
+          gshscene_list_destroy(content);
+          r = GLAYPAINT_ERR_OOM;
+          break;
+        }
+        surface.list = next;
+      }
+      r = glaypaint__filtered_instance(&surface, content, &g->chain->step[k]);
+      if (r != GLAYPAINT_OK) {
+        gshscene_list_destroy(next);
+      }
+      content = next;
+    }
+    if (!g->chain->count) {
+      gshscene_list_destroy(content);
+    }
+  }
+  return r;
+}
+
+/** Release what an open context holds; `list_set` has put the outer list back, or the painting failed. */
+static void group_drop(Ctx * c, Group * g) {
+  if (g->chain) {
+    glaypaint__filter_chain_release(g->chain);
+    c->painter->allocator.free_fn(c->painter->allocator.ctx, g->chain);
+    g->chain = NULL;
+  }
 }
 
 /** An isolated group of the canvas's color and layers ends. */
@@ -2872,19 +3085,25 @@ static GLAYPAINT_Result canvas_group_end(Ctx * c) {
 /** A stacking context ends. */
 static GLAYPAINT_Result group_end(Ctx * c) {
   GLAYPAINT_Result r;
+  Group * g;
   if (!c->group_count) {
     return GLAYPAINT_ERR_INTERNAL;
   }
   if (c->canvas_group && c->group_count == c->canvas_depth && (r = canvas_group_end(c)) != GLAYPAINT_OK) {
     return r;
   }
-  if (!c->groups[--c->group_count]) {
+  g = &c->groups[--c->group_count];
+  if (!g->pops) {
     return GLAYPAINT_OK;
   }
-  if ((r = clips_close(c)) != GLAYPAINT_OK) {
+  if ((r = clips_close(c)) != GLAYPAINT_OK || (g->chain && (r = group_capture_end(c, g)) != GLAYPAINT_OK)) {
     return r;
   }
-  return glaypaint__group_pop(c->list);
+  group_drop(c, g);
+  for (unsigned k = 0; r == GLAYPAINT_OK && k < g->pops; k++) {
+    r = glaypaint__group_pop(c->list);
+  }
+  return r;
 }
 
 /* What the text lowering asks of the walker. */
@@ -3050,8 +3269,8 @@ static GLAYPAINT_Result text_mask(void * user) {
     if (r == GLAYPAINT_OK) {
       r = it->kind == GLAY_PAINT_TEXT ? glaypaint__text_item(c->text, it) : glaypaint__text_letter(c->text, it);
     }
-    for (size_t k = 0; k < pushed; k++) {
-      GLAYPAINT_Result q = clip_pop(c);
+    for (size_t k = pushed; k-- > 0;) {
+      GLAYPAINT_Result q = node_pop(c, c->pending[k]);
       r = r != GLAYPAINT_OK ? r : q;
     }
   }
@@ -3776,7 +3995,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
   plane_enter(c, 0);
   /* The chain's clips are closed with the list. */
   while (c->open_count) {
-    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
+    if ((r = node_clip_pop(c)) != GLAYPAINT_OK) {
       return r;
     }
     c->open_count--;
@@ -3829,7 +4048,13 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     }
   }
   if (r == GLAYPAINT_OK) {
-    r = glaypaint__group_plan(painter, plist, &c.plan);
+    c.effects = glaypaint__effects_new(painter, store);
+    if (!c.effects) {
+      r = GLAYPAINT_ERR_OOM;
+    }
+    else {
+      r = glaypaint__group_plan(painter, plist, &c.plan);
+    }
   }
   if (r == GLAYPAINT_OK) {
     GLAYPAINT_TextHost host;
@@ -3873,6 +4098,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.clip_parent);
     a->free_fn(a->ctx, c.clip_depth);
     a->free_fn(a->ctx, c.is_clip);
+    a->free_fn(a->ctx, c.clip_group);
     a->free_fn(a->ctx, c.planes ? c.planes[0].open : c.open);
     a->free_fn(a->ctx, c.pending);
     a->free_fn(a->ctx, c.shift_x);
@@ -3883,7 +4109,16 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.pieces);
     glaypaint__partial_free(painter, &c.partial_data);
     a->free_fn(a->ctx, c.checked);
+    while (c.group_count) {
+      Group * g = &c.groups[--c.group_count];
+      if (g->chain) {
+        gshscene_list_destroy(c.list);
+        c.list = g->outer;
+        group_drop(&c, g);
+      }
+    }
     a->free_fn(a->ctx, c.groups);
+    glaypaint__effects_free(c.effects);
     glaypaint__group_plan_free(painter, &c.plan);
   }
   glaypaint__text_end(c.text);

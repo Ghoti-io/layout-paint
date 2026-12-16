@@ -47,11 +47,34 @@ bool glaypaint__border_shape_active(const GLAYPAINT_Painter * painter, const GMA
  */
 GLAYPAINT_Result glaypaint__border_shape_clip(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool * pushed);
 
+/** Whether the `overflow` clip of the box is a masked group: one shape, with a border to stroke it with. */
+bool glaypaint__border_shape_masks(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style);
+
 /**
  * Draw the border: with two shapes the area between them, in `rgba`; with one a stroke `width` wide along it. `*drawn` is false
  * when the value is not valid (the border is then the ordinary one).
  */
 GLAYPAINT_Result glaypaint__border_shape_draw(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, double width, const double rgba[4], bool * drawn);
+
+/** The width of the stroke a single shape is drawn with: the used width (`bw`, top, right, bottom, left) of the relevant side, the first
+    of block-start, inline-start, block-end and inline-end that has a border style, and 0 when none has (CSS Borders 4, "Determining the
+    Relevant Side"). */
+double glaypaint__border_shape_width(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, const double bw[4]);
+
+/**
+ * What `overflow` of the box is clipped by under `border-shape`: its inner shape, which is the second of two, or the inner edge of
+ * the stroke along one. A shape that is a clip is pushed (`*pushed` is 1); the inner edge of a stroke is returned as `*mask`, for a
+ * group around what is clipped. Neither is set when the property draws nothing.
+ */
+GLAYPAINT_Result glaypaint__border_shape_overflow(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, unsigned * pushed,
+    const GSHSCENE_Resource ** mask);
+
+/**
+ * The box shadows of a box with `border-shape`, outer or `inset`: an outer one is cast by the outer path (the stroke's outer edge,
+ * for one shape) as if it were opaque, an inner one by what is outside the inner path, each moved, spread and blurred as a box
+ * shadow is and seen outside the outer path, or inside the inner one.
+ */
+GLAYPAINT_Result glaypaint__border_shape_shadows(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool inset);
 
 #ifdef __cplusplus
 }

@@ -62,7 +62,7 @@ corner-clip-edge-ignores-the-shape	corner-shape-overflow-bevel	src/clip.c	      
 corner-notch-and-square-swapped	corner-shape-notch	src/style.c	return a->text.data[0] == '-' ? -1e308 : 1e308;	return a->text.data[0] == '-' ? 1e308 : -1e308;
 corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[0] = sN[0] * wx;      adjS[1] = er + sN[1] * wx;	adjS[0] = wx;              adjS[1] = er;
 padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	            pad[k] = unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];	            pad[k] = 0 * unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];
-slice-positioned-in-the-piece	bdb-slice-image	src/lower.c	          geometry.whole.w = piece_total;\n          geometry.whole.x = forward ? outer.r.x - piece_offset	          geometry.whole.w = piece_total;\n          geometry.whole.x = forward ? outer.r.x - 0 * piece_offset
+slice-positioned-in-the-piece	bdb-slice-image	src/lower.c	whole->x = forward ? piece->x - offset	whole->x = forward ? piece->x - 0 * offset
 padding-percent-ignored-by-the-layers	background-origin-content-percent	src/layer.c	        px = g->pad[k];	        px = 0 * g->pad[k];
 local-layer-not-moved-by-the-offset	background-attachment-local-gradient-block	src/layer.c	glaypaint__aff_translate(g->scroll_dx, g->scroll_dy));	glaypaint__aff_translate(0 * g->scroll_dx, 0 * g->scroll_dy));
 local-layer-drawn-under-the-border	background-attachment-local-gradient-block	src/layer.c	  visible->r.x = g->scrollport[0];\n  visible->r.y = g->scrollport[1];\n  visible->r.w = g->scrollport[2];\n  visible->r.h = g->scrollport[3];\n	  visible->r = g->border.r;\n
@@ -109,14 +109,14 @@ animation-running-read-as-normal	image-animation-running	src/image.c	    return 
 animation-stopped-read-as-normal	image-animation-stopped-cover	src/image.c	    return GLAYPAINT_ANIMATION_STOPPED;	    return GLAYPAINT_ANIMATION_NORMAL;
 generated-image-asked-of-the-caller	content-url-before	src/layer.c	generated = glaypaint__generated_image(P, g->style, pseudo, &several);	generated = NULL;
 shadow-sigma-taken-as-radius	box-shadow-blur-large	src/shadow.c	return glaypaint__blur_filter(s->store, sigma * kx, sigma * ky, out);	return glaypaint__blur_filter(s->store, sigma * 2 * kx, sigma * 2 * ky, out);
-text-shadow-sigma-taken-as-radius	text-shadow-blur	src/text.c	glaypaint__blur_filter(t->h.store, sh->blur / 2 * kx, sh->blur / 2 * ky, &filter)	glaypaint__blur_filter(t->h.store, sh->blur * kx, sh->blur * ky, &filter)
+text-shadow-sigma-taken-as-radius	text-shadow-blur	src/text.c	glaypaint__blur_filter(t->h.store, sigma * kx, sigma * ky, &b->filter)	glaypaint__blur_filter(t->h.store, sigma * 2 * kx, sigma * 2 * ky, &b->filter)
 shadow-drawn-over-the-box	box-shadow-hidden-under-box	src/shadow.c	if ((r = clip_push(s, path, GSHGEOM_FILL_EVEN_ODD)) != GLAYPAINT_OK) {	if ((r = clip_push(s, path, GSHGEOM_FILL_NONZERO)) != GLAYPAINT_OK) {
-inset-ring-fill-rule-nonzero	box-shadow-inset	src/shadow.c	r = cast(s, path, GSHGEOM_FILL_EVEN_ODD, sh, filter);	r = cast(s, path, GSHGEOM_FILL_NONZERO, sh, filter);
+inset-ring-fill-rule-nonzero	box-shadow-inset	src/shadow.c	r = cast(s, path, GSHGEOM_FILL_EVEN_ODD, sh, filter, skew);	r = cast(s, path, GSHGEOM_FILL_NONZERO, sh, filter, skew);
 shadow-offset-reversed	box-shadow-offset	src/shadow.c	o.r.x = b->r.x - sp + sh->dx;	o.r.x = b->r.x - sp - sh->dx;
 shadow-radius-grown-by-sum	box-shadow-radius-spread-small	src/shadow.c	o.c[k].rx = glaypaint__adjusted_radius(coverage, b->c[k].rx, sp);\n      o.c[k].ry = glaypaint__adjusted_radius(coverage, b->c[k].ry, sp);	o.c[k].rx = b->c[k].rx + sp + 0 * coverage;\n      o.c[k].ry = b->c[k].ry + sp;
-shadow-list-first-below	box-shadow-multiple	src/shadow.c	for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {\n      if (list[i].inset != inset) {	for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {\n      if (list[i].inset != inset) {
+shadow-list-first-below	box-shadow-multiple	src/shadow.c	for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {\n    if (list[i].inset != inset) {	for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {\n    if (list[i].inset != inset) {
 inset-starts-at-border-edge	box-shadow-inset-border	src/shadow.c	i.r.x += bw[GLAYPAINT_LEFT];	i.r.x += 0 * bw[GLAYPAINT_LEFT];
-text-shadow-list-first-below	text-shadow-multiple	src/text.c	for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {\n    const GLAYPAINT_Shadow * sh = &list[i];	for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {\n    const GLAYPAINT_Shadow * sh = &list[i];
+text-shadow-list-first-below	text-shadow-multiple	src/text.c	for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {\n    if (list[i].inset != inset) {	for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {\n    if (list[i].inset != inset) {
 text-shadow-decoration-in-its-own-color	text-shadow-decoration	src/text.c	map = taff_map(m);\n  paint_of(t->h.painter, t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);	map = taff_map(m);\n  paint_of(t->h.painter, t->mask_on ? mask_rgba : rgba, &paint);
 filter-list-applied-in-reverse	filter-list-order	src/filter.c	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[n - 1 - i] : list;
 drop-shadow-before-blur	filter-drop-shadow-order	src/filter.c	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[n - 1 - i] : list;
@@ -137,7 +137,7 @@ marker-not-drawn	list-marker-types	src/text.c	  if (run.kind != GLAY_TEXT_RUN_TE
 clip-text-mask-skipped	background-clip-text	src/layer.c	      r = s->clip_text(s->ctx);\n	      r = GLAYPAINT_OK;\n
 clip-text-abspos-included	background-clip-text-out-of-flow	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") && glaypaint__is_keyword(p, "fixed")) {
 clip-text-emphasis-color-read	background-clip-text-decorations	src/text.c	  if (t->mask_on) {\n    rgba = mask_rgba;\n  }\n	  if (false) {\n    rgba = mask_rgba;\n  }\n
-clip-text-shadow-drawn	background-clip-text	src/text.c	  if (t->mask_on) {\n    return GLAYPAINT_OK; /* a shadow is not the geometry of the text */	  if (t->mask_on && false) {\n    return GLAYPAINT_OK; /* a shadow is not the geometry of the text */
+clip-text-shadow-drawn	background-clip-text	src/text.c	if (t->mask_on || t->measure_on || t->shadow_on) {	if (t->measure_on || t->shadow_on) {
 clip-text-decorations-left-out	background-clip-text-decorations	src/decor.c	    skipped = skipped_kinds(t, run, td);\n	    skipped = skipped_kinds(t, run, td);\n    if (t->mask_on) {\n      continue;\n    }\n
 clip-text-color-clip-of-first-layer	background-clip-text-layers	src/lower.c	(layers - 1) % clip->child_count]	clip->child_count - 1 + 0 * layers]
 mask-subtract-as-intersect	mask-composite	src/mask.c	if (glaypaint__is_keyword(v, "subtract")) return GSHSCENE_COMPOSITE_SRC_OUT;	if (glaypaint__is_keyword(v, "subtract")) return GSHSCENE_COMPOSITE_SRC_IN;
@@ -191,3 +191,22 @@ match-parent-takes-its-own-box	fill-image-match-parent	src/fillstroke.c	    if (
 fill-clone-as-one-box	fill-break-clone	src/fillstroke.c	const bool clone = glaypaint__is_keyword(gmark_css_computed_root(style, brk), "clone");	const bool clone = false && brk;
 fill-color-over-the-legacy	fill-color-legacy-wins	src/text.c	    if (glaypaint__is_currentcolor(v)) {	    if (1) {
 hdr-clipped-not-mapped	hdr-pq-image	src/image.c	    to.flags |= GCOL_TRANSFORM_TONE_MAP;	    to.flags |= 0u;
+url-filter-own-space-ignored	filter-url-transform	src/filter.c	step->skew = effect.own_space;	step->skew = false && effect.own_space;
+url-missing-skips-only-itself	filter-url-missing	src/filter.c	if (effect.state == GVEC_EFFECT_NONE) {	if (false) {
+url-clip-not-pushed	clip-path-url	src/clippath.c	i < effect.clip_count && r	i < 0 * effect.clip_count && r
+url-effect-box-at-the-origin	clip-path-url	src/effects.c	glaypaint__aff_translate(box->x, box->y)	glaypaint__aff_translate(0 * box->x, 0 * box->y)
+url-mask-mode-not-asked	mask-image-url	src/mask.c	(uint32_t)GSHSCENE_MASK_ALPHA : 0	0 * (uint32_t)GSHSCENE_MASK_ALPHA : 0
+backdrop-blur-edge-not-mirrored	backdrop-filter-blur	src/filter.c	p->edge_mode = GSHSCENE_FILTER_EDGE_MIRROR;	p->edge_mode = GSHSCENE_FILTER_EDGE_DUPLICATE;
+skewed-blur-in-the-group-space	filter-blur-skew	src/filter.c	r = flush(s, prim, &used, uneven && spatial, chain, prop);\n  if	r = flush(s, prim, &used, false && uneven && spatial, chain, prop);\n  if
+skewed-box-shadow-blur-in-the-group-space	box-shadow-blur-skew	src/shadow.c	*skew = true;	*skew = false;
+skewed-text-shadow-blur-in-the-group-space	text-shadow-blur-skew	src/text.c	b->skew = true;	b->skew = false;
+sliced-shadow-not-cut	box-shadow-slice	src/shadow.c	g->cut[GLAYPAINT_RIGHT] ?	false ?
+sliced-shadow-of-the-piece	box-shadow-slice	src/shadow.c	whole.border = g->whole_border;	whole.border = g->border;
+text-shadow-spread-ignored	text-shadow-spread	src/text.c	t->shadow_spread = sh->spread;	t->shadow_spread = 0;
+text-shadow-spread-alpha-twice	text-shadow-spread	src/text.c	const bool alpha = sh->spread > 0 && sh->rgba[3] < 1.0;	const bool alpha = false;
+inner-text-shadow-not-shrunk	text-shadow-inset	src/text.c	t->shadow_erode = sh->spread;	t->shadow_erode = 0;
+emphasis-marks-cast-nothing	text-shadow-emphasis	src/marks.c	GLAYPAINT_Result r = glaypaint__text_shadows(t, NULL, NULL, style, &g, &synth, false, false);	GLAYPAINT_Result r = GLAYPAINT_OK;
+margin-box-without-used-margins	clip-path-margin-box-used	src/lower.c	geometry->margin[k] = unit_px(it->margin[k]) * zoom * c->dpr;	geometry->margin[k] = 0 * unit_px(it->margin[k]) * zoom * c->dpr;
+border-shape-shadow-from-the-center-line	border-shape-box-shadow	src/bordershape.c	return region(s, moved, path, rule, half + sh->spread, solid);	return region(s, moved, path, rule, sh->spread, solid);
+border-shape-overflow-to-the-center-line	border-shape-overflow-rect	src/bordershape.c	rules[0], -width / 2, white)	rules[0], 0 * width, white)
+shadow-offset-in-the-page-axes	box-shadow-rotated-parent	src/shadow.c	GLAYPAINT_RoundRect shape = outer_shape(&g->border, sh);	GLAYPAINT_Shadow turned = *sh;\n  turned.dx = s->map.a * sh->dx + s->map.b * sh->dy;\n  turned.dy = s->map.c * sh->dx + s->map.d * sh->dy;\n  GLAYPAINT_RoundRect shape = outer_shape(&g->border, &turned);

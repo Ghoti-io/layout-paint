@@ -207,6 +207,14 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
   (void)user;
   (void)error;
   *is_replaced = false;
+  /* An inline `svg` of no size only holds what `url(#id)` names: it is a replaced element with nothing to show, as its
+     children are not boxes of the page. */
+  if (local && strcmp(local, "svg") == 0 && (src = ri_attribute(element, "width", &length)) && length == 1 && *src == '0') {
+    *is_replaced = true;
+    out->has_natural_width = out->has_natural_height = true;
+    out->version = 1;
+    return GLAY_OK;
+  }
   if (!local || strcmp(local, "img") != 0) {
     return GLAY_OK;
   }
@@ -288,7 +296,7 @@ static GLAYPAINT_Result ri_content_image(void * user, const char * url, size_t l
   return GLAYPAINT_OK;
 }
 
-static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL};
+static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL};
 
 static void ri_free(void) {
   for (size_t i = 0; i < g_ri_count; i++) {

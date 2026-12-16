@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-shape-overflow-rect</title>
+<meta name="spec" content="css-borders-4 §border-shape">
+<meta name="assert" content="overflow clips to the inner edge of the stroke along one shape, and to the second of two.">
+<meta name="pixel-viewport" content="220 100">
+<meta name="oracle" content="chromium only Chromium draws border-shape">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; top: 15px; width: 60px; height: 60px; box-sizing: border-box; background: #9c9; border: 8px solid #d04020; overflow: hidden; }
+.k { position: relative; left: -10px; top: -10px; width: 90px; height: 90px; background: #22c; }
+</style>
+<div class=b style="left:15px;border-shape:inset(10px)"><div class=k></div></div><div class=b style="left:110px;border-shape:inset(0) inset(25%)"><div class=k></div></div>

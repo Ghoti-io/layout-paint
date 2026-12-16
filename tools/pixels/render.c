@@ -164,6 +164,11 @@ static GMARK_Tree_Node * element_by_id(GMARK_Tree_Document * markup, const char 
   return NULL;
 }
 
+/* The element a `url(#id)` of an effect names. */
+static const GMARK_Tree_Node * content_element(void * user, const char * id, size_t length) {
+  return element_by_id((GMARK_Tree_Document *)user, id, length);
+}
+
 #include "render_view.h"
 
 #include "render_images.h"
@@ -566,6 +571,8 @@ int main(int argc, char ** argv) {
     po.registry = registry;
     content = g_ri_content;
     content.palette_values = &rp_palette_values;
+    content.element = &content_element;
+    content.user = markup;
     po.content = &content;
     po.target_space = g_target;
     po.scrollbar_buttons = g_ro.buttons;

@@ -90,6 +90,13 @@ struct GLAYPAINT_Text {
   double shadow_rgba[4];
   double shadow_dx, shadow_dy;
   /**
+   * With `shadow_on`, device pixels: the shapes are grown by `shadow_spread` from every point of their outline (an outer shadow's
+   * spread), or shrunk by `shadow_erode` (the hole of an inner shadow's), which is done in two passes, the second (`shadow_ring`)
+   * drawing only the ring along the outline that the first leaves to be taken away.
+   */
+  double shadow_spread, shadow_erode;
+  bool shadow_ring;
+  /**
    * The text is the mask of `background-clip: text` (CSS Backgrounds 4): only the geometry of the text of `mask_root` and its in-flow and
    * floated descendants is wanted, so every shape is drawn opaque black, shadows are left out, and the items made on the way are
    * counted apart from the ones the walk makes (`taken` is the walk's, kept here meanwhile).
@@ -210,7 +217,7 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
 
 /** The shadows of `style`'s `text-shadow` over the glyphs of `g` (and, with `decorations`, over the run's decorations), as the run's own are drawn. */
 GLAYPAINT_Result glaypaint__text_shadows(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const GMARK_CSS_Computed_Style * style,
-    const TextGlyphs * g, const TextSynth * synth, bool decorations);
+    const TextGlyphs * g, const TextSynth * synth, bool decorations, bool inset);
 
 /** Clip the list to `count` rectangles (x0, y0, x1, y1 each, in device pixels before the chain of `node`), until glaypaint__text_clip_pop(). */
 GLAYPAINT_Result glaypaint__text_clip_push(GLAYPAINT_Text * t, size_t node, const double * rects, size_t count);

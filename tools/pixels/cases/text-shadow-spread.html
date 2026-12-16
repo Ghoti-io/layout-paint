@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-shadow-spread</title>
+<meta name="spec" content="css-text-decor-4 §text-shadow-property">
+<meta name="assert" content="A spread distance outsets the shadow from every point of the glyph outline, rounding its corners; a translucent color is taken once.">
+<meta name="pixel-viewport" content="200 80">
+<meta name="oracle" content="analytic neither pinned browser has the form">
+<meta name="reference" content="text-shadow-spread-reference">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px Ahem; }
+html, body { margin: 0; padding: 0; background: #fff; }
+.t { position: absolute; left: 20px; top: 20px; font: 40px/40px Ahem; color: #222; } .t { text-shadow: 60px 4px 0 6px rgba(204,0,0,0.6); }
+</style>
+<div class=t>X</div>

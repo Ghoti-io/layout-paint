@@ -70,7 +70,7 @@ void glaypaint__shadows_free(const GLAYPAINT_Painter * painter, GLAYPAINT_Shadow
  * @brief Draw the outer (`inset` false) or the inner shadows of a box, last of the list first (the first is on top).
  *
  * `g->border` is the box's border edge with its radii; the outer shadows are drawn under the background, the inner ones over it
- * and under the borders. A box broken over lines under `box-decoration-break: slice` is refused (owner 5.9.1).
+ * and under the borders. A box broken over lines under `box-decoration-break: slice` casts the shadows of the unbroken box, cut at each break.
  */
 GLAYPAINT_Result glaypaint__box_shadows_draw(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool inset);
 

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-slice</title>
+<meta name="spec" content="css-borders-4 §shadow-layers">
+<meta name="assert" content="The shadows of a box broken over lines under box-decoration-break: slice are the unbroken box cut at each break.">
+<meta name="pixel-viewport" content="140 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 10px; width: 100px; font: 20px/44px Ahem; color: #9c9; } span { background: #cc3; box-shadow: 16px 16px 0 #c00, inset 3px 3px 0 #00c; border: 2px solid #222; border-radius: 8px; padding: 2px 6px; }
+</style>
+<div><span>XXX XXX</span></div>

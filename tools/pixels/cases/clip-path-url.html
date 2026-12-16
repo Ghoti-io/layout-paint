@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-url</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="assert" content="clip-path: url() of a clipPath element, in user space units from the box corner and in bounding box units; a reference that names no element is as the browsers do.">
+<meta name="pixel-viewport" content="240 70">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px Ahem; }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; background: #c33; }
+.t { left: 10px; top: 10px; } .u { left: 90px; top: 10px; } .x { left: 170px; top: 10px; }
+</style>
+<svg width=0 height=0 style="position:absolute"><clipPath id=a><circle cx="30" cy="20" r="18"/></clipPath><clipPath id=b clipPathUnits="objectBoundingBox"><polygon points="0.5,0 1,1 0,1"/></clipPath></svg>
+<div class="b t" style="clip-path:url(#a)"></div><div class="b u" style="clip-path:url(#b)"></div><div class="b x" style="clip-path:url(#none)"></div>

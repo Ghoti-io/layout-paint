@@ -39,6 +39,9 @@
 extern "C" {
 #endif
 
+/** A closed picture of `list` (which is destroyed) as an alpha mask resource of `s->store`. */
+GLAYPAINT_Result glaypaint__alpha_mask(const GLAYPAINT_Surface * s, GSHSCENE_List * list, const GSHSCENE_Resource ** out);
+
 /** Whether `style` has a mask layer other than `none`, or a `mask-border-source` other than `none`. */
 bool glaypaint__mask_active(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style);
 

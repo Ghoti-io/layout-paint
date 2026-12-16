@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-margin-box-used</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="assert" content="margin-box takes the used margins: percentages of the containing block and auto ones as layout resolved them.">
+<meta name="pixel-viewport" content="220 120">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px Ahem; }
+html, body { margin: 0; padding: 0; background: #fff; }
+.p { position: absolute; left: 0; top: 0; width: 200px; } .a { width: 60px; height: 30px; background: #c33; margin: 5% auto 0; clip-path: polygon(0 0,100% 0,100% 100%) margin-box; } .b { width: 60px; height: 30px; background: #2060d0; margin: 0 0 0 10%; clip-path: ellipse(50% 50%) margin-box; }
+</style>
+<div class=p><div class=a></div><div class=b></div></div>

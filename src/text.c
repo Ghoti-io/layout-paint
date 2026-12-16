@@ -35,6 +35,9 @@
 
 #include "text_internal.h"
 #include "shadow.h"
+
+#include "filter.h"
+#include "group.h"
 #include "fillstroke.h"
 
 #include <ghoti.io/font/color.h>
@@ -286,6 +289,13 @@ static void paint_of(const GLAYPAINT_Painter * painter, const double rgba[4], GS
   glaypaint__label_paint(painter, paint->rgba, &paint->space);
 }
 
+/** The stroke style of a text shadow's spread: rounded corners (CSS Text Decoration 4, "text-shadow"). */
+static void round_style(GSHSCENE_Stroke_Style * style, double width) {
+  gshscene_stroke_style_init(style);
+  style->width = width;
+  style->join = GSHSCENE_STROKE_JOIN_ROUND;
+}
+
 GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule,
     const double rgba[4], double offset_x, double offset_y) {
   const GSHSCENE_Resource * res = NULL;
@@ -307,7 +317,23 @@ GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHG
     gshscene_resource_release(res);
     return r;
   }
-  s = gshscene_list_fill(t->h.list, res, &map, rule, &paint, 0, 0.0);
+  if (!(t->shadow_on && t->shadow_ring)) {
+    s = gshscene_list_fill(t->h.list, res, &map, rule, &paint, 0, 0.0);
+  }
+  if (s == GSHSCENE_OK && t->shadow_on && (t->shadow_spread > 0 || (t->shadow_ring && t->shadow_erode > 0))) {
+    GSHSCENE_Stroke_Style style;
+    const GSHSCENE_Resource * sres = NULL;
+    round_style(&style, 2 * (t->shadow_ring ? t->shadow_erode : t->shadow_spread));
+    if ((s = gshscene_store_intern_stroke_style(t->h.store, &style, &sres)) == GSHSCENE_OK) {
+      if ((r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
+        gshscene_resource_release(sres);
+        gshscene_resource_release(res);
+        return r;
+      }
+      s = gshscene_list_stroke(t->h.list, res, sres, &map, &paint, 0, 0.0);
+      gshscene_resource_release(sres);
+    }
+  }
   gshscene_resource_release(res);
   return from_scene(s);
 }
@@ -330,6 +356,14 @@ GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GS
   }
   gshscene_stroke_style_init(&style);
   style.width = width;
+  if (t->shadow_on) {
+    /* A line that is stroked is grown or shrunk by its width; what an inner shadow's second pass takes away is already gone. */
+    style.width = width + 2 * t->shadow_spread - 2 * t->shadow_erode;
+    if (t->shadow_ring || !(style.width > 0)) {
+      gshscene_resource_release(res);
+      return GLAYPAINT_OK;
+    }
+  }
   if ((s = gshscene_store_intern_stroke_style(t->h.store, &style, &sres)) != GSHSCENE_OK) {
     gshscene_resource_release(res);
     return from_scene(s);
@@ -406,7 +440,8 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
   bool group = false;
   const uint32_t hint = g->hint;
   const size_t node = g->node;
-  double embolden = 0;
+  double embolden = 0, width;
+  bool filled;
   memset(&run, 0, sizeof run);
   run.source = GSHSCENE_GLYPHS_FROM_FONT;
   run.face = face->resource;
@@ -425,6 +460,12 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
   if (!t->measure_on && (r = t->h.activate(t->h.user, node)) != GLAYPAINT_OK) {
     gshscene_resource_release(res);
     return r;
+  }
+  if (t->shadow_on && (t->shadow_spread > 0 || t->shadow_erode > 0 || t->shadow_ring)) {
+    if (paints->active) {
+      gshscene_resource_release(res);
+      return t->h.refuse(t->h.user, "text-shadow", "5.9.2"); /* a spread or an inner shadow of text with a stroke or image of its own */
+    }
   }
   if (t->measure_on || paints->active) {
     GLAYPAINT_PaintedRun painted = {res, map, local, chain, embolden > 0 ? embolden : 0, synth && synth->oblique, g};
@@ -458,14 +499,31 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
     gshscene_resource_release(res);
     return r;
   }
-  s = gshscene_list_fill(t->h.list, res, &m, GSHGEOM_FILL_NONZERO, &paint, 0, 0.0);
-  if (s == GSHSCENE_OK && bold) {
+  /* What the outline is stroked by: the synthetic bold's width, and a text shadow's spread or erosion (one is zero). */
+  width = bold ? embolden : 0;
+  filled = true;
+  if (t->shadow_on) {
+    if (t->shadow_ring) {
+      filled = false;
+      width = 2 * t->shadow_erode - width;
+    }
+    else {
+      width += 2 * t->shadow_spread - 2 * t->shadow_erode;
+    }
+  }
+  s = filled ? gshscene_list_fill(t->h.list, res, &m, GSHGEOM_FILL_NONZERO, &paint, 0, 0.0) : GSHSCENE_OK;
+  if (s == GSHSCENE_OK && width > 0) {
     /* Skia's fake bold: the outline is stroked by the width font gives for the size, centered on it, and filled. */
     GSHSCENE_Stroke_Style style;
     const GSHSCENE_Resource * sres = NULL;
-    gshscene_stroke_style_init(&style);
-    style.width = embolden;
-    if (style.width > 0) {
+    if (t->shadow_on && (t->shadow_spread > 0 || t->shadow_ring)) {
+      round_style(&style, width);
+    }
+    else {
+      gshscene_stroke_style_init(&style);
+      style.width = width;
+    }
+    {
       s = gshscene_store_intern_stroke_style(t->h.store, &style, &sres);
       if (s == GSHSCENE_OK) {
         if ((r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
@@ -635,6 +693,9 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
       /* The colors of a color glyph are the font's: a stroke or an image of the text is not laid over them yet. */
       r = paints->stroke_visible || paints->fill_images ? t->h.refuse(t->h.user, paints->fill_images ? "fill-image" : "stroke-color", "5.12.1")
                                                        : GLAYPAINT_OK;
+      if (r == GLAYPAINT_OK && t->shadow_on && (t->shadow_spread > 0 || t->shadow_erode > 0 || t->shadow_ring)) {
+        r = t->h.refuse(t->h.user, "text-shadow", "5.9.2"); /* a color glyph's silhouette is not grown or shrunk */
+      }
       if (r == GLAYPAINT_OK) {
         r = color_run(t, face, g, scale, out, n, m, local, chain, synth, rgba, &pal, paints);
       }
@@ -919,68 +980,254 @@ GLAYPAINT_Result glaypaint__text_clip_pop(GLAYPAINT_Text * t) {
   return from_scene(gshscene_list_clip_pop(t->h.list));
 }
 
+/** The text's shapes and its decorations', in `rgba`, as they stand under the shadow that is on. */
+static GLAYPAINT_Result shadow_shapes(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g,
+    const TextSynth * synth, bool decorations, const double rgba[4]) {
+  GLAYPAINT_Result r = decorations ? glaypaint__decor_draw(t, item, run, g, false) : GLAYPAINT_OK;
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__text_draw_glyphs(t, g, synth, rgba);
+  }
+  if (r == GLAYPAINT_OK && decorations) {
+    r = glaypaint__decor_draw(t, item, run, g, true);
+  }
+  return r;
+}
+
+/** A scene group of `composite`, masked by `mask`, begun in the text's list. */
+static GLAYPAINT_Result shadow_group(GLAYPAINT_Text * t, double opacity, GSHSCENE_Composite composite, const GSHSCENE_Resource * mask) {
+  GLAYPAINT_GroupEffect e;
+  GLAYPAINT_Result r = t->h.count_item(t->h.user);
+  memset(&e, 0, sizeof e);
+  e.opacity = opacity;
+  e.blend = composite;
+  return r != GLAYPAINT_OK ? r : glaypaint__group_push_full(t->h.list, &e, NULL, mask);
+}
+
+static GLAYPAINT_Result shadow_group_end(GLAYPAINT_Text * t, GLAYPAINT_Result r) {
+  GLAYPAINT_Result q = glaypaint__group_pop(t->h.list);
+  return r != GLAYPAINT_OK ? r : q;
+}
+
+/** A blur being drawn: a filtered group of the list, or, where the chain would blur unevenly, a list of its own. */
+typedef struct ShadowBlur {
+  const GSHSCENE_Resource * filter;
+  bool skew, grouped;
+  GSHSCENE_List * outer;
+  GLAYPAINT_Aff map;
+} ShadowBlur;
+
+static GLAYPAINT_Result shadow_blur_begin(GLAYPAINT_Text * t, size_t node, double sigma, ShadowBlur * b) {
+  TAff m = chain_of(t, node);
+  double kx = 1, ky = 1;
+  GLAYPAINT_Result r;
+  memset(b, 0, sizeof *b);
+  if (!(sigma > 0)) {
+    return GLAYPAINT_OK;
+  }
+  b->map = (GLAYPAINT_Aff){m.a, m.b, m.c, m.d, m.e, m.f};
+  if (!glaypaint__map_scales(&b->map, &kx, &ky)) {
+    b->skew = true;
+    kx = ky = 1;
+  }
+  if ((r = glaypaint__blur_filter(t->h.store, sigma * kx, sigma * ky, &b->filter)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (b->skew) {
+    GSHSCENE_List * content = NULL;
+    if (gshscene_list_create(NULL, NULL, t->h.store, &content) != GSHSCENE_OK) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    b->outer = t->h.list;
+    t->h.list = content;
+    return GLAYPAINT_OK;
+  }
+  if ((r = t->h.count_item(t->h.user)) == GLAYPAINT_OK &&
+      (r = glaypaint__filter_group_push(t->h.list, b->filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) == GLAYPAINT_OK) {
+    b->grouped = true;
+  }
+  return r;
+}
+
+static GLAYPAINT_Result shadow_blur_end(GLAYPAINT_Text * t, ShadowBlur * b, GLAYPAINT_Result r) {
+  if (b->outer) {
+    GSHSCENE_List * content = t->h.list;
+    t->h.list = b->outer;
+    if (r == GLAYPAINT_OK) {
+      GLAYPAINT_Surface surface;
+      GLAYPAINT_FilterStep step = {b->filter, true, b->map};
+      memset(&surface, 0, sizeof surface);
+      surface.painter = t->h.painter;
+      surface.store = t->h.store;
+      surface.list = t->h.list;
+      surface.count = t->h.count_item;
+      surface.ctx = t->h.user;
+      r = glaypaint__filtered_instance(&surface, content, &step);
+    }
+    else {
+      gshscene_list_destroy(content);
+    }
+  }
+  else if (b->grouped) {
+    r = shadow_group_end(t, r);
+  }
+  gshscene_resource_release(b->filter);
+  return r;
+}
+
+/** An outer shadow: the shapes moved, grown and blurred. */
+static GLAYPAINT_Result shadow_outer(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g,
+    const TextSynth * synth, bool decorations, const GLAYPAINT_Shadow * sh) {
+  ShadowBlur blur;
+  GLAYPAINT_Result r;
+  double rgba[4];
+  /* Grown shapes overlap the ones they are grown from: drawn opaque in a group that takes the alpha. */
+  const bool alpha = sh->spread > 0 && sh->rgba[3] < 1.0;
+  memcpy(rgba, sh->rgba, sizeof rgba);
+  if (alpha) {
+    rgba[3] = 1.0;
+    if ((r = shadow_group(t, sh->rgba[3], GSHSCENE_COMPOSITE_SRC_OVER, NULL)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  t->shadow_on = true;
+  t->shadow_dx = sh->dx;
+  t->shadow_dy = sh->dy;
+  t->shadow_spread = sh->spread;
+  memcpy(t->shadow_rgba, rgba, sizeof t->shadow_rgba);
+  r = shadow_blur_begin(t, g->node, sh->blur / 2, &blur);
+  if (r == GLAYPAINT_OK) {
+    r = shadow_shapes(t, item, run, g, synth, decorations, rgba);
+  }
+  r = shadow_blur_end(t, &blur, r);
+  t->shadow_on = false;
+  t->shadow_spread = 0;
+  return alpha ? shadow_group_end(t, r) : r;
+}
+
+/** A mask of the silhouette of the text and its decorations. */
+static GLAYPAINT_Result silhouette(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g,
+    const TextSynth * synth, bool decorations, const GSHSCENE_Resource ** out) {
+  static const double black[4] = {0, 0, 0, 1};
+  GSHSCENE_List * outer = t->h.list, * content = NULL;
+  const GSHSCENE_Resource * pic = NULL;
+  GSHSCENE_Mask m;
+  GSHSCENE_Result sr;
+  GLAYPAINT_Result r;
+  if (gshscene_list_create(NULL, NULL, t->h.store, &content) != GSHSCENE_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  t->h.list = content;
+  t->shadow_on = true;
+  t->shadow_dx = t->shadow_dy = 0;
+  memcpy(t->shadow_rgba, black, sizeof t->shadow_rgba);
+  r = shadow_shapes(t, item, run, g, synth, decorations, black);
+  t->shadow_on = false;
+  t->h.list = outer;
+  if (r != GLAYPAINT_OK) {
+    gshscene_list_destroy(content);
+    return r;
+  }
+  if ((sr = gshscene_list_close(content)) == GSHSCENE_OK) {
+    sr = gshscene_store_intern_picture(t->h.store, content, &pic);
+  }
+  gshscene_list_destroy(content);
+  if (sr != GSHSCENE_OK) {
+    return from_scene(sr);
+  }
+  memset(&m, 0, sizeof m);
+  m.picture = pic;
+  m.mode = GSHSCENE_MASK_ALPHA;
+  m.coefficients = GSHSCENE_MASK_COEFF_W3C;
+  m.acts_on = GSHSCENE_MASK_ACTS_ON_OPACITY;
+  sr = gshscene_store_intern_mask(t->h.store, &m, out);
+  gshscene_resource_release(pic);
+  return from_scene(sr);
+}
+
+/**
+ * An inner shadow (CSS Text Decoration 4, "text-shadow"): the canvas around the text, moved and shrunk towards the text's inside by the
+ * spread, blurred, and seen inside the text only.
+ */
+static GLAYPAINT_Result shadow_inner(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g,
+    const TextSynth * synth, bool decorations, const GLAYPAINT_Shadow * sh) {
+  static const double black[4] = {0, 0, 0, 1};
+  const GSHSCENE_Resource * mask = NULL;
+  GSHGEOM_Path * path = NULL;
+  ShadowBlur blur;
+  GLAYPAINT_Result r;
+  /* A rectangle in the run's own space that holds the glyphs, the lines that decorate them and what the shadow reaches from them. */
+  double pad = 2 * g->size * t->h.dpr + sh->blur * 2 + sh->spread + (sh->dx < 0 ? -sh->dx : sh->dx) + (sh->dy < 0 ? -sh->dy : sh->dy);
+  double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+  if (!g->count) {
+    return GLAYPAINT_OK;
+  }
+  for (size_t i = 0; i < g->count; i++) {
+    double x = (g->glyphs[i].x + g->x) * t->h.dpr, y = (g->glyphs[i].y + g->y) * t->h.dpr;
+    x0 = !i || x < x0 ? x : x0;
+    y0 = !i || y < y0 ? y : y0;
+    x1 = !i || x > x1 ? x : x1;
+    y1 = !i || y > y1 ? y : y1;
+  }
+  if ((r = t->h.activate(t->h.user, g->node)) != GLAYPAINT_OK || (r = silhouette(t, item, run, g, synth, decorations, &mask)) != GLAYPAINT_OK) {
+    return r;
+  }
+  r = shadow_group(t, 1.0, GSHSCENE_COMPOSITE_SRC_OVER, mask);
+  gshscene_resource_release(mask);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  r = shadow_blur_begin(t, g->node, sh->blur / 2, &blur);
+  if (r == GLAYPAINT_OK && (r = glaypaint__text_path_new(t, &path)) == GLAYPAINT_OK) {
+    if (gshgeom_path_add_rect(path, x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad, 0, 0) != GSHGEOM_OK) {
+      gshgeom_path_destroy(path);
+      r = GLAYPAINT_ERR_INTERNAL;
+    }
+    else {
+      r = glaypaint__text_fill_path(t, g->node, path, GSHGEOM_FILL_NONZERO, sh->rgba, 0, 0);
+    }
+  }
+  /* The hole: the shapes, moved and shrunk, taken out. */
+  if (r == GLAYPAINT_OK && (r = shadow_group(t, 1.0, GSHSCENE_COMPOSITE_DEST_OUT, NULL)) == GLAYPAINT_OK) {
+    t->shadow_on = true;
+    t->shadow_dx = sh->dx;
+    t->shadow_dy = sh->dy;
+    t->shadow_erode = sh->spread;
+    memcpy(t->shadow_rgba, black, sizeof t->shadow_rgba);
+    r = shadow_shapes(t, item, run, g, synth, decorations, black);
+    if (r == GLAYPAINT_OK && sh->spread > 0 && (r = shadow_group(t, 1.0, GSHSCENE_COMPOSITE_DEST_OUT, NULL)) == GLAYPAINT_OK) {
+      t->shadow_ring = true;
+      r = shadow_shapes(t, item, run, g, synth, decorations, black);
+      t->shadow_ring = false;
+      r = shadow_group_end(t, r);
+    }
+    t->shadow_on = false;
+    t->shadow_erode = 0;
+    r = shadow_group_end(t, r);
+  }
+  r = shadow_blur_end(t, &blur, r);
+  return shadow_group_end(t, r);
+}
+
 GLAYPAINT_Result glaypaint__text_shadows(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const GMARK_CSS_Computed_Style * style,
-    const TextGlyphs * g, const TextSynth * synth, bool decorations) {
+    const TextGlyphs * g, const TextSynth * synth, bool decorations, bool inset) {
   GLAYPAINT_Shadow * list = NULL;
   size_t n = 0;
   GLAYPAINT_Result r;
-  GMARK_CSS_Property_Id marks;
-  if (t->mask_on) {
+  if (t->mask_on || t->measure_on || t->shadow_on) {
     return GLAYPAINT_OK; /* a shadow is not the geometry of the text */
   }
   if ((r = glaypaint__shadows_read(t->h.painter, t->h.dpr, style, gmark_css_computed_effective_zoom(style), true, NULL, t->h.refuse, t->h.user,
            &list, &n)) != GLAYPAINT_OK || !n) {
     return r;
   }
-  /* The emphasis marks are drawn with the line (marks.c), not with the run: their shadows wait for the slice that owns the rest. */
-  if (find(t, &marks, "text-emphasis-style") && !glaypaint__is_keyword(gmark_css_computed_root(style, marks), "none") &&
-      (r = t->h.refuse(t->h.user, "text-shadow", "5.9.1")) != GLAYPAINT_OK) {
-    glaypaint__shadows_free(t->h.painter, list);
-    return r;
-  }
   for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {
-    const GLAYPAINT_Shadow * sh = &list[i];
-    const GSHSCENE_Resource * filter = NULL;
-    bool grouped = false;
-    if (sh->inset) {
-      r = t->h.refuse(t->h.user, "text-shadow", "5.9.1"); /* the grammar of Text Decoration 4 has no inset shadow */
+    if (list[i].inset != inset) {
+      continue;
+    }
+    if ((r = t->h.activate(t->h.user, g->node)) != GLAYPAINT_OK) {
       break;
     }
-    t->shadow_on = true;
-    t->shadow_dx = sh->dx;
-    t->shadow_dy = sh->dy;
-    memcpy(t->shadow_rgba, sh->rgba, sizeof t->shadow_rgba);
-    if (sh->blur > 0) {
-      TAff m = chain_of(t, g->node);
-      GLAYPAINT_Aff aff = {m.a, m.b, m.c, m.d, m.e, m.f};
-      double kx, ky;
-      if (!glaypaint__map_scales(&aff, &kx, &ky)) {
-        r = t->h.refuse(t->h.user, "text-shadow", "5.9.1");
-        t->shadow_on = false;
-        break;
-      }
-      if ((r = glaypaint__blur_filter(t->h.store, sh->blur / 2 * kx, sh->blur / 2 * ky, &filter)) != GLAYPAINT_OK ||
-          (r = t->h.activate(t->h.user, g->node)) != GLAYPAINT_OK || (r = t->h.count_item(t->h.user)) != GLAYPAINT_OK ||
-          (r = glaypaint__filter_group_push(t->h.list, filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
-        gshscene_resource_release(filter);
-        t->shadow_on = false;
-        break;
-      }
-      grouped = true;
-    }
-    r = decorations ? glaypaint__decor_draw(t, item, run, g, false) : GLAYPAINT_OK;
-    if (r == GLAYPAINT_OK) {
-      r = glaypaint__text_draw_glyphs(t, g, synth, sh->rgba);
-    }
-    if (r == GLAYPAINT_OK && decorations) {
-      r = glaypaint__decor_draw(t, item, run, g, true);
-    }
-    if (grouped) {
-      GLAYPAINT_Result q = from_scene(gshscene_list_group_pop(t->h.list));
-      r = r != GLAYPAINT_OK ? r : q;
-    }
-    gshscene_resource_release(filter);
-    t->shadow_on = false;
+    r = inset ? shadow_inner(t, item, run, g, synth, decorations, &list[i]) : shadow_outer(t, item, run, g, synth, decorations, &list[i]);
   }
   glaypaint__shadows_free(t->h.painter, list);
   return r;
@@ -1142,7 +1389,7 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   }
   r = glaypaint__text_backplate(t, item, &run, &g, style);
   if (r == GLAYPAINT_OK) {
-    r = glaypaint__text_shadows(t, item, &run, style, &g, &synth, true);
+    r = glaypaint__text_shadows(t, item, &run, style, &g, &synth, true, false);
   }
   if (r == GLAYPAINT_OK) {
     HlPlan * hl = NULL;
@@ -1160,6 +1407,9 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
       }
     }
     glaypaint__hl_free(t, hl);
+    if (r == GLAYPAINT_OK) {
+      r = glaypaint__text_shadows(t, item, &run, style, &g, &synth, true, true);
+    }
   }
   mem_free(t, skip);
   return r;

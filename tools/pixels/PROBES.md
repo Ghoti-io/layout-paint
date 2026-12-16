@@ -710,3 +710,26 @@ fill's silhouette), while css-text-decor-4 says an outer shadow includes any tex
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one
 envelope contains both, a ruling in `rulings.tsv` otherwise). The rulings written now are the splits found above.
+
+## 26. `url()` effects, sliced shadows and filters under a shear
+
+Recorded in the pinned Chromium and Firefox.
+
+- A filter, blur or shadow of a box whose map shears or scales the axes unevenly is applied in the box's own space by both browsers,
+  and the result resampled by the map. The painter does the same; the antialiasing of the resampled edges is each rasterizer's.
+- The shadows of a box broken over lines under `slice` are the unbroken box's, cut at each break (Chromium). The pinned Firefox
+  paints the inset shadow beyond the break.
+- A filter list with a `url()` that names no `filter` element: the pinned draft ignores the whole list; Chromium skips the one
+  reference and applies the rest; Firefox draws nothing for the box. The painter follows the draft (`filter-url-missing`).
+- `mask-border-source: url(#id)` naming a `mask` element masks nothing in either browser.
+
+## 27. `border-shape` with shadows, overflow and other border styles, and `text-shadow` spread
+
+Recorded in the pinned Chromium; the pinned Firefox draws no `border-shape`.
+
+- Every border style paints solid along a shape, in the color of the relevant side.
+- An outer box shadow of one shape is cast by the stroke's outer edge and an inset one lies inside its inner edge; of two shapes,
+  by the first and inside the second. A spread grows the outer shadow and shrinks the hole of the inset one.
+- `overflow` clips to the stroke's inner edge, or to the second shape.
+- Neither browser reads a `text-shadow` spread or `inset`; `text-shadow-spread` and `text-shadow-inset` are analytic.
+

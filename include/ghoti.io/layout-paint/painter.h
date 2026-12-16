@@ -46,6 +46,7 @@
 #include <ghoti.io/markup/css/css_color.h>
 #include <ghoti.io/markup/css/css_computed.h>
 #include <ghoti.io/markup/css/css_registry.h>
+#include <ghoti.io/markup/tree.h>
 #include <ghoti.io/shape-scene/shape-scene.h>
 
 #include <stdbool.h>
@@ -170,6 +171,13 @@ typedef struct GLAYPAINT_Content {
    */
   GLAYPAINT_Result (*palette_values)(void * user, const GFNT_Face * face, const char * name, size_t length, uint32_t context,
       GLAYPAINT_PaletteValues * out, bool * found);
+  /**
+   * The element of the document whose id is `id` (`length` bytes, not NUL-terminated): the first in tree order, as `url(#id)` names
+   * it, or NULL. It is what `filter`, `backdrop-filter`, `clip-path` and `mask-image` of a `url()` fragment are read from: an
+   * element inside an inline `svg` element, which the tree must keep unchanged until the painting ends. Added after the first
+   * version, as the fields above are: NULL, or a `size` that stops short of it, names no element.
+   */
+  const GMARK_Tree_Node * (*element)(void * user, const char * id, size_t length);
 } GLAYPAINT_Content;
 
 /**

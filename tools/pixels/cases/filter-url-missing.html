@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-url-missing</title>
+<meta name="spec" content="filter-effects-1 §supported-filter-functions">
+<meta name="assert" content="A filter list that references no filter element is ignored as a whole (Chromium skips only the reference, Firefox hides the box).">
+<meta name="pixel-viewport" content="200 70">
+<meta name="oracle" content="analytic neither browser follows the pinned draft here">
+<meta name="reference" content="filter-url-missing-reference">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px Ahem; }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; top: 10px; width: 60px; height: 40px; background: #c33; }
+.x { left: 10px; } .y { left: 90px; }
+</style>
+<svg width=0 height=0 style="position:absolute"><filter id=m><feColorMatrix type="hueRotate" values="120"/></filter></svg>
+<div class="b x" style="filter:url(#none)"></div><div class="b y" style="filter:blur(3px) url(#none) url(#m)"></div>

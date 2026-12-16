@@ -160,6 +160,12 @@ GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const 
     }
     ew = bw * dpr;
     eh = bh * dpr;
+    out->boxed = true;
+    out->border[0] = out->x - in[GMARK_CSS_SIDE_LEFT];
+    out->border[1] = out->y - in[GMARK_CSS_SIDE_TOP];
+    out->border[2] = ew;
+    out->border[3] = eh;
+    memcpy(out->inset, in, sizeof out->inset);
     r = glaypaint__style_corners(painter, style, dpr, out->x - in[GMARK_CSS_SIDE_LEFT], out->y - in[GMARK_CSS_SIDE_TOP], ew, eh, base,
         out->k, out->ax, out->ay, &out->shaped);
     if (r != GLAYPAINT_OK) {

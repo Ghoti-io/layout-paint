@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-url-transform</title>
+<meta name="spec" content="filter-effects-1 §supported-filter-functions">
+<meta name="assert" content="A referenced filter on a box that is turned and scaled unevenly is applied in the box own space.">
+<meta name="pixel-viewport" content="240 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px Ahem; }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; background: #c33; }
+.t { left: 30px; top: 30px; transform: rotate(30deg) scale(1.5, 1); } .u { left: 130px; top: 30px; transform: skewX(30deg); }
+</style>
+<svg width=0 height=0 style="position:absolute"><filter id=g x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></svg>
+<div class="b t" style="filter:url(#g)"></div><div class="b u" style="filter:url(#g)"></div>

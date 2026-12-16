@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-shadow-blur-skew-reference</title>
+<meta name="spec" content="css-text-decor-4 §text-shadow-property">
+<meta name="assert" content="A blurred text shadow of text under a shear.">
+<meta name="pixel-viewport" content="420 160">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.t { position: absolute; left: 115px; top: 20px; width: 90px; height: 40px; font: 30px/40px Ahem; color: #222; transform: skewX(60deg); } .s { position: absolute; left: 0; top: 50px; color: #c00; filter: blur(8px); }
+</style>
+<div class=t><div class=s>XXX</div>XXX</div>

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-shape-styles</title>
+<meta name="spec" content="css-borders-4 §border-shape-syntax">
+<meta name="assert" content="The border style along a shape, as the pinned browser that draws border-shape has it.">
+<meta name="pixel-viewport" content="430 190">
+<meta name="oracle" content="chromium Firefox 158 does not draw border-shape: PROBES.md section 21">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #9c9; border: 8px solid #d04020; }
+.b { top: 15px; } .g { top: 110px; }
+</style>
+<div class="b" style="left:15px;border-style:dashed;border-shape:circle(50%)"></div><div class="b" style="left:95px;border-style:dotted;border-shape:circle(50%)"></div><div class="b" style="left:175px;border-style:double;border-shape:circle(50%)"></div><div class="b" style="left:255px;border-style:groove;border-shape:circle(50%)"></div><div class="b" style="left:335px;border-style:inset;border-shape:circle(50%)"></div><div class="b g" style="left:15px;border-style:dashed;border-shape:circle(50%) circle(35%)"></div><div class="b g" style="left:95px;border-style:dotted;border-shape:circle(50%) circle(35%)"></div><div class="b g" style="left:175px;border-style:double;border-shape:circle(50%) circle(35%)"></div><div class="b g" style="left:255px;border-style:groove;border-shape:circle(50%) circle(35%)"></div><div class="b g" style="left:335px;border-style:inset;border-shape:circle(50%) circle(35%)"></div>

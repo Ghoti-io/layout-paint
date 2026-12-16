@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-blur-skew</title>
+<meta name="spec" content="css-borders-4 §box-shadow-blur">
+<meta name="assert" content="A blurred box shadow, outer and inset, of a box under a shear and an uneven scale.">
+<meta name="pixel-viewport" content="320 220">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; background: #c33; }
+.t { left: 70px; top: 30px; transform: skewX(60deg); box-shadow: 0 30px 16px #000; } .u { left: 120px; top: 130px; transform: scale(3, .5); box-shadow: 0 0 16px 4px #000; }
+</style>
+<div class="b t"></div><div class="b u"></div>

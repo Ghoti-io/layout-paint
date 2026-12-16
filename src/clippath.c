@@ -31,6 +31,8 @@
 #include "clipmath.h"
 #include "clippath.h"
 
+#include "effects.h"
+
 #include <ghoti.io/shape-geometry/arc.h>
 #include <ghoti.io/shape-geometry/map.h>
 #include <ghoti.io/shape-geometry/path.h>
@@ -1115,21 +1117,6 @@ static GMARK_CSS_Property_Id find_prop(const GLAYPAINT_Painter * painter, const 
   return gmark_css_registry_find_property(painter->registry, name, strlen(name));
 }
 
-/** The used margins of the box in device pixels, from computed lengths; false for a margin that is `auto` or a percentage, which
-    layout resolved and does not hand over. */
-static bool margins_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, double m[4]) {
-  static const char * const names[4] = {"margin-top", "margin-right", "margin-bottom", "margin-left"};
-  for (int k = 0; k < 4; k++) {
-    GMARK_CSS_Property_Id id = find_prop(s->painter, names[k]);
-    const GMARK_CSS_Value * v = id ? gmark_css_computed_root(g->style, id) : NULL;
-    if (!v || !(v->kind == GMARK_CSS_VAL_ZERO || (v->kind == GMARK_CSS_VAL_DIMENSION && v->unit == GMARK_CSS_UNIT_PX)) ||
-        !glaypaint__read_length(v, g->zoom, s->dpr, 0, &m[k])) {
-      return false;
-    }
-  }
-  return true;
-}
-
 bool glaypaint__shape_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const char * name, GLAYPAINT_RoundRect * out) {
   if (strcmp(name, "padding-box") == 0) {
     return glaypaint__box_edge(s, g, 1, out);
@@ -1160,14 +1147,19 @@ bool glaypaint__shape_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeomet
   }
   if (strcmp(name, "margin-box") == 0) {
     GLAYPAINT_RoundRect b = g->border;
-    double m[4];
+    const double * m = g->margin;
     static const int hs[4] = {GLAYPAINT_LEFT, GLAYPAINT_RIGHT, GLAYPAINT_RIGHT, GLAYPAINT_LEFT};
     static const int vs[4] = {GLAYPAINT_TOP, GLAYPAINT_TOP, GLAYPAINT_BOTTOM, GLAYPAINT_BOTTOM};
-    if (!margins_of(s, g, m) || g->border.shaped) {
-      return false;
+    if (!g->margin_used) {
+      return false; /* layout gives the used margins of every box it lays out: there are none without a fragment */
+    }
+    /* A shaped box's corners keep their radii, each cut from the corner that the margins move. */
+    for (int k = 0; b.shaped && k < 4; k++) {
+      b.ax[k] += hs[k] == GLAYPAINT_LEFT ? -m[GLAYPAINT_LEFT] : m[GLAYPAINT_RIGHT];
+      b.ay[k] += vs[k] == GLAYPAINT_TOP ? -m[GLAYPAINT_TOP] : m[GLAYPAINT_BOTTOM];
     }
     /* The outset-adjusted border radius (CSS Borders 4, "border contour path" for a positive margin). */
-    for (int k = 0; k < 4; k++) {
+    for (int k = 0; !b.shaped && k < 4; k++) {
       double cov = 2 * dmin(g->border.r.w > 0 ? g->border.c[k].rx / g->border.r.w : 0, g->border.r.h > 0 ? g->border.c[k].ry / g->border.r.h : 0);
       if (g->border.c[k].rx > 0 && g->border.c[k].ry > 0) {
         b.c[k].rx = glaypaint__adjusted_radius(cov, g->border.c[k].rx, m[hs[k]]);
@@ -1240,7 +1232,7 @@ static GLAYPAINT_Result push_nothing(const GLAYPAINT_Surface * s) {
 }
 
 /** `clip: rect(top, right, bottom, left)`, offsets from the border box's top left corner; `auto` is the border box's own edge. */
-static GLAYPAINT_Result push_legacy(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GMARK_CSS_Value * v, bool * pushed) {
+static GLAYPAINT_Result push_legacy(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GMARK_CSS_Value * v, unsigned * pushed) {
   GLAYPAINT_Tok * toks = NULL;
   size_t n = 0;
   double side[4], x0, y0, x1, y1;
@@ -1282,7 +1274,7 @@ static GLAYPAINT_Result push_legacy(const GLAYPAINT_Surface * s, const GLAYPAINT
   x1 = g->border.r.x + side[1];
   y1 = g->border.r.y + side[2];
   if (!(x1 > x0 && y1 > y0)) {
-    *pushed = true;
+    *pushed = 1;
     return push_nothing(s);
   }
   if ((gg = gshgeom_path_create(NULL, NULL, 2, &path)) != GSHGEOM_OK) {
@@ -1292,11 +1284,36 @@ static GLAYPAINT_Result push_legacy(const GLAYPAINT_Surface * s, const GLAYPAINT
     gshgeom_path_destroy(path);
     return from_geom(gg);
   }
-  *pushed = true;
+  *pushed = 1;
   return glaypaint__clip_push_path(s, s->map, path, GSHGEOM_FILL_NONZERO);
 }
 
-GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool legacy, bool * pushed) {
+/** `clip-path: url(#id)`: the `clipPath` element of an `svg` element of the page, its reference box the border box. */
+static GLAYPAINT_Result push_url(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GMARK_CSS_Value * v, unsigned * pushed) {
+  GVEC_Effect effect;
+  GLAYPAINT_Aff local;
+  const GLAYPAINT_Rect * box = g->sliced ? &g->whole : &g->border.r;
+  GLAYPAINT_Result r = glaypaint__effect(s, box, g->zoom, v, GVEC_EFFECT_CLIP, 0, "clip-path", &effect, &local);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  if (effect.state == GVEC_EFFECT_HIDES) {
+    *pushed = 1;
+    r = push_nothing(s);
+  }
+  for (size_t i = 0; effect.state == GVEC_EFFECT_APPLY && i < effect.clip_count && r == GLAYPAINT_OK; i++) {
+    const GVEC_Effect_Clip * c = &effect.clips[i];
+    if ((r = s->count(s->ctx)) == GLAYPAINT_OK) {
+      GSHSCENE_Result sr = gshscene_list_clip_push(s->list, c->resource, &c->map, c->rule, 0, 0.0);
+      r = sr == GSHSCENE_OK ? GLAYPAINT_OK : sr == GSHSCENE_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : sr == GSHSCENE_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+      *pushed += r == GLAYPAINT_OK;
+    }
+  }
+  gvec_effect_release(&effect);
+  return r;
+}
+
+GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool legacy, unsigned * pushed) {
   const GMARK_CSS_Value * v = clip_value(s->painter, g->style, legacy);
   const GMARK_CSS_Value * fn = NULL, * box = NULL;
   const char * missing = NULL;
@@ -1305,7 +1322,7 @@ GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GL
   GSHGEOM_Fill_Rule rule = GSHGEOM_FILL_NONZERO;
   GLAYPAINT_Result r;
   bool valid = true, empty = false;
-  *pushed = false;
+  *pushed = 0;
   if (!v || !glaypaint__clip_path_active(s->painter, g->style, legacy)) {
     return GLAYPAINT_OK;
   }
@@ -1322,7 +1339,7 @@ GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GL
     return push_legacy(s, g, v, pushed);
   }
   if (v->kind == GMARK_CSS_VAL_URL) {
-    return glaypaint_report_refuse(s->report, "clip-path", "5.9.1");
+    return push_url(s, g, v, pushed);
   }
   if (v->kind == GMARK_CSS_VAL_LIST) {
     for (size_t i = 0; i < v->child_count; i++) {
@@ -1342,7 +1359,7 @@ GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GL
     return GLAYPAINT_OK;
   }
   if (!glaypaint__shape_box(s, g, box ? box->text.data : "border-box", &edge)) {
-    return glaypaint_report_refuse(s->report, "clip-path", "5.10.1");
+    return glaypaint_report_refuse(s->report, "clip-path", "5.9.2");
   }
   if (!fn) {
     /* A box by itself: its edge, corners included. */
@@ -1352,14 +1369,14 @@ GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GL
     }
     if (!(edge.r.w > 0 && edge.r.h > 0)) {
       gshgeom_path_destroy(path);
-      *pushed = true;
+      *pushed = 1;
       return push_nothing(s);
     }
     if ((gg = glaypaint__path_add_round_rect(path, &edge)) != GSHGEOM_OK) {
       gshgeom_path_destroy(path);
       return from_geom(gg);
     }
-    *pushed = true;
+    *pushed = 1;
     return glaypaint__clip_push_path(s, s->map, path, GSHGEOM_FILL_NONZERO);
   }
   {
@@ -1371,7 +1388,7 @@ GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GL
   if (!valid) {
     return GLAYPAINT_OK; /* the declaration is not valid: as if it were `none` */
   }
-  *pushed = true;
+  *pushed = 1;
   if (empty || !path) {
     return push_nothing(s);
   }

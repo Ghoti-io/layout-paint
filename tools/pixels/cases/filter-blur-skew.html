@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-blur-skew</title>
+<meta name="spec" content="filter-effects-1 §blurEquivalent">
+<meta name="assert" content="blur() and drop-shadow() under a map that shears or scales unevenly are in the box own space.">
+<meta name="pixel-viewport" content="220 120">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; background: #c33; }
+.t { left: 20px; top: 30px; transform: skewX(30deg); } .u { left: 130px; top: 30px; transform: rotate(20deg) scale(1.3, .8); }
+</style>
+<div class="b t" style="filter:blur(3px)"></div><div class="b u" style="filter:drop-shadow(10px 6px 3px #000)"></div>

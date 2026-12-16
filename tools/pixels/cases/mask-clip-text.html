@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mask-clip-text</title>
+<meta name="spec" content="css-masking-1 §the-mask-clip">
+<meta name="assert" content="mask-clip: text is not a value of mask-clip: the declaration is dropped.">
+<meta name="pixel-viewport" content="140 60">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 10px; width: 100px; height: 40px; background: #c33; font: 20px/40px Ahem; color: #222; mask-image: linear-gradient(#000,#000); mask-clip: text; }
+</style>
+<div>XX</div>

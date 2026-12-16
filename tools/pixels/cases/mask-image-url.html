@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mask-image-url</title>
+<meta name="spec" content="css-masking-1 §the-mask-image">
+<meta name="assert" content="mask-image: url() of a mask element, by its luminance or by its alpha; a reference that names no element is a transparent layer.">
+<meta name="pixel-viewport" content="320 70">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px Ahem; }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; background: #c33; }
+.t { left: 10px; top: 10px; } .u { left: 90px; top: 10px; } .v { left: 170px; top: 10px; } .x { left: 250px; top: 10px; }
+</style>
+<svg width=0 height=0 style="position:absolute"><mask id=a maskContentUnits="objectBoundingBox"><rect width="0.5" height="1" fill="#fff"/><rect x="0.5" width="0.5" height="1" fill="#777"/></mask></svg>
+<div class="b t" style="mask-image:url(#a)"></div><div class="b u" style="mask-image:url(#a);mask-mode:alpha"></div><div class="b v" style="mask-image:url(#a),linear-gradient(#000,transparent);mask-composite:intersect"></div><div class="b x" style="mask-image:url(#none)"></div>

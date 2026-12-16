@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-shape-box-shadow</title>
+<meta name="spec" content="css-borders-4 §border-shape-shadow-interaction">
+<meta name="assert" content="The outer shadow is cast by the outer path as if opaque and the inner one from outside the inner path, both spread, blurred and clipped by the shape.">
+<meta name="pixel-viewport" content="340 110">
+<meta name="oracle" content="chromium Firefox 158 does not draw border-shape: PROBES.md section 21">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 60px; box-sizing: border-box; background: #9c9; border: 8px solid #d04020; }
+.c { left: 15px; top: 15px; } .d { left: 100px; top: 15px; } .e { left: 185px; top: 15px; background: #fff; } .f { left: 265px; top: 15px; background: #fff; }
+</style>
+<div class="b c" style="border-shape:circle(50%);box-shadow:14px 10px 0 #22c"></div><div class="b d" style="border-shape:circle(50%) circle(35%);box-shadow:14px 10px 0 4px #22c"></div><div class="b e" style="border-shape:circle(50%);box-shadow:inset 8px 8px 0 #22c"></div><div class="b f" style="border-shape:circle(50%) circle(35%);box-shadow:inset 8px 8px 0 2px #22c"></div>

@@ -456,7 +456,7 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       skip[i] = (g->skip && g->skip[i]) || !layer->cov[i];
     }
     gl.skip = skip;
-    r = glaypaint__text_shadows(t, item, run, layer->style, &gl, synth, false);
+    r = glaypaint__text_shadows(t, item, run, layer->style, &gl, synth, false, false);
     if (r != GLAYPAINT_OK) {
       break;
     }
@@ -508,6 +508,15 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       count = cells(t, item, run, g, plan, li, W_COVERED, false, grow, rects);
       r = clipped_decor(t, item, &own, g, true, layer->style, NULL, rects, count);
     }
+  }
+  /* A layer's inner shadows are over its text and decorations (CSS Text Decoration 4, "text-shadow"). */
+  for (size_t li = 0; li < plan->count && r == GLAYPAINT_OK; li++) {
+    const HlLayer * layer = &plan->layers[li];
+    for (size_t i = 0; i < n; i++) {
+      skip[i] = (g->skip && g->skip[i]) || !layer->cov[i];
+    }
+    gl.skip = skip;
+    r = glaypaint__text_shadows(t, item, run, layer->style, &gl, synth, false, true);
   }
   hfree(t, rects);
   hfree(t, skip);

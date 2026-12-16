@@ -181,3 +181,11 @@ highlight-selection-keeps-decoration	chromium	EXACT	PROBES.md §24	css-pseudo-4 
 highlight-selection-shadow	chromium	EXACT	PROBES.md §24	css-pseudo-4 §highlight-painting: the draft draws a highlight's text-shadow over its own background and leaves the order with the unhighlighted text unsaid; Chromium paints the selected run, shadow included, after the unselected text, so a shadow reaches over the next glyph, Firefox paints it under, and the painter follows Chromium
 fill-opacity	both	ENVELOPE	PROBES.md §25	fill-stroke-3 §fill-opacity: the alpha is the fill's; both browsers truncate the composited channel and the scene rounds it to nearest, one level
 stroke-opacity	both	ENVELOPE	PROBES.md §25	fill-stroke-3 §stroke-color: as fill-opacity
+box-shadow-slice	chromium	TEXTINK	PROBES.md §26	css-borders-4 §shadow-layers: the shadows are the unbroken box's, cut at each break, as Chromium draws them; the pinned Firefox paints the inset shadow past the break; the rounded corners antialias as Skia does
+filter-blur-skew	chromium	TEXTINK	PROBES.md §26	filter-effects-1 §supported-filter-functions: the filter is applied in the box's own space and the result resampled by the map; the edges of the resampled picture are the rasterizer's
+box-shadow-blur-skew	firefox	TEXTINK	PROBES.md §26	css-borders-4 §box-shadow-blur: the blur is in the box's own space; the edges of the resampled picture are the rasterizer's
+text-shadow-spread	text	TEXTINK	PROBES.md §26	css-text-decor-4 §text-shadow-property: no pinned browser reads a spread; the outset has rounded corners, which the reference box antialiases as Skia does
+backdrop-filter-blur	chromium	FILTER	PROBES.md §26	filter-effects-2 §backdrop-filter-operation: the mirrored blur is the three-box rule of one browser and the scene's, rounded differently
+border-shape-overflow-rect	chromium	ENVELOPE	PROBES.md §27	css-borders-4 §border-shape-overflow-interaction: axis-aligned shapes, held to the level
+text-shadow-blur-skew-reference	firefox	TEXTINK	PROBES.md §26	filter-effects-1 §blurEquivalent: the blur is in the box's own space; the edges of the resampled picture are each rasterizer's
+text-shadow-blur-skew	text	TEXTINK	PROBES.md §26	css-text-decor-4 §text-shadow-property: the shadow is painted in the box's own space, as a filter blur is; the two paths cut the blur at different extents

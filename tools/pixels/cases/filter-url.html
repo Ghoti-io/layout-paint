@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-url</title>
+<meta name="spec" content="filter-effects-1 §supported-filter-functions">
+<meta name="assert" content="filter: url() of a filter element of an inline svg is applied to the box, alone and in a list with functions.">
+<meta name="pixel-viewport" content="240 70">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px Ahem; }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; width: 60px; height: 40px; background: #c33; }
+.t { left: 10px; top: 10px; } .u { left: 90px; top: 10px; } .v { left: 170px; top: 10px; }
+</style>
+<svg width=0 height=0 style="position:absolute"><filter id=m><feColorMatrix type="hueRotate" values="120"/></filter><filter id=o x="-50%" y="-50%" width="200%" height="200%"><feOffset dx="8" dy="6"/></filter></svg>
+<div class="b t" style="filter:url(#m)"></div><div class="b u" style="filter:url(#o)"></div><div class="b v" style="filter:url(#m) blur(3px)"></div>

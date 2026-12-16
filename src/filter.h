@@ -32,6 +32,8 @@
 
 #include "paintimg.h"
 
+#include <stddef.h>
+
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -41,16 +43,45 @@ extern "C" {
 /** Whether `style` has a `filter` (or, with `backdrop`, a `backdrop-filter`) other than `none`. */
 bool glaypaint__filter_active(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, bool backdrop);
 
+/** The most steps a filter list is lowered to: one for each run of functions and one for each `url()` between them. */
+#define GLAYPAINT_FILTER_STEPS 8
+
+/** One filter resource, and the space it is applied in. */
+typedef struct GLAYPAINT_FilterStep {
+  const GSHSCENE_Resource * filter;
+  bool skew;         ///< The content is drawn in a picture of its own and filtered in the space of `map`, then drawn back through it.
+  GLAYPAINT_Aff map; ///< With `skew`, that space to the target's.
+} GLAYPAINT_FilterStep;
+
+/** A filter list lowered: the steps in the order they apply. */
+typedef struct GLAYPAINT_FilterChain {
+  size_t count;
+  bool hides; ///< A referenced filter that is in error hides what it filters.
+  GLAYPAINT_FilterStep step[GLAYPAINT_FILTER_STEPS];
+} GLAYPAINT_FilterChain;
+
+/** Release the resources of `chain`. */
+void glaypaint__filter_chain_release(GLAYPAINT_FilterChain * chain);
+
 /**
- * @brief The filter of `style`, interned in `s->store`.
+ * @brief The filter of `style`, interned in `s->store`, as steps.
  *
- * Lengths are the style's, in device pixels (`zoom` and the ratio applied) and in the group's space: `s->map`, the box's own map
- * to the device, scales a blur and turns an offset. A map that stretches the two axes unevenly after turning is refused (owner
- * 5.9.1), as is the `url()` form (owner 5.9.1). `*out` is a reference the caller releases, or NULL when the list has no effect
- * (every function is the identity) or was refused.
+ * Lengths are the style's, in device pixels (`zoom` and the ratio applied). A step is in the group's space, where `s->map`, the box's
+ * own map to the device, scales a blur and turns an offset; where that map stretches the axes unevenly after turning, a blur or a
+ * shadow cannot be said in the group's space and the step asks for a picture in the box's own (`skew`). `box` is the element's border
+ * box, which a `url()` names its units by and a backdrop's blur mirrors at. A form not drawn is refused by name (owner 5.9.2). The
+ * chain is empty when the list has no effect.
  */
 GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, bool backdrop,
-    const GSHSCENE_Resource ** out);
+    const GLAYPAINT_Rect * box, GLAYPAINT_FilterChain * chain);
+
+/**
+ * @brief Draw `content`, a list that is consumed, into `s->list` through `step`.
+ *
+ * The content's items are in the target's space. A step that is not `skew` is a filtered group of them; a `skew` one puts them in
+ * the step's space, filters them there, and draws the result back through the step's map.
+ */
+GLAYPAINT_Result glaypaint__filtered_instance(const GLAYPAINT_Surface * s, GSHSCENE_List * content, const GLAYPAINT_FilterStep * step);
 
 #ifdef __cplusplus
 }

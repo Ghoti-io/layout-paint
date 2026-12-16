@@ -55,14 +55,15 @@ GLAYPAINT_Result glaypaint__basic_shape_path(const GLAYPAINT_Painter * painter, 
     const GLAYPAINT_Rect * ref, GSHGEOM_Path ** out, GSHGEOM_Fill_Rule * rule, bool * valid, bool * empty);
 
 /** The edges of the reference box `name` (`border-box`, `padding-box`, `content-box`, `margin-box`, `half-border-box`, `fill-box`,
-    `stroke-box`, `view-box`) of a CSS box, rounded as the box is. False when the margins are not known (a percentage or `auto`). */
+    `stroke-box`, `view-box`) of a CSS box, rounded as the box is. False when `margin-box` is asked of a box whose used margins are not known. */
 bool glaypaint__shape_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const char * name, GLAYPAINT_RoundRect * out);
 
 /**
- * Push the scene clip that `clip-path` (or, `legacy`, `clip`) of the box asks for, through the surface's map. `*pushed` says whether
- * one was; the caller pops it with ::glaypaint__clip_pop. A form not drawn is reported as a refusal and nothing is pushed.
+ * Push the scene clips that `clip-path` (or, `legacy`, `clip`) of the box asks for, through the surface's map. `*pushed` says how
+ * many were: a `url()` names a `clipPath` element, which vector lowers to one clip or several. The caller pops each with
+ * ::glaypaint__clip_pop. A form not drawn is reported as a refusal and nothing is pushed.
  */
-GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool legacy, bool * pushed);
+GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool legacy, unsigned * pushed);
 
 #ifdef __cplusplus
 }
