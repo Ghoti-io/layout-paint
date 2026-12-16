@@ -245,6 +245,113 @@ GLAYPAINT_Result glaypaint__filtered_instance(const GLAYPAINT_Surface * s, GSHSC
   return r;
 }
 
+/**
+ * A backdrop's filters as one: a group of the scene reads the backdrop once, so the steps of a list that holds `url()`
+ * references are joined into one graph, each step's source being the step before it (Filter Effects 1, "filter": "the output
+ * of each function is the input of the next").
+ */
+static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain * chain, const char * prop) {
+  GSHSCENE_Filter step[GLAYPAINT_FILTER_STEPS], joined;
+  const GCU_Allocator * al = &s->painter->allocator;
+  const GSHSCENE_Resource * out = NULL;
+  GSHSCENE_Filter_Primitive * prim = NULL;
+  GSHSCENE_Filter_Input * inputs = NULL;
+  size_t n = 0, ni = 0, used = 0, at = 0;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  memset(&joined, 0, sizeof joined);
+  for (size_t k = 0; k < chain->count; k++) {
+    if (gshscene_resource_filter(chain->step[k].filter, &step[k]) != GSHSCENE_OK) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    n += step[k].primitive_count + 1; /* and one that takes the step's source alpha */
+    for (size_t i = 0; i < step[k].primitive_count; i++) {
+      ni += step[k].primitives[i].input_count;
+    }
+    if (step[k].picture && joined.picture) {
+      return glaypaint_report_refuse(s->report, prop, "5.9.2"); /* a filter has one picture of `feImage` elements */
+    }
+    joined.picture = step[k].picture ? step[k].picture : joined.picture;
+  }
+  if (n > GSHSCENE_FILTER_MAX_PRIMITIVES) {
+    return GLAYPAINT_ERR_LIMIT;
+  }
+  prim = al->calloc_fn(al->ctx, n, sizeof *prim);
+  inputs = al->calloc_fn(al->ctx, ni + chain->count, sizeof *inputs);
+  if (!prim || !inputs) {
+    r = GLAYPAINT_ERR_OOM;
+  }
+  for (size_t k = 0; r == GLAYPAINT_OK && k < chain->count; k++) {
+    const GSHSCENE_Filter * f = &step[k];
+    size_t before = used, alpha = 0, base;
+    bool wants_alpha = false;
+    static const double ALPHA_ONLY[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0};
+    for (size_t i = 0; before && i < f->primitive_count; i++) {
+      for (size_t j = 0; j < f->primitives[i].input_count; j++) {
+        wants_alpha = wants_alpha || f->primitives[i].inputs[j].kind == GSHSCENE_FILTER_INPUT_SOURCE_ALPHA;
+      }
+    }
+    if (wants_alpha) {
+      alpha = used;
+      prim[used].kind = GSHSCENE_FILTER_COLOR_MATRIX;
+      prim[used].mode = GSHSCENE_FILTER_MATRIX_MATRIX;
+      prim[used].color_space = GSHSCENE_FILTER_SPACE_SRGB;
+      prim[used].value_count = 20;
+      prim[used].values = ALPHA_ONLY;
+      prim[used].input_count = 1;
+      prim[used].inputs = &inputs[at];
+      inputs[at].kind = GSHSCENE_FILTER_INPUT_RESULT;
+      inputs[at++].index = (uint32_t)(before - 1);
+      used++;
+    }
+    base = used;
+    for (size_t i = 0; i < f->primitive_count; i++) {
+      GSHSCENE_Filter_Primitive * p = &prim[used];
+      *p = f->primitives[i];
+      if (p->color_space == GSHSCENE_FILTER_SPACE_INHERIT) {
+        p->color_space = f->color_space;
+      }
+      if (f->region_mode == GSHSCENE_FILTER_REGION_EXPLICIT && !p->subregion_mask) {
+        p->subregion_mask = 0xF;
+        memcpy(p->subregion, f->region, sizeof p->subregion);
+      }
+      p->inputs = p->input_count ? &inputs[at] : NULL;
+      for (size_t j = 0; j < p->input_count; j++) {
+        GSHSCENE_Filter_Input in = f->primitives[i].inputs[j];
+        if (in.kind == GSHSCENE_FILTER_INPUT_RESULT) {
+          in.index += (uint32_t)base;
+        }
+        else if (before && (in.kind == GSHSCENE_FILTER_INPUT_SOURCE_GRAPHIC || (in.kind == GSHSCENE_FILTER_INPUT_PREVIOUS && !i))) {
+          in.kind = GSHSCENE_FILTER_INPUT_RESULT;
+          in.index = (uint32_t)(before - 1);
+        }
+        else if (before && in.kind == GSHSCENE_FILTER_INPUT_SOURCE_ALPHA) {
+          in.kind = GSHSCENE_FILTER_INPUT_RESULT;
+          in.index = (uint32_t)alpha;
+        }
+        inputs[at++] = in;
+      }
+      used++;
+    }
+  }
+  if (r == GLAYPAINT_OK) {
+    joined.region_mode = GSHSCENE_FILTER_REGION_AUTO;
+    joined.color_space = GSHSCENE_FILTER_SPACE_SRGB;
+    joined.primitive_count = used;
+    joined.primitives = prim;
+    r = from_scene(gshscene_store_intern_filter(s->store, &joined, &out));
+  }
+  al->free_fn(al->ctx, prim);
+  al->free_fn(al->ctx, inputs);
+  if (r == GLAYPAINT_OK) {
+    glaypaint__filter_chain_release(chain);
+    chain->step[0].filter = out;
+    chain->step[0].skew = false;
+    chain->step[0].map = s->map;
+    chain->count = 1;
+  }
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, bool backdrop,
     const GLAYPAINT_Rect * box, GLAYPAINT_FilterChain * chain) {
   const GMARK_CSS_Value * list = root_of(s->painter, style, backdrop);
@@ -458,15 +565,17 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     used++;
   }
   r = flush(s, prim, &used, uneven && spatial, chain, prop);
-  if (r == GLAYPAINT_OK && backdrop && chain->count > 1) {
-    /* A backdrop's later filter takes the earlier one's output, which a group of the scene cannot nest under a backdrop read. */
-    r = glaypaint_report_refuse(s->report, prop, "5.9.2");
-  }
-  if (r == GLAYPAINT_OK && backdrop && chain->count && chain->step[0].skew) {
-    r = glaypaint_report_refuse(s->report, prop, "5.9.2"); /* the backdrop cannot be read into a picture of the box */
-  }
-  if (backdrop && (chain->count > 1 || (chain->count && chain->step[0].skew))) {
-    glaypaint__filter_chain_release(chain); /* refused: nothing of it is drawn */
+  if (r == GLAYPAINT_OK && backdrop) {
+    bool skew = false;
+    for (size_t k = 0; k < chain->count; k++) {
+      skew = skew || chain->step[k].skew;
+    }
+    if (skew) {
+      r = glaypaint_report_refuse(s->report, prop, "5.9.2"); /* the backdrop cannot be read into a picture of the box */
+    }
+    else if (chain->count > 1) {
+      r = merge(s, chain, prop);
+    }
   }
 done:
   al->free_fn(al->ctx, prim);
