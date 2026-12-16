@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-clip-shaped-ref</title>
+<meta name="spec" content="css-borders-4 §border-limit">
+<meta name="assert" content="The full beveled border with boxes in the page color over the two gaps of its top side.">
+<meta name="oracle" content="chromium Firefox 158 draws no corner-shape; Chromium 156 is the only pinned reading of the draft">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 40px; width: 160px; height: 100px; box-sizing: border-box; border: 6px solid #204080; border-radius: 30px; corner-shape: bevel; }
+.m { position: absolute; background: #fff; }
+</style>
+<div class=b></div>
+<div class=m style="left: 30px; top: 40px; width: 20px; height: 30px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 10px)"></div>
+<div class=m style="left: 150px; top: 40px; width: 20px; height: 30px; clip-path: polygon(0 0, 100% 0, 100% 10px, 0 100%)"></div>

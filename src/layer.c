@@ -457,16 +457,15 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     goto done;
   }
   if (clip_kind == AREA_BORDER_AREA) {
-    r = glaypaint_report_refuse(s->report, "background-clip", "5.2.2");
-    goto done;
+    clip_kind = AREA_BORDER; /* painted over the border box; draw_layer_masked cuts it to the border */
   }
   local = attach == ATTACH_LOCAL && g->scroll_container;
   if (!area_of(s, g, clip_kind, false, &clip_area) || !area_of(s, g, origin_kind, true, &origin_area)) {
-    r = glaypaint_report_refuse(s->report, "padding", "5.2.2");
+    r = glaypaint_report_refuse(s->report, "padding", "6,7");
     goto done;
   }
   if (local && !local_areas(s, g, clip_kind, origin_kind, &visible, &clip_area, &origin_area)) {
-    r = glaypaint_report_refuse(s->report, "padding", "5.2.2");
+    r = glaypaint_report_refuse(s->report, "padding", "6,7");
     goto done;
   }
   if (g->canvas) {
@@ -665,12 +664,17 @@ done:
  * black, so that what is left is the layer where there is text and nothing elsewhere.
  */
 GLAYPAINT_Result glaypaint__text_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg) {
+  return glaypaint__area_clipped(s, s->clip_text, paint, arg);
+}
+
+GLAYPAINT_Result glaypaint__area_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*mask)(void *),
+    GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg) {
   GLAYPAINT_GroupEffect e;
   GLAYPAINT_Result r, q;
   memset(&e, 0, sizeof e);
   e.opacity = 1.0;
   e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
-  if (!s->clip_text) {
+  if (!mask) {
     return glaypaint_report_refuse(s->report, "background-clip", "5.3.2");
   }
   if ((r = s->count(s->ctx)) != GLAYPAINT_OK || (r = glaypaint__group_push(s->list, &e)) != GLAYPAINT_OK) {
@@ -680,7 +684,7 @@ GLAYPAINT_Result glaypaint__text_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_
   if (r == GLAYPAINT_OK) {
     e.blend = GSHSCENE_COMPOSITE_DEST_IN;
     if ((r = s->count(s->ctx)) == GLAYPAINT_OK && (r = glaypaint__group_push(s->list, &e)) == GLAYPAINT_OK) {
-      r = s->clip_text(s->ctx);
+      r = mask(s->ctx);
       q = glaypaint__group_pop(s->list);
       r = r != GLAYPAINT_OK ? r : q;
     }
@@ -702,8 +706,14 @@ static GLAYPAINT_Result paint_one(const GLAYPAINT_Surface * s, void * arg) {
 
 static GLAYPAINT_Result draw_layer_masked(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_LayerIds * ids, size_t index) {
   OneLayer o = {g, ids, index};
-  if (!ids->mask && !g->canvas && read_area(layer_at(gmark_css_computed_root(g->style, ids->clip), index, NULL)) == AREA_TEXT) {
-    return glaypaint__text_clipped(s, paint_one, &o);
+  if (!ids->mask && !g->canvas) {
+    int clip = read_area(layer_at(gmark_css_computed_root(g->style, ids->clip), index, NULL));
+    if (clip == AREA_TEXT) {
+      return glaypaint__text_clipped(s, paint_one, &o);
+    }
+    if (clip == AREA_BORDER_AREA) {
+      return glaypaint__area_clipped(s, s->clip_border, paint_one, &o);
+    }
   }
   return draw_one(s, g, ids, index);
 }
@@ -877,7 +887,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   memset(&pic, 0, sizeof pic);
   if (pseudo == 0 && glaypaint__nested_replaced(s, element)) {
     if (!area_of(s, g, AREA_CONTENT, false, &box)) {
-      return glaypaint_report_refuse(s->report, "padding", "5.2.2");
+      return glaypaint_report_refuse(s->report, "padding", "6,7");
     }
     return glaypaint__draw_nested(s, g, element, &box, g->zoom);
   }
@@ -913,7 +923,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   }
   if (!area_of(s, g, AREA_CONTENT, false, &box)) {
     glaypaint__picture_release(s, &pic);
-    return glaypaint_report_refuse(s->report, "padding", "5.2.2");
+    return glaypaint_report_refuse(s->report, "padding", "6,7");
   }
   if (!(pic.w > 0 && pic.h > 0) && pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {
     /* A gradient has no natural size, so its concrete object size is the default object size, which layout set to the box (the marker

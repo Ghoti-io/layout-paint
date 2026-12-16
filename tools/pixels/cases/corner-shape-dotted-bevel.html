@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>corner-shape-dotted-bevel</title>
+<meta name="spec" content="css-borders-4 §corner-shaping">
+<meta name="assert" content="Dots are laid along the middle contour of a beveled box, as far apart as on a straight side.">
+<meta name="oracle" content="chromium Firefox 158 draws no corner-shape; Chromium 156 is the only pinned reading of the draft">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 120px; box-sizing: border-box; border: 20px dotted #204080; border-radius: 40px; corner-shape: bevel; }
+</style>
+<div class=b></div>

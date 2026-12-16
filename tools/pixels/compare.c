@@ -391,17 +391,37 @@ static int cmd_textink(uint64_t ink, uint64_t mass_permille, const Picture * o, 
     free(mr);
     return 1;
   }
-  for (long i = 0; i < no && pass; i++) {
-    int64_t d0 = (int64_t)mo[i].x0 - (int64_t)mr[i].x0, d1 = (int64_t)mo[i].y0 - (int64_t)mr[i].y0,
-            d2 = (int64_t)mo[i].x1 - (int64_t)mr[i].x1, d3 = (int64_t)mo[i].y1 - (int64_t)mr[i].y1;
-    int64_t dm = (int64_t)mo[i].mass - (int64_t)mr[i].mass;
-    int box = d0 >= -1 && d0 <= 1 && d1 >= -1 && d1 <= 1 && d2 >= -1 && d2 <= 1 && d3 >= -1 && d3 <= 1;
-    int64_t limit = (int64_t)(mr[i].mass * mass_permille / 1000u);
-    int massok = (dm < 0 ? -dm : dm) <= limit;
-    if (!box || !massok) {
-      pass = 0;
-      first_bad = i;
+  /* Each mark of ours takes a partner of its own among the reference's: the order marks are found in depends on which of two
+     marks on one row reaches the threshold first, so they are not paired by index. */
+  {
+    char * taken = no ? calloc((size_t)no, 1) : NULL;
+    if (no && !taken) {
+      free(mo);
+      free(mr);
+      printf("ERROR marks did not fit in memory\n");
+      return 2;
     }
+    for (long i = 0; i < no && pass; i++) {
+      long found = -1;
+      for (long j = 0; j < nr && found < 0; j++) {
+        int64_t d0 = (int64_t)mo[i].x0 - (int64_t)mr[j].x0, d1 = (int64_t)mo[i].y0 - (int64_t)mr[j].y0,
+                d2 = (int64_t)mo[i].x1 - (int64_t)mr[j].x1, d3 = (int64_t)mo[i].y1 - (int64_t)mr[j].y1;
+        int64_t dm = (int64_t)mo[i].mass - (int64_t)mr[j].mass;
+        int box = d0 >= -1 && d0 <= 1 && d1 >= -1 && d1 <= 1 && d2 >= -1 && d2 <= 1 && d3 >= -1 && d3 <= 1;
+        int64_t limit = (int64_t)(mr[j].mass * mass_permille / 1000u);
+        if (!taken[j] && box && (dm < 0 ? -dm : dm) <= limit) {
+          found = j;
+        }
+      }
+      if (found < 0) {
+        pass = 0;
+        first_bad = i;
+      }
+      else {
+        taken[found] = 1;
+      }
+    }
+    free(taken);
   }
   if (pass) {
     printf("PASS marks=%ld ink=%" PRIu64 " mass=%" PRIu64 "\n", no, ink, mass_permille);

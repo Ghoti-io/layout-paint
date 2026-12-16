@@ -37,6 +37,7 @@ typedef struct GLAYPAINT_DashPlan {
   bool square; ///< Dots too thin to be round: squares as wide as the line, set on whole pixels (a dotted border of 3 pixels or less).
   double dash; ///< The length of a dash; 0 for a dot (a zero length dash under a round cap).
   double gap;  ///< From the end of a dash to the start of the next; for a dot, from one center to the next.
+  double offset; ///< Where in the pattern the line starts (the contour of a shaped corner starts with a gap).
 } GLAYPAINT_DashPlan;
 
 /**

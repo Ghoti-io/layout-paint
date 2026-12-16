@@ -277,7 +277,7 @@ colrv1-nested-paint-glyph	128	3398	34992	7
 colrv1-sweep-coincident	128	825	50752	2
 colrv1-sweep-extend	197	13355	50752	2
 colrv1-sweep-pad	183	5533	50752	12
-colrv1-transforms	56	7407	62832	-
+colrv1-transforms	56	7407	62832	143
 colrv1-var-gradient	153	3491	32032	1
 colrv1-var-rotate	52	1437	13392	145
 colrv1-var-sweep	183	1593	21632	3
@@ -369,6 +369,8 @@ font-palette-values-family	0	0	54400	0
 font-palette-values-override	0	0	54400	0
 forced-colors-adjust	0	0	30000	0
 forced-colors-backplate-ref	0	0	30000	0
+forced-colors-canvas-body-opts-out	204	39376	40000	250
+forced-colors-canvas-root-opts-out	0	0	40000	0
 forced-colors-decoration	0	0	30000	0
 forced-colors-highlight	255	3200	30000	-
 forced-colors-opt-out	0	0	30000	0

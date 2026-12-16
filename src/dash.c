@@ -31,7 +31,7 @@ bool glaypaint__dash_square(bool dotted, double width) {
 }
 
 GLAYPAINT_DashPlan glaypaint__dash_plan(bool dotted, double width, double length, bool closed) {
-  GLAYPAINT_DashPlan plan = {false, false, 0, 0};
+  GLAYPAINT_DashPlan plan = {false, false, 0, 0, 0};
   double dash, gap;
   if (glaypaint__dash_square(dotted, width)) {
     plan.square = true;

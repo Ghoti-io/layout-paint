@@ -86,6 +86,9 @@ typedef struct GLAYPAINT_Surface {
   /** Draw the geometry of the box's text (opaque black, in this surface's clip state): the mask a layer of `background-clip: text` is
       cut to. NULL where there is no text to follow; such a layer is then refused. */
   GLAYPAINT_Result (*clip_text)(void * ctx);
+  /** Draw the area the box's border paints, in opaque black: the mask a layer of `background-clip: border-area` is cut to. NULL where
+      there is no border to follow; such a layer is then refused. */
+  GLAYPAINT_Result (*clip_border)(void * ctx);
   double viewport_w, viewport_h; ///< The viewport in device pixels.
   /** The style whose `image-animation` the images drawn through this surface take, or NULL for the style they are drawn for: the
       canvas's images take the root element's, whichever element gives the background (CSS Image Animation 1). */
@@ -221,6 +224,10 @@ typedef struct GLAYPAINT_LayerIds {
  * `clip_text` draws the text. Refused as `background-clip` (5.3.2) when the surface has none.
  */
 GLAYPAINT_Result glaypaint__text_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg);
+
+/** As ::glaypaint__text_clipped, cut to what `mask` draws; refused as `background-clip` when there is no mask. */
+GLAYPAINT_Result glaypaint__area_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*mask)(void *),
+    GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg);
 
 /** Draw layer `index` (0 is the top) of the layers `ids` names. */
 GLAYPAINT_Result glaypaint__draw_layer(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_LayerIds * ids, size_t index);

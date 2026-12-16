@@ -174,6 +174,10 @@ typedef struct Ctx {
   const GLAY_PaintList * plist;
   double dpr;
   bool border_once; ///< A border is being drawn as an area to clip to (background-clip: border-area): each dot and dash once.
+  const void * area_sides; ///< The four Side of the box being drawn, for the mask of `border-area` (surface_make's clip_border).
+  const void * area_outer; ///< Its border box (an RRect).
+  Aff area_map;            ///< And the map it is drawn through.
+  bool ring_clipped; ///< The clip of a shaped box's border area is pushed around its dots and dashes.
   size_t items_made;
 
   /* The chain. */
@@ -1141,6 +1145,7 @@ static GLAYPAINT_Result stroke_dashed(Ctx * c, Aff map, GSHGEOM_Path * path, dou
     dashes[1] = plan.gap;
     style.dash_count = 2;
     style.dashes = dashes;
+    style.dash_offset = plan.offset;
   }
   memset(&paint, 0, sizeof paint);
   paint.kind = GSHSCENE_PAINT_SOLID;
@@ -1243,6 +1248,49 @@ static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const 
   /* A translucent border is one layer, composited once (Chromium opens a layer for it), so what its sides overlap shows once. */
   bool once = c->border_once || sides[first].rgba[3] < 1;
   GLAYPAINT_Result r;
+  if (outer->shaped && !dotted && !c->ring_clipped) {
+    /* Along a shaped corner Chromium strokes the contour down the middle of the border and cuts the stroke to the border's own
+       area, so a dash that turns a corner is cut by the outer and the inner contours. */
+    double w[4];
+    RRect inner;
+    GSHGEOM_Path * band = NULL;
+    for (int k = 0; k < 4; k++) {
+      w[k] = sides[k].w;
+    }
+    inner = rrect_inset(outer, w);
+    if ((r = path_new(c, &band)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if ((r = path_add_rrect(band, outer)) != GLAYPAINT_OK || (r = path_add_rrect(band, &inner)) != GLAYPAINT_OK) {
+      gshgeom_path_destroy(band);
+      return r;
+    }
+    {
+      const GSHSCENE_Resource * res = NULL;
+      GSHGEOM_Map m = aff_to_map(map);
+      GSHSCENE_Result s = gshscene_store_intern_path(c->store, band, &res);
+      gshgeom_path_destroy(band);
+      if (s != GSHSCENE_OK) {
+        return from_scene(s);
+      }
+      if ((r = count_item(c)) != GLAYPAINT_OK) {
+        gshscene_resource_release(res);
+        return r;
+      }
+      s = gshscene_list_clip_push(c->list, res, &m, GSHGEOM_FILL_EVEN_ODD, 0, 0.0);
+      gshscene_resource_release(res);
+      if (s != GSHSCENE_OK) {
+        return from_scene(s);
+      }
+    }
+    c->ring_clipped = true;
+    r = run_stroke(c, map, outer, sides, first, n);
+    c->ring_clipped = false;
+    {
+      GLAYPAINT_Result q = clip_pop(c);
+      return r != GLAYPAINT_OK ? r : q;
+    }
+  }
   if (rrect_is_round(outer)) {
     double w = sides[first].w, ins[4] = {w / 2, w / 2, w / 2, w / 2};
     RRect mid = rrect_inset(outer, ins);
@@ -1265,8 +1313,16 @@ static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const 
     gshgeom_measured_destroy(measured);
     path = probe;
     plan = glaypaint__dash_plan(dotted, w, length, true);
-    if ((r = stroke_dashed(c, map, path, w, dotted, plan, sides[first].rgba)) != GLAYPAINT_OK || !dotted || plan.solid ||
-        once) {
+    if (c->ring_clipped && !dotted && !plan.solid) {
+      /* Fitted to the pinned Chromium on the shaped corners (PROBES.md section 10): a shaped contour's dashes start with a gap, each
+         dash is half a pixel longer than the straight side's and its gap as much shorter, and the stroke is twice the width, which
+         the ring clip trims. */
+      plan.offset = plan.dash;
+      plan.dash += 0.5;
+      plan.gap -= 0.5;
+    }
+    if ((r = stroke_dashed(c, map, path, c->ring_clipped && !dotted ? 2 * w : w, dotted, plan, sides[first].rgba)) != GLAYPAINT_OK || !dotted || plan.solid ||
+        once || outer->shaped) {
       return r;
     }
     /* The pattern ends where it began and Chromium puts a dot at both ends: the dot at the start of the line is drawn twice. */
@@ -1275,7 +1331,7 @@ static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const 
     }
     {
       GSHGEOM_Point start = {mid.r.x + mid.c[0].rx, mid.r.y, 0};
-      GLAYPAINT_DashPlan whole = {true, false, 0, 0};
+      GLAYPAINT_DashPlan whole = {true, false, 0, 0, 0};
       if (gshgeom_path_move_to(path, start) != GSHGEOM_OK || gshgeom_path_line_to(path, start) != GSHGEOM_OK) {
         gshgeom_path_destroy(path);
         return GLAYPAINT_ERR_INTERNAL;
@@ -1478,17 +1534,6 @@ static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const
   }
   if (!any) {
     return GLAYPAINT_OK;
-  }
-  if (outer->shaped) {
-    /* Dots and dashes are laid along the round arcs of the corners; along a shaped corner Chromium places and cuts them by its own rule. */
-    for (int k = 0; k < 4; k++) {
-      if (side_visible(&sides[k]) && (sides[k].style == BS_DOTTED || sides[k].style == BS_DASHED)) {
-        return refuse(c, "corner-shape", "5.2.2");
-      }
-    }
-    if (c->partial) {
-      return refuse(c, "corner-shape", "5.2.2");
-    }
   }
   if (c->partial) {
     return draw_border_partial(c, map, outer, sides);
@@ -1696,6 +1741,7 @@ static GLAYPAINT_Result draw_viewport_scrollbars(Ctx * c) {
 }
 
 static GLAYPAINT_Result text_mask(void * user);
+static GLAYPAINT_Result border_mask(void * user);
 
 /** The surface the files that draw images are lent: the scene, the chain of the item and the viewport's. */
 static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
@@ -1712,6 +1758,7 @@ static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   surface->effects = c->effects;
   surface->env = c->env;
   surface->clip_text = &text_mask;
+  surface->clip_border = &border_mask;
   surface->viewport_w = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
   surface->viewport_h = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
 }
@@ -1841,6 +1888,33 @@ static size_t canvas_node(const Ctx * c, const GLAY_PaintItem * it) {
     node = n->parent;
   }
   return node;
+}
+
+/** The area a border paints has no shades: a groove, a ridge, an inset and an outset paint both their halves, so the whole band. */
+static void area_styles(Side sides[4]) {
+  for (int k = 0; k < 4; k++) {
+    if (sides[k].style == BS_GROOVE || sides[k].style == BS_RIDGE || sides[k].style == BS_INSET || sides[k].style == BS_OUTSET) {
+      sides[k].style = BS_SOLID;
+    }
+  }
+}
+
+/** The border of the box being drawn in opaque black: the mask a layer of `background-clip: border-area` is cut to. */
+static GLAYPAINT_Result border_mask(void * user) {
+  Ctx * c = user;
+  const Side * from = c->area_sides;
+  Side sides[4];
+  GLAYPAINT_Result r;
+  for (int k = 0; k < 4; k++) {
+    sides[k] = from[k];
+    sides[k].rgba[0] = sides[k].rgba[1] = sides[k].rgba[2] = 0;
+    sides[k].rgba[3] = 1;
+  }
+  area_styles(sides);
+  c->border_once = true;
+  r = draw_border(c, c->area_map, c->area_outer, sides);
+  c->border_once = false;
+  return r;
 }
 
 /** What fills the border box in the `background-color` of a box whose `background-clip` is `text`. */
@@ -2088,6 +2162,10 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     }
   }
 
+  c->area_sides = sides;
+  c->area_outer = &outer;
+  c->area_map = map;
+
   /* The outer shadows are drawn immediately below the background (CSS Borders 4, "Layering, Layout, and Other Details"). */
   if ((r = draw_box_shadows(c, it, style, &outer, bw, bw_full, zoom, map, first, last, cloned, false)) != GLAYPAINT_OK) {
     return r;
@@ -2157,11 +2235,8 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         for (int k = 0; k < 4; k++) {
           area_sides[k] = sides[k];
           memcpy(area_sides[k].rgba, rgba, sizeof area_sides[k].rgba);
-          if (area_sides[k].style == BS_GROOVE || area_sides[k].style == BS_RIDGE || area_sides[k].style == BS_INSET ||
-              area_sides[k].style == BS_OUTSET) {
-            area_sides[k].style = BS_SOLID;
-          }
         }
+        area_styles(area_sides);
         c->border_once = true;
         r = draw_border(c, map, &outer, area_sides);
         c->border_once = false;
@@ -2188,7 +2263,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
             ins[k] += pad[k];
           }
           if (!pad_ok) {
-            if ((r = refuse(c, "background-clip", "5.2.2")) != GLAYPAINT_OK) {
+            if ((r = refuse(c, "background-clip", "6,7")) != GLAYPAINT_OK) {
               return r;
             }
           }
@@ -2556,6 +2631,19 @@ static GLAYPAINT_Result canvas_color(Ctx * c, const GLAY_PaintItem * it, double 
       }
       if ((r = take_forced(c, k, ks, c->painter->props.background_color, gmark_css_computed_root(ks, c->painter->props.background_color), rgba, &ok)) != GLAYPAINT_OK) {
         return r;
+      }
+      {
+        /* The canvas takes the root's `forced-color-adjust`, not body's (Color Adjust 1: it propagates to the viewport from the root
+           alone): a body that opted out of an adjusted root does not color the canvas. */
+        GMARK_CSS_Forced_Color root_forced;
+        double canvas[4];
+        memset(&root_forced, 0, sizeof root_forced);
+        if (ok && gmark_css_computed_forced_colors(style) &&
+            gmark_css_computed_forced_color(style, NULL, c->painter->props.background_color, &root_forced) == GMARK_CSS_OK && root_forced.forced &&
+            glaypaint__system_color(c->painter, style, "Canvas", glaypaint__dark(style), canvas)) {
+          double raw[4] = {canvas[0] * 255.0, canvas[1] * 255.0, canvas[2] * 255.0, rgba[3]};
+          glaypaint__quantize_color(raw, rgba);
+        }
       }
       *have = ok && rgba[3] > 0;
       break;

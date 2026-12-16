@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bg-clip-border-area-shaped</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="background-clip: border-area on a shaped box paints the background where the shaped border is drawn.">
+<meta name="oracle" content="chromium Firefox draws neither corner-shape nor the border-area clip in the pinned version">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 120px; box-sizing: border-box; border: 12px solid transparent; border-radius: 40px; corner-shape: bevel notch scoop squircle; background: #cc3333; background-clip: border-area; }
+</style>
+<div class=b></div>

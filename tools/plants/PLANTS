@@ -134,7 +134,7 @@ text-baseline-snapped-before-the-move	transform-text-fraction	src/text.c	chain.d
 flat-parent-keeps-its-depth	transform-3d-flat-nested	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && dpr < 0) {\n    out[2]
 fixed-background-kept-under-a-transform	transform-background-fixed	src/layer.c	if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {	if (attach == ATTACH_FIXED && !g->transformed && !g->canvas) {
 marker-not-drawn	list-marker-types	src/text.c	  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(	  if (run.kind == GLAY_TEXT_RUN_MARKER) {\n    return GLAYPAINT_OK;\n  }\n  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(
-clip-text-mask-skipped	background-clip-text	src/layer.c	      r = s->clip_text(s->ctx);\n	      r = GLAYPAINT_OK;\n
+clip-text-mask-skipped	background-clip-text	src/layer.c	      r = mask(s->ctx);\n	      r = GLAYPAINT_OK;\n
 clip-text-abspos-included	background-clip-text-out-of-flow	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") && glaypaint__is_keyword(p, "fixed")) {
 clip-text-emphasis-color-read	background-clip-text-decorations	src/text.c	  if (t->mask_on) {\n    rgba = mask_rgba;\n  }\n	  if (false) {\n    rgba = mask_rgba;\n  }\n
 clip-text-shadow-drawn	background-clip-text	src/text.c	if (t->mask_on || t->measure_on || t->shadow_on) {	if (t->measure_on || t->shadow_on) {
@@ -216,3 +216,7 @@ inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_sp
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
 svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	"preserveAspectRatio", "none", 4);	"preserveAspectRatio", "meet", 4);
 svg-border-image-sliced-at-the-area	svg-image-border-image	src/borderimage.c	pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_SVG	pic.kind != GLAYPAINT_PIC_RASTER
+shaped-dash-starts-with-a-dash	corner-shape-dashed-bevel	src/lower.c	      plan.offset = plan.dash;\n	      plan.offset = 0;\n
+shaped-partial-not-cut	border-limit-shaped-corners	src/lower.c	  if (c->partial) {\n    return draw_border_partial(c, map, outer, sides);\n  }	  if (c->partial && !outer->shaped) {\n    return draw_border_partial(c, map, outer, sides);\n  }
+border-area-layer-not-cut	bg-clip-border-area-shaped-layer	src/layer.c	return glaypaint__area_clipped(s, s->clip_border, paint_one, &o);	return paint_one(s, &o);
+canvas-forced-by-body-adjust	forced-colors-canvas-body-opts-out	src/lower.c	root_forced.forced &&\n	root_forced.forced && 0 &&\n

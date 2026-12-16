@@ -228,8 +228,12 @@ reorders: stacking is layout's, tested there.
   from the box its radii were measured in, the edge of a border or of the padding box is that box inset, and the corner
   follows the original shape moved in along its normals by the widths (src/contour.c), clipped to the inset box. Curves are
   flattened to 1/256 pixel. Concave corners also scale the radii so that two opposite ones do not overlap (the hull test of
-  the draft). Backgrounds, borders (`solid` and `double`), outlines and the overflow clip follow it. Where it is not drawn:
-  a `dotted` or `dashed` border or a partial border on a shaped box (`corner-shape`, 5.2.2).
+  the draft). Backgrounds, borders (`solid` and `double`), outlines and the overflow clip follow it. Dots and dashes
+  are laid along the contour down the middle of the border; a dashed contour starts with a gap, has dashes half a pixel
+  longer than a straight side's and is stroked at twice the width, and the stroke is cut to the border's area (fitted to
+  Chromium, PROBES section 10). Partial borders cut a shaped box exactly as a round one: the corner areas are the radii's
+  (`border-limit`, "as defined by the border radii") and the parts are measured along the side.
+  `background-clip: border-area` takes the shaped border too, and cuts an image layer to it as `text` cuts to the glyphs.
 * **Outlines.** An outline is queued when its box's decorations are drawn and painted when the group's outlines item
   comes, after the group's content, as one uniform border around the border edge grown by the offset and the width, its
   radii grown with it.
@@ -727,6 +731,9 @@ and the canvas none of the page's.
 run rectangle and the line box do not agree there and the cells have not been placed. A tree that cannot style a highlight refuses
 `highlight-style` (5.6.1). The ranges are of text only, so the wash a highlight lays over selected replaced content has no way in and
 is not drawn (5.6.1). `accent-color` reaches only the widget painter.
+
+The canvas takes the root's `forced-color-adjust`, not body's: a body that opted out of an adjusted root does not color it
+(a root that opted out over an adjusted body is still forced, as both pinned browsers draw it).
 
 ## 20. Fill and stroke of text, and dynamic range
 

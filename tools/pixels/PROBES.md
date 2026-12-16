@@ -295,6 +295,16 @@ cases of that name:
 * Firefox places the dots of a straight side where Chromium does and differs in the anti-aliasing of their edge; it
   lays dashes and rounded borders out differently. `MEASURED.tsv` has how far apart the two are per case.
 
+**Shaped corners.** Chromium strokes the middle contour with dashes of the whole path, cut to the border area. Swept
+against its pictures (bevel, scoop, notch): the pattern starts with the gap, the stroke is twice the width, and a dash is
+about half a pixel longer than the straight side's (gap as much shorter). Dots need none of this. A dashed *outline* on a
+beveled box starts about 2 px further along the contour in Chromium than the same rule gives here (w = 6); the draft gives
+no phase, so no outline case is kept.
+
+**Forced colors and the canvas.** Color Adjust 1 propagates the root's `forced-color-adjust` to the viewport and not
+body's. With an adjusted root and a body that opted out, Chromium paints the canvas `Canvas` (Firefox keeps body's color);
+with a root that opted out and an adjusted body, both paint the canvas forced, which the painter follows.
+
 ## 11. The focus ring of `outline-style: auto`
 
 Chromium's ring, measured on `outline-auto*` (Firefox's is in section 5 and is not followed):
