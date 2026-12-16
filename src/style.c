@@ -230,7 +230,7 @@ GLAYPAINT_ColorKind glaypaint__read_color(const GLAYPAINT_Painter * painter, con
       return GLAYPAINT_COLOR_OK;
     }
   }
-  kind = glaypaint__color_value(style, v, &value);
+  kind = glaypaint__color_value(painter, style, v, &value);
   if (kind != GLAYPAINT_COLOR_OK) {
     return kind;
   }

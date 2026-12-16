@@ -480,7 +480,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
     if (is_color_tok(&toks[at])) {
       GLAYPAINT_ColorKind ck = glaypaint__read_color(s->painter, style, toks[at].v, st.rgba);
       if (ck == GLAYPAINT_COLOR_OK) {
-        ck = glaypaint__color_value(style, toks[at].v, &st.value);
+        ck = glaypaint__color_value(s->painter, style, toks[at].v, &st.value);
         st.legacy = is_legacy(toks[at].v);
       }
       if (ck != GLAYPAINT_COLOR_OK) {

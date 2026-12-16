@@ -55,6 +55,10 @@ in the old syntax keeps its bytes. `device-cmyk()` is converted by CSS Color 5's
 here; neither pinned browser implements the function). `color()` in a custom space has no numbers without a caller's profile and is
 refused (5.7.1).
 
+**Custom color spaces.** `color(--name ...)` asks `GLAYPAINT_Platform::color_profile` for its sRGB value; a space the caller does not
+know is an invalid color, painted as transparent black (css-color-5, "custom-color"). Inside `color-mix()` or a relative color it is
+not resolved, and is refused `color-space` (5.7.1).
+
 **The target.** `GLAYPAINT_Options::target_space` is sRGB (the default), Display P3 or BT.2020. Colors are held in sRGB coordinates in
 all three; for a wider target one outside sRGB keeps components below 0 or above 1 and every paint names sRGB as its space, so the
 sink converts to the surface's. A solid paint or stop outside sRGB is given in linear sRGB, so no sink has to choose how the sRGB curve

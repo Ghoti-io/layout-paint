@@ -133,7 +133,7 @@ void glaypaint__extended_to_linear(double rgba[4], GSHSCENE_Color_Space * space)
 void glaypaint__label_paint(const GLAYPAINT_Painter * painter, double rgba[4], GSHSCENE_Color_Space * space);
 
 /** A computed color in the space the standard computes it in, unmapped: what gradients interpolate. */
-GLAYPAINT_ColorKind glaypaint__color_value(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, GMARK_CSS_Color_Value * out);
+GLAYPAINT_ColorKind glaypaint__color_value(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, GMARK_CSS_Color_Value * out);
 
 /** `value` as straight sRGB, mapped into `gamut` and held in bytes as a browser holds it; false for a space with no numbers. */
 bool glaypaint__color_finish(const GMARK_CSS_Color_Value * value, GMARK_CSS_Gamut gamut, double rgba[4]);

@@ -236,3 +236,4 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 173-oblique-stroke-unsheared-outline	stroke-oblique-scaled	src/fillstroke.c	q[k].x = m->a * e.curve.p[k].x + m->c * e.curve.p[k].y + m->e;	q[k].x = m->a * e.curve.p[k].x + m->e;
 174-color-glyph-spread-erodes	text-shadow-spread-color-glyph	src/text.c	erode ? GSHSCENE_FILTER_MORPHOLOGY_ERODE : GSHSCENE_FILTER_MORPHOLOGY_DILATE;	erode ? GSHSCENE_FILTER_MORPHOLOGY_ERODE : GSHSCENE_FILTER_MORPHOLOGY_ERODE;
 175-stroked-spread-not-widened	text-shadow-spread-stroke	src/fillstroke.c	 width + 2 * t->shadow_spread - 2 * t->shadow_erode, paint);	 width - 2 * t->shadow_erode, paint);
+176-custom-color-profile-unasked	color-custom-space	src/color.c	platform->color_profile(platform->user, color->name.data, color->name.length, parts, color->component_count, rgb)) {	platform->color_profile(platform->user, color->name.data, color->name.length - 1, parts, color->component_count, rgb)) {

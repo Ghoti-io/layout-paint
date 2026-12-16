@@ -44,7 +44,19 @@ static GLAYPAINT_Result rw_ua_style(void * user, GLAY_Node element, const GMARK_
   return GLAYPAINT_OK;
 }
 
-static GLAYPAINT_Platform g_platform = {sizeof(GLAYPAINT_Platform), NULL, NULL, &rw_ua_style};
+/* The corpus's one custom color space, `--swap`: red, green, blue read back as blue, green, red. */
+static bool rw_color_profile(void * user, const char * name, size_t length, const double * parts, size_t count, double rgb[3]) {
+  (void)user;
+  if (length != 6 || memcmp(name, "--swap", 6) != 0 || count != 3) {
+    return false;
+  }
+  rgb[0] = parts[2];
+  rgb[1] = parts[1];
+  rgb[2] = parts[0];
+  return true;
+}
+
+static GLAYPAINT_Platform g_platform = {sizeof(GLAYPAINT_Platform), NULL, NULL, &rw_ua_style, &rw_color_profile};
 
 static GLAYPAINT_Result rw_paint(void * user, const GLAYPAINT_WidgetRequest * request, GSHSCENE_Store * store, const GSHSCENE_Resource ** picture) {
   GSHSCENE_List * list = NULL;

@@ -140,7 +140,31 @@ static bool cmyk_value(const GMARK_CSS_Color * color, GMARK_CSS_Color_Value * ou
   return true;
 }
 
-GLAYPAINT_ColorKind glaypaint__color_value(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, GMARK_CSS_Color_Value * out) {
+/** `color(--space ...)` through the platform's profile; an unknown space, or none, is an invalid color: transparent black. */
+static GLAYPAINT_ColorKind custom_value(const GLAYPAINT_Painter * painter, const GMARK_CSS_Color * color, GMARK_CSS_Color_Value * out) {
+  enum { MOST = 16 };
+  const GLAYPAINT_Platform * platform = painter ? painter->platform : NULL;
+  double parts[MOST], rgb[3] = {0, 0, 0};
+  if (color->component_count > MOST || color->has_unresolved) {
+    return GLAYPAINT_COLOR_UNRESOLVED;
+  }
+  for (size_t i = 0; i < color->component_count; i++) {
+    const GMARK_CSS_Color_Component * c = &color->components[i];
+    parts[i] = c->kind == GMARK_CSS_COMP_PERCENT ? c->value / 100.0 : c->kind == GMARK_CSS_COMP_NUMBER ? c->value : 0.0;
+  }
+  memset(out, 0, sizeof *out);
+  out->space = GMARK_CSS_SPACE_SRGB;
+  if (platform && platform->size >= offsetof(GLAYPAINT_Platform, color_profile) + sizeof platform->color_profile && platform->color_profile &&
+      platform->color_profile(platform->user, color->name.data, color->name.length, parts, color->component_count, rgb)) {
+    memcpy(out->c, rgb, sizeof rgb);
+    out->alpha = !color->alpha_written ? 1.0
+        : color->alpha.kind == GMARK_CSS_COMP_PERCENT ? color->alpha.value / 100.0
+        : color->alpha.kind == GMARK_CSS_COMP_NUMBER ? color->alpha.value : 0.0;
+  }
+  return GLAYPAINT_COLOR_OK;
+}
+
+GLAYPAINT_ColorKind glaypaint__color_value(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, GMARK_CSS_Color_Value * out) {
   GMARK_CSS_Color_Paint_Options po = gmark_css_color_paint_options_default();
   const GMARK_CSS_Value_Set * set = NULL;
   const GMARK_CSS_Value * used = NULL;
@@ -161,7 +185,7 @@ GLAYPAINT_ColorKind glaypaint__color_value(const GMARK_CSS_Computed_Style * styl
   if (v->kind == GMARK_CSS_VAL_KEYWORD) {
     double c[4];
     if (glaypaint__is_keyword(v, "currentcolor")) {
-      return po.current_color ? glaypaint__color_value(style, used, out) : GLAYPAINT_COLOR_ERROR;
+      return po.current_color ? glaypaint__color_value(painter, style, used, out) : GLAYPAINT_COLOR_ERROR;
     }
     memset(out, 0, sizeof *out);
     out->space = GMARK_CSS_SPACE_SRGB;
@@ -180,6 +204,9 @@ GLAYPAINT_ColorKind glaypaint__color_value(const GMARK_CSS_Computed_Style * styl
   }
   if (v->color->kind == GMARK_CSS_COLOR_DEVICE_CMYK) {
     return cmyk_value(v->color, out) ? GLAYPAINT_COLOR_OK : GLAYPAINT_COLOR_UNRESOLVED;
+  }
+  if (v->color->kind == GMARK_CSS_COLOR_FUNCTION && v->color->space == GMARK_CSS_SPACE_CUSTOM) {
+    return custom_value(painter, v->color, out);
   }
   if (gmark_css_color_value_of(v->color, &po, out, &resolved) != GMARK_CSS_OK) {
     return GLAYPAINT_COLOR_ERROR;

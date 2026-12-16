@@ -620,9 +620,7 @@ int main(int argc, char ** argv) {
     if (g_ro.set_count) {
       po.highlights = &g_ro.highlights;
     }
-    if (g_ro.forced) {
-      po.platform = &g_platform;
-    }
+    po.platform = &g_platform;
     if (g_ro.widget) {
       po.widgets = &g_widgets;
     }

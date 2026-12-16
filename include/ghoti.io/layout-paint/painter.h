@@ -255,6 +255,13 @@ typedef struct GLAYPAINT_Platform {
    * call or the end of the painting. Returns ::GLAYPAINT_OK, or a failure that ends the painting.
    */
   GLAYPAINT_Result (*ua_style)(void * user, GLAY_Node element, const GMARK_CSS_Computed_Style ** out);
+  /**
+   * The sRGB value of `color(<name> <components>)` in the custom space `name` (`length` bytes, the dashed ident as written):
+   * `count` components, a percentage given as its fraction of 1 and `none` as 0. Fill `rgb` (each 0 to 1 within sRGB) and return
+   * true. False (or NULL): the space is not known, and the color is an invalid color (CSS Color 5, "color-profile"), painted as
+   * transparent black with a diagnostic. The alpha is the color's own. Added after the first version.
+   */
+  bool (*color_profile)(void * user, const char * name, size_t length, const double * components, size_t count, double rgb[3]);
 } GLAYPAINT_Platform;
 
 /**
