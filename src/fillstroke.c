@@ -33,6 +33,7 @@
 #include "group.h"
 
 #include <ghoti.io/shape-geometry/curve.h>
+#include <ghoti.io/shape-geometry/path.h>
 #include <ghoti.io/shape-scene/glyph.h>
 #include <ghoti.io/shape-scene/stroke.h>
 
@@ -516,11 +517,60 @@ static GLAYPAINT_Result pop(GLAYPAINT_Text * t, GLAYPAINT_Result r) {
   return r != GLAYPAINT_OK ? r : q;
 }
 
-/** A stroke of the run in `paint`. */
-static GLAYPAINT_Result stroke_run(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run, double width,
+static GLAYPAINT_Result fill_shapes(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, const GSHSCENE_Paint * paint, bool bold);
+
+/** The outlines of the run with its shear and place applied: the run's centerline as the page has it before the chain. */
+static GLAYPAINT_Result sheared_outlines(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, const GSHSCENE_Resource ** out) {
+  GSHGEOM_Path * src = NULL, * dst = NULL;
+  GSHGEOM_Result g = GSHGEOM_OK;
+  GSHSCENE_Result s;
+  const TAff * m = &run->local;
+  *out = NULL;
+  if ((s = gshscene_glyph_run_centerline(run->run, NULL, NULL, &src, NULL)) != GSHSCENE_OK) {
+    return scene(s);
+  }
+  if ((g = gshgeom_path_create(NULL, NULL, 2, &dst)) != GSHGEOM_OK) {
+    gshgeom_path_destroy(src);
+    return GLAYPAINT_ERR_OOM;
+  }
+  for (size_t i = 0; i < gshgeom_path_element_count(src) && g == GSHGEOM_OK; i++) {
+    GSHGEOM_Element e;
+    GSHGEOM_Point q[4];
+    size_t n;
+    if ((g = gshgeom_path_element(src, i, &e)) != GSHGEOM_OK) {
+      break;
+    }
+    n = e.verb == GSHGEOM_VERB_CUBIC ? 4 : e.verb == GSHGEOM_VERB_QUADRATIC ? 3 : 2;
+    for (size_t k = 0; k < n; k++) {
+      q[k] = e.curve.p[k];
+      q[k].x = m->a * e.curve.p[k].x + m->c * e.curve.p[k].y + m->e;
+      q[k].y = m->b * e.curve.p[k].x + m->d * e.curve.p[k].y + m->f;
+    }
+    switch (e.verb) {
+      case GSHGEOM_VERB_MOVE: g = gshgeom_path_move_to(dst, q[1]); break;
+      case GSHGEOM_VERB_LINE: g = gshgeom_path_line_to(dst, q[1]); break;
+      case GSHGEOM_VERB_QUADRATIC: g = gshgeom_path_quadratic_to(dst, q[1], q[2]); break;
+      case GSHGEOM_VERB_CUBIC: g = gshgeom_path_cubic_to(dst, q[1], q[2], q[3]); break;
+      case GSHGEOM_VERB_CLOSE: g = gshgeom_path_close(dst); break;
+      default: g = GSHGEOM_ERR_UNSUPPORTED; break; /* a glyph outline has no other element */
+    }
+  }
+  gshgeom_path_destroy(src);
+  if (g != GSHGEOM_OK) {
+    gshgeom_path_destroy(dst);
+    return g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : g == GSHGEOM_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : GLAYPAINT_ERR_INTERNAL;
+  }
+  s = gshscene_store_intern_path(t->h.store, dst, out);
+  gshgeom_path_destroy(dst);
+  return scene(s);
+}
+
+/** A stroke of the outlines of the run, as the glyphs are, in `paint`. */
+static GLAYPAINT_Result stroke_outline(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run, double width,
     const GSHSCENE_Paint * paint) {
   GSHSCENE_Stroke_Style style = p->stroke;
-  const GSHSCENE_Resource * sres = NULL;
+  const GSHSCENE_Resource * sres = NULL, * outlines = NULL, * target = run->run;
+  TAff on = run->map;
   GSHGEOM_Map m;
   GLAYPAINT_Result r;
   GSHSCENE_Result s;
@@ -528,33 +578,91 @@ static GLAYPAINT_Result stroke_run(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint
     gshscene_stroke_style_init(&style);
   }
   style.width = width;
-  if (run->oblique) {
-    /* The shear is the glyphs', not the pen's: the width is measured where the outline lands, which a chain that only moves allows. */
-    if (run->chain.a != 1 || run->chain.b != 0 || run->chain.c != 0 || run->chain.d != 1) {
-      return t->h.refuse(t->h.user, p->legacy_width ? "-webkit-text-stroke-width" : "stroke-width", "5.12.1");
+  if (run->oblique && (run->chain.a != 1 || run->chain.b != 0 || run->chain.c != 0 || run->chain.d != 1)) {
+    /* The shear is the glyphs', not the pen's: under a scale or a turn the sheared outlines are stroked through the chain alone. */
+    if ((r = sheared_outlines(t, run, &outlines)) != GLAYPAINT_OK) {
+      return r;
     }
+    target = outlines;
+    on = run->chain;
+  }
+  else if (run->oblique) {
     style.width_space = GSHSCENE_STROKE_WIDTH_DEVICE;
   }
   if ((s = gshscene_store_intern_stroke_style(t->h.store, &style, &sres)) != GSHSCENE_OK) {
+    gshscene_resource_release(outlines);
     return scene(s);
   }
-  m = glaypaint__aff_map((GLAYPAINT_Aff){run->map.a, run->map.b, run->map.c, run->map.d, run->map.e, run->map.f});
+  m = glaypaint__aff_map((GLAYPAINT_Aff){on.a, on.b, on.c, on.d, on.e, on.f});
   if ((r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
-    r = scene(gshscene_list_stroke(t->h.list, run->run, sres, &m, paint, 0, 0.0));
+    r = scene(gshscene_list_stroke(t->h.list, target, sres, &m, paint, 0, 0.0));
   }
+  gshscene_resource_release(outlines);
   gshscene_resource_release(sres);
   return r;
 }
 
-/** The fill of the run's shapes in `paint`, a synthetic bold's stroke with it. */
-static GLAYPAINT_Result fill_run(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, const GSHSCENE_Paint * paint) {
+/** One side of the band of distances [lo, hi] from the outline that the stroke of an emboldened outline covers: the side outside
+    the glyph (`inside` false) or within it, `a` < `b` being the distances from the outline on that side. */
+static GLAYPAINT_Result band_side(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run, double a, double b,
+    bool inside, const GSHSCENE_Paint * paint) {
+  GLAYPAINT_TextPaint centered = *p;
+  GLAYPAINT_Result r = push(t, 1.0, GSHSCENE_COMPOSITE_SRC_OVER);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  centered.stroke.alignment = GSHSCENE_STROKE_ALIGN_CENTER;
+  p = &centered;
+  r = stroke_outline(t, p, run, 2 * b, paint);
+  if (r == GLAYPAINT_OK && a > 0 && (r = push(t, 1.0, GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
+    r = pop(t, stroke_outline(t, p, run, 2 * a, paint));
+  }
+  if (r == GLAYPAINT_OK && (r = push(t, 1.0, inside ? GSHSCENE_COMPOSITE_DEST_IN : GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
+    r = pop(t, fill_shapes(t, run, paint, false));
+  }
+  return pop(t, r);
+}
+
+/**
+ * A stroke of the run in `paint`. A synthetic bold is the outline grown by half of `run->bold`, and its stroke follows the grown
+ * outline: the points whose distance from the glyph's own outline lies in the stroke's band about that half width, taken as the
+ * difference of two strokes of the glyph's own outline on each side of it, which needs no union of outlines.
+ */
+static GLAYPAINT_Result stroke_run(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run, double width,
+    const GSHSCENE_Paint * paint) {
+  const double half = run->bold / 2;
+  const uint32_t align = p->legacy_width ? (uint32_t)GSHSCENE_STROKE_ALIGN_CENTER : p->stroke.alignment;
+  double lo, hi;
+  GSHSCENE_Paint opaque;
+  GLAYPAINT_Result r;
+  if (!(run->bold > 0)) {
+    return stroke_outline(t, p, run, width, paint);
+  }
+  lo = half + (align == GSHSCENE_STROKE_ALIGN_INSIDE ? -width : align == GSHSCENE_STROKE_ALIGN_OUTSIDE ? 0 : -width / 2);
+  hi = lo + width;
+  opaque = *paint;
+  opaque.rgba[3] = 1.0;
+  if ((r = push(t, paint->rgba[3], GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (hi > 0) {
+    r = band_side(t, p, run, lo > 0 ? lo : 0, hi, false, &opaque);
+  }
+  if (r == GLAYPAINT_OK && lo < 0) {
+    r = band_side(t, p, run, hi < 0 ? -hi : 0, -lo, true, &opaque);
+  }
+  return pop(t, r);
+}
+
+/** The fill of the run's shapes in `paint`, a synthetic bold's stroke with it where `bold`. */
+static GLAYPAINT_Result fill_shapes(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, const GSHSCENE_Paint * paint, bool bold) {
   const GSHGEOM_Map m = glaypaint__aff_map((GLAYPAINT_Aff){run->map.a, run->map.b, run->map.c, run->map.d, run->map.e, run->map.f});
   GLAYPAINT_Result r;
   if ((r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
     return r;
   }
   r = scene(gshscene_list_fill(t->h.list, run->run, &m, GSHGEOM_FILL_NONZERO, paint, 0, 0.0));
-  if (r == GLAYPAINT_OK && run->bold > 0) {
+  if (r == GLAYPAINT_OK && bold && run->bold > 0) {
     GSHSCENE_Stroke_Style style;
     const GSHSCENE_Resource * sres = NULL;
     gshscene_stroke_style_init(&style);
@@ -566,6 +674,10 @@ static GLAYPAINT_Result fill_run(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun 
     gshscene_resource_release(sres);
   }
   return r;
+}
+
+static GLAYPAINT_Result fill_run(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, const GSHSCENE_Paint * paint) {
+  return fill_shapes(t, run, paint, true);
 }
 
 /**
@@ -692,10 +804,6 @@ static GLAYPAINT_Result draw_stroke(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
   if (!p->stroke_visible) {
     return GLAYPAINT_OK;
   }
-  if (run->bold > 0) {
-    /* The stroke of an emboldened outline needs that outline, which only the fill makes (by a stroke of its own). */
-    return t->h.refuse(t->h.user, p->legacy_width ? "-webkit-text-stroke-width" : "stroke-width", "5.12.1");
-  }
   if (p->legacy_width) {
     solid(t, p->legacy_rgba, 1.0, &paint);
     return stroke_run(t, p, run, p->legacy_width, &paint);
@@ -736,10 +844,7 @@ static GLAYPAINT_Result silhouette(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint
   paint.rgba[3] = both ? 1.0 : rgba[3];
   r = fill_run(t, run, &paint);
   if (r == GLAYPAINT_OK && p->stroke_visible) {
-    if (run->bold > 0) {
-      r = t->h.refuse(t->h.user, p->legacy_width ? "-webkit-text-stroke-width" : "stroke-width", "5.12.1");
-    }
-    else if (p->legacy_width) {
+    if (p->legacy_width) {
       r = stroke_run(t, p, run, p->legacy_width, &paint);
     }
     else {

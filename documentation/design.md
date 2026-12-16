@@ -787,10 +787,14 @@ text stroke).
 **Dynamic range.** Every target the painter offers is standard dynamic range, so every value of `dynamic-range-limit` comes to the
 same: HDR content is shown within white. A PQ-tagged raster is tone mapped (BT.2390, `GCOL_TRANSFORM_TONE_MAP`), not clipped.
 
+**Synthetic bold and oblique.** The stroke of an emboldened glyph follows the emboldened outline: the band of the stroke about half
+the emboldening's width outside the glyph's own outline is taken as differences of strokes of that outline. A stroke of an
+oblique glyph under a scale or a turn strokes the sheared outlines through the chain, so the pen takes the chain's shape and
+not the slant's.
+
 **Refused, slice 5.12.1:** the `fill` and `stroke` shorthands (markup computes them as the SVG properties and does not expand them
 into the longhands); `stroke-linejoin` with `round` after `miter` or `arcs` under a limit above 1, and `arcs fallback`;
-`stroke-dash-corner` and `stroke-dash-justify` over a dash pattern; a stroke of an emboldened outline, and of an oblique one under
-a chain that does more than move; a stroke or image on a color glyph; `slice` of a
+`stroke-dash-corner` and `stroke-dash-justify` over a dash pattern; a stroke or image on a color glyph; `slice` of a
 broken element; an area whose element is scrolled or transformed apart from the text; a mark of a line with no box.
 
 ## 21. SVG content, foreignObject and embedded documents
