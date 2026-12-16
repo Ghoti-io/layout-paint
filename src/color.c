@@ -80,21 +80,6 @@ void glaypaint__label_paint(const GLAYPAINT_Painter * painter, double rgba[4], G
   glaypaint__extended_to_linear(rgba, space);
 }
 
-/* A system color inside a computed color (`canvas`, also in a mix): the palette of the environment the style was computed in. */
-static bool resolve_system(void * user, const GMARK_CSS_Color * color, GMARK_CSS_Color_Scheme scheme, double rgba[4]) {
-  double c[4];
-  (void)scheme; /* the style's own used scheme, which is the one asked for */
-  if (color->kind != GMARK_CSS_COLOR_KEYWORD ||
-      !gmark_css_computed_system_color((const GMARK_CSS_Computed_Style *)user, color->name.data, color->name.length, c)) {
-    return false;
-  }
-  for (int k = 0; k < 3; k++) {
-    rgba[k] = c[k] * 255.0;
-  }
-  rgba[3] = c[3];
-  return true;
-}
-
 static const GMARK_CSS_Value * only(const GMARK_CSS_Value * v) {
   return v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1 ? &v->children[0] : v;
 }
@@ -164,11 +149,43 @@ static GLAYPAINT_ColorKind custom_value(const GLAYPAINT_Painter * painter, const
   return GLAYPAINT_COLOR_OK;
 }
 
+typedef struct Resolver {
+  const GLAYPAINT_Painter * painter;
+  const GMARK_CSS_Computed_Style * style;
+} Resolver;
+
+/*
+ * A color inside a computed color that the CSS library cannot compute by itself (also in a mix or a relative color): a system color
+ * from the palette of the environment the style was computed in, and `color()` in a custom space through the platform's profile.
+ */
+static bool resolve_inner(void * user, const GMARK_CSS_Color * color, GMARK_CSS_Color_Scheme scheme, double rgba[4]) {
+  const Resolver * with = user;
+  double c[4];
+  (void)scheme; /* the style's own used scheme, which is the one asked for */
+  if (color->kind == GMARK_CSS_COLOR_FUNCTION && color->space == GMARK_CSS_SPACE_CUSTOM) {
+    GMARK_CSS_Color_Value value;
+    if (custom_value(with->painter, color, &value) != GLAYPAINT_COLOR_OK) {
+      return false;
+    }
+    memcpy(c, value.c, 3 * sizeof *c);
+    c[3] = value.alpha;
+  }
+  else if (color->kind != GMARK_CSS_COLOR_KEYWORD || !gmark_css_computed_system_color(with->style, color->name.data, color->name.length, c)) {
+    return false;
+  }
+  for (int k = 0; k < 3; k++) {
+    rgba[k] = c[k] * 255.0;
+  }
+  rgba[3] = c[3];
+  return true;
+}
+
 GLAYPAINT_ColorKind glaypaint__color_value(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, GMARK_CSS_Color_Value * out) {
   GMARK_CSS_Color_Paint_Options po = gmark_css_color_paint_options_default();
   const GMARK_CSS_Value_Set * set = NULL;
   const GMARK_CSS_Value * used = NULL;
   bool resolved = false;
+  Resolver with = {painter, style};
   v = only(v);
   if (!v) {
     return GLAYPAINT_COLOR_ERROR;
@@ -177,8 +194,8 @@ GLAYPAINT_ColorKind glaypaint__color_value(const GLAYPAINT_Painter * painter, co
     used = only(gmark_css_value_set_root(set));
   }
   po.scheme = glaypaint__dark(style) ? GMARK_CSS_SCHEME_DARK : GMARK_CSS_SCHEME_LIGHT;
-  po.resolve_color = resolve_system;
-  po.user = (void *)style;
+  po.resolve_color = resolve_inner;
+  po.user = &with;
   if (used && used->kind == GMARK_CSS_VAL_COLOR && used->color && used->color->keyword != GMARK_CSS_COLOR_KW_CURRENTCOLOR) {
     po.current_color = used->color;
   }

@@ -240,3 +240,4 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 177-backdrop-list-unchained	backdrop-filter-list-url	src/filter.c	else if (before && (in.kind == GSHSCENE_FILTER_INPUT_SOURCE_GRAPHIC	else if (0 && before && (in.kind == GSHSCENE_FILTER_INPUT_SOURCE_GRAPHIC
 178-svg-glyph-not-drawn	color-svg-glyph	src/text.c	if (!drawn && gfnt_face_has_svg(face->face)) {	if (drawn && gfnt_face_has_svg(face->face)) {
 179-cmyk-polarity-inverted	image-cmyk-jpeg	src/image.c	info->cmyk_polarity != GCOL_CMYK_POLARITY_REFLECTION;	info->cmyk_polarity == GCOL_CMYK_POLARITY_REFLECTION;
+180-custom-space-unasked-inside-a-mix	color-custom-space	src/color.c	if (color->kind == GMARK_CSS_COLOR_FUNCTION && color->space == GMARK_CSS_SPACE_CUSTOM) {\n    GMARK_CSS_Color_Value value;	if (color->kind == GMARK_CSS_COLOR_FUNCTION && color->space != GMARK_CSS_SPACE_CUSTOM) {\n    GMARK_CSS_Color_Value value;
