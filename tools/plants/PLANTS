@@ -34,7 +34,7 @@ dotted-seam-dot-single	border-dotted-radius	src/lower.c	!= GLAYPAINT_OK || !dott
 radius-border-not-one-line	border-dashed-radius	src/lower.c	  if (rrect_is_round(outer)) {\n    double w = sides[first].w,	  if (0) {\n    double w = sides[first].w,
 clip-from-previous-node	clip-sibling-containers	src/lower.c	    c->clip_parent[i] = c->is_clip[p] ? p : c->clip_parent[p];\n    c->clip_depth[i] = c->clip_depth[p];	    c->clip_parent[i] = c->is_clip[i - 1] ? i - 1 : c->clip_parent[i - 1];\n    c->clip_depth[i] = c->clip_depth[i - 1];
 sticky-at-the-start	sticky-top	src/scroll.c	if (glay_fragment_sticky_shifts(container, have ? &state : NULL, buf, count, &count, NULL) != GLAY_OK) {	if (glay_fragment_sticky_shifts(container, NULL, buf, count, &count, NULL) != GLAY_OK) {
-fixed-box-scrolled	scroll-viewport	src/lower.c	      c->map[0] = aff_identity();	      c->map[0] = aff_translate(c->shift_x[1] * c->dpr, c->shift_y[1] * c->dpr);
+root-chain-moved-by-the-viewport-scroll	scroll-viewport	src/lower.c	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));\n      }	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr) - 70 * c->dpr);\n      }
 scroll-offset-unclamped	scroll-clamped	src/scroll.c	  inline_offset = hold(unit_px(state.inline_offset), 0, inline_max);\n  block_offset = hold(unit_px(state.block_offset), -reach, block_max - reach);	  inline_offset = unit_px(state.inline_offset);\n  block_offset = unit_px(state.block_offset);\n  (void)hold;
 anchor-shift-dropped	anchor-scroll-shift	src/scroll.c	          dy[i] = k->clip_y ? ay : 0;	          dy[i] = 0; (void)ay;
 thumb-length-of-the-track	scrollbar-thumb-long	src/scrollbar.c	avail * b->port / b->area	avail * b->port / b->port
@@ -154,7 +154,7 @@ palette-entry-alpha-dropped	font-palette-values-override	src/colorglyph.c	    ou
 foreground-paint-is-black	colrv1-foreground-color	src/colorglyph.c	    out->rgba[0] = fg[0];\n	    out->rgba[0] = 0;\n
 shadow-keeps-the-glyph-colors	font-palette-text-shadow	src/colorglyph.c	  if (tint && out->kind == GSHSCENE_PAINT_SOLID) {	  if (0 && tint && out->kind == GSHSCENE_PAINT_SOLID) {
 paint-cycle-draws-the-outline	colrv1-colrglyph	src/colorglyph.c	    *drawn = low.refusal == GFNT_COLOR_REFUSED_WALK_LIMIT;	    *drawn = false;
-color-glyph-uses-the-first-palette	font-palette-values-base	src/colorglyph.c	  chosen = palette_index(face, count, base, base_index);	  chosen = 0;
+color-glyph-uses-the-first-palette	font-palette-values-base	src/colorglyph.c	  chosen = palette_index(face, count, base, base_index);	  chosen = palette_index(face, count, base, base_index) * 0;
 column-underline-on-the-over-side	text-decoration-vertical-lines	src/decor.c	      top_f = d->side_right ? baseline - (floor(edge + 1.0) + off) - rows : baseline + floor(edge + 1.0) + off;	      top_f = baseline - (floor(edge + 1.0) + off) - rows;
 sideways-under-keeps-the-row-gap	text-decoration-vertical-lato	src/decor.c	      top_f = baseline + floor(f->typo_desc + 1.0) + offset;	      top_f = baseline + f->desc + gap + offset;
 upright-column-baseline-at-the-axis	text-decoration-vertical-lines	src/decor.c	    raw = (where->x + p->pen_x) * dpr - (double)fr->s * (own.asc - own.desc) / 2.0;	    raw = (where->x + p->pen_x) * dpr + 0.0 * ((double)fr->s * (own.asc - own.desc));
