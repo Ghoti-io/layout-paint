@@ -721,6 +721,45 @@ static GIMG_Raster * in_target(const GLAYPAINT_Painter * painter, const GIMG_Ras
   return out;
 }
 
+/**
+ * A CMYK raster with no profile that converts it, as straight RGBA8 by the naive conversion of its inks (CSS Color 4, "Converting
+ * device-cmyk() to sRGB"; both pinned browsers show a CMYK JPEG so). NULL for a layout this does not read or no memory.
+ */
+static GIMG_Raster * naive_cmyk(const GIMG_Raster * src) {
+  const GIMG_Pixel_Format * fmt = gimg_raster_format(src);
+  const GCOL_Color_Info * info = gimg_raster_color_info_const(src);
+  const bool stored_inverse = !info || info->cmyk_polarity != GCOL_CMYK_POLARITY_REFLECTION;
+  const unsigned w = gimg_raster_width(src), h = gimg_raster_height(src);
+  GIMG_Raster * out = NULL;
+  const unsigned wide = fmt->bits_per_channel[0] > 8 ? 2 : 1;
+  if (gimg_raster_create(w, h, &GIMG_PIXEL_RGBA8, GIMG_RASTER_OWNED, NULL, (size_t)w * 4, &out) != GIMG_OK) {
+    return NULL;
+  }
+  for (unsigned y = 0; y < h; y++) {
+    const uint8_t * in = (const uint8_t *)gimg_raster_pixels_const(src) + y * gimg_raster_stride_bytes(src);
+    uint8_t * to = (uint8_t *)gimg_raster_pixels(out) + (size_t)y * w * 4;
+    for (unsigned x = 0; x < w; x++, in += 4 * wide, to += 4) {
+      unsigned v[4];
+      for (int k = 0; k < 4; k++) {
+        if (wide == 2) {
+          uint16_t sample;
+          memcpy(&sample, in + 2 * k, 2);
+          v[k] = fmt->bits_per_channel[0] == 12 ? sample >> 4 : sample >> 8;
+        }
+        else {
+          v[k] = in[k];
+        }
+        v[k] = stored_inverse ? v[k] : 255u - v[k]; /* how much light the ink leaves */
+      }
+      for (int k = 0; k < 3; k++) {
+        to[k] = (uint8_t)((v[k] * v[3] + 127u) / 255u);
+      }
+      to[3] = 255;
+    }
+  }
+  return out;
+}
+
 GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
     const GLAYPAINT_ContentImage * content, GLAYPAINT_Picture * out) {
   GSHSCENE_Image_Params params;
@@ -728,6 +767,7 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
   GIMG_Raster * converted = NULL;
   const GIMG_Raster * raster = content->raster;
   double res;
+  GLAYPAINT_Result r;
   memset(out, 0, sizeof *out);
   if (content->size >= offsetof(GLAYPAINT_ContentImage, natural_ratio) + sizeof content->natural_ratio && content->svg) {
     const GLAYPAINT_Allocator * a = &s->painter->allocator;
@@ -764,20 +804,36 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
   }
   memset(&params, 0, sizeof params);
   params.space = content->space;
-  if (params.space.primaries == 0 && params.space.transfer == 0 && is_tagged(gimg_raster_color_info_const(raster))) {
+  if (gimg_raster_format(raster)->channel_model == GIMG_CHANNEL_CMYK) {
+    const GCOL_Color_Info * info = gimg_raster_color_info_const(raster);
+    converted = info && info->icc_size ? in_target(s->painter, raster, &params.space) : NULL;
+    if (!converted) {
+      memset(&params.space, 0, sizeof params.space);
+      converted = naive_cmyk(raster);
+    }
+    if (!converted) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    raster = converted;
+  }
+  else if (params.space.primaries == 0 && params.space.transfer == 0 && is_tagged(gimg_raster_color_info_const(raster))) {
     /* A space the scene carries keeps the samples for a wider target (the sink converts them); anything else is converted here. */
     GSHSCENE_Color_Space named;
     if (s->painter->target_space != GLAYPAINT_TARGET_SRGB && gimg_raster_color_info_const(raster)->icc_size == 0 &&
         gshscene_color_space_from_info(gimg_raster_color_info_const(raster), &named) == GSHSCENE_OK) {
       params.space = named;
     }
-    else {
-      converted = in_target(s->painter, raster, &params.space);
-      if (!converted) {
-        glaypaint_report_refuse(s->report, "image-color", "5.7.1");
-        return GLAYPAINT_OK;
-      }
+    else if ((converted = in_target(s->painter, raster, &params.space))) {
       raster = converted;
+    }
+    else {
+      /* A description no conversion takes (a gray profile on color samples, a kind of profile the color library does not
+         apply): the samples are shown as an untagged image's, as browsers show a profile they cannot use. */
+      memset(&params.space, 0, sizeof params.space);
+      r = glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "an image's color description cannot be applied");
+      if (r != GLAYPAINT_OK) {
+        return r;
+      }
     }
   }
   glaypaint__label_space(s->painter, &params.space);

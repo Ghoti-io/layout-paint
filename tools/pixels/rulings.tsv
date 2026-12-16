@@ -219,3 +219,4 @@ text-shadow-spread-color-glyph	firefox	ENVELOPE	PROBES.md §29	css-text-decor-4 
 text-shadow-spread-stroke	firefox	TEXTINK	PROBES.md §29	css-text-decor-4 §text-shadow-property: no pinned browser reads a spread; the rounded corners of the reference box are antialiased as Skia and Cairo do
 backdrop-filter-list-url	chromium	FILTER	PROBES.md §26	filter-effects-2 §backdrop-filter-operation: the mirrored blur is the three-box rule of one browser and the scene's, rounded differently
 color-svg-glyph	firefox	TEXTINK	PROBES.md §14	css-fonts-4 §color-font-support: Firefox places the document of a glyph at a fraction of a device pixel and anti-aliases its edges; the painter places it on the baseline it places every glyph on
+image-cmyk-jpeg	chromium	ENVELOPE	PROBES.md §13	css-color-4 §untagged: the naive conversion of the inks rounds, and each engine by its own division (one level)

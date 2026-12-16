@@ -53,6 +53,7 @@ The pictures are small and asymmetric, so that a flip, a quarter turn, a wrong c
   srgb-8x6.png     the same samples with an sRGB chunk
 """
 
+import base64
 import os
 import struct
 import sys
@@ -62,7 +63,24 @@ NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-
          "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png",
          "frame-12x12.png",
          "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png", "pq-8x8.png",
-         "both.svg", "ratio.svg", "fixed.svg", "defs.svg")
+         "both.svg", "ratio.svg", "fixed.svg", "defs.svg", "cmyk.jpg")
+
+
+# A 40 by 20 baseline CMYK JPEG with no profile, four vertical stripes of ten: cyan 200, magenta 200, yellow 200, and
+# (40, 80, 120, 100), as an Adobe file holds them. Held whole, since the standard library writes no JPEG.
+CMYK_JPEG = (
+    "/9j/7gAOQWRvYmUAZAAAAAAA/9sAQwABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+    "AQEBAQEBAQEBAQEB/8AAFAgAFAAoBEMRAE0RAFkRAEsRAP/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIB"
+    "AwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZH"
+    "SElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV"
+    "1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/aAA4EQwBNAFkASwAAPwD+bev7+K/v4r+/iv8ASw/4N/v+URv7Jf8A3Xj/ANaZ+M1f"
+    "5p//AAcA/wDKXL9rT/ug/wD6zN8GaKK/ZCv2Q/4NKv8Am/8A/wC7Vf8A35Cv43/+DtX/AJsA/wC7qv8A32+ivL/jP/yTXxJ/3B//"
+    "AE/6VX9QH7Zv/JtfxI/7k/8A9T3wtX8v/wCxl/ycp8N/+5w/9QLxTXxv/wAFAP8Ak0b4tf8Ach/+rN8GV8H1+D9fvBX809f5f9f1"
+    "AV/eBX9kFf6WH/Bv9/yiN/ZL/wC68f8ArTPxmr/NP/4OAf8AlLl+1p/3Qf8A9Zm+DNFFfshX7If8GlX/ADf/AP8Adqv/AL8hX8b/"
+    "APwdq/8ANgH/AHdV/wC+30V5f8Z/+Sa+JP8AuD/+n/Sq/qA/bN/5Nr+JH/cn/wDqe+Fq/l//AGMv+TlPhv8A9zh/6gXimvjf/goB"
+    "/wAmjfFr/uQ//Vm+DK+D6/B+v3gr+aev8v8Ar+oCv7wK/sgr/Sw/4N/v+URv7Jf/AHXj/wBaZ+M1f5p//BwD/wApcv2tP+6D/wDr"
+    "M3wZoor9kK/ZD/g0q/5v/wD+7Vf/AH5Cv43/APg7V/5sA/7uq/8Afb6K8v8AjP8A8k18Sf8AcH/9P+lV/UB+2b/ybX8SP+5P/wDU"
+    "98LV/L/+xl/ycp8N/wDucP8A1AvFNfG//BQD/k0b4tf9yH/6s3wZXwfX4P1+8FfzT1//2Q==")
 
 
 def chunk(kind, data):
@@ -233,7 +251,8 @@ def svg(attributes):
 
 MAKERS = {"anim-cover-4x4.png": lambda: animated(True), "anim-plain-4x4.png": lambda: animated(False), "nine-12x12.png": nine, "quad-8x6.png": quad, "wide-12x4.png": lambda: bands(12, 4, True), "tall-4x12.png": lambda: bands(4, 12, False),
           "tile-4x4.png": tile, "dot-1x1.png": dot, "alpha-8x8.png": alpha, "frame-12x12.png": frame, "ramp-16x16.png": ramp, "turned-6x4.png": turned,
-          "dense-300x2.png": dense, "rgb16-4x4.png": rgb16}
+          "dense-300x2.png": dense, "rgb16-4x4.png": rgb16,
+          "cmyk.jpg": base64.b64decode(CMYK_JPEG)}
 
 
 def patches(depth=8, extra=()):
