@@ -157,6 +157,7 @@ typedef struct GLAYPAINT_Picture {
   double prep_w, prep_h;
   unsigned char * svg;             ///< An SVG image: a copy of its bytes.
   size_t svg_length;
+  char * fragment;                 ///< An SVG image: the fragment of its URL; NULL for none.
   double unit;                     ///< An SVG image: device px per CSS px where it is used.
   double natural_w, natural_h;     ///< An SVG image: its own size in CSS px, 0 for none.
   const GMARK_CSS_Computed_Style * style; ///< An SVG image: whose color scheme it is loaded with.

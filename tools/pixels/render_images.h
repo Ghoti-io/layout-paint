@@ -391,6 +391,16 @@ static GLAYPAINT_Result ri_content_replaced(void * user, GLAY_Node element, int 
     return GLAYPAINT_OK;
   }
   ri_fill(ri, out);
+  {
+    static char fragment[256];
+    const char * hash = memchr(src, '#', length);
+    size_t n = hash ? length - (size_t)(hash + 1 - src) : 0;
+    if (n && n < sizeof fragment && out->svg) {
+      memcpy(fragment, hash + 1, n);
+      fragment[n] = '\0';
+      out->svg_fragment = fragment;
+    }
+  }
   *found = true;
   return GLAYPAINT_OK;
 }

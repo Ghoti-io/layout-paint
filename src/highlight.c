@@ -47,6 +47,7 @@ typedef struct HlLayer {
   bool has_bg;
   double color[4];                   ///< The text color it redraws the covered text in: its `color`, `currentcolor` being the layer below's.
   bool color_explicit;               ///< Its `color` is not `currentcolor`.
+  bool paints_own;                   ///< It sets a fill or stroke of its own for the text.
 } HlLayer;
 
 struct HlPlan {
@@ -236,17 +237,15 @@ GLAYPAINT_Result glaypaint__hl_plan(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       const double * below = i ? plan->layers[i - 1].color : base;
       layer->color_explicit = !glaypaint__is_currentcolor(gmark_css_computed_root(layer->style, color_id)) || gmark_css_computed_forced_colors(layer->style);
       {
-        /* A highlight may set the fill and stroke of its text (CSS Pseudo 4); what is drawn takes the originating element's. */
-        const GMARK_CSS_Property_Id own[] = {t->p.fill_color_std, t->p.stroke_color, t->p.stroke_width, t->p.text_stroke_width, t->p.text_stroke_color};
-        static const char * const names[] = {"fill-color", "stroke-color", "stroke-width", "-webkit-text-stroke-width", "-webkit-text-stroke-color"};
-        for (size_t k = 0; k < sizeof own / sizeof own[0] && r == GLAYPAINT_OK; k++) {
+        /* A highlight may set the fill and stroke of its text (CSS Pseudo-Elements 4, "Applicable Properties"): the text it redraws
+           then takes its paints from the highlight's style. The `-webkit-` text properties are not among them, and neither pinned
+           browser applies them. */
+        const GMARK_CSS_Property_Id own[] = {t->p.fill_color_std, t->p.stroke_color, t->p.stroke_width};
+        for (size_t k = 0; k < sizeof own / sizeof own[0]; k++) {
           bool initial = true;
           if (gmark_css_computed_is_initial_status(layer->style, own[k], &initial) == GMARK_CSS_OK && !initial) {
-            r = t->h.refuse(t->h.user, names[k], "5.12.1");
+            layer->paints_own = true;
           }
-        }
-        if (r != GLAYPAINT_OK) {
-          break;
         }
       }
       if ((r = layer_color(t, layer->style, color_id, below, layer->color, &ok)) != GLAYPAINT_OK) {
@@ -480,9 +479,20 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       }
       if (any) {
         double cc[4];
+        TextGlyphs own_paints;
         memcpy(cc, c, sizeof cc);
         gl.skip = skip;
-        r = glaypaint__text_draw_glyphs(t, &gl, synth, cc);
+        own_paints = gl;
+        if (layer->paints_own) {
+          own_paints.paint_style = layer->style;
+          own_paints.box = NULL;
+          bool initial = true, ok = true;
+          if (gmark_css_computed_is_initial_status(layer->style, t->p.fill_color_std, &initial) == GMARK_CSS_OK && !initial &&
+              ((r = glaypaint__text_fill(t, layer->style, cc, &ok)) != GLAYPAINT_OK || !ok)) {
+            break;
+          }
+        }
+        r = glaypaint__text_draw_glyphs(t, &own_paints, synth, cc);
         for (size_t i = 0; i < n; i++) {
           if (!skip[i]) {
             plan->color[i][3] = -1; /* done: not drawn twice */

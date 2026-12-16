@@ -741,6 +741,10 @@ and the canvas none of the page's.
 descent about its baseline, or centered on the central axis for an upright run), as both pinned browsers draw them; a run turned the
 other way (`sideways-lr`) advances up the page.
 
+**A highlight's own paints.** A highlight that sets `fill-color`, `stroke-color` or `stroke-width` paints the glyphs it redraws
+with them (neither pinned browser applies them; the `-webkit-` text properties are not applicable to a highlight, and are ignored as
+both browsers ignore them).
+
 **Not built, with the slice that will.** A tree that cannot style a highlight refuses
 `highlight-style` (5.6.1). The ranges are of text only, so the wash a highlight lays over selected replaced content has no way in and
 is not drawn (5.6.1). `accent-color` reaches only the widget painter.
@@ -779,7 +783,7 @@ same: HDR content is shown within white. A PQ-tagged raster is tone mapped (BT.2
 **Refused, slice 5.12.1:** the `fill` and `stroke` shorthands (markup computes them as the SVG properties and does not expand them
 into the longhands); `stroke-linejoin` with `round` after `miter` or `arcs` under a limit above 1, and `arcs fallback`;
 `stroke-dash-corner` and `stroke-dash-justify` over a dash pattern; a stroke of an emboldened outline, and of an oblique one under
-a chain that does more than move; a stroke or image on a color glyph; a highlight that sets its own fill or stroke; `slice` of a
+a chain that does more than move; a stroke or image on a color glyph; `slice` of a
 broken element; an area whose element is scrolled or transformed apart from the text; a mark of a line with no box.
 
 ## 21. SVG content, foreignObject and embedded documents
@@ -809,3 +813,7 @@ drawn at (once per size), so it stays sharp; the root takes that size, and a roo
 
 **Refused.** `element()` and a URL with a fragment on an SVG image (slice 5.13.1); content the table does not supply, with the
 owner `host`; a document nested past the limit, `limit`; what vector refuses, with its own reason and the owner `vector`.
+
+**URL fragments of SVG images.** The fragment of the URL an SVG image was fetched by (a view, an `svgView(...)` or a `:target`)
+goes to `GVEC_Load_Options::fragment`: from the URL for an image a style names, and from `GLAYPAINT_ContentImage::svg_fragment`
+for one the caller's content gives.

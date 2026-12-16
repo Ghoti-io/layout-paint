@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-webkit-stroke</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="A highlight's own stroke or fill color paints the glyphs it covers, and no others.">
+<meta name="highlight" content="custom m 0 a 1 4">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+::highlight(m) { -webkit-text-stroke-width: 4px; -webkit-text-stroke-color: #c00; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0">X X X X</p>

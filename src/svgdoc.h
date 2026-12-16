@@ -55,7 +55,7 @@ void glaypaint__svg_host_clear(GLAYPAINT_SvgHost * host);
  * (a document vector cannot read, noted as missing).
  */
 GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const void * bytes, size_t length,
-    double width, double height, double natural_width, double natural_height, const GSHSCENE_Resource ** out);
+    const char * fragment, double width, double height, double natural_width, double natural_height, const GSHSCENE_Resource ** out);
 
 /** Whether the node of a replaced element is an inline `svg`, or an `iframe`: the two kinds this draws from the tree. */
 bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element);

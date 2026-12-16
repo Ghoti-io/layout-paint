@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-fragment-view</title>
+<meta name="spec" content="css-images-3 §the-object-fit">
+<meta name="assert" content="A URL fragment that names a view element takes that view's viewBox and preserveAspectRatio for the image.">
+<meta name="pixel-viewport" content="200 80">
+<meta name="pixel-image" content="sprite.svg f0e1f3e5ad474320714d19df6cc54f4444a56e21cb819d56a9f8be4c01f28a3b">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.a, .b { position: absolute; top: 10px; width: 40px; height: 40px; }
+.a { left: 10px; background: url(/images/sprite.svg#right); } .b { left: 60px; width: 60px; background: url(/images/sprite.svg#low); }
+</style>
+<div class=a></div><div class=b></div>

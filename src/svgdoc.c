@@ -405,7 +405,7 @@ static GMARK_Tree_Document * image_tree(const void * bytes, size_t length, doubl
 }
 
 GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const void * bytes, size_t length,
-    double width, double height, double natural_width, double natural_height, const GSHSCENE_Resource ** out) {
+    const char * fragment, double width, double height, double natural_width, double natural_height, const GSHSCENE_Resource ** out) {
   GVEC_Load_Options load;
   GVEC_Lower_Options lower;
   GVEC_Diagnostics diagnostics;
@@ -417,6 +417,7 @@ GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_C
   GVEC_Result v;
   *out = NULL;
   load_options(style, width, height, &load);
+  load.fragment = fragment;
   memset(&lower, 0, sizeof lower);
   glaypaint__svg_options(&host, s, &load, &lower, false);
   gvec_diagnostics_init(&diagnostics, NULL);

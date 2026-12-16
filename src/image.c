@@ -737,6 +737,15 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
     }
     memcpy(out->svg, content->svg, content->svg_length);
     out->svg_length = content->svg_length;
+    if (content->size >= offsetof(GLAYPAINT_ContentImage, svg_fragment) + sizeof content->svg_fragment && content->svg_fragment) {
+      const size_t n = strlen(content->svg_fragment) + 1;
+      if (!(out->fragment = a->malloc_fn(a->ctx, n))) {
+        a->free_fn(a->ctx, out->svg);
+        out->svg = NULL;
+        return GLAYPAINT_ERR_OOM;
+      }
+      memcpy(out->fragment, content->svg_fragment, n);
+    }
     out->natural_w = content->natural_width;
     out->natural_h = content->natural_height;
     out->kind = GLAYPAINT_PIC_SVG;
@@ -830,6 +839,9 @@ void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture *
   }
   if (pic->svg) {
     s->painter->allocator.free_fn(s->painter->allocator.ctx, pic->svg);
+  }
+  if (pic->fragment) {
+    s->painter->allocator.free_fn(s->painter->allocator.ctx, pic->fragment);
   }
   memset(pic, 0, sizeof *pic);
 }
@@ -939,11 +951,24 @@ static GLAYPAINT_Result resolve_url(const GLAYPAINT_Surface * s, const GMARK_CSS
     glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no picture for an image url()");
     return GLAYPAINT_OK;
   }
-  /* A fragment of an SVG image names a view or a target of it, which is not selected. */
-  if (ci.size >= offsetof(GLAYPAINT_ContentImage, svg) + sizeof ci.svg && ci.svg && memchr(v->text.data, '#', v->text.length)) {
-    return glaypaint_report_refuse(s->report, "svg-fragment", "5.13.1");
+  if ((r = glaypaint__picture_from_content(s, style, zoom, &ci, out)) != GLAYPAINT_OK || !out->svg || out->fragment) {
+    return r;
   }
-  return glaypaint__picture_from_content(s, style, zoom, &ci, out);
+  {
+    /* The URL's own fragment names a view or a target of the image. */
+    const char * hash = memchr(v->text.data, '#', v->text.length);
+    const size_t n = hash ? v->text.length - (size_t)(hash + 1 - v->text.data) : 0;
+    if (!n) {
+      return GLAYPAINT_OK;
+    }
+    if (!(out->fragment = s->painter->allocator.malloc_fn(s->painter->allocator.ctx, n + 1))) {
+      glaypaint__picture_release(s, out);
+      return GLAYPAINT_ERR_OOM;
+    }
+    memcpy(out->fragment, hash + 1, n);
+    out->fragment[n] = '\0';
+    return GLAYPAINT_OK;
+  }
 }
 
 /** The `image-set()` candidate for the device pixel ratio: the smallest resolution at or above it, else the largest. */
@@ -1240,7 +1265,7 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
       gshscene_resource_release(pic->prep);
       pic->prep = NULL;
     }
-    if ((r = glaypaint__svg_image(s, pic->style, pic->svg, pic->svg_length, size_w / pic->unit, size_h / pic->unit,
+    if ((r = glaypaint__svg_image(s, pic->style, pic->svg, pic->svg_length, pic->fragment, size_w / pic->unit, size_h / pic->unit,
              pic->natural_w, pic->natural_h, &pic->prep)) != GLAYPAINT_OK) {
       return r;
     }

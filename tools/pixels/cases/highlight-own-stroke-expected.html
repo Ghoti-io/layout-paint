@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-own-stroke-expected</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="The expected picture of highlight-own-stroke.">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+s { text-decoration: none; -webkit-text-stroke: 4px #c00; color: #0a0; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0">X <s>X X</s> X</p>

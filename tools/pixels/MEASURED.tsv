@@ -549,6 +549,7 @@ highlight-order-selection-over-search-ref	0	0	30000	0
 highlight-order-selection-over-target-ref	0	0	30000	0
 highlight-order-spelling-over-grammar-ref	0	0	30000	0
 highlight-order-target-over-spelling-ref	0	0	30000	0
+highlight-own-stroke-expected	171	24	30000	3
 highlight-search-text-ref	0	0	30000	0
 highlight-selection-background-only	0	0	30000	0
 highlight-selection-colors	0	0	30000	0
@@ -563,6 +564,8 @@ highlight-target-text-ref	0	0	30000	0
 highlight-vertical-lr	0	0	52000	0
 highlight-vertical-rl	0	0	52000	0
 highlight-vertical-upright	0	0	52000	0
+highlight-webkit-fill	0	0	30000	0
+highlight-webkit-stroke	0	0	30000	0
 iframe-basic	0	0	40000	0
 image-animation-background-reference	0	0	40000	0
 image-animation-border-image-reference	0	0	40000	0
@@ -793,6 +796,10 @@ svg-image-background	0	0	40000	0
 svg-image-background-ratio	0	0	40000	0
 svg-image-background-size	0	0	40000	0
 svg-image-border-image	0	0	40000	0
+svg-image-fragment-img	0	0	16000	0
+svg-image-fragment-svgview	0	0	16000	0
+svg-image-fragment-target	0	0	16000	0
+svg-image-fragment-view	0	0	16000	0
 svg-image-img	0	0	40000	0
 svg-image-img-no-viewbox	0	0	40000	0
 svg-image-img-no-viewbox-stretched	0	0	40000	0

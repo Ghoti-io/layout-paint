@@ -121,6 +121,12 @@ typedef struct GLAYPAINT_ContentImage {
   size_t svg_length; ///< The bytes of `svg`.
   /** The SVG image's natural dimensions in CSS px (CSS Images 3, 4.2; `svg`), each 0 for none; `natural_ratio` is width over height. */
   double natural_width, natural_height, natural_ratio;
+  /**
+   * The fragment of the URL the SVG image was fetched by, without its `#` and NUL-terminated (a `view`, an `svgView(...)` or a
+   * `:target`, GVEC_Load_Options::fragment); NULL for none. For an image a style's `url()` names, the painter takes it from the
+   * URL when this is NULL. Valid as `svg` is.
+   */
+  const char * svg_fragment;
 } GLAYPAINT_ContentImage;
 
 /** @brief The `base-palette` of a `@font-palette-values` rule (CSS Fonts 4, 9.2). */
