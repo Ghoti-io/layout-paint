@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fill-image-break-slice</title>
+<meta name="spec" content="fill-stroke-3 §fill-break">
+<meta name="assert" content="With fill-break: slice the area is that of the box before it was broken into lines, each line showing its own part of the image, for a box of the element and for the box of its text.">
+<meta name="pixel-viewport" content="200 120">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="fill-image-break-slice-ref">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; top: 10px; font: 20px/20px Ahem; width: 80px; }
+span { fill-break: slice; fill-image: linear-gradient(90deg,#f00 100px,#00f 100px); }
+</style>
+<div style="left:10px"><span style="fill-origin:border-box">XXXX XXXX</span></div>
+<div style="left:110px"><span style="fill-origin:fill-box">XXXX XXXX</span></div>

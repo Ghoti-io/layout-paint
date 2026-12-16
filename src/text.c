@@ -805,6 +805,12 @@ void glaypaint__text_measure_begin(GLAYPAINT_Text * t, const GLAY_Box * root, co
   t->measure_on = true;
   t->measure_stroke = stroke;
   t->measure_line = line;
+  t->measure_shift[0] = t->measure_shift[1] = 0;
+}
+
+void glaypaint__text_measure_shift(GLAYPAINT_Text * t, double x, double y) {
+  t->measure_shift[0] = x;
+  t->measure_shift[1] = y;
 }
 
 void glaypaint__text_measure_end(GLAYPAINT_Text * t) {

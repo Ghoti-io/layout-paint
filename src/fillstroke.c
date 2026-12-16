@@ -421,6 +421,10 @@ GLAYPAINT_Result glaypaint__textpaint_measure(GLAYPAINT_Text * t, const GLAYPAIN
   if (relative_map(t, run->glyphs->node, t->measured_node, &to_owner)) {
     const double in_run[4] = {page[0], page[1], page[2], page[3]};
     map_bounds(to_owner, in_run, page);
+    page[0] += t->measure_shift[0];
+    page[2] += t->measure_shift[0];
+    page[1] += t->measure_shift[1];
+    page[3] += t->measure_shift[1];
     join_bounds(t->measured, page);
   }
   return GLAYPAINT_OK;
@@ -469,27 +473,38 @@ static GLAYPAINT_Result area_of(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun *
   const bool stroke_box = glaypaint__is_keyword(v, "stroke-box");
   if (stroke_box || glaypaint__is_keyword(v, "fill-box")) {
     GLAYPAINT_Result r;
-    if (slice) {
-      return t->h.refuse(t->h.user, stroke ? "stroke-break" : "fill-break", "5.12.1");
+    GLAYPAINT_BoxRects own = {0};
+    /* `slice`: the text is taken as it would stand in one line, and the area moved to where this line's piece of it is. */
+    if (!t->h.box_rects(t->h.user, owner, slice ? run->glyphs->line : NULL, &own)) {
+      own.node = run->glyphs->node;
+      own.whole[0] = own.whole[1] = 0;
     }
-    GLAYPAINT_BoxRects own;
-    *node = t->h.box_rects(t->h.user, owner, NULL, &own) ? own.node : run->glyphs->node;
+    *node = own.node;
     t->measured_node = *node;
     t->measured[0] = t->measured[1] = 1e300;
     t->measured[2] = t->measured[3] = -1e300;
-    if ((r = t->h.measure(t->h.user, owner, clone ? run->glyphs->line : NULL, stroke_box)) != GLAYPAINT_OK) {
+    if ((r = t->h.measure(t->h.user, owner, clone ? run->glyphs->line : NULL, stroke_box, slice)) != GLAYPAINT_OK) {
       return r;
     }
     memcpy(area, t->measured, 4 * sizeof *area);
     *ok = area[2] >= area[0];
+    if (slice) {
+      area[0] += own.whole[0];
+      area[2] += own.whole[0];
+      area[1] += own.whole[1];
+      area[3] += own.whole[1];
+    }
     return GLAYPAINT_OK;
   }
   {
     GLAYPAINT_BoxRects rects;
     double inset[4] = {0, 0, 0, 0};
     const bool border = glaypaint__is_keyword(v, "border-box");
-    if (!t->h.box_rects(t->h.user, owner, clone ? run->glyphs->line : NULL, &rects) || (slice && rects.count > 1)) {
-      return t->h.refuse(t->h.user, rects.count > 1 && slice ? (stroke ? "stroke-break" : "fill-break") : name, "5.12.1");
+    if (!t->h.box_rects(t->h.user, owner, clone || slice ? run->glyphs->line : NULL, &rects)) {
+      return t->h.refuse(t->h.user, name, "5.12.1");
+    }
+    if (slice) {
+      memcpy(rects.rect, rects.whole, sizeof rects.rect);
     }
     if (!border) {
       for (int k = 0; k < 4; k++) {

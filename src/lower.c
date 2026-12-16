@@ -3253,15 +3253,20 @@ static GLAYPAINT_Result text_surface(void * user, size_t node, GLAYPAINT_Surface
 static bool text_box_rects(void * user, const GLAY_Box * box, const void * line, GLAYPAINT_BoxRects * out) {
   Ctx * c = user;
   const size_t n = glay_paint_list_count(c->plist);
-  double base_y0 = 0, base_y1 = 0;
+  const GMARK_CSS_Computed_Style * own = (const GMARK_CSS_Computed_Style *)glay_box_style(box);
+  const Piece * pieces = piece_find(c, box, false);
+  GMARK_CSS_Flow flow = own ? gmark_css_computed_flow(own) : (GMARK_CSS_Flow){0};
+  const GMARK_CSS_Side start = own ? gmark_css_flow_inline_side(&flow, false) : GMARK_CSS_SIDE_LEFT;
+  const bool across = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT; /* lines are rows */
+  double before = 0, mid = 0;
   memset(out, 0, sizeof *out);
   if (line) {
     /* `clone`: the fragment on this line, which is the one whose rows the line's text stands in. */
     for (size_t i = 0; i < n; i++) {
       const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
       if (it->kind == GLAY_PAINT_TEXT && (const void *)it->fragment == line) {
-        base_y0 = unit_px(it->rect.y) * c->dpr;
-        base_y1 = base_y0 + unit_px(it->rect.height) * c->dpr;
+        mid = across ? (unit_px(it->rect.y) + unit_px(it->rect.height) / 2) * c->dpr
+                     : (unit_px(it->rect.x) + unit_px(it->rect.width) / 2) * c->dpr;
         break;
       }
     }
@@ -3277,8 +3282,21 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
     r[1] = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
     r[2] = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);
     r[3] = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);
-    if (line && (r[1] > (base_y0 + base_y1) / 2 || r[3] < (base_y0 + base_y1) / 2)) {
-      continue;
+    double extent = 0;
+    bool forward = true;
+    if (line && own) {
+      extent = piece_extent(c, it, own, &forward);
+      if (r[across ? 1 : 0] > mid || r[across ? 3 : 2] < mid) {
+        before += extent;
+        continue;
+      }
+      if (!out->count && pieces) {
+        const int k = across ? 0 : 1;
+        memcpy(out->whole, r, sizeof r);
+        out->whole[k] = forward ? r[k] - before : r[k + 2] + before - pieces->total;
+        out->whole[k + 2] = out->whole[k] + pieces->total;
+      }
+      before += extent;
     }
     if (!out->count) {
       memcpy(out->rect, r, sizeof r);
@@ -3317,7 +3335,7 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
 }
 
 /** Run the text of `box` through the text lowering with nothing drawn (`fill-box` and `stroke-box`). */
-static GLAYPAINT_Result text_measure(void * user, const GLAY_Box * box, const void * line, bool stroke) {
+static GLAYPAINT_Result text_measure(void * user, const GLAY_Box * box, const void * line, bool stroke, bool sliced) {
   Ctx * c = user;
   const size_t n = glay_paint_list_count(c->plist);
   GLAYPAINT_Result r = GLAYPAINT_OK;
@@ -3325,6 +3343,14 @@ static GLAYPAINT_Result text_measure(void * user, const GLAY_Box * box, const vo
   for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
     if (it->kind == GLAY_PAINT_TEXT && it->box && glaypaint__text_in_mask(c->text, it->box)) {
+      if (sliced) {
+        /* Where this line's fragment begins in the unbroken box: what the line covers is kept in that box's coordinates. */
+        GLAYPAINT_BoxRects piece;
+        if (!text_box_rects(c, box, it->fragment, &piece)) {
+          continue;
+        }
+        glaypaint__text_measure_shift(c->text, -piece.whole[0], -piece.whole[1]);
+      }
       r = glaypaint__text_item(c->text, it);
     }
   }

@@ -47,6 +47,8 @@ typedef struct GLAYPAINT_BoxRects {
   double border[4], padding[4];
   size_t node;  ///< The chain the first is drawn through.
   size_t count; ///< How many fragments.
+  /** With a line: the border box before it was broken into lines (`slice`), placed so that the line's fragment is where it stands. */
+  double whole[4];
 } GLAYPAINT_BoxRects;
 
 typedef struct GLAYPAINT_TextHost {
@@ -70,7 +72,7 @@ typedef struct GLAYPAINT_TextHost {
   /** The fragments of `box` (those of line `line` only, when not NULL); false when it has none. */
   bool (*box_rects)(void * user, const GLAY_Box * box, const void * line, GLAYPAINT_BoxRects * out);
   /** Measure the text of `box` and its in-flow and floated descendants (glaypaint__text_measure_begin()). */
-  GLAYPAINT_Result (*measure)(void * user, const GLAY_Box * box, const void * line, bool stroke);
+  GLAYPAINT_Result (*measure)(void * user, const GLAY_Box * box, const void * line, bool stroke, bool sliced);
 } GLAYPAINT_TextHost;
 
 /** The text lowering's state for one paint. */
@@ -82,6 +84,8 @@ void glaypaint__text_set_list(GLAYPAINT_Text * text, GSHSCENE_List * list);
 /** Measure instead of draw from here (see GLAYPAINT_Text::measure_on), and stop. */
 void glaypaint__text_measure_begin(GLAYPAINT_Text * text, const GLAY_Box * root, const void * line, bool stroke);
 void glaypaint__text_measure_end(GLAYPAINT_Text * text);
+/** Move what is measured from here on by (x, y). */
+void glaypaint__text_measure_shift(GLAYPAINT_Text * text, double x, double y);
 
 /** Begin: resolve the properties text reads. Fails with ::GLAYPAINT_ERR_INTERNAL naming the property the registry lacks. */
 GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAINT_Text ** out);

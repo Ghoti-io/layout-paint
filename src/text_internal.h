@@ -111,6 +111,7 @@ struct GLAYPAINT_Text {
    */
   bool measure_on, measure_stroke;
   double measured[4];
+  double measure_shift[2]; ///< What is added to each line's before it is joined.
   size_t measured_node; ///< The chain of the box being measured, in whose coordinates `measured` is.
   const void * measure_line;
   /** The box of the line's item being drawn: what a mark of the line takes its areas from. */

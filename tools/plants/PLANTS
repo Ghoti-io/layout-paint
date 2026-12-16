@@ -244,3 +244,4 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 181-overflow-mask-refuses-a-blend	border-shape-overflow-blend	src/lower.c	if (e.backdrop && under_masked_overflow	if ((e.blends || e.backdrop) && under_masked_overflow
 182-effect-svg-not-joined	url-effect-reaching-outside	src/effects.c	if (q == GLAYPAINT_OK && count > 1) {	if (q == GLAYPAINT_OK && count > 99) {
 184-fill-area-moves-with-the-text	fill-image-transformed-text	src/fillstroke.c	  if ((r = t->h.surface(t->h.user, at, &surface)) != GLAYPAINT_OK) {	  (void)at;\n  if ((r = t->h.surface(t->h.user, run->glyphs->node, &surface)) != GLAYPAINT_OK) {
+185-slice-area-is-the-fragment	fill-image-break-slice	src/fillstroke.c	      memcpy(rects.rect, rects.whole, sizeof rects.rect);	      (void)0;
