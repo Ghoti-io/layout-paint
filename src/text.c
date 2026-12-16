@@ -40,6 +40,7 @@
 #include "group.h"
 #include "fillstroke.h"
 
+#include <ghoti.io/font/svg.h>
 #include <ghoti.io/font/color.h>
 #include <ghoti.io/font/match.h>
 #include <ghoti.io/font/shape.h>
@@ -614,6 +615,13 @@ static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, con
         (r = glaypaint__text_color_glyph(t, face, g->hint, glyphs[k].id, size, g->node, &gm, pal, rgba, tint, &drawn)) != GLAYPAINT_OK) {
       return r;
     }
+    if (!drawn && gfnt_face_has_svg(face->face)) {
+      const TAff box = {1, 0, 0, 1, -size, -2 * size};
+      const GSHGEOM_Map bm = taff_map(taff_compose(at, box));
+      if ((r = glaypaint__text_svg_glyph(t, face, g->style, glyphs[k].id, size, g->node, &bm, pal, rgba, tint, &drawn)) != GLAYPAINT_OK) {
+        return r;
+      }
+    }
     if (!drawn && glaypaint__text_bitmap_face(face->face) &&
         (r = glaypaint__text_bitmap_glyph(t, face, glyphs[k].id, size, g->node, &gm, tint, &drawn, &outline)) != GLAYPAINT_OK) {
       return r;
@@ -671,16 +679,6 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     return GLAYPAINT_ERR_OOM;
   }
   chain = chain_of(t, g->node);
-  if (glaypaint__text_pictured_face(g->face)) {
-    /* A glyph that is a picture or an SVG document is not drawn yet (slice 5.3.2): the page is refused for it, by name. */
-    for (size_t k = 0; k < g->count; k++) {
-      const char * what = g->glyphs ? glaypaint__text_picture_of(g->face, g->glyphs[k].glyph) : NULL;
-      if (what && (r = t->h.refuse(t->h.user, what, "5.3.2")) != GLAYPAINT_OK) {
-        mem_free(t, out);
-        return r;
-      }
-    }
-  }
   if (gfnt_face_has_color_layers(g->face)) {
     /* The palette is the style's, chosen once for the run; `rgba` is the text color the font's foreground paint takes. */
     if ((r = glaypaint__text_palette(t, g->face, g->style, &pal)) != GLAYPAINT_OK) {
@@ -689,7 +687,7 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     }
     has_color = true;
   }
-  has_color = has_color || glaypaint__text_bitmap_face(g->face);
+  has_color = has_color || gfnt_face_has_svg(g->face) || glaypaint__text_bitmap_face(g->face);
   while (at < g->count) {
     size_t first, n = 0, end;
     double scale, dx0, dy0, snap_dy = 0.0;

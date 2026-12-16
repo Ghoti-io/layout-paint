@@ -238,3 +238,4 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 175-stroked-spread-not-widened	text-shadow-spread-stroke	src/fillstroke.c	 width + 2 * t->shadow_spread - 2 * t->shadow_erode, paint);	 width - 2 * t->shadow_erode, paint);
 176-custom-color-profile-unasked	color-custom-space	src/color.c	platform->color_profile(platform->user, color->name.data, color->name.length, parts, color->component_count, rgb)) {	platform->color_profile(platform->user, color->name.data, color->name.length - 1, parts, color->component_count, rgb)) {
 177-backdrop-list-unchained	backdrop-filter-list-url	src/filter.c	else if (before && (in.kind == GSHSCENE_FILTER_INPUT_SOURCE_GRAPHIC	else if (0 && before && (in.kind == GSHSCENE_FILTER_INPUT_SOURCE_GRAPHIC
+178-svg-glyph-not-drawn	color-svg-glyph	src/text.c	if (!drawn && gfnt_face_has_svg(face->face)) {	if (drawn && gfnt_face_has_svg(face->face)) {

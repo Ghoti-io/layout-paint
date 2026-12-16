@@ -156,12 +156,15 @@ typedef struct TextPalette {
 GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * face, const GMARK_CSS_Computed_Style * style, TextPalette * out);
 void glaypaint__text_palette_free(GLAYPAINT_Text * t, TextPalette * p);
 
-/** Whether the face has a table of pictures (`CBLC`, `sbix`) or SVG documents (`SVG `) for glyphs (colorglyph.c). */
-bool glaypaint__text_pictured_face(const GFNT_Face * face);
-/** The refusal property of a glyph that is an SVG document (`color-svg`), else NULL (colorglyph.c). */
-const char * glaypaint__text_picture_of(const GFNT_Face * face, uint32_t glyph);
 /** Whether the face has strikes of color pictures (`CBDT`, `sbix`). */
 bool glaypaint__text_bitmap_face(const GFNT_Face * face);
+
+/**
+ * Draw one glyph's document of the `SVG ` table, `size` device px to the em. `map` takes the space of a square of three ems whose
+ * point one em in and two down is the glyph origin. `*drawn` is false for a glyph the table does not describe.
+ */
+GLAYPAINT_Result glaypaint__text_svg_glyph(GLAYPAINT_Text * t, const TextFace * face, const GMARK_CSS_Computed_Style * style, uint32_t glyph,
+    double size, size_t node, const GSHGEOM_Map * map, const TextPalette * pal, const double rgba[4], const double * tint, bool * drawn);
 
 /**
  * Draw one glyph's picture from a color strike, `size` device px to the em, under `map`, as glaypaint__text_color_glyph() does a `COLR` glyph.

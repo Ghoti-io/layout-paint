@@ -32,6 +32,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "svgdoc.h"
 #include "text_internal.h"
 
 #include <ghoti.io/font/bitmap.h>
@@ -41,6 +42,7 @@
 #include <ghoti.io/layout-paint/painter.h>
 #include <ghoti.io/font/scene_color.h>
 #include <ghoti.io/markup/css/css_computed.h>
+#include <ghoti.io/shape-scene/filter.h>
 #include <ghoti.io/shape-scene/paint.h>
 #include <ghoti.io/shape-scene/resource.h>
 #include <ghoti.io/image/ops.h>
@@ -48,9 +50,13 @@
 #include <ghoti.io/shape-scene/image.h>
 
 #include <math.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "paintimg.h"
+#include "shadow.h"
 
 static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
   switch (r) {
@@ -591,19 +597,6 @@ GLAYPAINT_Result glaypaint__text_color_glyph(GLAYPAINT_Text * t, const TextFace 
 /* Pictures and SVG documents as glyphs                                                                               */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-bool glaypaint__text_pictured_face(const GFNT_Face * face) {
-  return gfnt_face_has_svg(face) || gfnt_face_has_table(face, GFNT_TAG('C', 'B', 'L', 'C')) || gfnt_face_has_table(face, GFNT_TAG('s', 'b', 'i', 'x'));
-}
-
-const char * glaypaint__text_picture_of(const GFNT_Face * face, uint32_t glyph) {
-  GFNT_SvgDocument doc;
-  bool found = false;
-  if (gfnt_face_has_svg(face) && gfnt_face_glyph_svg(face, glyph, &doc, &found, NULL) == GFNT_OK && found) {
-    return "color-svg";
-  }
-  return NULL;
-}
-
 bool glaypaint__text_bitmap_face(const GFNT_Face * face) {
   return gfnt_face_has_table(face, GFNT_TAG('C', 'B', 'L', 'C')) || gfnt_face_has_table(face, GFNT_TAG('s', 'b', 'i', 'x'));
 }
@@ -753,5 +746,277 @@ GLAYPAINT_Result glaypaint__text_bitmap_glyph(GLAYPAINT_Text * t, const TextFace
   gshscene_resource_release(pixels);
   *drawn = r == GLAYPAINT_OK;
   *outline = !*drawn || image.draw_outlines;
+  return r;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Glyphs of the `SVG ` table                                                                                         */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+typedef struct Buffer {
+  char * p;
+  size_t n, cap;
+  bool failed;
+} Buffer;
+
+static void * text_alloc(GLAYPAINT_Text * t, size_t n) {
+  return t->h.painter->allocator.malloc_fn(t->h.painter->allocator.ctx, n);
+}
+
+static void text_free(GLAYPAINT_Text * t, void * p) {
+  t->h.painter->allocator.free_fn(t->h.painter->allocator.ctx, p);
+}
+
+static void put(GLAYPAINT_Text * t, Buffer * b, const char * text, size_t length) {
+  if (b->failed) {
+    return;
+  }
+  if (b->n + length > b->cap) {
+    size_t cap = b->cap ? b->cap : 1024;
+    char * grown;
+    while (cap < b->n + length) {
+      cap *= 2;
+    }
+    if (!(grown = text_alloc(t, cap))) {
+      b->failed = true;
+      return;
+    }
+    if (b->n) {
+      memcpy(grown, b->p, b->n);
+    }
+    text_free(t, b->p);
+    b->p = grown;
+    b->cap = cap;
+  }
+  memcpy(b->p + b->n, text, length);
+  b->n += length;
+}
+
+__attribute__((format(printf, 3, 4))) static void putf(GLAYPAINT_Text * t, Buffer * b, const char * format, ...) {
+  char line[256];
+  va_list args;
+  int n;
+  va_start(args, format);
+  n = vsnprintf(line, sizeof line, format, args);
+  va_end(args);
+  if (n > 0 && (size_t)n < sizeof line) {
+    put(t, b, line, (size_t)n);
+  }
+}
+
+/** The first `needle` at or after `from` in the `length` bytes of `text`, or `length`. */
+static size_t find(const char * text, size_t length, size_t from, const char * needle) {
+  size_t n = strlen(needle);
+  for (size_t i = from; n && i + n <= length; i++) {
+    if (!memcmp(text + i, needle, n)) {
+      return i;
+    }
+  }
+  return length;
+}
+
+/** The root element's start tag: `*start` at its `<`, `*end` after its `>`. */
+static bool root_tag(const char * text, size_t length, size_t * start, size_t * end) {
+  size_t i = 0;
+  while (i < length) {
+    char quote = 0;
+    if (text[i] != '<') {
+      i++;
+      continue;
+    }
+    if (i + 3 < length && !memcmp(text + i, "<!--", 4)) {
+      i = find(text, length, i + 4, "-->") + 3;
+      continue;
+    }
+    if (i + 1 < length && (text[i + 1] == '?' || text[i + 1] == '!')) {
+      i = find(text, length, i + 2, ">") + 1;
+      continue;
+    }
+    *start = i;
+    for (i++; i < length; i++) {
+      if (quote) {
+        quote = text[i] == quote ? 0 : quote;
+      }
+      else if (text[i] == '"' || text[i] == '\'') {
+        quote = text[i];
+      }
+      else if (text[i] == '>') {
+        *end = i + 1;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** The value of attribute `name` in the tag `tag`, copied into `out` (empty when the tag has none that fits). */
+static void tag_attribute(const char * tag, size_t length, const char * name, char * out, size_t size) {
+  size_t n = strlen(name);
+  out[0] = 0;
+  for (size_t i = find(tag, length, 0, name); i < length; i = find(tag, length, i + 1, name)) {
+    size_t j = i + n;
+    char quote;
+    size_t end;
+    if (!i || !strchr(" \t\r\n", tag[i - 1])) {
+      continue;
+    }
+    while (j < length && strchr(" \t\r\n", tag[j])) {
+      j++;
+    }
+    if (j >= length || tag[j] != '=') {
+      continue;
+    }
+    for (j++; j < length && strchr(" \t\r\n", tag[j]); j++) {
+    }
+    if (j >= length || (tag[j] != '"' && tag[j] != '\'')) {
+      return;
+    }
+    quote = tag[j++];
+    for (end = j; end < length && tag[end] != quote; end++) {
+    }
+    if (end - j < size) {
+      memcpy(out, tag + j, end - j);
+      out[end - j] = 0;
+    }
+    return;
+  }
+}
+
+static unsigned byte_of(double v) {
+  return (unsigned)(unit01(v) * 255.0 + 0.5);
+}
+
+/** `picture` under `map` as a silhouette in `tint`, as a shadow and the mask of `background-clip: text` take a color glyph. */
+static GLAYPAINT_Result tinted(GLAYPAINT_Text * t, const GSHSCENE_Resource * picture, const GSHGEOM_Map * map, const double * tint) {
+  GSHSCENE_Filter filter;
+  GSHSCENE_Filter_Primitive p;
+  static const GSHSCENE_Filter_Input source = {GSHSCENE_FILTER_INPUT_SOURCE_GRAPHIC, 0};
+  const GSHSCENE_Resource * res = NULL;
+  double values[20] = {0};
+  GLAYPAINT_Result r;
+  values[4] = unit01(tint[0]);
+  values[9] = unit01(tint[1]);
+  values[14] = unit01(tint[2]);
+  values[18] = unit01(tint[3]);
+  memset(&p, 0, sizeof p);
+  p.kind = GSHSCENE_FILTER_COLOR_MATRIX;
+  p.mode = GSHSCENE_FILTER_MATRIX_MATRIX;
+  p.value_count = 20;
+  p.values = values;
+  p.input_count = 1;
+  p.inputs = &source;
+  memset(&filter, 0, sizeof filter);
+  filter.region_mode = GSHSCENE_FILTER_REGION_AUTO;
+  filter.color_space = GSHSCENE_FILTER_SPACE_SRGB;
+  filter.primitive_count = 1;
+  filter.primitives = &p;
+  if ((r = from_scene(gshscene_store_intern_filter(t->h.store, &filter, &res))) != GLAYPAINT_OK) {
+    return r;
+  }
+  r = glaypaint__filter_group_push(t->h.list, res, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+  if (r == GLAYPAINT_OK) {
+    GSHSCENE_Result sr = gshscene_list_instance(t->h.list, picture, map, 0, 0.0), q = gshscene_list_group_pop(t->h.list);
+    r = from_scene(sr != GSHSCENE_OK ? sr : q);
+  }
+  gshscene_resource_release(res);
+  return r;
+}
+
+/**
+ * The document that draws glyph `glyph` alone (OpenType, "SVG", "Glyph identifiers"): the font's document as definitions, and a
+ * `use` of its element `glyphID`, in a viewport of three ems with the glyph origin one em in and two down, a font unit to a unit.
+ * The text color is `currentColor`, the palette's entries are the variables `--colorN`, and the initial fill is black.
+ */
+static void glyph_document(GLAYPAINT_Text * t, Buffer * b, const char * text, size_t length, uint32_t glyph, double upem,
+    const double rgba[4], const TextPalette * pal) {
+  size_t start = 0, end = 0;
+  char id[32], mine[32], box[128];
+  if (!root_tag(text, length, &start, &end)) {
+    return;
+  }
+  putf(t, b, "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"%.9g %.9g %.9g %.9g\"", -upem,
+      -2 * upem, 3 * upem, 3 * upem);
+  putf(t, b, " color=\"rgb(%u,%u,%u)\" style=\"", byte_of(rgba[0]), byte_of(rgba[1]), byte_of(rgba[2]));
+  for (size_t i = 0; pal && i < pal->count; i++) {
+    const double * c = pal->rgba[i];
+    putf(t, b, "--color%zu:rgba(%u,%u,%u,%.6g);", i, byte_of(c[0]), byte_of(c[1]), byte_of(c[2]), unit01(c[3]));
+  }
+  putf(t, b, "\"><defs>");
+  tag_attribute(text + start, end - start, "id", id, sizeof id);
+  snprintf(mine, sizeof mine, "glyph%u", (unsigned)glyph);
+  put(t, b, text + start, 4); /* "<svg" */
+  if (!strcmp(id, mine) && find(text + start, end - start, 0, "overflow") == end - start) {
+    putf(t, b, " overflow=\"visible\"");
+  }
+  put(t, b, text + start + 4, length - start - 4);
+  putf(t, b, "</defs>");
+  tag_attribute(text + start, end - start, "viewBox", box, sizeof box);
+  {
+    double v[4];
+    char * at = box;
+    int got = 0;
+    for (; got < 4; got++) {
+      char * next;
+      while (*at == ' ' || *at == ',') {
+        at++;
+      }
+      v[got] = strtod(at, &next); /* the C locale's decimal point, which these numbers have */
+      if (next == at) {
+        break;
+      }
+      at = next;
+    }
+    if (got == 4 && v[2] > 0 && v[3] > 0 && strcmp(id, mine)) {
+      const double scale = upem / (v[2] > v[3] ? v[2] : v[3]);
+      putf(t, b, "<g transform=\"scale(%.9g) translate(%.9g %.9g)\"><use xlink:href=\"#%s\"/></g></svg>", scale, -v[0], -v[1], mine);
+      return;
+    }
+  }
+  putf(t, b, "<use xlink:href=\"#%s\" width=\"%.9g\" height=\"%.9g\"/></svg>", mine, upem, upem);
+}
+
+GLAYPAINT_Result glaypaint__text_svg_glyph(GLAYPAINT_Text * t, const TextFace * face, const GMARK_CSS_Computed_Style * style, uint32_t glyph,
+    double size, size_t node, const GSHGEOM_Map * map, const TextPalette * pal, const double rgba[4], const double * tint, bool * drawn) {
+  GFNT_SvgDocument doc;
+  GFNT_Blob * blob = NULL;
+  GLAYPAINT_Surface surface;
+  const GSHSCENE_Resource * picture = NULL;
+  Buffer b = {NULL, 0, 0, false};
+  const char * text;
+  size_t length;
+  uint16_t upem = 0;
+  bool found = false;
+  GLAYPAINT_Result r;
+  *drawn = false;
+  if (!(size > 0) || gfnt_face_glyph_svg(face->face, glyph, &doc, &found, NULL) != GFNT_OK || !found ||
+      gfnt_face_units_per_em(face->face, &upem, NULL) != GFNT_OK || !upem) {
+    return GLAYPAINT_OK;
+  }
+  text = (const char *)doc.data;
+  length = doc.length;
+  if (doc.compressed) {
+    GFNT_Result f = gfnt_svg_document_inflate(face->face, &doc, NULL, &blob, NULL);
+    if (f != GFNT_OK) {
+      return f == GFNT_ERR_OOM || f == GFNT_ERR_LIMIT ? from_font(f) : GLAYPAINT_OK; /* a document that does not inflate: the outline */
+    }
+    text = (const char *)gfnt_blob_data(blob);
+    length = gfnt_blob_size(blob);
+  }
+  if ((r = t->h.surface(t->h.user, node, &surface)) == GLAYPAINT_OK) {
+    glyph_document(t, &b, text, length, glyph, upem, rgba, pal);
+    if (b.failed) {
+      r = GLAYPAINT_ERR_OOM;
+    }
+    else if (b.n) {
+      r = glaypaint__svg_image(&surface, style, b.p, b.n, NULL, 3 * size, 3 * size, 0, 0, &picture);
+    }
+  }
+  text_free(t, b.p);
+  gfnt_blob_destroy(blob);
+  if (r == GLAYPAINT_OK && picture && (r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
+    r = tint ? tinted(t, picture, map, tint) : from_scene(gshscene_list_instance(t->h.list, picture, map, 0, 0.0));
+    *drawn = r == GLAYPAINT_OK;
+  }
+  gshscene_resource_release(picture);
   return r;
 }
