@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scrollbar-chromium-radius-bars</title>
+<meta name="spec" content="css-scrollbars-1 §scrollbar-color">
+<meta name="spec" content="css-overflow-3 §scrollbar-gutter-property">
+<meta name="assert" content="With nothing but the bars drawn, Chromium draws the scrollbars of a box with a border radius unclipped at the rounded corner: the track runs square into the corner, over the curve of the border. CSS Scrollbars 1 and CSS Overflow 3 say nothing of a rounded corner next to a scrollbar (Firefox squares the corner), so the painter follows Chromium here.">
+<meta name="oracle" content="chromium the platform scrollbar is the browser's own; the thickness is chromium's">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; scrollbar-color: #ff0000 #ff0000; overflow: scroll; border-radius: 50px; }
+</style>
+<div class=s></div>

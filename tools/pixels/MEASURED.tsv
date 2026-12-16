@@ -909,7 +909,7 @@ transform-perspective-translatez	0	0	40000	0
 transform-perspective-webkit	54	275	40000	3
 transform-radius	70	376	40000	1
 transform-root-canvas	0	0	40000	0
-transform-root-canvas-image	5	132	40000	1
+transform-root-canvas-image	5	136	40000	1
 transform-rotate-45	12	75	40000	1
 transform-rotate-quarter	0	0	40000	0
 transform-rotate-units	10	24	40000	1
