@@ -644,9 +644,9 @@ distance, in either browser: the line height of neither box is read.
 * **Followed: Firefox, the specification's.** css-ruby-1's sample style sheet (default-ua-ruby) gives `rt` and `rtc` `line-height: 1`,
   and the annotation container's `line-height` does not apply. The case `ruby-annotation-metrics` sets the test face whose result the
   readings split most (`-ascent256`, an ascent and descent of a quarter em each, where Chromium's annotation overlaps the base's em
-  box) over and under; `layout-inline`'s `ruby_em_leading`, which `layout` sets, is what makes ours follow it. Not in the case: Lato
-  (ours stands one pixel further out than Firefox, and its base a pixel higher, at 40 px over a 100 px line) and `-descent0` (a
-  pixel off, at a half-pixel distance), which are owed.
+  box) over and under; `layout-inline`'s `ruby_em_leading`, which `layout` sets, is what makes ours follow it. The case
+  `ruby-annotation-lato` sets Lato at 40 px over a 100 px line, where the annotation over it stands where both browsers put it
+  and Firefox alone puts the base a pixel lower. `-descent0` (a pixel off, at a half-pixel distance) is not in a case.
 
 ## 23. 3D rendering contexts, drawn
 

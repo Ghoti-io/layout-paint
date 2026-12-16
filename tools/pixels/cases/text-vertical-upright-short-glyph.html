@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-vertical-upright-short-glyph</title>
+<meta name="spec" content="css-writing-modes-4 §vertical-orientations">
+<meta name="assert" content="Upright glyphs of a font with no vertical metrics stand on an origin at the ascent, whatever their own boxes are.">
+<meta name="pixel-viewport" content="200 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 30px/50px Ahem; color: #000; }
+p { writing-mode: vertical-rl; text-orientation: upright; margin: 0; position: absolute; top: 10px; left: 20px; }
+</style>
+<p>XÉpXX</p>

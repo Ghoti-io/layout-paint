@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ruby-annotation-lato</title>
+<meta name="spec" content="css-ruby-1 §default-ua-ruby">
+<meta name="assert" content="An annotation is set with line-height: 1, so it and the base it stands over are the em box of their face: where a face's ascent and descent add up to more or less than the em, the annotation stands the half-leaded ascent of its base and the half-leaded descent of its own line from the base's baseline.">
+<meta name="pixel-viewport" content="360 220">
+<meta name="oracle" content="chromium Firefox puts the base of a Lato line one pixel lower; the annotation over it stands where both put it">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; left: 10px; color: #222; }
+rt { font-size: 50%; color: #c00; }
+.a { top: 10px; font: 40px/100px Lato; }
+.r { left: 190px; }
+</style>
+<div class="a"><ruby>AAAA<rt>BB</rt></ruby></div>
