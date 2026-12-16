@@ -784,7 +784,8 @@ Where `-webkit-text-stroke-width` is above 0 that stroke is what is drawn and `s
 **Images.** `fill-image` and `stroke-image` are layered as background images are (the same tiling code), in the area
 `fill-origin` / `stroke-origin` names: the nearest element that does not say `match-parent`, else the initial containing block;
 `fill-box` is the box of the glyph outlines of that element's in-flow and floated text, `stroke-box` that grown by the stroke's
-outset. `fill-break: clone` takes each line's fragment alone. A layer is painted into a group and cut to the run's shapes, or to
+outset. The area stays with its element: text scrolled or transformed below it moves over the image, as it moves over the
+element's background. `fill-break: clone` takes each line's fragment alone. A layer is painted into a group and cut to the run's shapes, or to
 its stroke, by a destination-in group. The fill color is under the images only where the last layer has none or an invalid one.
 
 **Stroke geometry.** The draft's `center`, `inset`, `outset` are the scene's alignments; `inset` ignores the join and the miter

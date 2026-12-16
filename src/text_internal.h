@@ -107,10 +107,11 @@ struct GLAYPAINT_Text {
   size_t walk_taken_cap, walk_taken_count;
   /**
    * The text of a box is being measured for a `fill-box` or `stroke-box` area: nothing is drawn, and what each run covers is added to
-   * `measured` (x0, y0, x1, y1, the page's device px). `measure_line` keeps one line's (`clone`).
+   * `measured` (x0, y0, x1, y1, the device px of `measured_node`). `measure_line` keeps one line's (`clone`).
    */
   bool measure_on, measure_stroke;
   double measured[4];
+  size_t measured_node; ///< The chain of the box being measured, in whose coordinates `measured` is.
   const void * measure_line;
   /** The box of the line's item being drawn: what a mark of the line takes its areas from. */
   const GLAY_Box * line_box;

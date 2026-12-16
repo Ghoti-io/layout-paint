@@ -27,6 +27,7 @@
  * The readings of places the drafts leave open are in documentation/design.md, "Fill and stroke of text".
  */
 
+#include <math.h>
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "fillstroke.h"
@@ -327,6 +328,32 @@ static void map_bounds(TAff m, const double in[4], double out[4]) {
   }
 }
 
+/**
+ * The map from the local device px of chain `from` to that of chain `to`: what is under `from` (scrolled or transformed) in the
+ * coordinates of `to`. False where `to` is flattened to nothing, and nothing under it can be placed.
+ */
+static bool relative_map(const GLAYPAINT_Text * t, size_t from, size_t to, TAff * out) {
+  double m[6], n[6];
+  if (from == to) {
+    *out = (TAff){1, 0, 0, 1, 0, 0};
+    return true;
+  }
+  t->h.node_map(t->h.user, from, m);
+  t->h.node_map(t->h.user, to, n);
+  const double det = n[0] * n[3] - n[1] * n[2];
+  if (!(fabs(det) > 1e-12)) {
+    return false;
+  }
+  const double e = m[4] - n[4], f = m[5] - n[5];
+  out->a = (n[3] * m[0] - n[2] * m[1]) / det;
+  out->b = (n[0] * m[1] - n[1] * m[0]) / det;
+  out->c = (n[3] * m[2] - n[2] * m[3]) / det;
+  out->d = (n[0] * m[3] - n[1] * m[2]) / det;
+  out->e = (n[3] * e - n[2] * f) / det;
+  out->f = (n[0] * f - n[1] * e) / det;
+  return true;
+}
+
 static void join_bounds(double into[4], const double b[4]) {
   into[0] = b[0] < into[0] ? b[0] : into[0];
   into[1] = b[1] < into[1] ? b[1] : into[1];
@@ -390,27 +417,23 @@ GLAYPAINT_Result glaypaint__textpaint_measure(GLAYPAINT_Text * t, const GLAYPAIN
     return r;
   }
   map_bounds(run->local, box, page);
-  join_bounds(t->measured, page);
+  TAff to_owner;
+  if (relative_map(t, run->glyphs->node, t->measured_node, &to_owner)) {
+    const double in_run[4] = {page[0], page[1], page[2], page[3]};
+    map_bounds(to_owner, in_run, page);
+    join_bounds(t->measured, page);
+  }
   return GLAYPAINT_OK;
 }
 
-/** Whether two chains move what is under them alike, so that a rectangle of one stands where it should in the other. */
-static bool same_place(const GLAYPAINT_Text * t, size_t a, size_t b) {
-  double m[6], n[6];
-  if (a == b) {
-    return true;
-  }
-  t->h.node_map(t->h.user, a, m);
-  t->h.node_map(t->h.user, b, n);
-  return memcmp(m, n, sizeof m) == 0;
-}
-
 /**
- * The positioning area of `fill-origin` or `stroke-origin` for the run's box, as a rectangle in the page's device px: the nearest
- * element that does not say `match-parent` gives it, and with none it is the initial containing block. False with a refusal where the
- * painter cannot say.
+ * The positioning area of `fill-origin` or `stroke-origin` for the run's box: the nearest element that does not say `match-parent`
+ * gives it, and with none it is the initial containing block. It is a rectangle in the device px of the chain `*node`, the one the
+ * element is painted in: text scrolled or transformed below the element moves over an image that stays with the element, as it moves
+ * over the element's background. False with a refusal where the painter cannot say.
  */
-static GLAYPAINT_Result area_of(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, bool stroke, double area[4], bool * ok) {
+static GLAYPAINT_Result area_of(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, bool stroke, double area[4], size_t * node,
+    bool * ok) {
   const GMARK_CSS_Property_Id origin = stroke ? t->p.stroke_origin : t->p.fill_origin;
   const GMARK_CSS_Property_Id brk = stroke ? t->p.stroke_break : t->p.fill_break;
   const char * name = stroke ? "stroke-origin" : "fill-origin";
@@ -434,9 +457,7 @@ static GLAYPAINT_Result area_of(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun *
     }
   }
   if (!owner) {
-    if (!same_place(t, run->glyphs->node, 0)) {
-      return t->h.refuse(t->h.user, name, "5.12.1"); /* scrolled or transformed: the block does not move with the text */
-    }
+    *node = 0;
     area[0] = area[1] = 0;
     area[2] = t->h.viewport_w * t->h.dpr;
     area[3] = t->h.viewport_h * t->h.dpr;
@@ -451,6 +472,9 @@ static GLAYPAINT_Result area_of(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun *
     if (slice) {
       return t->h.refuse(t->h.user, stroke ? "stroke-break" : "fill-break", "5.12.1");
     }
+    GLAYPAINT_BoxRects own;
+    *node = t->h.box_rects(t->h.user, owner, NULL, &own) ? own.node : run->glyphs->node;
+    t->measured_node = *node;
     t->measured[0] = t->measured[1] = 1e300;
     t->measured[2] = t->measured[3] = -1e300;
     if ((r = t->h.measure(t->h.user, owner, clone ? run->glyphs->line : NULL, stroke_box)) != GLAYPAINT_OK) {
@@ -464,8 +488,7 @@ static GLAYPAINT_Result area_of(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun *
     GLAYPAINT_BoxRects rects;
     double inset[4] = {0, 0, 0, 0};
     const bool border = glaypaint__is_keyword(v, "border-box");
-    if (!t->h.box_rects(t->h.user, owner, clone ? run->glyphs->line : NULL, &rects) || (slice && rects.count > 1) ||
-        !same_place(t, rects.node, run->glyphs->node)) {
+    if (!t->h.box_rects(t->h.user, owner, clone ? run->glyphs->line : NULL, &rects) || (slice && rects.count > 1)) {
       return t->h.refuse(t->h.user, rects.count > 1 && slice ? (stroke ? "stroke-break" : "fill-break") : name, "5.12.1");
     }
     if (!border) {
@@ -480,6 +503,7 @@ static GLAYPAINT_Result area_of(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun *
     area[1] = rects.rect[1] + inset[0];
     area[2] = rects.rect[2] - inset[1];
     area[3] = rects.rect[3] - inset[2];
+    *node = rects.node;
     *ok = true;
   }
   return GLAYPAINT_OK;
@@ -692,7 +716,9 @@ static GLAYPAINT_Result image_layer(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
   double area[4], ink[4], page[4], grow = run->bold / 2;
   bool ok, some;
   GLAYPAINT_Result r;
-  if ((r = area_of(t, run, stroke, area, &ok)) != GLAYPAINT_OK || !ok) {
+  size_t at;
+  TAff placed;
+  if ((r = area_of(t, run, stroke, area, &at, &ok)) != GLAYPAINT_OK || !ok) {
     return r;
   }
   if (stroke) {
@@ -704,6 +730,13 @@ static GLAYPAINT_Result image_layer(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
     return r;
   }
   map_bounds(run->local, ink, page);
+  if (!relative_map(t, run->glyphs->node, at, &placed)) {
+    return GLAYPAINT_OK; /* The element is flattened, and its image with it. */
+  }
+  {
+    const double in_run[4] = {page[0], page[1], page[2], page[3]};
+    map_bounds(placed, in_run, page);
+  }
   memset(&ids, 0, sizeof ids);
   ids.image = stroke ? t->p.stroke_image : t->p.fill_image;
   ids.repeat = stroke ? t->p.stroke_repeat : t->p.fill_repeat;
@@ -723,7 +756,7 @@ static GLAYPAINT_Result image_layer(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
   g.canvas_rect.w = page[2] - page[0] + 2;
   g.canvas_rect.h = page[3] - page[1] + 2;
   g.zoom = gmark_css_computed_effective_zoom(run->glyphs->paint_style);
-  if ((r = t->h.surface(t->h.user, run->glyphs->node, &surface)) != GLAYPAINT_OK) {
+  if ((r = t->h.surface(t->h.user, at, &surface)) != GLAYPAINT_OK) {
     return r;
   }
   if ((r = push(t, opacity, GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {

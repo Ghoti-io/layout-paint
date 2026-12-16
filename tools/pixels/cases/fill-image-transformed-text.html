@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fill-image-transformed-text</title>
+<meta name="spec" content="fill-stroke-3 §fill-origin">
+<meta name="assert" content="The image of an element's fill stays with the element while text transformed below it moves over the image, whether the area is a box of the element, the box of its text, or the initial containing block.">
+<meta name="pixel-viewport" content="200 120">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="fill-image-transformed-text-ref">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; font: 20px/20px Ahem; width: 160px; white-space: nowrap; }
+span { display: inline-block; }
+</style>
+<div style="top:10px;fill-origin:border-box;fill-image:linear-gradient(90deg,#f00 50px,#00f 50px)"><span style="transform:translateX(30px)">XXXX</span></div>
+<div style="top:50px;fill-origin:fill-box;fill-image:linear-gradient(90deg,#f00 20%,#00f 20%)">XX<span style="transform:translateX(40px)">XX</span></div>
+<div style="top:90px;fill-image:linear-gradient(90deg,#f00 60px,#00f 60px)"><span style="transform:translateX(30px)">XXXX</span></div>
