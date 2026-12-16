@@ -711,7 +711,7 @@ All three are built from the shape waist's paths, clips, soft masks and group op
   solid whatever its style, in the color and width of the first side that has one (block-start, inline-start, block-end,
   inline-end). A box shadow is cast by the outer path (the stroke's outer edge, for one shape) and an inner one by what is outside
   the inner path; `overflow` clips to the inner path. The inner edge of one
-  shape's stroke is no clip the scene has, so that clip is a masked group, and a blend or backdrop filter under it is refused.
+  shape's stroke is no clip the scene has, so that clip is a masked group. A blend under it sees the page; a backdrop filter under it is refused.
 * **`url(#id)`.** `clip-path` and `mask-image` naming a `clipPath` or `mask` element of an inline SVG are built by the vector
   library's effects lowering; the page's cascaded declarations reach into that SVG (section 21). A `mask-border-source` naming a mask masks
   nothing, as both pinned browsers do.

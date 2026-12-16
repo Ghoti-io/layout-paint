@@ -3061,8 +3061,9 @@ static void list_set(Ctx * c, GSHSCENE_List * list) {
 }
 
 /**
- * Whether what `node` draws is under the overflow clip of a `border-shape` of one shape, which is a masked group: a blend or a
- * backdrop filter in it would see the group and not the page, so it is refused.
+ * Whether what `node` draws is under the overflow clip of a `border-shape` of one shape, which is a masked group. A group
+ * that blends is pushed outside it and sees the page; a backdrop filter is read inside it, where it would see the group and not the
+ * page, and the scene's sink reads no backdrop in a group that is not isolated, so it is refused.
  */
 static bool under_masked_overflow(const Ctx * c, size_t node) {
   if (node >= c->node_count) {
@@ -3100,7 +3101,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {
     return r;
   }
-  if ((e.blends || e.backdrop) && under_masked_overflow(c, it->node) && (r = refuse(c, "border-shape", "5.9.2")) != GLAYPAINT_OK) {
+  if (e.backdrop && under_masked_overflow(c, it->node) && (r = refuse(c, "border-shape", "5.9.2")) != GLAYPAINT_OK) {
     return r;
   }
   if (e.backdrop && (r = backdrop_draw(c, it, style, e.opacity)) != GLAYPAINT_OK) {
