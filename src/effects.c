@@ -30,6 +30,7 @@
 #include <ghoti.io/markup/tree.h>
 
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define SVG_NAMESPACE "http://www.w3.org/2000/svg"
@@ -42,6 +43,7 @@ typedef struct Source {
   GVEC_Effects * session;
   GVEC_Diagnostics diagnostics;
   GLAYPAINT_SvgHost host; /* the session keeps its options, whose callbacks use this */
+  GMARK_Tree_Document * joined; /* `svg` with the elements it references outside itself, where it does */
 } Source;
 
 struct GLAYPAINT_Effects {
@@ -69,6 +71,9 @@ static void source_free(const GLAYPAINT_Painter * painter, Source * s) {
   gvec_doc_free(s->doc);
   gvec_diagnostics_destroy(&s->diagnostics);
   glaypaint__svg_host_clear(&s->host);
+  if (s->joined) {
+    gmark_tree_document_free(s->joined);
+  }
   painter->allocator.free_fn(painter->allocator.ctx, s);
 }
 
@@ -163,41 +168,143 @@ static const GMARK_Tree_Node * external_element(const GLAYPAINT_Painter * painte
   return content->document_element(content->user, url, url_length, id, length);
 }
 
-/** Whether the subtree of `svg` references an element of the page that is outside it, which the lowering of the subtree cannot see. */
-static bool reaches_outside(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * svg) {
-  for (const GMARK_Tree_Node * n = svg; n; n = next_in(svg, n)) {
-    if (gmark_tree_node_kind(n) != GMARK_TREE_KIND_ELEMENT) {
-      continue;
-    }
-    for (size_t i = 0; i < gmark_tree_element_attribute_count(n); i++) {
-      GMARK_Tree_Attribute a;
-      const char * at = NULL;
-      size_t len = 0;
-      if (gmark_tree_element_attribute_at(n, i, &a) != GMARK_TREE_OK) {
-        continue;
-      }
-      if (strcmp(a.local, "href") == 0 && a.value_length > 1 && a.value[0] == '#') {
-        at = a.value + 1;
-        len = a.value_length - 1;
-      }
-      else if (a.value_length > 6 && strncmp(a.value, "url(#", 5) == 0) {
-        const char * end = memchr(a.value + 5, ')', a.value_length - 5);
-        if (end) {
-          at = a.value + 5;
-          len = (size_t)(end - at);
-        }
-      }
-      if (at) {
-        const GMARK_Tree_Node * target = element_of(painter, at, len);
-        for (; target && target != svg; target = gmark_tree_node_parent(target)) {
-        }
-        if (!target && element_of(painter, at, len)) {
-          return true;
-        }
+enum { MOST_ROOTS = 256 };
+
+static bool inside(const GMARK_Tree_Node * n, const GMARK_Tree_Node * const * roots, size_t count) {
+  for (; n; n = gmark_tree_node_parent(n)) {
+    for (size_t i = 0; i < count; i++) {
+      if (roots[i] == n) {
+        return true;
       }
     }
   }
   return false;
+}
+
+/**
+ * The elements of the page that the subtree of `svg` references outside itself, by `href` and `url()`, and those they reference:
+ * `roots[0]` is `svg` and the rest follow. Only elements of SVG count. `GLAYPAINT_ERR_LIMIT` for more than the array holds.
+ */
+static GLAYPAINT_Result reached(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * svg, const GMARK_Tree_Node ** roots, size_t * count) {
+  roots[0] = svg;
+  *count = 1;
+  for (size_t at = 0; at < *count; at++) {
+    for (const GMARK_Tree_Node * n = roots[at]; n; n = next_in(roots[at], n)) {
+      if (gmark_tree_node_kind(n) != GMARK_TREE_KIND_ELEMENT) {
+        continue;
+      }
+      for (size_t i = 0; i < gmark_tree_element_attribute_count(n); i++) {
+        GMARK_Tree_Attribute a;
+        size_t from = 0;
+        if (gmark_tree_element_attribute_at(n, i, &a) != GMARK_TREE_OK) {
+          continue;
+        }
+        while (from < a.value_length) {
+          const char * id = NULL;
+          size_t len = 0;
+          const GMARK_Tree_Node * target;
+          if (strcmp(a.local, "href") == 0 && a.value_length > 1 && a.value[0] == '#') {
+            id = a.value + 1;
+            len = a.value_length - 1;
+            from = a.value_length;
+          }
+          else {
+            const char * hit = NULL;
+            for (size_t k = from; k + 5 <= a.value_length && !hit; k++) {
+              hit = memcmp(a.value + k, "url(", 4) == 0 ? a.value + k + 4 : NULL;
+            }
+            if (!hit) {
+              break;
+            }
+            from = (size_t)(hit - a.value);
+            if (from < a.value_length && (*hit == '"' || *hit == '\'')) {
+              hit++;
+            }
+            if (hit >= a.value + a.value_length || *hit != '#') {
+              continue;
+            }
+            id = ++hit;
+            while (hit + len < a.value + a.value_length && hit[len] != ')' && hit[len] != '"' && hit[len] != '\'') {
+              len++;
+            }
+          }
+          target = element_of(painter, id, len);
+          if (target && is_svg_element(target) && !inside(target, roots, *count)) {
+            if (*count == MOST_ROOTS) {
+              return GLAYPAINT_ERR_LIMIT;
+            }
+            roots[(*count)++] = target;
+          }
+        }
+      }
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+static int by_copy(const void * a, const void * b) {
+  const uintptr_t x = (uintptr_t)((const GLAYPAINT_SvgCopy *)a)->copy, y = (uintptr_t)((const GLAYPAINT_SvgCopy *)b)->copy;
+  return x < y ? -1 : x > y;
+}
+
+/** Record which element of `original`'s subtree each element of its clone `copy` is, for the page's cascade. */
+static GLAYPAINT_Result map_copies(const GLAYPAINT_Painter * painter, GLAYPAINT_SvgHost * host, const GMARK_Tree_Node * original,
+    const GMARK_Tree_Node * copy) {
+  const GLAYPAINT_Allocator * al = &painter->allocator;
+  const GMARK_Tree_Node * o = original, * c = copy;
+  for (; o && c; o = next_in(original, o), c = next_in(copy, c)) {
+    if (host->copy_count == host->copy_capacity) {
+      size_t cap = host->copy_capacity ? host->copy_capacity * 2 : 32;
+      GLAYPAINT_SvgCopy * grown = al->realloc_fn(al->ctx, host->copies, cap * sizeof *grown);
+      if (!grown) {
+        return GLAYPAINT_ERR_OOM;
+      }
+      host->copies = grown;
+      host->copy_capacity = cap;
+    }
+    host->copies[host->copy_count].copy = c;
+    host->copies[host->copy_count++].original = o;
+  }
+  return GLAYPAINT_OK;
+}
+
+/**
+ * A document of `roots[0]` with the other roots in a `defs` of it, where a reference finds them: the lowering reads one tree
+ * (SVG 2, "References": an id of the whole document).
+ */
+static GLAYPAINT_Result join(const GLAYPAINT_Painter * painter, GLAYPAINT_SvgHost * host, const GMARK_Tree_Node * const * roots, size_t count,
+    GMARK_Tree_Document ** out) {
+  GMARK_Tree_Document * doc = NULL;
+  GMARK_Tree_Node * top = NULL, * defs = NULL, * copy = NULL;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  if (gmark_tree_document_new(NULL, &doc) != GMARK_TREE_OK || gmark_tree_clone(doc, roots[0], true, &top) != GMARK_TREE_OK ||
+      gmark_tree_append_child(gmark_tree_document_root(doc), top) != GMARK_TREE_OK ||
+      gmark_tree_create_element(doc, gmark_tree_element_namespace(roots[0]), NULL, "defs", &defs) != GMARK_TREE_OK) {
+    r = GLAYPAINT_ERR_OOM;
+  }
+  if (r == GLAYPAINT_OK) {
+    r = map_copies(painter, host, roots[0], top);
+  }
+  if (r == GLAYPAINT_OK && gmark_tree_append_child(top, defs) != GMARK_TREE_OK) {
+    r = GLAYPAINT_ERR_OOM;
+  }
+  for (size_t i = 1; r == GLAYPAINT_OK && i < count; i++) {
+    if (gmark_tree_clone(doc, roots[i], true, &copy) != GMARK_TREE_OK || gmark_tree_append_child(defs, copy) != GMARK_TREE_OK) {
+      r = GLAYPAINT_ERR_OOM;
+    }
+    else {
+      r = map_copies(painter, host, roots[i], copy);
+    }
+  }
+  if (r != GLAYPAINT_OK) {
+    gmark_tree_document_free(doc);
+    return r;
+  }
+  if (host->copy_count) {
+    qsort(host->copies, host->copy_count, sizeof *host->copies, by_copy);
+  }
+  *out = doc;
+  return GLAYPAINT_OK;
 }
 
 /** The document and session of the `svg` element `svg`, made once. */
@@ -233,7 +340,19 @@ static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_
   load.allocator = al;
   memset(&lower, 0, sizeof lower);
   glaypaint__svg_options(&src->host, s, &load, &lower, page); /* the page's sheets do not reach another document */
-  r = gvec_doc_load_tree(svg, &load, &src->diagnostics, &src->doc);
+  if (page) {
+    const GMARK_Tree_Node * roots[MOST_ROOTS];
+    size_t count = 0;
+    GLAYPAINT_Result q = reached(e->painter, svg, roots, &count);
+    if (q == GLAYPAINT_OK && count > 1) {
+      q = join(e->painter, &src->host, roots, count, &src->joined);
+    }
+    if (q != GLAYPAINT_OK) {
+      source_free(e->painter, src);
+      return q;
+    }
+  }
+  r = gvec_doc_load_tree(src->joined ? gmark_tree_document_element(src->joined) : svg, &load, &src->diagnostics, &src->doc);
   if (r == GVEC_OK) {
     r = gvec_effects_create(src->doc, &lower, &src->diagnostics, &src->session);
   }
@@ -296,9 +415,6 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_
   if (!svg) {
     /* No such element of an `svg` element: the reference names nothing the box can be drawn with. */
     return GLAYPAINT_OK;
-  }
-  if (page && reaches_outside(s->painter, svg)) {
-    return glaypaint_report_refuse(s->report, property, REFUSAL_OWNER);
   }
   if ((r = source_of(s, svg, page, &src)) != GLAYPAINT_OK) {
     return r;

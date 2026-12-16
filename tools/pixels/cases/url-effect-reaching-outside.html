@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>url-effect-reaching-outside</title>
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="assert" content="A clipPath that uses a shape of another svg element, and a mask filled by another's gradient, find them.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; top: 20px; width: 60px; height: 60px; background: #06c; }
+.a { left: 20px; clip-path: url(#c); }
+.b { left: 110px; clip-path: url(#d); }
+#p { clip-rule: evenodd; }
+</style>
+<svg width="0" height="0" style="position:absolute"><defs><path id="p" d="M0 0H60V60H0z M15 15H45V45H15z"/><rect id="q" width="30" height="60"/></defs></svg>
+<svg width="0" height="0" style="position:absolute"><clipPath id="c"><use href="#p"/></clipPath><clipPath id="d"><use href="#q"/></clipPath></svg>
+<div class=a></div><div class=b></div>

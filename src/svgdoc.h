@@ -34,6 +34,11 @@
 
 #include <ghoti.io/vector/vector.h>
 
+/** An element of a tree made for vector, and the page's element it is a copy of. */
+typedef struct GLAYPAINT_SvgCopy {
+  const GMARK_Tree_Node * copy, * original;
+} GLAYPAINT_SvgCopy;
+
 /** What vector's callbacks need: the surface that draws, and the first failure that a callback could only report as vector's. */
 typedef struct GLAYPAINT_SvgHost {
   GLAYPAINT_Surface surface;
@@ -41,6 +46,8 @@ typedef struct GLAYPAINT_SvgHost {
   char * text; ///< The declarations of the last element asked about (the host style callback's answer).
   size_t text_length, text_capacity;
   double viewport_width, viewport_height; ///< Of an inline `svg`'s viewport, which the outermost element is sized to.
+  GLAYPAINT_SvgCopy * copies; ///< Where the document is a copy of parts of the page, sorted by `copy`; else NULL.
+  size_t copy_count, copy_capacity;
 } GLAYPAINT_SvgHost;
 
 /** Fill in the fonts, the host style (with `host_style`) and the foreignObject callback; `host` must outlive the document and its sessions. */

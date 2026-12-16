@@ -242,3 +242,4 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 179-cmyk-polarity-inverted	image-cmyk-jpeg	src/image.c	info->cmyk_polarity != GCOL_CMYK_POLARITY_REFLECTION;	info->cmyk_polarity == GCOL_CMYK_POLARITY_REFLECTION;
 180-custom-space-unasked-inside-a-mix	color-custom-space	src/color.c	if (color->kind == GMARK_CSS_COLOR_FUNCTION && color->space == GMARK_CSS_SPACE_CUSTOM) {\n    GMARK_CSS_Color_Value value;	if (color->kind == GMARK_CSS_COLOR_FUNCTION && color->space != GMARK_CSS_SPACE_CUSTOM) {\n    GMARK_CSS_Color_Value value;
 181-overflow-mask-refuses-a-blend	border-shape-overflow-blend	src/lower.c	if (e.backdrop && under_masked_overflow	if ((e.blends || e.backdrop) && under_masked_overflow
+182-effect-svg-not-joined	url-effect-reaching-outside	src/effects.c	if (q == GLAYPAINT_OK && count > 1) {	if (q == GLAYPAINT_OK && count > 99) {

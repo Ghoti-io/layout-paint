@@ -632,8 +632,11 @@ browser skips the one function and the other draws nothing at all.
 document. A `mask-image` of another document is a mask element where its fragment is a `mask` there, and otherwise an image. A
 reference the caller cannot follow names nothing.
 
-**Refused**, by name (owner 5.9.2): a `url()` effect whose SVG reaches outside its own SVG; a backdrop
-blur under a map that turns the box off the axes, and a backdrop list with a `url()` among other functions or under a skew.
+An effect's SVG that references elements of another `svg` of the page is lowered as a copy holding those elements, styled as
+their originals are.
+
+**Refused**, by name (owner 5.9.2): a backdrop blur under a map that turns the box off the axes, and a backdrop list with a
+`url()` under a skew.
 
 **Spread of stroked and color text.** A shadow's spread (or an inner shadow's erosion) of stroked text widens (narrows) the stroke
 and the outlines with round corners; of color glyphs, and of a dashed stroke, it dilates (erodes) the silhouette as a whole, whose
@@ -715,7 +718,7 @@ All three are built from the shape waist's paths, clips, soft masks and group op
 * **`url(#id)`.** `clip-path` and `mask-image` naming a `clipPath` or `mask` element of an inline SVG are built by the vector
   library's effects lowering; the page's cascaded declarations reach into that SVG (section 21). A `mask-border-source` naming a mask masks
   nothing, as both pinned browsers do.
-* **Not built, and who owns it** (5.9.2). A `clip-path` or mask that refers outside its own SVG; a blend or `backdrop-filter` inside an `overflow` clip along one `border-shape`. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
+* **Not built, and who owns it** (5.9.2). A `backdrop-filter` inside an `overflow` clip along one `border-shape`. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
   `mask-clip-text` case records.
 
 ## 19. Color scheme, forced colors, highlights and widgets

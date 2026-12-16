@@ -125,6 +125,20 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
   for (const GMARK_Tree_Node * p = gmark_tree_node_parent(element); outer && p; p = gmark_tree_node_parent(p)) {
     outer = !is_svg(p, "svg");
   }
+  /* The page's cascade is of the page's elements: a copy is asked about as its original. */
+  for (size_t lo = 0, hi = h->copy_count; lo < hi;) {
+    const size_t mid = lo + (hi - lo) / 2;
+    if (h->copies[mid].copy == element) {
+      element = h->copies[mid].original;
+      break;
+    }
+    if ((uintptr_t)h->copies[mid].copy < (uintptr_t)element) {
+      lo = mid + 1;
+    }
+    else {
+      hi = mid;
+    }
+  }
   h->text_length = 0;
   memset(&error, 0, sizeof error);
   if (!tree || !tree->style || tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
@@ -324,6 +338,11 @@ void glaypaint__svg_host_clear(GLAYPAINT_SvgHost * host) {
   if (host->text) {
     host->surface.painter->allocator.free_fn(host->surface.painter->allocator.ctx, host->text);
     host->text = NULL;
+  }
+  if (host->copies) {
+    host->surface.painter->allocator.free_fn(host->surface.painter->allocator.ctx, host->copies);
+    host->copies = NULL;
+    host->copy_count = 0;
   }
 }
 
