@@ -223,6 +223,13 @@ typedef struct GLAYPAINT_Content {
    * `*found` false: the frame shows nothing (a diagnostic of kind MISSING).
    */
   GLAYPAINT_Result (*frame)(void * user, GLAY_Node element, double width, double height, GLAYPAINT_Frame * out, bool * found);
+  /**
+   * The element with this `id` in another document: the one `url` names (`url_length` bytes, the URL as written without its
+   * fragment), or NULL. A `url()` of `filter`, `backdrop-filter`, `clip-path` or `mask-image` with a fragment that does not start
+   * with `#` is followed through it. The tree must stay unchanged until the painting ends. A NULL callback or result: the reference
+   * names nothing.
+   */
+  const GMARK_Tree_Node * (*document_element)(void * user, const char * url, size_t url_length, const char * id, size_t id_length);
 } GLAYPAINT_Content;
 
 /**

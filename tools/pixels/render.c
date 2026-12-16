@@ -170,6 +170,30 @@ static const GMARK_Tree_Node * content_element(void * user, const char * id, siz
   return element_by_id((GMARK_Tree_Document *)user, id, length);
 }
 
+/* The element `url`#`id` names in another document: an SVG file of the corpus's images, parsed once. */
+static const GMARK_Tree_Node * content_document_element(void * user, const char * url, size_t url_length, const char * id, size_t length) {
+  static GMARK_Tree_Document * other;
+  static char other_path[256];
+  char path[256];
+  (void)user;
+  if (url_length < 2 || url_length > 100 || memcmp(url, "/images/", 8) != 0) {
+    return NULL;
+  }
+  snprintf(path, sizeof path, "tools/pixels%.*s", (int)url_length, url);
+  if (!other || strcmp(path, other_path) != 0) {
+    size_t size = 0;
+    char * data = read_file(path, &size);
+    GMARK_XML_Error error;
+    memset(&error, 0, sizeof error);
+    if (gmark_xml_parse(data, size, NULL, &other, &error) != GMARK_XML_OK) {
+      die(path, "markup's XML parser refused it");
+    }
+    free(data);
+    strcpy(other_path, path);
+  }
+  return element_by_id(other, id, length);
+}
+
 #include "render_view.h"
 
 #include "render_images.h"
@@ -582,6 +606,7 @@ int main(int argc, char ** argv) {
     content.palette_values = &rp_palette_values;
     content.element = &content_element;
     content.element_node = &rn_element_node;
+    content.document_element = &content_document_element;
     content.foreign = &rn_foreign;
     content.frame = &rn_frame;
     rn_fonts(argv[2]);

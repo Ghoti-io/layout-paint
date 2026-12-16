@@ -621,7 +621,12 @@ border box as its input and mirrors it at the edges (the scene's mirrored edge m
 (`src/effects.c`). A reference to nothing that is a filter makes the whole list do nothing (Filter Effects 1), where one pinned
 browser skips the one function and the other draws nothing at all.
 
-**Refused**, by name (owner 5.9.2): a `url()` into another document (of `filter` and `clip-path`; of `mask-image` it is an image the caller supplies), or to an effect that reaches outside its own SVG; a backdrop
+**Another document.** A `url()` of `filter`, `clip-path` or `mask-image` whose fragment is not the page's own is followed through
+`GLAYPAINT_Content::document_element` (the URL without its fragment, and the id); the page's style sheets do not reach that
+document. A `mask-image` of another document is a mask element where its fragment is a `mask` there, and otherwise an image. A
+reference the caller cannot follow names nothing.
+
+**Refused**, by name (owner 5.9.2): a `url()` effect whose SVG reaches outside its own SVG; a backdrop
 blur under a map that turns the box off the axes, and a backdrop list with a `url()` among other functions or under a skew; a
 shadow with a spread, outer or `inset`, of text that has stroke paints of its own or color glyphs.
 
@@ -701,8 +706,7 @@ All three are built from the shape waist's paths, clips, soft masks and group op
 * **`url(#id)`.** `clip-path` and `mask-image` naming a `clipPath` or `mask` element of an inline SVG are built by the vector
   library's effects lowering; the page's cascaded declarations reach into that SVG (section 21). A `mask-border-source` naming a mask masks
   nothing, as both pinned browsers do.
-* **Not built, and who owns it** (5.9.2). `url()` into another document, and a `clip-path` or mask that refers outside its own
-  SVG; a blend or `backdrop-filter` inside an `overflow` clip along one `border-shape`. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
+* **Not built, and who owns it** (5.9.2). A `clip-path` or mask that refers outside its own SVG; a blend or `backdrop-filter` inside an `overflow` clip along one `border-shape`. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
   `mask-clip-text` case records.
 
 ## 19. Color scheme, forced colors, highlights and widgets

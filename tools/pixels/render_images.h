@@ -415,7 +415,7 @@ static GLAYPAINT_Result ri_content_image(void * user, const char * url, size_t l
   return GLAYPAINT_OK;
 }
 
-static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL, NULL, NULL, NULL, NULL};
+static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
 
 static void ri_free(void) {
   for (size_t i = 0; i < g_ri_count; i++) {

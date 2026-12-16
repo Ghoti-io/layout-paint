@@ -231,3 +231,4 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 168-svg-image-fragment-dropped	svg-image-fragment-view	src/svgdoc.c	  load.fragment = fragment;	  load.fragment = 0 ? fragment : NULL;
 169-highlight-own-paints-ignored	highlight-own-stroke	src/highlight.c	            layer->paints_own = true;	            layer->paints_own = false;
 170-replaced-wash-dropped	highlight-replaced-selection	src/highlight.c	      (*count)++;	      (void)0;
+171-external-url-id-truncated	url-external-clip-path	src/effects.c	return content->document_element(content->user, url, url_length, id, length);	return content->document_element(content->user, url, url_length, id, length - 1);

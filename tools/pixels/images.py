@@ -62,7 +62,7 @@ NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-
          "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png",
          "frame-12x12.png",
          "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png", "pq-8x8.png",
-         "both.svg", "ratio.svg", "fixed.svg")
+         "both.svg", "ratio.svg", "fixed.svg", "defs.svg")
 
 
 def chunk(kind, data):
@@ -293,6 +293,11 @@ MAKERS.update({
 
 
 MAKERS.update({
+    "defs.svg": lambda: ('<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0">'
+                         '<clipPath id="c" clipPathUnits="objectBoundingBox"><rect x="0.25" y="0.25" width="0.5" height="0.5"/></clipPath>'
+                         '<filter id="f" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" '
+                         'values="0 0 1 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 1 0"/></filter>'
+                         '<mask id="m" maskContentUnits="objectBoundingBox"><rect width="0.5" height="1" fill="#fff"/></mask></svg>\n').encode(),
     "both.svg": lambda: svg('width="40" height="20" viewBox="0 0 40 20"'),
     "ratio.svg": lambda: svg('viewBox="0 0 40 20"'),
     "fixed.svg": lambda: svg('width="40" height="20"'),

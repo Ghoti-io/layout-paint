@@ -50,6 +50,12 @@ bool glaypaint__is_url(const GMARK_CSS_Value * v);
  * the effect's resources are placed by. `out->state` is GVEC_EFFECT_NONE where nothing is to be done (no such element, or a form that is
  * refused by name, as `property`), else GVEC_EFFECT_APPLY or GVEC_EFFECT_HIDES. Release `out` with gvec_effect_release().
  */
+/**
+ * Whether the `mask-image` value `v` names a `mask` element rather than an image: any `url(#id)`, or a URL of another document whose
+ * fragment is a `mask` there.
+ */
+bool glaypaint__is_mask_reference(const GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v);
+
 GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_Rect * box, double zoom, const GMARK_CSS_Value * v,
     GVEC_Effect_Kind kind, uint32_t mask_mode, const char * property, GVEC_Effect * out, GLAYPAINT_Aff * local);
 

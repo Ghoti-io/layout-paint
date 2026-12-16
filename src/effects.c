@@ -152,6 +152,17 @@ static const GMARK_Tree_Node * next_in(const GMARK_Tree_Node * root, const GMARK
   return NULL;
 }
 
+/** The element `url`#`id` names in another document, through the caller. */
+static const GMARK_Tree_Node * external_element(const GLAYPAINT_Painter * painter, const char * url, size_t url_length, const char * id,
+    size_t length) {
+  const GLAYPAINT_Content * content = painter->content;
+  if (!content || content->size < offsetof(GLAYPAINT_Content, document_element) + sizeof content->document_element ||
+      !content->document_element) {
+    return NULL;
+  }
+  return content->document_element(content->user, url, url_length, id, length);
+}
+
 /** Whether the subtree of `svg` references an element of the page that is outside it, which the lowering of the subtree cannot see. */
 static bool reaches_outside(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * svg) {
   for (const GMARK_Tree_Node * n = svg; n; n = next_in(svg, n)) {
@@ -190,7 +201,7 @@ static bool reaches_outside(const GLAYPAINT_Painter * painter, const GMARK_Tree_
 }
 
 /** The document and session of the `svg` element `svg`, made once. */
-static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_Node * svg, Source ** out) {
+static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_Node * svg, bool page, Source ** out) {
   GLAYPAINT_Effects * e = s->effects;
   const GLAYPAINT_Allocator * al = &e->painter->allocator;
   GVEC_Load_Options load;
@@ -221,7 +232,7 @@ static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_
   memset(&load, 0, sizeof load);
   load.allocator = al;
   memset(&lower, 0, sizeof lower);
-  glaypaint__svg_options(&src->host, s, &load, &lower, true);
+  glaypaint__svg_options(&src->host, s, &load, &lower, page); /* the page's sheets do not reach another document */
   r = gvec_doc_load_tree(svg, &load, &src->diagnostics, &src->doc);
   if (r == GVEC_OK) {
     r = gvec_effects_create(src->doc, &lower, &src->diagnostics, &src->session);
@@ -235,6 +246,25 @@ static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_
   return GLAYPAINT_OK;
 }
 
+bool glaypaint__is_mask_reference(const GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v) {
+  const GMARK_Tree_Node * node;
+  const char * hash;
+  char id[ID_MAX];
+  size_t length = 0;
+  if (!glaypaint__is_url(v)) {
+    return false;
+  }
+  if (v->text.data[0] == '#') {
+    return true;
+  }
+  hash = memchr(v->text.data, '#', v->text.length);
+  if (!hash || !decode_id(hash + 1, (size_t)(v->text.data + v->text.length - (hash + 1)), id, &length)) {
+    return false;
+  }
+  node = external_element(painter, v->text.data, (size_t)(hash - v->text.data), id, length);
+  return is_svg_element(node) && strcmp(gmark_tree_element_local_name(node), "mask") == 0;
+}
+
 GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_Rect * box, double zoom, const GMARK_CSS_Value * v,
     GVEC_Effect_Kind kind, uint32_t mask_mode, const char * property, GVEC_Effect * out, GLAYPAINT_Aff * local) {
   const GMARK_Tree_Node * node, * svg = NULL;
@@ -243,19 +273,21 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_
   GLAYPAINT_Result r;
   char id[ID_MAX];
   size_t length = 0;
+  const char * hash;
+  bool page;
   double unit = s->dpr * zoom;
   memset(out, 0, sizeof *out);
   *local = glaypaint__aff_compose(s->map, glaypaint__aff_compose(glaypaint__aff_translate(box->x, box->y), glaypaint__aff_scale(unit, unit)));
   if (!glaypaint__is_url(v)) {
     return GLAYPAINT_ERR_INTERNAL;
   }
-  if (v->text.data[0] != '#') {
-    return glaypaint_report_refuse(s->report, property, REFUSAL_OWNER); /* an element of another document */
-  }
-  if (!s->effects || !decode_id(v->text.data + 1, v->text.length - 1, id, &length)) {
+  hash = memchr(v->text.data, '#', v->text.length);
+  if (!s->effects || !hash || !decode_id(hash + 1, (size_t)(v->text.data + v->text.length - (hash + 1)), id, &length)) {
     return glaypaint_report_refuse(s->report, property, REFUSAL_OWNER);
   }
-  node = element_of(s->painter, id, length);
+  page = hash == v->text.data;
+  node = page ? element_of(s->painter, id, length)
+              : external_element(s->painter, v->text.data, (size_t)(hash - v->text.data), id, length);
   for (; node; node = gmark_tree_node_parent(node)) {
     if (is_svg_element(node) && strcmp(gmark_tree_element_local_name(node), "svg") == 0) {
       svg = node;
@@ -265,10 +297,10 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_
     /* No such element of an `svg` element: the reference names nothing the box can be drawn with. */
     return GLAYPAINT_OK;
   }
-  if (reaches_outside(s->painter, svg)) {
+  if (page && reaches_outside(s->painter, svg)) {
     return glaypaint_report_refuse(s->report, property, REFUSAL_OWNER);
   }
-  if ((r = source_of(s, svg, &src)) != GLAYPAINT_OK) {
+  if ((r = source_of(s, svg, page, &src)) != GLAYPAINT_OK) {
     return r;
   }
   memset(&request, 0, sizeof request);

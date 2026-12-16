@@ -297,7 +297,7 @@ GLAYPAINT_Result glaypaint__mask_build(const GLAYPAINT_Surface * s, const GLAYPA
       p.border = NULL;
       /* The bottom layer is composited onto nothing: its operator is of no consequence. */
       r = composite_part(&inner, g, &p, i + 1 == count ? GSHSCENE_COMPOSITE_SRC_OVER : operator_of(item(composites, i)),
-          glaypaint__is_keyword(item(modes, i), "luminance"), is_fragment_url(item(images, i)) ? item(images, i) : NULL,
+          glaypaint__is_keyword(item(modes, i), "luminance"), glaypaint__is_mask_reference(s->painter, item(images, i)) ? item(images, i) : NULL,
           glaypaint__is_keyword(item(modes, i), "luminance") ? (uint32_t)GSHSCENE_MASK_LUMINANCE :
               glaypaint__is_keyword(item(modes, i), "alpha") ? (uint32_t)GSHSCENE_MASK_ALPHA : 0);
     }
