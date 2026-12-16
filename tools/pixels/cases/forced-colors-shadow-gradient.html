@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>forced-colors-shadow-gradient</title>
+<meta name="spec" content="css-color-adjust-1 §forced">
+<meta name="spec" content="css-color-adjust-1 §forced-colors-properties">
+<meta name="assert" content="In forced colors mode box-shadow and text-shadow compute to none and a background gradient is not drawn.">
+<meta name="forced-colors" content="light">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+.b { position: absolute; left: 10px; top: 10px; padding: 10px; background: linear-gradient(#fcc, #cfc); box-shadow: 8px 8px #00c; text-shadow: 4px 4px #c00; color: #06c; border: 5px solid #c00; }
+</style>
+<div class=b>XXXX</div>

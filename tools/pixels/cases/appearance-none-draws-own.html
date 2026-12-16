@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>appearance-none-draws-own</title>
+<meta name="spec" content="css-ui-4 §appearance-switching">
+<meta name="assert" content="A box whose appearance is none paints its own background and border, the widget painter not asked.">
+<meta name="oracle" content="analytic a widget is the platform's">
+<meta name="reference" content="appearance-none-draws-own-ref">
+<meta name="widget-painter" content="yes">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+.b { position: absolute; left: 10px; top: 10px; padding: 10px; appearance: none; background: #fcc; border: 5px solid #c00; }
+</style>
+<div class=b>XXXX</div>

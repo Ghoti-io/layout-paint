@@ -32,6 +32,7 @@
 #include <ghoti.io/layout-paint/painter.h>
 
 #include <ghoti.io/markup/css/css_color.h>
+#include <ghoti.io/markup/css/css_forced_colors.h>
 #include <ghoti.io/markup/css/css_computed.h>
 #include <ghoti.io/markup/css/css_registry.h>
 #include <ghoti.io/markup/css/css_value.h>
@@ -55,6 +56,7 @@ typedef struct GLAYPAINT_Props {
   GMARK_CSS_Property_Id visibility, color, box_sizing;
   GMARK_CSS_Property_Id overflow_x, overflow_y;
   GMARK_CSS_Property_Id backface_visibility, perspective;
+  GMARK_CSS_Property_Id print_color_adjust, appearance, accent_color, text_shadow;
 } GLAYPAINT_Props;
 
 /** One row of the table of what is not drawn yet (refused.inc), with the property's id in the registry. */
@@ -75,6 +77,11 @@ struct GLAYPAINT_Painter {
   size_t refused_count;
   const GLAYPAINT_Content * content;       ///< The caller's decoded pictures, or NULL (painter.h).
   bool scrollbar_buttons;                  ///< Arrow buttons at the ends of a scrollbar's track (painter.h).
+  const GLAYPAINT_Platform * platform;     ///< The platform's answers, or NULL (painter.h).
+  const GLAYPAINT_Highlights * highlights; ///< The frame's highlights, or NULL (painter.h).
+  const GLAYPAINT_Widgets * widgets;       ///< The toolkit's widget painter, or NULL (painter.h).
+  bool print_economy;                      ///< `print-color-adjust: economy` drops backgrounds (painter.h).
+  bool forced_backplate;                   ///< The forced colors backplate is drawn (painter.h).
   struct GLAYPAINT_ImageProps * images;    ///< The properties image.c, gradient.c and layer.c read, found on first use (paintimg.h).
 };
 
@@ -108,6 +115,26 @@ typedef enum GLAYPAINT_ColorKind {
  * @param style The style whose `color` a `currentcolor` takes.
  */
 GLAYPAINT_ColorKind glaypaint__read_color(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, double rgba[4]);
+
+/** Straight sRGB `rgba` of a browser's byte color: `raw` is red, green and blue in 0 to 255 and the alpha in 0 to 1 (see style.c). */
+void glaypaint__quantize_color(const double raw[4], double rgba[4]);
+
+/** Whether `v` is `currentcolor`, as a keyword or as a color. */
+bool glaypaint__is_currentcolor(const GMARK_CSS_Value * v);
+
+/** Whether the element's used color scheme is dark (Color Adjust 1, 2.3), as markup computed it; false for no style. */
+bool glaypaint__dark(const GMARK_CSS_Computed_Style * style);
+
+/** System color `name` (CSS Color 4 spelling) of the scheme in sRGB, from the platform option or the library's default palette. */
+bool glaypaint__system_color(const GLAYPAINT_Painter * painter, const char * name, bool dark, double rgba[4]);
+
+/**
+ * @brief The color `v` gives as the value of `property` of the element `element`, with forced colors mode applied: where the element's
+ * colors are forced (Color Adjust 1) and the property is one the draft forces, the forced system color, else what
+ * glaypaint__read_color() gives.
+ */
+GLAYPAINT_ColorKind glaypaint__read_forced(const GLAYPAINT_Painter * painter, GLAY_Node element, const GMARK_CSS_Computed_Style * style,
+    GMARK_CSS_Property_Id property, const GMARK_CSS_Value * v, double rgba[4]);
 
 /**
  * @brief A computed length as device pixels: the value times the style's effective zoom times `dpr`, a percentage of

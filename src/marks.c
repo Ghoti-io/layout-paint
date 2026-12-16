@@ -106,7 +106,7 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
 /** The color of a property of `style` that is a color (`text-emphasis-color`), `currentcolor` the style's. */
 static GLAYPAINT_Result style_color(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, GMARK_CSS_Property_Id property, double rgba[4],
     bool * ok) {
-  GLAYPAINT_ColorKind k = glaypaint__read_color(style, gmark_css_computed_root(style, property), rgba);
+  GLAYPAINT_ColorKind k = glaypaint__read_forced(t->h.painter, NULL, style, property, gmark_css_computed_root(style, property), rgba);
   *ok = false;
   if (k == GLAYPAINT_COLOR_OK) {
     *ok = true;

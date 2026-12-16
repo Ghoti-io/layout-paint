@@ -1,7 +1,7 @@
 # The painter's drawn-state table (documentation/design.md, section 7): every property the layout ledger gives a
 # painting share, with the ledger's paint_steps and whether the painter draws it. A drawn row is named by a pixel
 # case or a test. Rewritten by check-paint-ledger.py regenerate; a state is edited by hand.
--webkit-appearance	5	refused	5.6
+-webkit-appearance	5	drawn	-
 -webkit-backface-visibility	5b	drawn	-
 -webkit-background-clip	5	drawn	-
 -webkit-background-origin	5	drawn	-
@@ -31,8 +31,8 @@
 -webkit-transform	5b	drawn	-
 -webkit-transform-origin	5b	drawn	-
 -webkit-transform-style	5b	drawn	-
-accent-color	5	refused	5.6
-appearance	5	refused	5.6
+accent-color	5	drawn	-
+appearance	5	drawn	-
 backdrop-filter	5b	drawn	-
 backface-visibility	5b	drawn	-
 background-attachment	5	drawn	-
@@ -103,7 +103,7 @@ clip-path	5b	drawn	-
 clip-rule	5b	drawn	-
 color	5	drawn	-
 color-interpolation	5b	refused	5.12
-color-scheme	5	refused	5.6
+color-scheme	5	drawn	-
 column-rule-break	6,7	refused	6,7
 column-rule-color	6,7	refused	6,7
 column-rule-inset-cap-end	6,7	refused	6,7
@@ -139,7 +139,7 @@ fill-rule	5b	refused	5.12
 fill-size	5b	refused	5.12
 filter	5b	drawn	-
 font-palette	5	drawn	-
-forced-color-adjust	5	refused	5.6
+forced-color-adjust	5	drawn	-
 image-animation	5	drawn	-
 image-orientation	5	drawn	-
 image-rendering	5	drawn	-
@@ -193,7 +193,7 @@ perspective	5b	drawn	-
 perspective-origin	5b	drawn	-
 position	5	drawn	-
 position-visibility	5	drawn	-
-print-color-adjust	5	refused	5.6
+print-color-adjust	5	drawn	-
 rotate	5b	drawn	-
 row-rule-break	6,7	refused	6,7
 row-rule-color	6,7	refused	6,7

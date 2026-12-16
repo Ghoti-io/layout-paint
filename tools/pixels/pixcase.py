@@ -44,6 +44,19 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
                   analytic cases only, since a browser draws its own
   scrollbar-buttons  "yes": the render's painter draws arrow buttons at the ends of a scrollbar's track (an option of the painter,
                   off by default); analytic cases only
+  highlight       "KIND ID START END": the highlight pseudo-element KIND (selection, target-text, search-text, spelling-error,
+                  grammar-error) covers the first text child of the element ID from UTF-16 code unit START to END; or "custom NAME
+                  PRIORITY ID START END" for `::highlight(NAME)`, a registered highlight of that priority. Several declarations of one
+                  KIND (or one NAME) are the ranges of one highlight, in the order given (the later registered wins at equal
+                  priority). The browsers can be made to show only a selection and a registered highlight, so every other KIND is
+                  for an analytic case
+  forced-colors   "light" or "dark": forced colors mode with the emulation palette of that theme (Color Adjust 1; Chromium's
+                  emulation, Firefox's document colors preference); `dark` has no Firefox recording
+  color-scheme-pref  "dark": the user prefers a dark color scheme (prefers-color-scheme)
+  print-economy   "yes": the output is a print without background graphics (an option of the painter); analytic cases only
+  forced-backplate  "yes": the render's painter draws the forced colors backplate under text (an option); analytic cases only
+  widget-painter  "yes": the render installs a test widget painter, which draws a button (a filled rectangle in the accent color) for
+                  `appearance: button`; analytic cases only
 
 Every function raises PixCaseError for what it cannot read; none skips.
 """
@@ -76,8 +89,15 @@ DECLARATIONS = {
     "top-layer": re.compile(r"^(modal|popover) [A-Za-z][A-Za-z0-9_-]*$"),
     "scrollbar-thickness": re.compile(r"^[0-9]+(\.[0-9]+)? [0-9]+(\.[0-9]+)?$"),
     "scrollbar-buttons": re.compile(r"^yes$"),
+    "highlight": re.compile(r"^((selection|target-text|search-text|spelling-error|grammar-error) [A-Za-z][A-Za-z0-9_-]* [0-9]+ [0-9]+|"
+                            r"custom [A-Za-z][A-Za-z0-9-]* -?[0-9]+ [A-Za-z][A-Za-z0-9_-]* [0-9]+ [0-9]+)$"),
+    "forced-colors": re.compile(r"^(light|dark)$"),
+    "color-scheme-pref": re.compile(r"^dark$"),
+    "print-economy": re.compile(r"^yes$"),
+    "forced-backplate": re.compile(r"^yes$"),
+    "widget-painter": re.compile(r"^yes$"),
 }
-SINGLE = ("pixel-viewport", "pixel-dpr", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
+SINGLE = ("forced-colors", "color-scheme-pref", "print-economy", "forced-backplate", "widget-painter", "pixel-viewport", "pixel-dpr", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
 
 
 class PixCaseError(Exception):
@@ -162,7 +182,16 @@ def read_case(path):
     for key in ("scrollbar-thickness", "scrollbar-buttons"):
         if key in found and oracle != "analytic":
             raise PixCaseError("%s: %s is for an analytic case, whose scrollbars are the painter's own" % (path, key))
-    return {"name": name, "sha256": sha256_bytes(raw), "text": text, "spec": found["spec"], "assert": found["assert"],
+    for key in ("print-economy", "forced-backplate", "widget-painter"):
+        if key in found and oracle != "analytic":
+            raise PixCaseError("%s: %s is for an analytic case, a browser has no such setting or draws its own" % (path, key))
+    for content in found.get("highlight", []):
+        if content.split(" ")[0] not in ("selection", "custom") and oracle != "analytic":
+            raise PixCaseError("%s: a browser cannot be made to show a %s highlight: the case is analytic" % (path, content.split(" ")[0]))
+    mode = (found["forced-colors"][0] if "forced-colors" in found else "", "dark" if "color-scheme-pref" in found else "")
+    if mode[0] == "dark" and oracle in ("both", "firefox"):
+        raise PixCaseError("%s: forced colors with the dark palette has no Firefox recording" % path)
+    return {"name": name, "sha256": sha256_bytes(raw), "mode": mode, "text": text, "spec": found["spec"], "assert": found["assert"],
             "viewport": viewport, "dpr": dpr, "scrolls": scrolls, "oracle": oracle, "oracle_reason": reason,
             "blank": "pixel-blank" in found, "reference": reference, "top_layer": found.get("top-layer", [])}
 

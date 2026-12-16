@@ -184,6 +184,31 @@ GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem 
  * @param tx Added to a glyph's coordinates in the paragraph to bring them to the page, in layout px, ignoring `position: relative`.
  */
 /** An initial letter's glyphs (its own paragraph's line), drawn from the top left of its box at (`x`, `y`). */
+/**
+ * glaypaint__decor_draw() with the decoration properties read from `over` (a highlight pseudo-element's style) in place of the decorating
+ * box's, which still gives the face and the places, and every line drawn in `recolor` where it is not NULL.
+ */
+GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through,
+    const GMARK_CSS_Computed_Style * over, const double * recolor);
+
+/** The shadows of `style`'s `text-shadow` over the glyphs of `g` (and, with `decorations`, over the run's decorations), as the run's own are drawn. */
+GLAYPAINT_Result glaypaint__text_shadows(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const GMARK_CSS_Computed_Style * style,
+    const TextGlyphs * g, const TextSynth * synth, bool decorations);
+
+/** Clip the list to `count` rectangles (x0, y0, x1, y1 each, in device pixels before the chain of `node`), until glaypaint__text_clip_pop(). */
+GLAYPAINT_Result glaypaint__text_clip_push(GLAYPAINT_Text * t, size_t node, const double * rects, size_t count);
+GLAYPAINT_Result glaypaint__text_clip_pop(GLAYPAINT_Text * t);
+
+/** One run's highlights: see highlight.c. NULL plan: nothing covers the run. */
+typedef struct HlPlan HlPlan;
+GLAYPAINT_Result glaypaint__hl_plan(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const double base[4], HlPlan ** out);
+GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g,
+    const TextSynth * synth, const double base[4], HlPlan * plan);
+/** The backplate of forced colors mode under the run, where the painter's option asks for it and the style is adjusted. */
+GLAYPAINT_Result glaypaint__text_backplate(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g,
+    const GMARK_CSS_Computed_Style * style);
+void glaypaint__hl_free(GLAYPAINT_Text * t, HlPlan * plan);
+
 GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem * item);
 GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_Line * line, double x, double y,
     size_t node);

@@ -111,6 +111,10 @@ GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Er
   FIND(p->overflow_y, "overflow-y");
   FIND(p->backface_visibility, "backface-visibility");
   FIND(p->perspective, "perspective");
+  FIND(p->print_color_adjust, "print-color-adjust");
+  FIND(p->appearance, "appearance");
+  FIND(p->accent_color, "accent-color");
+  FIND(p->text_shadow, "text-shadow");
 
   painter->refused = painter->allocator.calloc_fn(painter->allocator.ctx, glaypaint__refused_table_count() + 1, sizeof *painter->refused);
   if (!painter->refused) {
@@ -178,6 +182,34 @@ bool glaypaint__is_keyword(const GMARK_CSS_Value * v, const char * word) {
   return true;
 }
 
+void glaypaint__quantize_color(const double raw[4], double rgba[4]) {
+  /* A browser holds a color in bytes and composites its premultiplied bytes: the alpha is rounded to a byte and each
+     channel's product with it to a byte, which is what the sink is given back as a straight color. */
+  double a8 = (double)(int64_t)(raw[3] * 255.0 + 0.5);
+  if (a8 <= 0) {
+    rgba[0] = rgba[1] = rgba[2] = rgba[3] = 0;
+    return;
+  }
+  rgba[3] = a8 / 255.0;
+  for (int k = 0; k < 3; k++) {
+    double c8 = (double)(int64_t)(raw[k] + 0.5);
+    double premult8 = (double)(int64_t)(c8 * a8 / 255.0 + 0.5);
+    rgba[k] = premult8 / a8;
+  }
+}
+
+bool glaypaint__is_currentcolor(const GMARK_CSS_Value * v) {
+  v = single(v);
+  if (!v) {
+    return false;
+  }
+  if (v->kind == GMARK_CSS_VAL_KEYWORD) {
+    return glaypaint__is_keyword(v, "currentcolor");
+  }
+  return v->kind == GMARK_CSS_VAL_COLOR && v->color && v->color->kind == GMARK_CSS_COLOR_KEYWORD &&
+      v->color->keyword == GMARK_CSS_COLOR_KW_CURRENTCOLOR;
+}
+
 GLAYPAINT_ColorKind glaypaint__read_color(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, double rgba[4]) {
   const GMARK_CSS_Color * c;
   double raw[4];
@@ -229,21 +261,7 @@ GLAYPAINT_ColorKind glaypaint__read_color(const GMARK_CSS_Computed_Style * style
   if (!gmark_css_color_srgb(c, raw)) {
     return GLAYPAINT_COLOR_NOT_SRGB;
   }
-  /* A browser holds a color in bytes and composites its premultiplied bytes: the alpha is rounded to a byte and each
-     channel's product with it to a byte, which is what the sink is given back as a straight color. */
-  {
-    double a8 = (double)(int64_t)(raw[3] * 255.0 + 0.5);
-    if (a8 <= 0) {
-      rgba[0] = rgba[1] = rgba[2] = rgba[3] = 0;
-      return GLAYPAINT_COLOR_OK;
-    }
-    rgba[3] = a8 / 255.0;
-    for (int k = 0; k < 3; k++) {
-      double c8 = (double)(int64_t)(raw[k] + 0.5);
-      double premult8 = (double)(int64_t)(c8 * a8 / 255.0 + 0.5);
-      rgba[k] = premult8 / a8;
-    }
-  }
+  glaypaint__quantize_color(raw, rgba);
   return GLAYPAINT_COLOR_OK;
 }
 

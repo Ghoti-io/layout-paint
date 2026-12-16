@@ -37,6 +37,8 @@
 
 #include "scroll.h"
 
+#include <ghoti.io/markup/css/css_forced_colors.h>
+
 #include <math.h>
 #include <string.h>
 
@@ -52,6 +54,9 @@ static double dmin(double a, double b) {
     2: "auto: Implementation-defined colors appropriate for the user's platform"): Chromium's, measured. */
 static const double DEFAULT_THUMB[4] = {139.0 / 255, 139.0 / 255, 139.0 / 255, 1};
 static const double DEFAULT_TRACK[4] = {252.0 / 255, 252.0 / 255, 252.0 / 255, 1};
+/** The pair of the dark scheme: the track and the thumb the pinned Chromium draws under `color-scheme: dark` (tools/pixels/PROBES.md, section 6). */
+static const double DARK_THUMB[4] = {159.0 / 255, 159.0 / 255, 159.0 / 255, 1};
+static const double DARK_TRACK[4] = {44.0 / 255, 44.0 / 255, 44.0 / 255, 1};
 
 static void fill(GLAYPAINT_BarFill * out, size_t * count, double x, double y, double w, double h, double radius, const double rgba[4]) {
   if (w <= 0 || h <= 0 || rgba[3] <= 0) {
@@ -168,8 +173,21 @@ GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, G
   horizontal_flow = g.horizontal;
 
   /* The colors: `auto`, or the thumb's and the track's. */
-  memcpy(thumb_rgba, DEFAULT_THUMB, sizeof thumb_rgba);
-  memcpy(track_rgba, DEFAULT_TRACK, sizeof track_rgba);
+  if (gmark_css_computed_forced_colors(style)) {
+    /* Forced colors: the bar is drawn in the system colors, a `Canvas` track and a `CanvasText` thumb (scrollbar-color computes to `auto`). */
+    if (!glaypaint__system_color(painter, "CanvasText", glaypaint__dark(style), thumb_rgba) ||
+        !glaypaint__system_color(painter, "Canvas", glaypaint__dark(style), track_rgba)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  else if (glaypaint__dark(style)) {
+    memcpy(thumb_rgba, DARK_THUMB, sizeof thumb_rgba);
+    memcpy(track_rgba, DARK_TRACK, sizeof track_rgba);
+  }
+  else {
+    memcpy(thumb_rgba, DEFAULT_THUMB, sizeof thumb_rgba);
+    memcpy(track_rgba, DEFAULT_TRACK, sizeof track_rgba);
+  }
   {
     GMARK_CSS_Property_Id id = gmark_css_registry_find_property(painter->registry, "scrollbar-color", 15);
     const GMARK_CSS_Value * value = id ? gmark_css_computed_root(style, id) : NULL;

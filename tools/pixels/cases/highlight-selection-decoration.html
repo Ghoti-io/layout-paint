@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-selection-decoration</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="A selection with its own text-decoration draws the line in its color over the selected characters only.">
+<meta name="highlight" content="selection a 2 5">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+::selection { background: #fc0; color: #06c; text-decoration: underline; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0">&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;</p>

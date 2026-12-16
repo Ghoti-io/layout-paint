@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scheme-light-forced-by-element</title>
+<meta name="spec" content="css-color-adjust-1 §color-scheme-prop">
+<meta name="assert" content="An element whose color-scheme is light keeps the light side of light-dark() under a dark preference.">
+<meta name="color-scheme-pref" content="dark">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+html { color-scheme: light dark; background: #888; } .b { color-scheme: light; position: absolute; left: 10px; top: 10px; color: light-dark(#c00,#060); }
+</style>
+<div class=b>XXXX</div>

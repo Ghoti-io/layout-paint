@@ -144,6 +144,15 @@ GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * f
       return r;
     }
   }
+  if (base == GLAYPAINT_PALETTE_BASE_NORMAL && style) {
+    /* CSS Fonts 4, `font-palette: normal`: "If the color-scheme property is set to a value other than normal, user-agents should select the
+       first light or dark palette as appropriate": the element's used scheme (a forced colors page computes `light dark`, so it is the preference's). */
+    const GMARK_CSS_Property_Id scheme = gmark_css_registry_find_property(t->h.painter->registry, "color-scheme", 12);
+    const GMARK_CSS_Value * cs = scheme ? gmark_css_computed_root(style, scheme) : NULL;
+    if (cs && !glaypaint__is_keyword(cs, "normal")) {
+      base = glaypaint__dark(style) ? GLAYPAINT_PALETTE_BASE_DARK : GLAYPAINT_PALETTE_BASE_LIGHT;
+    }
+  }
   chosen = palette_index(face, count, base, base_index);
   if (!(out->rgba = a->calloc_fn(a->ctx, entries ? entries : 1, sizeof *out->rgba))) {
     return GLAYPAINT_ERR_OOM;

@@ -296,6 +296,40 @@ const SETUP = `async function () {
       shown.showPopover();
     }
   }
+  // Highlights: a selection is the document's selection; a custom highlight is registered with the CSS Custom Highlight API. The
+  // ranges are of the first text child of the element the declaration names, in UTF-16 code units. Other kinds are not shown.
+  const named = new Map();
+  for (const content of declared('highlight')) {
+    const parts = content.split(' ');
+    const custom = parts[0] === 'custom';
+    const id = custom ? parts[3] : parts[1];
+    const from = Number(custom ? parts[4] : parts[2]);
+    const to = Number(custom ? parts[5] : parts[3]);
+    const owner = document.getElementById(id);
+    const text = owner && owner.firstChild;
+    if (!text || text.nodeType !== 3) {
+      throw new Error('not a highlight declaration: ' + content);
+    }
+    const range = new Range();
+    range.setStart(text, from);
+    range.setEnd(text, to);
+    if (custom) {
+      let h = named.get(parts[1]);
+      if (!h) {
+        h = new Highlight();
+        h.priority = Number(parts[2]);
+        named.set(parts[1], h);
+        CSS.highlights.set(parts[1], h);
+      }
+      h.add(range);
+    } else if (parts[0] === 'selection') {
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    } else {
+      throw new Error('a browser cannot be made to show: ' + content);
+    }
+  }
   for (const content of declared('scroll')) {
     const m = /^(\\S+) (-?[0-9]+) (-?[0-9]+)$/.exec(content);
     if (!m) {
@@ -401,7 +435,8 @@ async function main() {
     fail('usage: pixel_driver.mjs chromium|firefox CASES FONTS IMAGES --config JSON FILE=FAMILY... | selftest');
   }
   const config = JSON.parse(configText);
-  if (!Array.isArray(config.flags) || typeof config.prefs !== 'object' || !(config.reps >= 1) || !(config.ratio > 0)) {
+  if (!Array.isArray(config.flags) || typeof config.prefs !== 'object' || !(config.reps >= 1) || !(config.ratio > 0) ||
+      (config.media !== undefined && !Array.isArray(config.media))) {
     fail('the config needs flags, prefs, reps and a positive ratio');
   }
   const files = {};
@@ -417,6 +452,10 @@ async function main() {
   const port = server.address().port;
   const session = new Session(engines(config)[engine]);
   await session.start();
+  if (config.media && config.media.length) {
+    // Chromium: the emulated media features of the mode (forced colors, the scheme preference), for every page of the session.
+    await session.cdp('Emulation.setEmulatedMedia', { features: config.media });
+  }
   process.stdout.write('#' + JSON.stringify({ engine, browser: session.browserVersion, reps: config.reps, ratio: config.ratio }) + '\n');
   const lines = createInterface({ input: process.stdin });
   for await (const line of lines) {

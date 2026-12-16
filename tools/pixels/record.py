@@ -74,19 +74,31 @@ def driver_selftest(image):
     print("record: %s" % done.stdout.strip())
 
 
-def config_of(pins, engine, reps, ratio):
-    return {"flags": pins["flags"][engine], "prefs": pins["prefs"] if engine == "firefox" else {}, "reps": reps,
-            "ratio": ratio}
+def config_of(pins, engine, reps, ratio, mode=("", "")):
+    """The driver's config. `mode` is a case's (forced colors, color scheme preference): Chromium emulates it by media feature
+    after the session starts, Firefox is started with the preferences that give it (the same page of the same ratio is a
+    separate session for each mode)."""
+    forced, scheme = mode
+    media, prefs = [], dict(pins["prefs"]) if engine == "firefox" else {}
+    if forced:
+        media.append({"name": "forced-colors", "value": "active"})
+        if engine == "firefox":
+            prefs["browser.display.document_color_use"] = 2
+    if forced == "dark" or scheme == "dark":
+        media.append({"name": "prefers-color-scheme", "value": "dark"})
+        if engine == "firefox" and not forced:
+            prefs["layout.css.prefers-color-scheme.content-override"] = 0
+    return {"flags": pins["flags"][engine], "prefs": prefs, "reps": reps, "ratio": ratio, "media": media if engine == "chromium" else []}
 
 
-def shoot(engine, image, pins, fonts, pictures, cases, reps, ratio):
+def shoot(engine, image, pins, fonts, pictures, cases, reps, ratio, mode=("", "")):
     """{case name: [png bytes, ...]} for the cases (all at one device pixel ratio), from one run of the driver."""
     argv = [ENGINE, "run", "--rm", "-i", "--network", "none", "--memory", MEMORY,
             "--volume", "%s:/pixels:ro" % HERE, "--volume", "%s:/fonts:ro" % fonts, "--volume", "%s:/images:ro" % pictures]
     for name, value in sorted(pins["env"][engine].items()):
         argv += ["--env", "%s=%s" % (name, value)]
     argv += [image, "node", "/pixels/pixel_driver.mjs", engine, "/pixels/cases", "/fonts", "/images",
-             "--config", json.dumps(config_of(pins, engine, reps, ratio), sort_keys=True)]
+             "--config", json.dumps(config_of(pins, engine, reps, ratio, mode), sort_keys=True)]
     argv += ["%s=%s" % (name, pins["family"].get(name, "")) for name in sorted(pins["font"])]
     stdin = "".join(json.dumps({"case": c["name"], "viewport": list(c["viewport"]), "dpr": c["dpr"]}) + "\n" for c in cases)
     done = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=3600)
@@ -96,7 +108,7 @@ def shoot(engine, image, pins, fonts, pictures, cases, reps, ratio):
     if not lines or not lines[0].startswith("#"):
         raise pixcase.PixCaseError("%s: the driver wrote no header" % engine)
     said = json.loads(lines[0][1:])
-    if said != {"engine": engine, "browser": pins[engine], "reps": reps, "ratio": ratio}:
+    if said != {"engine": engine, "browser": pins[engine], "reps": reps, "ratio": ratio}:  # the header says nothing of the mode
         raise pixcase.PixCaseError("%s: the driver's header is %s; PINS says %s, %d repetitions at ratio %g"
                                    % (engine, said, pins[engine], reps, ratio))
     answers = [json.loads(line) for line in lines[1:]]
@@ -160,9 +172,9 @@ def main():
             for engine in args.engine or list(pixcase.ENGINES):
                 mine = [cases[n] for n in chosen if engine in pixcase.engines_of(cases[n])]
                 shots = {}
-                for ratio in sorted({c["dpr"] for c in mine}):
-                    shots.update(shoot(engine, image, pins, fonts, pictures, [c for c in mine if c["dpr"] == ratio],
-                                       args.reps, ratio))
+                for ratio, mode in sorted({(c["dpr"], c["mode"]) for c in mine}):
+                    shots.update(shoot(engine, image, pins, fonts, pictures,
+                                       [c for c in mine if c["dpr"] == ratio and c["mode"] == mode], args.reps, ratio, mode))
                 directory = os.path.join(HERE, "recorded", engine)
                 os.makedirs(directory, exist_ok=True)
                 kept = [r for r in rows if not (r[0] == engine and (r[1] in shots or r[1] not in cases or

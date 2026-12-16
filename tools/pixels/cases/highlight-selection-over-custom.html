@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-selection-over-custom</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="The selection paints over a registered highlight: its color is the text's, the highlight's background shows where the selection has none.">
+<meta name="highlight" content="custom m 0 a 0 5">
+<meta name="highlight" content="selection a 3 6">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+::highlight(m) { background: #cfc; color: #0a0; } ::selection { color: #c00; background: transparent; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0">&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;</p>

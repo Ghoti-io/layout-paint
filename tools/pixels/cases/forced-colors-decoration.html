@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>forced-colors-decoration</title>
+<meta name="spec" content="css-color-adjust-1 §forced">
+<meta name="assert" content="A text decoration's color in forced colors mode is the forced text color.">
+<meta name="forced-colors" content="light">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+.b { position: absolute; left: 10px; top: 10px; text-decoration: underline; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+</style>
+<div class=b>XXXX</div>

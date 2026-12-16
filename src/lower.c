@@ -815,9 +815,10 @@ GLAYPAINT_Result glaypaint__style_radii(const GLAYPAINT_Painter * painter, const
   return r;
 }
 
-/** A color that has not been converted yet is a refusal naming the form, and the part is not drawn. */
-static GLAYPAINT_Result take_color(Ctx * c, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, double rgba[4], bool * ok) {
-  GLAYPAINT_ColorKind k = glaypaint__read_color(style, v, rgba);
+/** The color of `property` of `box`'s element, as forced colors mode may have forced it; a color outside sRGB is refused. */
+static GLAYPAINT_Result take_forced(Ctx * c, const GLAY_Box * box, const GMARK_CSS_Computed_Style * style, GMARK_CSS_Property_Id property,
+    const GMARK_CSS_Value * v, double rgba[4], bool * ok) {
+  GLAYPAINT_ColorKind k = glaypaint__read_forced(c->painter, box ? glay_box_node(box) : NULL, style, property, v, rgba);
   *ok = false;
   if (k == GLAYPAINT_COLOR_OK) {
     *ok = true;
@@ -1739,6 +1740,88 @@ static GLAYPAINT_Result paint_text_color(const GLAYPAINT_Surface * surface, void
   return fill_path(tc->c, path, GSHGEOM_FILL_NONZERO, tc->rgba, tc->map);
 }
 
+/**
+ * The box's native widget (CSS Basic UI 4, `appearance`): where the box's `appearance` is not `none` the toolkit's painter is asked for
+ * a picture, which is instanced at the border box and replaces the box's own background and border painting. `*drawn` says whether it
+ * did. Without a painter a box with a native `appearance` other than `auto` is noted missing (a control of the toolkit, not ours).
+ */
+static GLAYPAINT_Result widget_draw(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, Aff map, const Rect * border, bool * drawn) {
+  const GLAYPAINT_Props * P = &c->painter->props;
+  const GLAY_Box * box = it->box;
+  const GMARK_CSS_Value * appearance = gmark_css_computed_root(style, P->appearance);
+  const GLAYPAINT_Widgets * w = c->painter->widgets;
+  GLAYPAINT_WidgetRequest req;
+  const GSHSCENE_Resource * picture = NULL;
+  GLAYPAINT_Result r;
+  GLAY_Node node = glay_box_node(box);
+  const GMARK_CSS_Value * accent;
+  *drawn = false;
+  if (!appearance || glaypaint__is_keyword(appearance, "none") || !node || glay_box_anonymous(box) || glay_box_pseudo(box) != GLAY_PSEUDO_NONE ||
+      glay_box_text_source(box, NULL, NULL) || border->w <= 0 || border->h <= 0) {
+    return GLAYPAINT_OK;
+  }
+  if (!w || w->size < offsetof(GLAYPAINT_Widgets, paint) + sizeof w->paint || !w->paint) {
+    if (!glaypaint__is_keyword(appearance, "auto")) {
+      glaypaint_report_note(c->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "a box has a native appearance and the options have no widget painter");
+    }
+    return GLAYPAINT_OK;
+  }
+  memset(&req, 0, sizeof req);
+  req.size = sizeof req;
+  req.element = node;
+  {
+    const GMARK_CSS_Value * v = appearance->kind == GMARK_CSS_VAL_LIST && appearance->child_count ? &appearance->children[0] : appearance;
+    req.appearance = v->kind == GMARK_CSS_VAL_KEYWORD ? v->text.data : "";
+    req.appearance_length = v->kind == GMARK_CSS_VAL_KEYWORD ? v->text.length : 0;
+  }
+  accent = gmark_css_computed_root(style, P->accent_color);
+  req.accent_auto = !accent || glaypaint__is_keyword(accent, "auto");
+  if (!req.accent_auto) {
+    GLAYPAINT_ColorKind k = glaypaint__read_color(style, accent, req.accent);
+    if (k == GLAYPAINT_COLOR_NOT_SRGB) {
+      return refuse(c, "color-space", "5.7");
+    }
+    if (k != GLAYPAINT_COLOR_OK) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  req.color_scheme = glaypaint__dark(style) ? (int)GMARK_CSS_SCHEME_DARK : (int)GMARK_CSS_SCHEME_LIGHT;
+  req.forced_colors = gmark_css_computed_forced_colors(style);
+  req.print_exact = glaypaint__is_keyword(gmark_css_computed_root(style, P->print_color_adjust), "exact");
+  req.x = border->x;
+  req.y = border->y;
+  req.width = border->w;
+  req.height = border->h;
+  req.device_pixel_ratio = c->dpr;
+  req.zoom = gmark_css_computed_effective_zoom(style);
+  if ((r = w->paint(w->user, &req, c->store, &picture)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (!picture) {
+    return GLAYPAINT_OK;
+  }
+  {
+    GSHGEOM_Map m = aff_to_map(aff_compose(map, aff_translate(border->x, border->y)));
+    GSHSCENE_Result s;
+    if ((r = count_item(c)) != GLAYPAINT_OK) {
+      gshscene_resource_release(picture);
+      return r;
+    }
+    s = gshscene_list_instance(c->list, picture, &m, 0, 0.0);
+    gshscene_resource_release(picture);
+    if (s != GSHSCENE_OK) {
+      return from_scene(s);
+    }
+  }
+  *drawn = true;
+  return GLAYPAINT_OK;
+}
+
+/** Whether `print-color-adjust: economy` drops the backgrounds of this element: the output is a print without background graphics. */
+static bool economy_drops(const Ctx * c, const GMARK_CSS_Computed_Style * style) {
+  return c->painter->print_economy && !glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.print_color_adjust), "exact");
+}
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
@@ -1750,7 +1833,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   RRect outer;
   Side sides[4];
   double zoom, pad[4], bw[4];
-  bool first = true, last = true, cloned = false, ok, own_group = false, shape_clip = false;
+  bool first = true, last = true, cloned = false, ok, own_group = false, shape_clip = false, native = false, drop;
   Piece * piece;
   double x0, y0, x1, y1, piece_offset = 0, piece_total = 0, bw_full[4];
   const GMARK_CSS_Value * v;
@@ -1789,6 +1872,10 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK) {
     return r;
   }
+  if ((r = widget_draw(c, it, style, map, &border, &native)) != GLAYPAINT_OK) {
+    return r;
+  }
+  drop = native || economy_drops(c, style);
 
   for (int k = 0; k < 4; k++) {
     const GMARK_CSS_Value * cv = gmark_css_computed_root(style, P->border_color[k]);
@@ -1802,7 +1889,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     memset(sides[k].rgba, 0, sizeof sides[k].rgba);
     /* A side that is not drawn needs no color: the initial one is `currentcolor`, a system color to start with. */
     if (bw[k] > 0 && sides[k].style != BS_NONE && sides[k].style != BS_HIDDEN) {
-      if ((r = take_color(c, style, cv, sides[k].rgba, &ok)) != GLAYPAINT_OK) {
+      if ((r = take_forced(c, box, style, P->border_color[k], cv, sides[k].rgba, &ok)) != GLAYPAINT_OK) {
         return r;
       }
       if (!ok) {
@@ -1811,6 +1898,12 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     }
   }
 
+  if (native) {
+    /* The toolkit's picture is the whole of the border. */
+    for (int k = 0; k < 4; k++) {
+      sides[k].style = BS_NONE;
+    }
+  }
   memcpy(bw_full, bw, sizeof bw_full);
   /* box-decoration-break: a box broken over lines is drawn as one box that was cut (slice), or each piece whole (clone). */
   v = gmark_css_computed_root(style, c->painter->props.box_sizing); /* placeholder read keeps P used on every path */
@@ -1917,10 +2010,10 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     double rgba[4];
     const GMARK_CSS_Value * bg = gmark_css_computed_root(style, P->background_color);
     bool propagated = box == c->root_box ? c->root_propagates : box == c->body;
-    if (!propagated && (r = take_color(c, style, bg, rgba, &ok)) != GLAYPAINT_OK) {
+    if (!propagated && (r = take_forced(c, box, style, P->background_color, bg, rgba, &ok)) != GLAYPAINT_OK) {
       return r;
     }
-    if (!propagated && ok && rgba[3] > 0) {
+    if (!propagated && !drop && ok && rgba[3] > 0) {
       const GMARK_CSS_Value * clip = gmark_css_computed_root(style, P->background_clip);
       /* The color is painted in the clip of the last layer (CSS Backgrounds 3, `background-color`); the list is repeated or cut to the
          number of layers (`background-clip`: "the list is repeated or truncated to fit"). */
@@ -2008,7 +2101,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
      has none, are the canvas's: they are drawn here, in the root's box, over the whole canvas. */
   {
     bool canvas = box == c->root_box && c->canvas_style;
-    if (canvas || !(box == c->root_box ? c->root_propagates : box == c->body)) {
+    if ((canvas || !(box == c->root_box ? c->root_propagates : box == c->body)) && (canvas || !drop)) {
       GLAYPAINT_Surface surface;
       GLAYPAINT_BoxGeometry geometry;
       if (canvas) {
@@ -2279,7 +2372,7 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
       current.text.length = 12;
       cv = &current;
     }
-    if ((r = take_color(c, style, cv, rgba, &ok)) != GLAYPAINT_OK || !ok) {
+    if ((r = take_forced(c, o->box, style, P->outline_color, cv, rgba, &ok)) != GLAYPAINT_OK || !ok) {
       return r;
     }
   }
@@ -2322,7 +2415,7 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
 /* The canvas and what is not drawn                                                                                   */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double rgba[4], bool * have) {
+static GLAYPAINT_Result canvas_color(Ctx * c, const GLAY_PaintItem * it, double rgba[4], bool * have) {
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
   GLAYPAINT_Result r;
   bool ok = false;
@@ -2331,7 +2424,7 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
   if (!style) {
     return GLAYPAINT_OK;
   }
-  if ((r = take_color(c, style, gmark_css_computed_root(style, c->painter->props.background_color), rgba, &ok)) != GLAYPAINT_OK) {
+  if ((r = take_forced(c, it->box, style, c->painter->props.background_color, gmark_css_computed_root(style, c->painter->props.background_color), rgba, &ok)) != GLAYPAINT_OK) {
     return r;
   }
   c->root_propagates = true; /* the root's background is the canvas's, whatever it is */
@@ -2363,7 +2456,7 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
       if (!glaypaint__is_keyword(gmark_css_computed_root(ks, c->painter->props.background_image), "none")) {
         c->canvas_style = ks;
       }
-      if ((r = take_color(c, ks, gmark_css_computed_root(ks, c->painter->props.background_color), rgba, &ok)) != GLAYPAINT_OK) {
+      if ((r = take_forced(c, k, ks, c->painter->props.background_color, gmark_css_computed_root(ks, c->painter->props.background_color), rgba, &ok)) != GLAYPAINT_OK) {
         return r;
       }
       *have = ok && rgba[3] > 0;
@@ -2373,13 +2466,56 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
   return GLAYPAINT_OK;
 }
 
+/**
+ * The canvas's color: the root's (or the body's, which it hands the canvas to), and where there is none the canvas is the system color
+ * `Canvas` of the root's used color scheme (Color Adjust 1, 2.3: "the canvas background... the UA's default is Canvas"), which is white
+ * in the light scheme.
+ */
+static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double rgba[4], bool * have, bool * fallback) {
+  GLAYPAINT_Result r = canvas_color(c, it, rgba, have);
+  *fallback = false;
+  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+  if (r == GLAYPAINT_OK && style && economy_drops(c, style)) {
+    /* A print without background graphics leaves the page's background out: the canvas is the paper's. */
+    *have = false;
+    c->canvas_style = NULL;
+  }
+  if (r != GLAYPAINT_OK || *have || !style) {
+    return r;
+  }
+  if (glaypaint__system_color(c->painter, "Canvas", glaypaint__dark(style), rgba)) {
+    double raw[4] = {rgba[0] * 255.0, rgba[1] * 255.0, rgba[2] * 255.0, rgba[3]};
+    glaypaint__quantize_color(raw, rgba);
+    /* A white canvas is the page the scene is composited on: it is left to the sink, so that a blend with nothing behind it stays so. */
+    *have = rgba[3] > 0 && !(rgba[0] == 1 && rgba[1] == 1 && rgba[2] == 1 && rgba[3] == 1);
+    *fallback = *have;
+  }
+  return GLAYPAINT_OK;
+}
+
 static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
   double rgba[4];
-  bool have;
-  GLAYPAINT_Result r = canvas_source(c, it, rgba, &have);
+  bool have, fallback;
+  GLAYPAINT_Result r = canvas_source(c, it, rgba, &have, &fallback);
   GSHGEOM_Path * path = NULL;
   if (r != GLAYPAINT_OK) {
     return r;
+  }
+  if (fallback) {
+    /* The user agent's own canvas is behind the page's groups: a blend of the page does not take it in. */
+    if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr),
+            glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr), 0, 0) != GSHGEOM_OK) {
+      gshgeom_path_destroy(path);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity())) != GLAYPAINT_OK) {
+      return r;
+    }
+    path = NULL;
+    have = false;
   }
   /* `background-blend-mode` on the canvas: the color and the layers blend with each other and with nothing else. */
   if (c->canvas_style && glaypaint__bbm_active(c->painter, c->canvas_style)) {

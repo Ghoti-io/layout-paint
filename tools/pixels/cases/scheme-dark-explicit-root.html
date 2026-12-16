@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scheme-dark-explicit-root</title>
+<meta name="spec" content="css-color-adjust-1 §color-scheme-prop">
+<meta name="assert" content="A root with color-scheme: dark under a light preference is dark: light-dark() takes its second argument and Canvas is the dark one.">
+<meta name="oracle" content="analytic the dark Canvas differs between the two browsers">
+<meta name="reference" content="scheme-dark-explicit-root-ref">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+html, body { background: transparent; } html { color-scheme: dark; }
+</style>
+<div style="position:absolute;left:10px;top:10px;color:light-dark(#c00,#fff)">XXXX</div>

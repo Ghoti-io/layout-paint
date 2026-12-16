@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scheme-light-dark-function</title>
+<meta name="spec" content="css-color-adjust-1 §color-scheme-prop">
+<meta name="assert" content="light-dark() takes its second argument where the element's used scheme is dark.">
+<meta name="color-scheme-pref" content="dark">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+html { color-scheme: light dark; background: light-dark(#fcc, #cfc); } body { background: transparent; }
+</style>
+<div style="position:absolute;left:10px;top:10px;color:light-dark(#c00,#060)">XXXX</div>

@@ -99,7 +99,7 @@ static bool has_word(const GMARK_CSS_Value * v, const char * word) {
 }
 
 /** What the style asks of a decoration; `*refused` is set where something it asks for is not drawn (and reported). */
-static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, double zoom, Decor * d) {
+static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GLAY_Box * box, const GMARK_CSS_Computed_Style * style, double zoom, Decor * d) {
   const GMARK_CSS_Value * v;
   const TextProps * p = &t->p;
   GLAYPAINT_ColorKind k;
@@ -116,7 +116,8 @@ static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
              : glaypaint__is_keyword(v, "dashed") ? DECOR_DASHED
              : glaypaint__is_keyword(v, "wavy")   ? DECOR_WAVY
                                                   : DECOR_SOLID;
-  k = glaypaint__read_color(style, gmark_css_computed_root(style, p->decoration_color), d->rgba);
+  k = glaypaint__read_forced(t->h.painter, box ? glay_box_node(box) : NULL, style, p->decoration_color,
+      gmark_css_computed_root(style, p->decoration_color), d->rgba);
   if (k == GLAYPAINT_COLOR_NOT_SRGB) {
     return t->h.refuse(t->h.user, "color-space", "5.7");
   }
@@ -1207,6 +1208,11 @@ static double column_baseline(const GLAY_TextRun * run, const TextGlyphs * where
 }
 
 GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through) {
+  return glaypaint__decor_draw_ex(t, item, run, g, through, NULL, NULL);
+}
+
+GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through,
+    const GMARK_CSS_Computed_Style * over, const double * recolor) {
   GLAY_LineText line;
   double baseline;
   GLAYPAINT_Result r;
@@ -1247,7 +1253,7 @@ GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem 
     if (!style) {
       continue;
     }
-    if ((r = read_decor(t, style, run->zoom, &d)) != GLAYPAINT_OK) {
+    if ((r = read_decor(t, td->box, over ? over : style, run->zoom, &d)) != GLAYPAINT_OK) {
       return r;
     }
     if (d.spelling || d.grammar) {
@@ -1269,6 +1275,9 @@ GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem 
       d.rgba[1] = d.rgba[0] == 1.0 ? 0.0 : 192.0 / 255.0;
       d.rgba[2] = d.rgba[1];
       d.rgba[3] = 1.0;
+    }
+    if (recolor) {
+      memcpy(d.rgba, recolor, sizeof d.rgba);
     }
     if (!(through ? d.through : d.under || d.over)) {
       continue;

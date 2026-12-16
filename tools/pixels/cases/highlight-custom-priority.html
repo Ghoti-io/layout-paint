@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-custom-priority</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="Where two registered highlights overlap, the one of the higher priority paints over the other, whatever the order they were made in.">
+<meta name="highlight" content="custom high 5 a 2 5">
+<meta name="highlight" content="custom low 1 a 0 4">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+::highlight(low) { background: #fc0; color: #c00; } ::highlight(high) { background: #0cf; color: #fff; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0">&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;</p>

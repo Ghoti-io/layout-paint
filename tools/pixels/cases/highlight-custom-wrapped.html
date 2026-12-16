@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-custom-wrapped</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="A highlight across a line break paints the cells of both lines.">
+<meta name="highlight" content="custom m 0 a 3 9">
+<meta name="pixel-viewport" content="300 120">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+::highlight(m) { background: #fc0; color: #c00; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0;width:240px">&#xC9;&#xC9;&#xC9;&#xC9;&#xC9; &#xC9;&#xC9;&#xC9;&#xC9;&#xC9;</p>

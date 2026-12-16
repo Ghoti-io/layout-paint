@@ -470,8 +470,8 @@ scroll position is applied after layout (the painter shifts what the scrolling m
 two layouts; a case that is to be laid out again at its positions, because position-visibility is judged there, says
 `scroll-layout: after`.
 
-Not built, with the slice that will: the color scheme of a scrollbar (the dark pair, `color-scheme`; 5.6) and a
-`scrollbar-color` that is not an sRGB color (5.7).
+Not built, with the slice that will: a `scrollbar-color` that is not an sRGB color (5.7). The pair of the color scheme is in
+section 19.
 
 ## 15. Groups: opacity, isolation and blending
 
@@ -654,3 +654,37 @@ All three are built from the shape waist's paths, clips, soft masks and group op
   (5.10.1) `border-shape` together with a
   `box-shadow`, an `overflow` clip, or a border style other than `solid`; a `margin-box` with percentage or `auto` margins, or of a
   shaped box; and `mask-clip: text` (which markup does not accept). Each is refused by name with its owner.
+
+## 19. Color scheme, forced colors, highlights and widgets
+
+**Used color scheme.** Markup gives each element's used scheme. The painter reads it for what it draws itself: the canvas when
+neither the root nor the body gives a color (the system color `Canvas` of the root's scheme, white in the light one), the pair of a
+scrollbar whose `scrollbar-color` is `auto` (dark `#9f9f9f` on `#2c2c2c`, forced `CanvasText` on `Canvas`), and the palette of a color
+font whose `font-palette` is `normal` under a `color-scheme` that is not `normal` (the first palette the font marks for that scheme,
+as CSS Fonts 4 says a user agent should; neither pinned browser does). System colors in computed values are markup's to resolve
+(its environment's palette or resolver); `GLAYPAINT_Platform::system_color` overrides the palette for what the painter draws itself.
+
+**Forced colors.** The used color of the background, borders, outline, decorations and highlights is taken from
+`gmark_css_computed_forced_color`; text follows `color`, which markup forces already. `GLAYPAINT_Platform::ua_style` gives the user
+agent's style of an element (a link's or a button's colors): without it every adjusted color is `CanvasText` or `Canvas`. The
+backplate is an option, off by default, because neither browser draws one.
+
+**Highlights.** The caller gives ranges as a text node and UTF-8 byte offsets of its data (`GLAYPAINT_Highlights`); layout maps them
+to the line and styles each highlight (`glay_context_highlight_style`). Layers stack, lowest first, `::highlight()` (by priority, then
+the order given), grammar error, spelling error, target text, search text (just under the selection, the draft leaving it to the
+user agent), selection. All backgrounds are drawn first; then the original's decorations and text on what no layer covers; then each
+layer's shadow, decorations and text. A `currentcolor` text color is the color of the next layer below at that glyph, else the
+original's. A layer redraws the original's decorations in its own color where that color is its own. The original's shadows stay.
+A cell is the glyph's advance by the line box.
+
+**Widgets.** A box whose `appearance` is not `none` is offered to `GLAYPAINT_Widgets::paint` with the accent color, scheme, forced
+colors, print adjustment and border box; a picture it returns replaces the box's background and border. Without a painter, a value
+other than `auto` is noted as missing.
+
+**Print economy.** With `GLAYPAINT_Options::print_economy`, an element whose `print-color-adjust` is `economy` draws no background,
+and the canvas none of the page's.
+
+**Not built, with the slice that will.** A highlight in vertical or turned text is refused (`highlight-vertical`, 5.6.1): layout's
+run rectangle and the line box do not agree there and the cells have not been placed. A tree that cannot style a highlight refuses
+`highlight-style` (5.6.1). The ranges are of text only, so the wash a highlight lays over selected replaced content has no way in and
+is not drawn (5.6.1). `accent-color` reaches only the widget painter.

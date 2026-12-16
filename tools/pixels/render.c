@@ -344,6 +344,7 @@ static void write_pam(const char * path, const GIMG_Raster * raster) {
 }
 
 #include "render_palette.h"
+#include "render_widget.h"
 
 int main(int argc, char ** argv) {
   const char * case_path;
@@ -413,6 +414,7 @@ int main(int argc, char ** argv) {
   }
   gmark_html_result_free(&hr);
   mode = gmark_tree_document_mode(markup);
+  ro_read(markup, case_path);
 
   memset(&shown, 0, sizeof shown);
   read_top_layer(markup, case_path);
@@ -431,6 +433,15 @@ int main(int argc, char ** argv) {
   config.tree_version_user = markup;
   cenv = gmark_css_environment_default();
   cenv.device_pixel_ratio = dpr;
+  if (g_ro.forced) {
+    /* Forced colors mode (Color Adjust 1): the emulation palette of the theme, which markup's default palette gives. */
+    cenv.forced_colors = g_ro.forced == 2 ? GMARK_CSS_FORCED_COLORS_DARK : GMARK_CSS_FORCED_COLORS_LIGHT;
+    cenv.system_color_palette = true;
+  }
+  else if (g_ro.pref_dark) {
+    cenv.color_scheme = GMARK_CSS_SCHEME_DARK;
+    cenv.system_color_palette = true;
+  }
   memset(&error, 0, sizeof error);
   if (glay_font_metrics_create(&fonts, NULL, &metrics, &error) != GLAY_OK ||
       glay_font_metrics_environment(metrics, &cenv, &error) != GLAY_OK) {
@@ -446,6 +457,21 @@ int main(int argc, char ** argv) {
     die(case_path, "the CSSOM document or the user-agent sheet");
   }
   g_rp_doc = doc;
+  if (g_ro.forced) {
+    /* The user agent's own style of an element (a link's color, a button's) for forced colors mode: a second document over the same tree
+       with the user agent sheets alone. */
+    GMARK_CSSOM_Markup_Binding * ua_binding = NULL;
+    GMARK_CSSOM_Markup_Options uo = gmark_cssom_markup_options_default();
+    uo.html = false; /* no author sheet: the user agent's own style */
+    uo.svg = false;
+    if (gmark_cssom_document_new(&config, &g_ua_doc) != GMARK_CSS_OK ||
+        gmark_cssom_document_register_html_ua_sheet(g_ua_doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
+        gmark_cssom_document_register_html_ua_sheet(g_ua_doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK ||
+        gmark_cssom_markup_binding_new(g_ua_doc, gmark_cssom_document_scope(g_ua_doc), markup, &uo, &ua_binding) != GMARK_CSS_OK ||
+        gmark_cssom_markup_sync(ua_binding, NULL) != GMARK_CSS_OK) {
+      die(case_path, "the user agent style document");
+    }
+  }
   bo = gmark_cssom_markup_options_default();
   if (gmark_cssom_markup_binding_new(doc, gmark_cssom_document_scope(doc), markup, &bo, &binding) != GMARK_CSS_OK ||
       gmark_cssom_markup_sync(binding, NULL) != GMARK_CSS_OK) {
@@ -480,7 +506,6 @@ int main(int argc, char ** argv) {
   view.relevant = on_screen;
   view.state = rv_state;
   rv_read_scrolls(markup, case_path);
-  ro_read(markup, case_path);
   memset(&env, 0, sizeof env);
   env.view = &view;
   env.version = 1;
@@ -531,6 +556,17 @@ int main(int argc, char ** argv) {
     content.palette_values = &rp_palette_values;
     po.content = &content;
     po.scrollbar_buttons = g_ro.buttons;
+    po.print_economy = g_ro.economy;
+    po.forced_backplate = g_ro.backplate;
+    if (g_ro.set_count) {
+      po.highlights = &g_ro.highlights;
+    }
+    if (g_ro.forced) {
+      po.platform = &g_platform;
+    }
+    if (g_ro.widget) {
+      po.widgets = &g_widgets;
+    }
     po.tree = glay_markup_tree_interface(adapter);
     if (glaypaint_painter_create(&po, &painter, &perror) != GLAYPAINT_OK) {
       die("the painter", perror.message);

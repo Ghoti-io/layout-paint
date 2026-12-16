@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>forced-colors-backplate</title>
+<meta name="spec" content="css-color-adjust-1 §forced">
+<meta name="spec" content="css-color-adjust-1 §forced-color-adjust-prop">
+<meta name="spec" content="css-color-adjust-1 §forced">
+<meta name="spec" content="css-color-adjust-1 §forced-color-adjust-prop">
+<meta name="assert" content="The painter's option for the forced colors backplate fills the Canvas color under the text of an adjusted element, over what the page paints behind it.">
+<meta name="oracle" content="analytic no browser draws the backplate the draft allows">
+<meta name="reference" content="forced-colors-backplate-ref">
+<meta name="forced-colors" content="light">
+<meta name="forced-backplate" content="yes">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+.b { position: absolute; left: 10px; top: 10px; padding: 10px; background: #c88; forced-color-adjust: none; } .b span { forced-color-adjust: auto; }
+</style>
+<div class=b><span>&#xC9;&#xC9;&#xC9;&#xC9;</span></div>

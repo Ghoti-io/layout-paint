@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-order-spelling-over-grammar</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="Where ::grammar-error and ::spelling-error overlap, ::spelling-error paints over the other.">
+<meta name="oracle" content="analytic the pseudo-element is not one a browser can be made to show">
+<meta name="reference" content="highlight-order-spelling-over-grammar-ref">
+<meta name="highlight" content="grammar-error a 0 4">
+<meta name="highlight" content="spelling-error a 2 6">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+::grammar-error { text-decoration: none; background: #fc0; color: #c00; } ::spelling-error { text-decoration: none; background: #0cf; color: #fff; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0">&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;</p>

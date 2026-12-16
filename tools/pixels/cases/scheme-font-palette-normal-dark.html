@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scheme-font-palette-normal-dark</title>
+<meta name="spec" content="css-fonts-4 §font-palette-prop">
+<meta name="spec" content="css-color-adjust-1 §color-scheme-prop">
+<meta name="assert" content="font-palette: normal on an element whose color-scheme is dark takes the first palette the font marks usable on a dark background; on a light one, the light.">
+<meta name="oracle" content="analytic both pinned browsers draw font-palette: normal in the default palette whatever the color scheme, where the draft says a user agent should choose the first light or dark palette as appropriate">
+<meta name="reference" content="scheme-font-palette-normal-dark-ref">
+<meta name="pixel-viewport" content="300 80">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+@font-face { font-family: ColrPalettes; src: url(/fonts/COLR-palettes-test-font.ttf); } html, body { background: #888; } div { position: absolute; font: 60px/70px ColrPalettes; color: #36c; } .a { left: 10px; top: 0; color-scheme: dark; } .b { left: 110px; top: 0; color-scheme: light; } .c { left: 210px; top: 0; color-scheme: normal; }
+</style>
+<div class=a>A</div><div class=b>A</div><div class=c>A</div>

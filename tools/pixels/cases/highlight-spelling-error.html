@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-spelling-error</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="A spelling-error highlight paints its background and color over the characters it covers.">
+<meta name="oracle" content="analytic the pseudo-element is not one a browser can be made to show">
+<meta name="reference" content="highlight-spelling-error-ref">
+<meta name="highlight" content="spelling-error a 2 5">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+::spelling-error { text-decoration: none; background: #fc0; color: #c00; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0">&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;</p>

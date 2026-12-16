@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-selection-shadow</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="A selection that gives a text-shadow draws it over its own background, in place of the originals of the selected text.">
+<meta name="highlight" content="selection a 2 5">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+p { text-shadow: 3px 3px #0a0; } ::selection { background: #fc0; color: #06c; text-shadow: 4px 4px #c00; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0">&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;</p>

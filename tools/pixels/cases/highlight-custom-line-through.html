@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-custom-line-through</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="The decoration of the originals is redrawn, over the highlight, in the highlight's color through the covered text.">
+<meta name="highlight" content="custom m 0 a 2 5">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+p { text-decoration: line-through; } ::highlight(m) { background: #fc0; color: #c00; }
+</style>
+<p id=a style="margin:10px;position:absolute;top:0;left:0">&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;</p>

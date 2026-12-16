@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>forced-colors-selection-ref</title>
+<meta name="spec" content="css-color-adjust-1 §forced">
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="The picture forced-colors-selection must draw: the text in black on the white canvas.">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+.b { position: absolute; left: 10px; top: 10px; color: #000; }
+</style>
+<div class=b id=b>&#xC9;&#xC9;&#xC9;&#xC9;</div>

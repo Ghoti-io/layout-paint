@@ -85,6 +85,21 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
   if (options->size >= offsetof(GLAYPAINT_Options, scrollbar_buttons) + sizeof options->scrollbar_buttons) {
     painter->scrollbar_buttons = options->scrollbar_buttons;
   }
+  if (options->size >= offsetof(GLAYPAINT_Options, platform) + sizeof options->platform) {
+    painter->platform = options->platform;
+  }
+  if (options->size >= offsetof(GLAYPAINT_Options, highlights) + sizeof options->highlights) {
+    painter->highlights = options->highlights;
+  }
+  if (options->size >= offsetof(GLAYPAINT_Options, widgets) + sizeof options->widgets) {
+    painter->widgets = options->widgets;
+  }
+  if (options->size >= offsetof(GLAYPAINT_Options, print_economy) + sizeof options->print_economy) {
+    painter->print_economy = options->print_economy;
+  }
+  if (options->size >= offsetof(GLAYPAINT_Options, forced_backplate) + sizeof options->forced_backplate) {
+    painter->forced_backplate = options->forced_backplate;
+  }
   {
     GLAYPAINT_Result r = glaypaint__props_init(painter, error);
     if (r != GLAYPAINT_OK) {

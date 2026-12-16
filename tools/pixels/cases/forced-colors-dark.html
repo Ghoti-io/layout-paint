@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>forced-colors-dark</title>
+<meta name="spec" content="css-color-adjust-1 §forced">
+<meta name="assert" content="In forced colors mode with a dark theme the background is Canvas, black, and the text CanvasText, white.">
+<meta name="forced-colors" content="dark">
+<meta name="oracle" content="chromium forced colors with a dark palette has no Firefox recording: its mode is the preference of the document colors, which has no dark theme">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+.b { position: absolute; left: 10px; top: 10px; padding: 10px; background: #fcc; border: 5px solid #c00; color: #06c; }
+</style>
+<div class=b>XXXX</div>

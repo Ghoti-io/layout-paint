@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>print-color-adjust-economy</title>
+<meta name="spec" content="css-color-adjust-1 §print-color-adjust">
+<meta name="assert" content="In a print without background graphics an element whose print-color-adjust is economy has its background color dropped; the text and border stay.">
+<meta name="oracle" content="analytic a browser screenshot is not a print">
+<meta name="reference" content="print-color-adjust-economy-ref">
+<meta name="print-economy" content="yes">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+.b { position: absolute; left: 10px; top: 10px; padding: 10px; background: #fcc; border: 5px solid #c00; }
+</style>
+<div class=b>XXXX</div>

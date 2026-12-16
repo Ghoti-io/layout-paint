@@ -814,8 +814,42 @@ GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem
  * moved by its offset and blurred, and drawn under the run's own; the first of the list is the topmost. A blur of radius B is a
  * Gaussian of standard deviation B / 2.
  */
-static GLAYPAINT_Result shadows_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const GMARK_CSS_Computed_Style * style,
-    const TextGlyphs * g, const TextSynth * synth) {
+GLAYPAINT_Result glaypaint__text_clip_push(GLAYPAINT_Text * t, size_t node, const double * rects, size_t count) {
+  GSHGEOM_Path * path = NULL;
+  const GSHSCENE_Resource * res = NULL;
+  GSHGEOM_Map map = taff_map(chain_of(t, node));
+  GSHSCENE_Result s;
+  GLAYPAINT_Result r;
+  if ((r = glaypaint__text_path_new(t, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  for (size_t i = 0; i < count; i++) {
+    if (gshgeom_path_add_rect(path, rects[i * 4], rects[i * 4 + 1], rects[i * 4 + 2] - rects[i * 4], rects[i * 4 + 3] - rects[i * 4 + 1], 0, 0) !=
+        GSHGEOM_OK) {
+      gshgeom_path_destroy(path);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  s = gshscene_store_intern_path(t->h.store, path, &res);
+  gshgeom_path_destroy(path);
+  if (s != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  if ((r = t->h.activate(t->h.user, node)) != GLAYPAINT_OK || (r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  s = gshscene_list_clip_push(t->h.list, res, &map, GSHGEOM_FILL_NONZERO, 0, 0.0);
+  gshscene_resource_release(res);
+  return from_scene(s);
+}
+
+GLAYPAINT_Result glaypaint__text_clip_pop(GLAYPAINT_Text * t) {
+  return from_scene(gshscene_list_clip_pop(t->h.list));
+}
+
+GLAYPAINT_Result glaypaint__text_shadows(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const GMARK_CSS_Computed_Style * style,
+    const TextGlyphs * g, const TextSynth * synth, bool decorations) {
   GLAYPAINT_Shadow * list = NULL;
   size_t n = 0;
   GLAYPAINT_Result r;
@@ -863,11 +897,11 @@ static GLAYPAINT_Result shadows_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * 
       }
       grouped = true;
     }
-    r = glaypaint__decor_draw(t, item, run, g, false);
+    r = decorations ? glaypaint__decor_draw(t, item, run, g, false) : GLAYPAINT_OK;
     if (r == GLAYPAINT_OK) {
       r = glaypaint__text_draw_glyphs(t, g, synth, sh->rgba);
     }
-    if (r == GLAYPAINT_OK) {
+    if (r == GLAYPAINT_OK && decorations) {
       r = glaypaint__decor_draw(t, item, run, g, true);
     }
     if (grouped) {
@@ -1025,15 +1059,26 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     }
   }
   g.skip = skip;
-  r = shadows_draw(t, item, &run, style, &g, &synth);
+  r = glaypaint__text_backplate(t, item, &run, &g, style);
   if (r == GLAYPAINT_OK) {
-    r = glaypaint__decor_draw(t, item, &run, &g, false);
+    r = glaypaint__text_shadows(t, item, &run, style, &g, &synth, true);
   }
   if (r == GLAYPAINT_OK) {
-    r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
-  }
-  if (r == GLAYPAINT_OK) {
-    r = glaypaint__decor_draw(t, item, &run, &g, true);
+    HlPlan * hl = NULL;
+    r = t->mask_on ? GLAYPAINT_OK : glaypaint__hl_plan(t, item, &run, rgba, &hl);
+    if (r == GLAYPAINT_OK && hl) {
+      r = glaypaint__hl_draw(t, item, &run, &g, &synth, rgba, hl);
+    }
+    else if (r == GLAYPAINT_OK) {
+      r = glaypaint__decor_draw(t, item, &run, &g, false);
+      if (r == GLAYPAINT_OK) {
+        r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+      }
+      if (r == GLAYPAINT_OK) {
+        r = glaypaint__decor_draw(t, item, &run, &g, true);
+      }
+    }
+    glaypaint__hl_free(t, hl);
   }
   mem_free(t, skip);
   return r;

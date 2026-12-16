@@ -43,6 +43,7 @@
 
 #include <ghoti.io/image/raster.h>
 #include <ghoti.io/layout/layout.h>
+#include <ghoti.io/markup/css/css_computed.h>
 #include <ghoti.io/markup/css/css_registry.h>
 #include <ghoti.io/shape-scene/shape-scene.h>
 
@@ -169,6 +170,97 @@ typedef struct GLAYPAINT_Content {
       GLAYPAINT_PaletteValues * out, bool * found);
 } GLAYPAINT_Content;
 
+/**
+ * @brief What the platform answers that no style sheet does (CSS Color 4, "System Colors"; CSS Color Adjust 1, "Forced Colors Mode").
+ * Every member is optional. The painter reads the used color scheme, forced colors and the system colors of a computed style
+ * from the markup environment the styles were computed in; this table holds what that environment cannot say.
+ */
+typedef struct GLAYPAINT_Platform {
+  size_t size; ///< sizeof of this struct as the caller compiled it.
+  void * user; ///< Passed to each callback.
+  /**
+   * The sRGB value of system color `name` (`length` bytes, as CSS Color 4 spells it, any case) in `scheme` (a GMARK_CSS_Color_Scheme),
+   * which the painter needs for what the user agent draws on its own: the canvas of a page with no background (`Canvas`), the default
+   * scrollbar and the default colors of the highlight pseudo-elements. Fill `rgba` (red, green, blue and alpha, each 0 to 1) and
+   * return true; false (or NULL) is the library's default palette (the one markup's `system_color_palette` gives).
+   */
+  bool (*system_color)(void * user, const char * name, size_t length, int scheme, double rgba[4]);
+  /**
+   * The computed style of the user agent's own declarations of `element` alone, with no author style sheet, in the environment
+   * the page's styles were computed in: what forced colors mode forces a color to ("the color that would result from an empty author
+   * style sheet", Color Adjust 1: `LinkText` for a link, the face of a button). NULL, or a callback that sets `*out` NULL, leaves
+   * the forced color of a property to the forced `color` (`CanvasText`). The style is the caller's and stays valid until the next
+   * call or the end of the painting. Returns ::GLAYPAINT_OK, or a failure that ends the painting.
+   */
+  GLAYPAINT_Result (*ua_style)(void * user, GLAY_Node element, const GMARK_CSS_Computed_Style ** out);
+} GLAYPAINT_Platform;
+
+/** @brief A stretch of one text node's data a highlight covers: bytes of its UTF-8 data (glay_text_utf16_to_utf8() converts a DOM range's offsets). */
+typedef struct GLAYPAINT_HighlightRange {
+  const void * node; ///< The text node, as the styled tree names it.
+  size_t start;      ///< First byte of the node's data.
+  size_t end;        ///< One past the last. A range with `end <= start` covers nothing.
+} GLAYPAINT_HighlightRange;
+
+/**
+ * @brief One highlight: the ranges of one highlight pseudo-element's type (CSS Pseudo-Elements 4, "Highlight Pseudo-elements").
+ * A selection or a found match in several text nodes is one set with a range in each node.
+ */
+typedef struct GLAYPAINT_HighlightSet {
+  int kind;                 ///< A GLAY_Highlight: `::selection`, `::target-text`, `::search-text`, `::spelling-error`, `::grammar-error` or `::highlight()`.
+  const char * name;        ///< With ::GLAY_HIGHLIGHT_CUSTOM, the registered name, `name_length` bytes (not NUL-terminated).
+  size_t name_length;
+  int priority;             ///< With ::GLAY_HIGHLIGHT_CUSTOM, the highlight's priority: higher paints over lower, and at equal priority the later set in the array.
+  const GLAYPAINT_HighlightRange * ranges;
+  size_t range_count;
+} GLAYPAINT_HighlightSet;
+
+/**
+ * @brief The highlights of the frame, which belong to the caller and change from frame to frame: the pointer is the painter's option,
+ * and what it points to is read at every painting.
+ */
+typedef struct GLAYPAINT_Highlights {
+  size_t size; ///< sizeof of this struct as the caller compiled it.
+  const GLAYPAINT_HighlightSet * sets;
+  size_t set_count;
+} GLAYPAINT_Highlights;
+
+/**
+ * @brief What the painter tells the toolkit about a box whose `appearance` is not `none` (CSS Basic UI 4, "appearance"): the used
+ * values the toolkit's drawing depends on and the box's rectangle.
+ */
+typedef struct GLAYPAINT_WidgetRequest {
+  size_t size;               ///< sizeof of this struct as the painter compiled it.
+  GLAY_Node element;         ///< The element the box is of (the styled tree's node).
+  const char * appearance;   ///< The computed `appearance` keyword (`auto`, `button`, `checkbox`, ...), `appearance_length` bytes; valid during the call.
+  size_t appearance_length;
+  bool accent_auto;          ///< `accent-color` is `auto`: the toolkit's own accent.
+  double accent[4];          ///< Otherwise the accent color, straight sRGB, each 0 to 1.
+  int color_scheme;          ///< The element's used color scheme (a GMARK_CSS_Color_Scheme).
+  bool forced_colors;        ///< The element's colors are forced (Color Adjust 1): a control draws in the system colors.
+  bool print_exact;          ///< `print-color-adjust` is `exact`.
+  double x, y, width, height; ///< The border box in device pixels (the picture's own origin is its top left).
+  double device_pixel_ratio;
+  double zoom;               ///< The element's effective zoom.
+} GLAYPAINT_WidgetRequest;
+
+/**
+ * @brief The toolkit's widget painter: layout-paint draws no form control itself (CSS Basic UI 4: a control's native look is the user
+ * agent's). It is asked for every box whose `appearance` is not `none`, and answers with a picture or with nothing.
+ */
+typedef struct GLAYPAINT_Widgets {
+  size_t size; ///< sizeof of this struct as the caller compiled it.
+  void * user; ///< Passed to `paint`.
+  /**
+   * Draw the box's widget. A picture (a store resource made with gshscene_store_intern_picture()) is in device pixels with its origin
+   * at the border box's top left and replaces the box's own background and border painting (its contents, outline and the rest are
+   * still drawn); the painter instances it and releases it. Set `*picture` NULL for no widget (a `div`, or an element the toolkit does
+   * not draw natively): the box is painted from its style as usual. Returns ::GLAYPAINT_OK, or a failure that ends the painting.
+   */
+  GLAYPAINT_Result (*paint)(void * user, const GLAYPAINT_WidgetRequest * request, GSHSCENE_Store * store,
+      const GSHSCENE_Resource ** picture);
+} GLAYPAINT_Widgets;
+
 /** @brief What a painter is made with. Start from ::glaypaint_options_default. */
 typedef struct GLAYPAINT_Options {
   size_t size;                           ///< sizeof of this struct as the caller compiled it; set by ::glaypaint_options_default.
@@ -199,6 +291,30 @@ typedef struct GLAYPAINT_Options {
    * caller whose `size` stops short of it has none.
    */
   bool scrollbar_buttons;
+  /**
+   * The platform's answers (::GLAYPAINT_Platform). NULL: the library's default palette and no user agent styles. It must outlive the
+   * painter. Added after the first version: a caller whose `size` stops short of it has none.
+   */
+  const GLAYPAINT_Platform * platform;
+  /**
+   * The frame's highlights (::GLAYPAINT_Highlights), read at every painting; the caller may change what it points to between two. NULL:
+   * none. It must outlive the painter. Added after the first version: a caller whose `size` stops short of it has none.
+   */
+  const GLAYPAINT_Highlights * highlights;
+  /** The toolkit's widget painter (::GLAYPAINT_Widgets). NULL: a box with a native `appearance` is painted from its style, and is noted missing. It must outlive the painter. Added after the first version. */
+  const GLAYPAINT_Widgets * widgets;
+  /**
+   * The output is a print with the user's "background graphics" setting off: an element whose `print-color-adjust` is `economy` (the
+   * initial value) has its background color and images left out (Color Adjust 1, "print-color-adjust"), and `exact` keeps them. Added
+   * after the first version: false for a caller whose `size` stops short of it.
+   */
+  bool print_economy;
+  /**
+   * In forced colors mode draw the backplate under the text of an adjusted element, in the color
+   * gmark_css_computed_forced_backplate() gives (Color Adjust 1: "may"). Neither pinned browser draws one, so the default is none.
+   * Added after the first version.
+   */
+  bool forced_backplate;
 } GLAYPAINT_Options;
 
 /** @brief The default options. */

@@ -659,6 +659,33 @@ recorded in both browsers and are drawn through the scene's projective item.
   the cut matters has a plane of the page's own color (white): an order that is wrong covers ink with it, or shows ink it should
   hide, and the silhouette changes.
 
+## 24. Color scheme, forced colors and highlights
+
+Measured in the pinned Chromium and Firefox with `record.py` (the cases `highlight-*`, `forced-colors-*`, `scheme-*`, `print-color-adjust-*`).
+
+* **Forced colors.** Chromium (`Emulation.setEmulatedMedia`, `forced-colors: active`) and Firefox (`browser.display.document_color_use`
+  = 2, a preference of the session, so a recording is a session of its own) draw the same page to the bit: background `Canvas`, text and
+  borders `CanvasText`, shadows and gradients gone, and `forced-color-adjust: none` keeps the author's colors. With the dark theme
+  (`prefers-color-scheme: dark` with it) Chromium draws white on black; Firefox has no such mode, so those cases are Chromium's only.
+* **A selection in forced colors mode.** Both browsers ignore the author's `::selection` colors and use their own system `Highlight`
+  (`#37336d` in Chromium, `#3399ff` in Firefox) with a white text color. The palettes differ, and the draft names no such pairing for a
+  highlight, so the painter follows the draft's adjustment (the highlight is an element-like style whose colors are forced to
+  `CanvasText` and `Canvas`) and the case is analytic (`forced-colors-selection`).
+* **Palettes.** `Canvas` in a dark scheme is `#121212` in Chromium and `#1c1b22` in Firefox, and `LinkText` is `#00009f` against
+  `#0000ee`; the painter takes markup's default palette, and the cases that would show them are analytic with a reference of that palette.
+* **A dark scrollbar.** Under `color-scheme: dark` Chromium's track is `#2c2c2c` and its thumb and arrow buttons `#9f9f9f` (arrows beside
+  the track, which the painter draws only with its buttons option); Firefox's scrollbar is the same under both schemes in the pinned
+  build, so `scrollbar-chromium-dark` is Chromium's.
+* **Selection and registered highlights.** Both browsers draw the background under the text and the highlight's color over the glyphs,
+  and agree on priority and on the order of equal priorities (the later registered over the earlier). Only one selection range can be
+  set, so a case with two ranges is a registered highlight. `::target-text`, `::search-text`, `::spelling-error` and `::grammar-error`
+  cannot be made to appear in a screenshot, so those cases are analytic, with spans for the reference.
+* **`currentColor` in a highlight.** Chromium takes the color of the layer below, as the draft says; Firefox keeps the element's own.
+* **`font-palette: normal` and the scheme.** Neither browser chooses a dark or light palette for `normal` under `color-scheme: dark`,
+  where the draft says a user agent should; the painter does, and `scheme-font-palette-normal-dark` is analytic.
+* **Cells.** At `line-height: 1` and an Ahem em box both browsers cover exactly the glyph cells; a highlight's cross extent in the
+  painter is the line box (what the draft allows, and what Chromium does at a taller line).
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

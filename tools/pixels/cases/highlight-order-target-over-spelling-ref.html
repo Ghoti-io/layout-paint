@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-order-target-over-spelling-ref</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="The picture highlight-order-target-over-spelling must draw.">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+span.x{background:#fc0;color:#c00} span.y{background:#0cf;color:#fff}
+</style>
+<p style="margin:10px;position:absolute;top:0;left:0"><span class=x>&#xC9;&#xC9;</span><span class=y>&#xC9;&#xC9;&#xC9;&#xC9;</span>&#xC9;</p>
