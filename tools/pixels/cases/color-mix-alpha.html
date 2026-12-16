@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-mix-alpha</title>
+<meta name="spec" content="css-color-5 §color-mix">
+<meta name="assert" content="color-mix() with transparent and percentages under 100.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 40px; height: 80px; } .c { left: 55px; } .d { left: 100px; } .e { left: 145px; } .b { color: #c60; }
+</style>
+<div class="b" style="background: color-mix(in srgb, red, transparent)"></div><div class="b c" style="background: color-mix(in oklab, blue 25%, transparent 25%)"></div><div class="b d" style="background: color-mix(in oklab, red 80%, blue 80%)"></div><div class="b e" style="background: color-mix(in srgb, currentcolor, white)"></div>

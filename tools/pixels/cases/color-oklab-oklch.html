@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-oklab-oklch</title>
+<meta name="spec" content="css-color-4 §lab-colors">
+<meta name="assert" content="oklab() and oklch() are converted to sRGB.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 40px; height: 80px; } .c { left: 55px; } .d { left: 100px; } .e { left: 145px; }
+</style>
+<div class="b" style="background: oklab(0.6 0.1 0.1)"></div><div class="b c" style="background: oklab(0.8 -0.05 0.02)"></div><div class="b d" style="background: oklch(0.6 0.12 250)"></div><div class="b e" style="background: oklch(45% 0.1 140)"></div>

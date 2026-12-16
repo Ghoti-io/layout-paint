@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-light-dark-light</title>
+<meta name="spec" content="css-color-5 §light-dark">
+<meta name="spec" content="css-color-adjust-1 §color-scheme-prop">
+<meta name="assert" content="light-dark() takes its first argument in the light scheme.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 40px; height: 80px; } .c { left: 55px; } .d { left: 100px; } .e { left: 145px; }
+</style>
+<div class="b" style="background: light-dark(oklch(0.7 0.1 30), black)"></div><div class="b c" style="background: light-dark(#06c, #c60)"></div><div class="b d" style="background: color-mix(in oklab, light-dark(red, blue), white)"></div><div class="b e" style="background: light-dark(lab(60 20 20), lab(20 0 0))"></div>

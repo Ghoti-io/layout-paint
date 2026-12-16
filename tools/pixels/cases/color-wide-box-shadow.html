@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-wide-box-shadow</title>
+<meta name="spec" content="css-backgrounds-3 §box-shadow">
+<meta name="spec" content="css-color-4 §lab-colors">
+<meta name="assert" content="A box shadow takes any color form.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 60px; height: 40px; } .b { background: oklab(0.8 0 0.05); box-shadow: 20px 20px oklch(0.4 0.1 300), 40px 40px color-mix(in oklab, red, blue); }
+</style>
+<div class=b></div>

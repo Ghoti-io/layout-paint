@@ -73,5 +73,5 @@ GLAYPAINT_ColorKind glaypaint__read_forced(const GLAYPAINT_Painter * painter, GL
       return GLAYPAINT_COLOR_OK;
     }
   }
-  return glaypaint__read_color(style, v, rgba);
+  return glaypaint__read_color(painter, style, v, rgba);
 }

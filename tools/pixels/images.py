@@ -45,6 +45,12 @@ The pictures are small and asymmetric, so that a flip, a quarter turn, a wrong c
                    green, and the three frames of the animation are red, blue, then yellow; each has a white pixel at its top-left
   anim-plain-4x4.png  4 by 4, an animated PNG with no cover frame: its three frames are red, blue, then yellow, the first of them
                    the image data itself
+  p3-icc-8x6.png   the quad's layout in (200, 80, 40), (40, 160, 60), (30, 60, 220) and (128, 128, 128), with an ICC profile of
+                   Display P3 primaries and a gamma of 2.2
+  p3-icc16-8x6.png the same at 16 bits per sample
+  p3-chrm-8x6.png  the same samples with no profile: a cHRM chunk of Display P3's primaries and a gAMA of 1/2.2
+  linear-8x6.png   the same samples with a gAMA of 1: linear light over sRGB's primaries
+  srgb-8x6.png     the same samples with an sRGB chunk
 """
 
 import os
@@ -54,7 +60,8 @@ import zlib
 
 NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-1x1.png", "alpha-8x8.png", "ramp-16x16.png",
          "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png",
-         "frame-12x12.png")
+         "frame-12x12.png",
+         "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png")
 
 
 def chunk(kind, data):
@@ -219,6 +226,60 @@ def animated(cover):
 MAKERS = {"anim-cover-4x4.png": lambda: animated(True), "anim-plain-4x4.png": lambda: animated(False), "nine-12x12.png": nine, "quad-8x6.png": quad, "wide-12x4.png": lambda: bands(12, 4, True), "tall-4x12.png": lambda: bands(4, 12, False),
           "tile-4x4.png": tile, "dot-1x1.png": dot, "alpha-8x8.png": alpha, "frame-12x12.png": frame, "ramp-16x16.png": ramp, "turned-6x4.png": turned,
           "dense-300x2.png": dense, "rgb16-4x4.png": rgb16}
+
+
+def patches(depth=8, extra=()):
+    colors = ((200, 80, 40), (40, 160, 60), (30, 60, 220), (128, 128, 128))
+    scale = 1 if depth == 8 else 257
+    rows = [[tuple(s * scale for s in colors[(y >= 3) * 2 + (x >= 4)]) for x in range(8)] for y in range(6)]
+    return png(8, 6, rows, depth=depth, extra=extra)
+
+
+def icc_display_p3():
+    """A version 2 matrix/TRC display profile: Display P3's primaries adapted to D50 (Bradford), a gamma of 2.2."""
+    def fixed(v):
+        return struct.pack(">i", int(round(v * 65536)))
+
+    def xyz(x, y, z):
+        return b"XYZ \0\0\0\0" + fixed(x) + fixed(y) + fixed(z)
+
+    curve = b"curv\0\0\0\0" + struct.pack(">IH", 1, int(round(2.2 * 256))) + b"\0\0"
+    text = b"Display P3, gamma 2.2\0"
+    desc = b"desc\0\0\0\0" + struct.pack(">I", len(text)) + text + b"\0" * (4 + 4 + 2 + 1 + 67)
+    desc += b"\0" * (-len(desc) % 4)
+    cprt = b"text\0\0\0\0none\0\0\0\0"
+    tags = ((b"desc", desc), (b"cprt", cprt), (b"wtpt", xyz(0.9642, 1.0, 0.8249)), (b"rXYZ", xyz(0.515121, 0.241196, -0.001053)),
+            (b"gXYZ", xyz(0.291977, 0.692245, 0.041885)), (b"bXYZ", xyz(0.157104, 0.066574, 0.784073)), (b"rTRC", curve),
+            (b"gTRC", curve), (b"bTRC", curve))
+    offset = 128 + 4 + 12 * len(tags)
+    table, data = struct.pack(">I", len(tags)), b""
+    for name, body in tags:
+        table += name + struct.pack(">II", offset + len(data), len(body))
+        data += body
+    size = offset + len(data)
+    header = struct.pack(">I4sI4s4s4s", size, b"\0" * 4, 0x02400000, b"mntr", b"RGB ", b"XYZ ")
+    header += struct.pack(">6H", 2026, 1, 1, 0, 0, 0) + b"acsp" + b"\0" * 28
+    header += fixed(0.9642) + fixed(1.0) + fixed(0.8249)
+    header += b"\0" * (128 - len(header))
+    return header + table + data
+
+
+def icc_chunk():
+    return (b"iCCP", b"p3\0\0" + zlib.compress(icc_display_p3(), 9))
+
+
+def gama_chunk(value):
+    return (b"gAMA", struct.pack(">I", value))
+
+
+MAKERS.update({
+    "p3-icc-8x6.png": lambda: patches(extra=(icc_chunk(),)),
+    "p3-icc16-8x6.png": lambda: patches(depth=16, extra=(icc_chunk(),)),
+    "p3-chrm-8x6.png": lambda: patches(extra=(gama_chunk(45455), (b"cHRM", struct.pack(
+        ">8I", 31270, 32900, 68000, 32000, 26500, 69000, 15000, 6000)))),
+    "linear-8x6.png": lambda: patches(extra=(gama_chunk(100000),)),
+    "srgb-8x6.png": lambda: patches(extra=((b"sRGB", b"\0"),)),
+})
 
 
 def main(argv):

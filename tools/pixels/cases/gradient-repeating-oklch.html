@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-repeating-oklch</title>
+<meta name="spec" content="css-color-4 §interpolation">
+<meta name="spec" content="css-images-4 §interpolating-gradients">
+<meta name="assert" content="A repeating gradient in Oklch.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 0; top: 0; width: 200px; height: 100px; } .b { background: repeating-linear-gradient(to right in oklch, rgb(190,90,80) 0, rgb(70,110,180) 50px); }
+</style>
+<div class=b></div>

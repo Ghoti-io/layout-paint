@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-target-rec2020</title>
+<meta name="spec" content="css-color-4 §predefined-rec2020">
+<meta name="assert" content="On a BT.2020 surface a rec2020 color keeps its numbers.">
+<meta name="reference" content="color-target-rec2020-ref">
+<meta name="pixel-target" content="rec2020">
+<meta name="oracle" content="analytic a browser page has no surface of a stated space to read back">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+body { margin: 0 }
+</style>
+<div style="position: absolute; left: 10px; top: 10px; width: 30px; height: 30px; background: color(rec2020 1 0 0)"></div><div style="position: absolute; left: 50px; top: 10px; width: 30px; height: 30px; background: color(rec2020 0 1 0)"></div>

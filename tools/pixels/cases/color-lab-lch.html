@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-lab-lch</title>
+<meta name="spec" content="css-color-4 §lab-colors">
+<meta name="assert" content="lab() and lch() are converted to sRGB.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 40px; height: 80px; } .c { left: 55px; } .d { left: 100px; } .e { left: 145px; }
+</style>
+<div class="b" style="background: lab(50 40 30)"></div><div class="b c" style="background: lab(75% -30 20)"></div><div class="b d" style="background: lch(60 40 250)"></div><div class="b e" style="background: lch(30% 30 90)"></div>

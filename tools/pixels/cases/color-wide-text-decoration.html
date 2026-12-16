@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-wide-text-decoration</title>
+<meta name="spec" content="css-color-4 §lab-colors">
+<meta name="spec" content="css-text-decor-4 §text-decoration-color-property">
+<meta name="assert" content="Text, its underline and its shadow take any color form.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+body { font: 40px/1 Ahem; } .b { position: absolute; left: 10px; top: 10px; color: oklch(0.55 0.15 30); text-decoration: underline 6px; text-decoration-color: lab(50 -30 30); text-shadow: 20px 30px color(display-p3 0.2 0.3 0.8); }
+</style>
+<div class=b>XX</div>

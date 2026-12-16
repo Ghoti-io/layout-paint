@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-target-p3</title>
+<meta name="spec" content="css-color-4 §predefined-display-p3">
+<meta name="assert" content="On a Display P3 surface a P3 color and gradient keep their numbers, a P3 picture with a 2.2 curve takes the sRGB curve and an sRGB color is converted.">
+<meta name="reference" content="color-target-p3-ref">
+<meta name="pixel-target" content="display-p3">
+<meta name="pixel-image" content="p3-icc-8x6.png 91d8c046c547e77b689baf81afed6099b6136ad476f3a320249fbf5acbd0416e">
+<meta name="oracle" content="analytic a browser page has no surface of a stated space to read back">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+body { margin: 0 }
+</style>
+<div style="position: absolute; left: 10px; top: 10px; width: 30px; height: 30px; background: color(display-p3 1 0 0)"></div><div style="position: absolute; left: 50px; top: 10px; width: 30px; height: 30px; background: color(display-p3 0 1 0)"></div><div style="position: absolute; left: 90px; top: 10px; width: 30px; height: 30px; background: rgb(255, 0, 0)"></div><div style="position: absolute; left: 130px; top: 10px; width: 30px; height: 30px; background: linear-gradient(color(display-p3 1 0 1), color(display-p3 1 0 1))"></div><img src="/images/p3-icc-8x6.png" style="position: absolute; left: 20px; top: 50px; width: 64px; height: 48px; image-rendering: pixelated">

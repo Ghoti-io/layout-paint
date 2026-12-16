@@ -3,6 +3,7 @@
 # two pictures the same marks (- when they are not at any mass up to 1000, or the pictures are identical).
 # TOLERANCE cites this file; `check.py check` fails when it is not what `check.py measure --write` makes.
 # case	max	differ	total	textink_mass_permille
+alpha-rounding-sweep	0	0	20000	0
 anchor-scroll-shift	0	0	40000	0
 anchor-scroll-shift-inline	0	0	40000	0
 anchor-scroll-shift-into-view	0	0	40000	0
@@ -241,6 +242,24 @@ clip-path-shape	58	185	49400	1
 clip-path-transform	74	354	24000	8
 clip-rule-html	0	0	20000	0
 clip-sibling-containers	0	0	40000	0
+color-lab-lch	0	0	20000	0
+color-light-dark-dark	0	0	20000	0
+color-light-dark-light	0	0	20000	0
+color-mix-alpha	0	0	20000	0
+color-mix-hues	0	0	20000	0
+color-mix-spaces	0	0	20000	0
+color-none-and-alpha	0	0	20000	0
+color-oklab-oklch	0	0	20000	0
+color-predefined-rgb	1	3200	20000	0
+color-predefined-xyz	1	3200	20000	0
+color-rec2020-ref	0	0	20000	0
+color-relative	0	0	20000	0
+color-system-canvas	0	0	20000	0
+color-target-p3-ref	0	0	20000	0
+color-target-rec2020-ref	0	0	20000	0
+color-wide-border-outline	3	16	20000	1
+color-wide-box-shadow	0	0	20000	0
+color-wide-text-decoration	212	240	20000	-
 colrv1-clip-box	30	2011	24192	15
 colrv1-colrglyph	114	1299	11232	3
 colrv1-composite-blend	58	5777	46592	79
@@ -315,7 +334,10 @@ font-palette-clip-text	1	1869	10800	1
 font-palette-dpr2	0	0	79200	0
 font-palette-inherit	0	0	24000	0
 font-palette-keywords	0	0	60000	0
+font-palette-mix-oklab	218	3600	20000	-
+font-palette-mix-srgb	128	3600	20000	-
 font-palette-opacity	0	0	19800	0
+font-palette-override-p3	0	0	20000	0
 font-palette-synthetic-bold	255	240	19800	37
 font-palette-text-shadow	0	0	19800	0
 font-palette-transform	255	693	19800	10
@@ -330,6 +352,14 @@ forced-colors-opt-out	0	0	30000	0
 forced-colors-selection-ref	0	0	30000	0
 forced-colors-shadow-gradient	0	0	30000	0
 forced-colors-target-text-ref	0	0	30000	0
+gamut-lab-ref	0	0	20000	0
+gamut-oklch-green-ref	0	0	20000	0
+gamut-oklch-hot-ref	0	0	20000	0
+gamut-p3-red-ref	0	0	20000	0
+gamut-srgb-over-ref	0	0	20000	0
+gradient-alpha-oklab	1	5625	20000	2
+gradient-conic-oklch	7	12280	20000	1
+gradient-default-oklab	1	12800	20000	-
 gradient-exact-canvas-root	0	0	6400	0
 gradient-exact-conic-quadrants	0	0	40000	0
 gradient-exact-linear-flat	0	0	40000	0
@@ -337,6 +367,21 @@ gradient-exact-linear-hard-stops	0	0	40000	0
 gradient-exact-radial-hard	0	0	40000	0
 gradient-exact-repeating-linear-bands	0	0	40000	0
 gradient-exact-tile-size	0	0	40000	0
+gradient-hint-oklab-ref	0	0	20000	0
+gradient-in-display-p3	1	12864	20000	8
+gradient-in-hsl-decreasing	1	6502	20000	1
+gradient-in-hsl-increasing	1	10720	20000	2
+gradient-in-hwb	1	6902	20000	1
+gradient-in-lab	1	12563	20000	1
+gradient-in-lch	1	12549	20000	8
+gradient-in-oklab	1	12449	20000	1
+gradient-in-oklch-longer	3	11839	20000	5
+gradient-in-oklch-shorter	1	12228	20000	1
+gradient-in-srgb-linear	2	9877	20000	6
+gradient-in-xyz	5	6103	20000	19
+gradient-legacy-srgb	1	12401	20000	11
+gradient-radial-lab	1	10405	20000	1
+gradient-repeating-oklch	109	20000	20000	-
 gradient-smooth-bg-size-percent	1	1840	40000	0
 gradient-smooth-conic	1	6225	40000	0
 gradient-smooth-conic-from-at	204	7796	40000	0
@@ -360,6 +405,7 @@ gradient-smooth-radial-sizes	1	8005	40000	0
 gradient-smooth-repeating-conic	1	8089	40000	0
 gradient-smooth-repeating-linear	1	7987	40000	0
 gradient-smooth-repeating-radial	1	7954	40000	0
+gradient-wide-stops-ref	0	0	20000	0
 group-bbm-body	1	4125	40000	0
 group-bbm-border	0	0	40000	0
 group-bbm-canvas	1	4125	40000	0
@@ -472,10 +518,16 @@ image-animation-paused-reference	0	0	40000	0
 image-animation-running-reference	0	0	40000	0
 image-animation-stopped-cover-reference	0	0	40000	0
 image-animation-stopped-first-frame-reference	0	0	40000	0
+image-chrm-p3	0	0	20000	0
+image-gama-linear	2	3072	20000	4
+image-icc-background	0	0	20000	0
+image-icc-p3	0	0	20000	0
+image-icc-p3-16	0	0	20000	0
 image-rendering-bilinear-enlarge	0	0	40000	0
 image-rendering-crisp-edges-enlarge	0	0	40000	0
 image-rendering-pixelated-enlarge	0	0	40000	0
 image-rendering-pixelated-reduce	0	0	40000	0
+image-srgb-chunk	0	0	20000	0
 initial-letter-sink	255	17425	66000	-
 leader-fill-ref	0	0	13800	0
 line-clamp-ellipsis	0	0	36000	0

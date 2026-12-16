@@ -48,6 +48,8 @@ typedef struct SpecStop {
   double rgba[4];
   const GMARK_CSS_Value * pos; ///< NULL: no position written.
   bool hint;                   ///< A color hint: `pos` is its position and `rgba` is unused.
+  GMARK_CSS_Color_Value value; ///< The color in the space the standard computes it in, unmapped: what is interpolated.
+  bool legacy;                 ///< Written as sRGB in the old syntax (a keyword, hex, `rgb()`, `hsl()`, `hwb()`).
 } SpecStop;
 
 struct GLAYPAINT_GradientSpec {
@@ -70,6 +72,10 @@ struct GLAYPAINT_GradientSpec {
   /* all */
   GSHSCENE_Color_Space space;
   bool space_set;
+  bool has_in;                    ///< `in <space>` was written.
+  GMARK_CSS_Color_Space mix_space; ///< The interpolation space of the draft (Color 4, "Interpolation").
+  GMARK_CSS_Hue_Method hue;
+  bool sampled;                   ///< The scene cannot interpolate the line itself: see sample_line().
   SpecStop * stops;
   size_t stop_count;
 };
@@ -135,39 +141,31 @@ static bool is_lp_tok(const GLAYPAINT_Tok * t) {
                   (t->v->flags & GMARK_CSS_VFLAG_MATH));
 }
 
-/** `in <space>`: sets the interpolation space; false when it is one the scene does not carry (the caller refuses). */
+/** Whether a color value is written in the syntax that predates color spaces, which keeps a gradient interpolating in sRGB. */
+static bool is_legacy(const GMARK_CSS_Value * v) {
+  const GMARK_CSS_Color * c;
+  if (!v || v->kind != GMARK_CSS_VAL_COLOR || !(c = v->color)) {
+    return true; /* `transparent`, `currentcolor` as a keyword */
+  }
+  if (c->kind == GMARK_CSS_COLOR_KEYWORD || c->kind == GMARK_CSS_COLOR_HEX) {
+    return true;
+  }
+  return c->kind == GMARK_CSS_COLOR_FUNCTION && !c->origin &&
+      (c->function == GMARK_CSS_COLOR_FN_RGB || c->function == GMARK_CSS_COLOR_FN_HSL || c->function == GMARK_CSS_COLOR_FN_HWB);
+}
+
+/** `in <space> [<hue> hue]` of a gradient: the space, the hue method and whether the scene can interpolate there. */
 static bool parse_space(const GLAYPAINT_Tok * toks, size_t n, size_t * at, GLAYPAINT_GradientSpec * g) {
-  const GLAYPAINT_Tok * t;
-  if (*at + 1 >= n) {
+  GLAYPAINT_MixSpace m;
+  if (!glaypaint__read_mix_space(toks, n, at, &m)) {
     return false;
   }
-  t = &toks[*at + 1];
-  memset(&g->space, 0, sizeof g->space);
-  if (glaypaint__tok_is(t, "srgb")) {
-    /* The target's own space: what a browser interpolates in. */
-  }
-  else if (glaypaint__tok_is(t, "srgb-linear")) {
-    g->space.primaries = GCOL_PRIMARIES_SRGB;
-    g->space.transfer = GCOL_TRANSFER_LINEAR;
-  }
-  else if (glaypaint__tok_is(t, "display-p3")) {
-    g->space.primaries = GCOL_PRIMARIES_DISPLAY_P3;
-    g->space.transfer = GCOL_TRANSFER_SRGB;
-  }
-  else if (glaypaint__tok_is(t, "a98-rgb")) {
-    g->space.primaries = GCOL_PRIMARIES_ADOBE_RGB;
-    g->space.transfer = GCOL_TRANSFER_GAMMA;
-    g->space.gamma = 563.0 / 256.0;
-  }
-  else if (glaypaint__tok_is(t, "rec2020")) {
-    g->space.primaries = GCOL_PRIMARIES_BT2020;
-    g->space.transfer = GCOL_TRANSFER_SRGB;
-  }
-  else {
-    return false;
-  }
+  g->space = m.scene;
   g->space_set = g->space.primaries != 0;
-  *at += 2;
+  g->has_in = true;
+  g->mix_space = m.space;
+  g->hue = m.hue;
+  g->sampled = !m.scene_has;
   return true;
 }
 
@@ -255,7 +253,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
   GLAYPAINT_Result r;
   bool bad = false, has_config;
   const double unknown[2] = {-1, -1};
-  const char * refuse_what = NULL, * refuse_owner = "5.7";
+  const char * refuse_what = NULL, * refuse_owner = "5.7.1";
   *out = NULL;
   *refused = false;
   if ((r = glaypaint__toks_make(painter, fn, &toks, &n)) != GLAYPAINT_OK) {
@@ -384,7 +382,11 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
       break;
     }
     if (is_color_tok(&toks[at])) {
-      GLAYPAINT_ColorKind ck = glaypaint__read_color(style, toks[at].v, st.rgba);
+      GLAYPAINT_ColorKind ck = glaypaint__read_color(s->painter, style, toks[at].v, st.rgba);
+      if (ck == GLAYPAINT_COLOR_OK) {
+        ck = glaypaint__color_value(style, toks[at].v, &st.value);
+        st.legacy = is_legacy(toks[at].v);
+      }
       if (ck != GLAYPAINT_COLOR_OK) {
         refuse_what = "gradient-color";
         bad = true;
@@ -453,6 +455,32 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
       bad = true;
     }
   }
+  if (!bad) {
+    /* Which color line the scene cannot draw from the stops themselves (it interpolates in sRGB or one of four other RGB
+       spaces, and only colors it holds): a space it lacks, a hue method, colors written in the newer syntax with no space named
+       (Oklab then), a color outside sRGB, or a hint in a named space. Such a line is sampled (see sample_line()). */
+    bool all_legacy = true, outside = false, hinted = false;
+    for (size_t i = 0; i < g->stop_count; i++) {
+      const SpecStop * p = &g->stops[i];
+      double c[4];
+      if (p->hint) {
+        hinted = true;
+        continue;
+      }
+      all_legacy = all_legacy && p->legacy;
+      if (gmark_css_color_value_convert(&p->value, GMARK_CSS_SPACE_SRGB, GMARK_CSS_GAMUT_NONE, c) == GMARK_CSS_OK) {
+        for (int k = 0; k < 3; k++) {
+          outside = outside || c[k] < -1e-6 || c[k] > 1.0 + 1e-6;
+        }
+      }
+    }
+    if (!g->has_in) {
+      g->mix_space = all_legacy ? GMARK_CSS_SPACE_SRGB : GMARK_CSS_SPACE_OKLAB;
+      g->sampled = !all_legacy;
+    }
+    g->sampled = g->sampled || g->hue == GMARK_CSS_HUE_LONGER || g->hue == GMARK_CSS_HUE_INCREASING ||
+        g->hue == GMARK_CSS_HUE_DECREASING || outside || (hinted && g->space_set);
+  }
   if (bad) {
     if (refuse_what) {
       *refused = true;
@@ -483,6 +511,7 @@ typedef struct RStop {
   double rgba[4];  ///< Straight sRGB.
   bool hint;
   bool has_pos;
+  GMARK_CSS_Color_Value value;
 } RStop;
 
 static GLAYPAINT_Result from_scene_r(GSHSCENE_Result r) {
@@ -582,6 +611,134 @@ static void conic_fill_turn(GSHSCENE_Gradient_Stop * st, size_t * n) {
   *n = kept + 2;
 }
 
+/* One segment of a sampled color line: the two colors, the space and hue they mix in, and the exponent of a hint. */
+typedef struct Segment {
+  const GLAYPAINT_GradientSpec * g;
+  const RStop * a, * b;
+  double k; ///< 1: no hint.
+} Segment;
+
+typedef struct Line {
+  const GLAYPAINT_Painter * painter;
+  GSHSCENE_Gradient_Stop * stops;
+  size_t count, cap;
+  double max_dev;
+} Line;
+
+static GLAYPAINT_Result line_push(Line * l, double offset, const double rgba[4]) {
+  if (l->count + 2 >= l->cap) { /* room for the two conic_fill_turn() may add */
+    size_t cap = l->cap ? l->cap * 2 : 64;
+    GSHSCENE_Gradient_Stop * q = l->painter->allocator.realloc_fn(l->painter->allocator.ctx, l->stops, cap * sizeof *q);
+    if (!q) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    l->stops = q;
+    l->cap = cap;
+  }
+  memset(&l->stops[l->count], 0, sizeof l->stops[0]);
+  l->stops[l->count].color.kind = GSHSCENE_PAINT_SOLID;
+  memcpy(l->stops[l->count].color.rgba, rgba, 4 * sizeof *rgba);
+  l->stops[l->count++].offset = offset;
+  return GLAYPAINT_OK;
+}
+
+/** The color at parameter `t` of a segment, sRGB and mapped into the target's gamut (CSS Color 4: interpolate, then map). */
+static GLAYPAINT_Result segment_color(const Segment * s, GMARK_CSS_Gamut gamut, double t, double rgba[4]) {
+  GMARK_CSS_Color_Value m;
+  const double w = t <= 0 ? 0 : t >= 1 ? 1 : s->k == 1 ? t : exp_(s->k * ln_(t));
+  if (gmark_css_color_value_mix(&s->a->value, &s->b->value, w, s->g->mix_space, s->g->hue, &m) != GMARK_CSS_OK ||
+      gmark_css_color_value_convert(&m, GMARK_CSS_SPACE_SRGB, gamut, rgba) != GMARK_CSS_OK) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  return GLAYPAINT_OK;
+}
+
+/* Halve [t0, t1] until the straight (premultiplied) line between its ends is within half a level of the curve at the middle. */
+static GLAYPAINT_Result segment_split(Line * l, const Segment * s, double from, double to, double t0, const double c0[4],
+    double t1, const double c1[4], int depth) {
+  double tm = (t0 + t1) / 2, cm[4], p0[4], p1[4], pm[4], dev = 0;
+  GLAYPAINT_Result r = segment_color(s, glaypaint__gamut(l->painter), tm, cm);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  premul(c0, p0);
+  premul(c1, p1);
+  premul(cm, pm);
+  for (int k = 0; k < 4; k++) {
+    double d = pm[k] - (p0[k] + p1[k]) / 2;
+    d = d < 0 ? -d : d;
+    dev = d > dev ? d : dev;
+  }
+  if (dev > 1.0 / 510.0 && depth < 8) {
+    if ((r = segment_split(l, s, from, to, t0, c0, tm, cm, depth + 1)) != GLAYPAINT_OK) {
+      return r;
+    }
+    return segment_split(l, s, from, to, tm, cm, t1, c1, depth + 1);
+  }
+  l->max_dev = dev > l->max_dev ? dev : l->max_dev;
+  /* The ends are the stops' own offsets to the bit: a sum of them rounded would step back from the next segment's start. */
+  return line_push(l, t1 >= 1 ? to : from + (to - from) * t1, c1);
+}
+
+/** The color line of a gradient the scene cannot interpolate itself, as stops close enough that a straight line between
+    neighbors in sRGB follows it. */
+static GLAYPAINT_Result sample_line(Line * l, const GLAYPAINT_GradientSpec * g, const RStop * r, size_t n, double den) {
+  const GMARK_CSS_Gamut gamut = glaypaint__gamut(l->painter);
+  const RStop * prev = NULL, * hint = NULL;
+  GLAYPAINT_Result rr = GLAYPAINT_OK;
+  for (size_t i = 0; i < n && rr == GLAYPAINT_OK; i++) {
+    double c[4];
+    Segment s;
+    if (r[i].hint) {
+      hint = &r[i];
+      continue;
+    }
+    s.g = g;
+    s.a = prev;
+    s.b = &r[i];
+    s.k = 1;
+    if (!prev || !(r[i].pos - prev->pos > 0)) {
+      s.a = &r[i];
+      if ((rr = segment_color(&s, gamut, 0, c)) == GLAYPAINT_OK) {
+        rr = line_push(l, r[i].pos / den, c);
+      }
+    }
+    else {
+      const double from = prev->pos / den, to = r[i].pos / den;
+      double hp = hint ? (hint->pos - prev->pos) / (r[i].pos - prev->pos) : 0.5;
+      if (hp <= 0 || hp >= 1) {
+        /* The hint is at an end: one color throughout the segment, the other's at once. */
+        if ((rr = segment_color(&s, gamut, hp <= 0 ? 1 : 0, c)) == GLAYPAINT_OK &&
+            (rr = line_push(l, from, c)) == GLAYPAINT_OK && (rr = line_push(l, to, c)) == GLAYPAINT_OK) {
+          rr = segment_color(&s, gamut, 1, c);
+          if (rr == GLAYPAINT_OK) {
+            rr = line_push(l, to, c);
+          }
+        }
+      }
+      else {
+        double c0[4], c1[4], t0 = 0;
+        if (!(hp > 0.4999999999 && hp < 0.5000000001)) {
+          s.k = ln_(0.5) / ln_(hp);
+        }
+        rr = segment_color(&s, gamut, 0, c0);
+        /* Sixteen pieces to start with, so that a curve that returns to its own chord at the middle is still seen. */
+        for (int k = 1; k <= 16 && rr == GLAYPAINT_OK; k++) {
+          const double t1 = k / 16.0;
+          if ((rr = segment_color(&s, gamut, t1, c1)) == GLAYPAINT_OK) {
+            rr = segment_split(l, &s, from, to, t0, c0, t1, c1, 0);
+          }
+          memcpy(c0, c1, sizeof c0);
+          t0 = t1;
+        }
+      }
+    }
+    prev = &r[i];
+    hint = NULL;
+  }
+  return rr;
+}
+
 GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLAYPAINT_GradientSpec * g, double w, double h,
     const GSHSCENE_Resource ** res) {
   GLAYPAINT_Painter * painter = s->painter;
@@ -594,7 +751,6 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
   GLAYPAINT_Result rr = GLAYPAINT_OK;
   GSHSCENE_Result sr;
   GSHGEOM_Result gr;
-  bool hint_refused = false;
   *res = NULL;
   memset(&sg, 0, sizeof sg);
   gshgeom_map_identity(2, &sg.map);
@@ -721,6 +877,7 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
   for (size_t i = 0; i < n; i++) {
     memcpy(r[i].rgba, g->stops[i].rgba, sizeof r[i].rgba);
     r[i].hint = g->stops[i].hint;
+    r[i].value = g->stops[i].value;
     if (g->stops[i].pos) {
       if (!stop_pos(g, g->stops[i].pos, L, &r[i].pos)) {
         rr = glaypaint_report_refuse(s->report, "gradient-stop-position", "5.4.2");
@@ -766,12 +923,25 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
   for (size_t i = 0; i < n; i++) {
     hints += r[i].hint ? 1 : 0;
   }
-  out = painter->allocator.calloc_fn(painter->allocator.ctx, n + hints * HINT_STEPS + 2, sizeof *out);
-  if (!out) {
+  if (g->sampled) {
+    Line line = {painter, NULL, 0, 0, 0};
+    rr = sample_line(&line, g, r, n, den);
+    out = line.stops;
+    outn = line.count;
+    if (rr != GLAYPAINT_OK) {
+      goto done;
+    }
+    glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_APPROXIMATION, line.max_dev,
+        "a gradient's interpolation is drawn as stops, each segment straight in sRGB");
+    sg.space.primaries = GCOL_PRIMARIES_SRGB;
+    sg.space.transfer = GCOL_TRANSFER_SRGB;
+    sg.space.gamma = 0;
+  }
+  else if (!(out = painter->allocator.calloc_fn(painter->allocator.ctx, n + hints * HINT_STEPS + 2, sizeof *out))) {
     rr = GLAYPAINT_ERR_OOM;
     goto done;
   }
-  {
+  else {
     double max_dev = 0;
     for (size_t i = 0; i < n; i++) {
       if (r[i].hint) {
@@ -780,13 +950,7 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
       if (i > 0 && r[i - 1].hint) {
         const RStop * A = &r[i - 2], * H = &r[i - 1], * B = &r[i];
         double span = B->pos - A->pos, hp = span > 0 ? (H->pos - A->pos) / span : 0.5;
-        if (g->space_set) {
-          if (!hint_refused) {
-            hint_refused = true;
-            glaypaint_report_refuse(s->report, "gradient-hint-space", "5.7");
-          }
-        }
-        else if (span > 0 && hp <= 0) {
+        if (span > 0 && hp <= 0) {
           /* The color is B's at once: B's own stop follows at the same place. */
           for (int c4 = 0; c4 < 4; c4++) {
             out[outn].color.rgba[c4] = B->rgba[c4];
@@ -854,12 +1018,6 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
       outn++;
     }
   }
-  if (g->space_set) {
-    for (size_t i = 0; i < outn; i++) {
-      out[i].color.space.primaries = GCOL_PRIMARIES_SRGB;
-      out[i].color.space.transfer = GCOL_TRANSFER_SRGB;
-    }
-  }
   /* A repeating gradient with no length to repeat is the average color of its stops (CSS Images 3, 3.5). */
   if (g->repeating && outn > 0 && !(out[outn - 1].offset - out[0].offset > 0)) {
     double acc[4] = {0, 0, 0, 0}, pm[4], avg[4];
@@ -884,6 +1042,17 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
   if (g->kind == GK_CONIC && !g->repeating && sg.extend == GSHSCENE_EXTEND_PAD) {
     conic_fill_turn(out, &outn);
     sg.extend = GSHSCENE_EXTEND_REPEAT;
+  }
+  if (g->space_set || sg.space.primaries != 0) {
+    for (size_t i = 0; i < outn; i++) {
+      out[i].color.space.primaries = GCOL_PRIMARIES_SRGB;
+      out[i].color.space.transfer = GCOL_TRANSFER_SRGB;
+    }
+  }
+  /* Last: the stops the repeating and conic rules above make carry no space of their own. */
+  glaypaint__label_space(painter, &sg.space);
+  for (size_t i = 0; i < outn; i++) {
+    glaypaint__label_paint(painter, out[i].color.rgba, &out[i].color.space);
   }
   sg.stop_count = outn;
   sg.stops = out;

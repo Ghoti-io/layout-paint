@@ -2,6 +2,7 @@
 # largest channel difference from the nearest of those pictures, the pixels that differ from the nearer of them, and the
 # pixel count. TOLERANCE cites this file for the ENVELOPE, FILTER and BLUR rows; `measure_ours.py --write` makes it.
 # case	class	max	differ	total
+alpha-rounding-sweep	ENVELOPE	1	9216	20000
 backdrop-filter-border	ENVELOPE	1	1200	9600
 backdrop-filter-brightness	ENVELOPE	0	0	9600
 backdrop-filter-dpr2	ENVELOPE	0	0	35200
@@ -38,6 +39,9 @@ box-shadow-inset-blur	BLUR	2	1656	13000
 box-shadow-inset-blur-offset	BLUR	9	1090	13000
 box-shadow-inset-dpr2	BLUR	2	2803	32000
 canvas-alpha-over-white	ENVELOPE	0	0	40000
+color-predefined-rgb	ENVELOPE	0	0	20000
+color-predefined-xyz	ENVELOPE	0	0	20000
+color-wide-scrollbar	ENVELOPE	1	44	20000
 filter-blur	BLUR	2	2167	13000
 filter-blur-dpr2	BLUR	2	4450	32000
 filter-blur-large	BLUR	2	3641	15400
@@ -61,6 +65,19 @@ filter-sepia-half	ENVELOPE	0	0	12800
 filter-webkit-prefix	ENVELOPE	0	0	12800
 font-palette-clip-text	ENVELOPE	1	120	10800
 font-palette-opacity	ENVELOPE	1	6480	19800
+gradient-alpha-oklab	ENVELOPE	1	2435	20000
+gradient-default-oklab	ENVELOPE	1	8000	20000
+gradient-in-display-p3	ENVELOPE	1	7900	20000
+gradient-in-hsl-decreasing	ENVELOPE	1	4750	20000
+gradient-in-hsl-increasing	ENVELOPE	1	7800	20000
+gradient-in-hwb	ENVELOPE	1	3200	20000
+gradient-in-lab	ENVELOPE	1	9100	20000
+gradient-in-lch	ENVELOPE	1	9400	20000
+gradient-in-oklab	ENVELOPE	1	8500	20000
+gradient-in-oklch-shorter	ENVELOPE	1	7100	20000
+gradient-legacy-srgb	ENVELOPE	1	4800	20000
+gradient-radial-lab	ENVELOPE	1	7880	20000
+gradient-repeating-oklch	ENVELOPE	1	10275	20000
 gradient-smooth-bg-size-percent	ENVELOPE	0	0	40000
 gradient-smooth-conic	ENVELOPE	1	126	40000
 gradient-smooth-in-display-p3	ENVELOPE	1	5300	40000

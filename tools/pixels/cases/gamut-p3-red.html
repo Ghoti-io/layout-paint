@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gamut-p3-red</title>
+<meta name="spec" content="css-color-4 §css-gamut-mapping">
+<meta name="assert" content="An out of gamut color is gamut mapped, not clipped.">
+<meta name="reference" content="gamut-p3-red-ref">
+<meta name="oracle" content="analytic neither browser gamut maps (both clip per channel)">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 80px; height: 80px; background: color(display-p3 1 0 0); }
+</style>
+<div class=b></div>

@@ -525,6 +525,7 @@ GLAYPAINT_Result glaypaint__fill_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff
   memset(&paint, 0, sizeof paint);
   paint.kind = GSHSCENE_PAINT_SOLID;
   memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  glaypaint__label_paint(s->painter, paint.rgba, &paint.space);
   return fill_rect_paint(s, map, r, &paint);
 }
 
@@ -675,6 +676,44 @@ static int read_orientation(const GLAYPAINT_Surface * s, const GMARK_CSS_Compute
   }
 }
 
+/* Whether the raster says its samples are something other than sRGB. */
+static bool is_tagged(const GCOL_Color_Info * info) {
+  return info && (info->icc_size > 0 || (info->primaries_stated && gcol_gamut_identify(&info->gamut, 1e-3) != GCOL_PRIMARIES_SRGB) ||
+                     (info->transfer != GCOL_TRANSFER_UNKNOWN && info->transfer != GCOL_TRANSFER_SRGB));
+}
+
+/**
+ * A tagged raster's samples in the target's space (CSS Color 4, "Tagged images": converted from their own space; the scene's image
+ * resource carries no profile). The image library converts, relative colorimetric, which clips an integer result to the destination's
+ * gamut. `space` receives the space of the result: zero for sRGB. NULL where the library cannot make the conversion.
+ */
+static GIMG_Raster * in_target(const GLAYPAINT_Painter * painter, const GIMG_Raster * src, GSHSCENE_Color_Space * space) {
+  GIMG_Color_Transform_Options to;
+  GIMG_Raster * completed = NULL, * out = NULL;
+  GCOL_Color_Info info = *gimg_raster_color_info_const(src);
+  gimg_color_transform_options_srgb(&to);
+  if (painter->target_space != GLAYPAINT_TARGET_SRGB) {
+    const GCOL_Primaries p = painter->target_space == GLAYPAINT_TARGET_DISPLAY_P3 ? GCOL_PRIMARIES_DISPLAY_P3 : GCOL_PRIMARIES_BT2020;
+    if (!gcol_color_info_set_gamut(&to.dest, p)) {
+      return NULL;
+    }
+    space->primaries = p;
+    space->transfer = GCOL_TRANSFER_SRGB;
+  }
+  if (gimg_ops_transform_color(src, &to, &out) != GIMG_OK) {
+    /* A curve with no primaries (a PNG's gAMA alone) is that curve over sRGB's primaries. */
+    out = NULL;
+    if (info.icc_size == 0 && !info.primaries_stated && gcol_color_info_set_gamut(&info, GCOL_PRIMARIES_SRGB) &&
+        gimg_raster_copy(src, &completed) == GIMG_OK) {
+      if (gimg_raster_set_color_info(completed, &info) != GIMG_OK || gimg_ops_transform_color(completed, &to, &out) != GIMG_OK) {
+        out = NULL;
+      }
+      gimg_raster_destroy(completed);
+    }
+  }
+  return out;
+}
+
 GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
     const GLAYPAINT_ContentImage * content, GLAYPAINT_Picture * out) {
   GSHSCENE_Image_Params params;
@@ -688,18 +727,37 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
   }
   memset(&params, 0, sizeof params);
   params.space = content->space;
+  if (params.space.primaries == 0 && params.space.transfer == 0 && is_tagged(gimg_raster_color_info_const(raster))) {
+    /* A space the scene carries keeps the samples for a wider target (the sink converts them); anything else is converted here. */
+    GSHSCENE_Color_Space named;
+    if (s->painter->target_space != GLAYPAINT_TARGET_SRGB && gimg_raster_color_info_const(raster)->icc_size == 0 &&
+        gshscene_color_space_from_info(gimg_raster_color_info_const(raster), &named) == GSHSCENE_OK) {
+      params.space = named;
+    }
+    else {
+      converted = in_target(s->painter, raster, &params.space);
+      if (!converted) {
+        glaypaint_report_refuse(s->report, "image-color", "5.7.1");
+        return GLAYPAINT_OK;
+      }
+      raster = converted;
+    }
+  }
+  glaypaint__label_space(s->painter, &params.space);
   sr = gshscene_store_intern_image(s->store, raster, &params, &out->image);
   if (sr == GSHSCENE_ERR_UNSUPPORTED) {
     /* Not a layout the scene carries (indexed, planar, 10 bit...): take it to 16 bit RGBA, which loses nothing it can hold. */
-    if (gimg_ops_convert_pixel_format(raster, &GIMG_PIXEL_RGBA16, &converted) != GIMG_OK) {
-      glaypaint_report_refuse(s->report, "image-format", "5.7");
+    GIMG_Raster * flat = NULL;
+    if (gimg_ops_convert_pixel_format(raster, &GIMG_PIXEL_RGBA16, &flat) != GIMG_OK) {
+      gimg_raster_destroy(converted);
+      glaypaint_report_refuse(s->report, "image-format", "5.7.1");
       return GLAYPAINT_OK;
     }
-    sr = gshscene_store_intern_image(s->store, converted, &params, &out->image);
-    gimg_raster_destroy(converted);
+    sr = gshscene_store_intern_image(s->store, flat, &params, &out->image);
+    gimg_raster_destroy(flat);
   }
   if (sr == GSHSCENE_ERR_UNSUPPORTED && (content->space.primaries != 0 || content->space.transfer != 0)) {
-    glaypaint_report_refuse(s->report, "image-color", "5.7");
+    glaypaint_report_refuse(s->report, "image-color", "5.7.1");
     out->image = NULL;
     return GLAYPAINT_OK;
   }
@@ -725,6 +783,7 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
     out->h = h / res * zoom * s->dpr;
     out->ratio = h > 0 ? w / h : 0;
   }
+  gimg_raster_destroy(converted);
   return GLAYPAINT_OK;
 }
 
@@ -939,7 +998,7 @@ static GLAYPAINT_Result resolve_image_fn(const GLAYPAINT_Surface * s, const GMAR
       }
     }
     else if (v->kind == GMARK_CSS_VAL_COLOR || (v->kind == GMARK_CSS_VAL_KEYWORD && glaypaint__is_keyword(v, "currentcolor"))) {
-      if (glaypaint__read_color(style, v, rgba) == GLAYPAINT_COLOR_OK) {
+      if (glaypaint__read_color(s->painter, style, v, rgba) == GLAYPAINT_COLOR_OK) {
         have_color = true;
       }
       else {

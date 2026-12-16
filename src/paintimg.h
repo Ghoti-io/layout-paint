@@ -249,6 +249,15 @@ void glaypaint__toks_free(GLAYPAINT_Painter * painter, GLAYPAINT_Tok * toks);
 /** Whether a token is the keyword `word`. */
 bool glaypaint__tok_is(const GLAYPAINT_Tok * t, const char * word);
 
+/** What `in <space> [<hue> hue]` names (CSS Color 4, "<color-interpolation-method>"). */
+typedef struct GLAYPAINT_MixSpace {
+  GMARK_CSS_Color_Space space;
+  GMARK_CSS_Hue_Method hue;
+  GSHSCENE_Color_Space scene; ///< The scene's space of that name; zero for sRGB and where it has none.
+  bool scene_has;             ///< The scene can interpolate there.
+} GLAYPAINT_MixSpace;
+bool glaypaint__read_mix_space(const GLAYPAINT_Tok * toks, size_t count, size_t * at, GLAYPAINT_MixSpace * out);
+
 /**
  * Read a `<position>` (one to four tokens, CSS Values 4, 7.3) starting at `toks[*at]` into the two axes, advancing `*at`.
  * `zoom` and `dpr` scale lengths; `basis` gives each axis' percentage basis for calculations. False if the tokens are not one.

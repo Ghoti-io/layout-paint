@@ -29,8 +29,10 @@
 static GMARK_CSSOM_Document * g_rp_doc;
 static GLAYPAINT_PaletteOverride g_rp_overrides[RP_MAX_OVERRIDES];
 
-/* The sRGB color of the text of one `<color>`: false for a color this renderer cannot give in sRGB (another color space, a calculation). */
-static bool rp_color(const GMARK_CSS_String * text, double rgba[4]) {
+static GMARK_CSS_Color * g_rp_colors[RP_MAX_OVERRIDES];
+
+/* The sRGB color of the text of one `<color>`; false where it is not sRGB, `kept` then holding the parsed color for the painter. */
+static bool rp_color(const GMARK_CSS_String * text, double rgba[4], GMARK_CSS_Color ** kept) {
   GMARK_CSS_Parse_Options po = gmark_css_parse_options_default();
   GMARK_CSS_Tree * tree = NULL;
   GMARK_CSS_Color_Options co = gmark_css_color_options_default();
@@ -48,6 +50,10 @@ static bool rp_color(const GMARK_CSS_String * text, double rgba[4]) {
       rgba[3] = v[3];
       ok = true;
     }
+  }
+  if (!ok && valid) {
+    *kept = color;
+    color = NULL;
   }
   gmark_css_color_free(color);
   gmark_css_tree_free(tree);
@@ -87,7 +93,10 @@ static GLAYPAINT_Result rp_palette_values(void * user, const GFNT_Face * face, c
   }
   for (size_t i = 0; i < pv->override_count; i++) {
     g_rp_overrides[i].index = pv->overrides[i].index;
-    g_rp_overrides[i].srgb = rp_color(&pv->overrides[i].color, g_rp_overrides[i].rgba);
+    gmark_css_color_free(g_rp_colors[i]);
+    g_rp_colors[i] = NULL;
+    g_rp_overrides[i].srgb = rp_color(&pv->overrides[i].color, g_rp_overrides[i].rgba, &g_rp_colors[i]);
+    g_rp_overrides[i].color = g_rp_colors[i];
   }
   out->overrides = g_rp_overrides;
   out->override_count = pv->override_count;

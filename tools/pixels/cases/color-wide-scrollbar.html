@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-wide-scrollbar</title>
+<meta name="spec" content="css-scrollbars-1 §scrollbar-color">
+<meta name="spec" content="css-color-4 §lab-colors">
+<meta name="assert" content="scrollbar-color takes any color form.">
+<meta name="oracle" content="chromium the platform scrollbar is the browser's own; the thickness is chromium's">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 10px; width: 60px; height: 80px; overflow: scroll; scrollbar-color: color(srgb 0.6 0.2 0.2) color(srgb 0.6 0.2 0.2); } .c { left: 110px; scrollbar-color: color(display-p3 0.4 0.4 0.4) color(display-p3 0.4 0.4 0.4); } .i { height: 200px; }
+</style>
+<div class=b><div class=i></div></div><div class="b c"><div class=i></div></div>

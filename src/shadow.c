@@ -100,10 +100,10 @@ typedef struct Reader {
 
 static GLAYPAINT_Result take_color(const Reader * s, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, const char * property,
     double rgba[4], bool * ok) {
-  GLAYPAINT_ColorKind k = glaypaint__read_color(style, v, rgba);
+  GLAYPAINT_ColorKind k = glaypaint__read_color(s->painter, style, v, rgba);
   *ok = k == GLAYPAINT_COLOR_OK;
-  if (k == GLAYPAINT_COLOR_NOT_SRGB) {
-    return s->refuse ? s->refuse(s->user, property, "5.7") : glaypaint_report_refuse(s->report, property, "5.7");
+  if (k == GLAYPAINT_COLOR_UNRESOLVED) {
+    return s->refuse ? s->refuse(s->user, property, "5.7.1") : glaypaint_report_refuse(s->report, property, "5.7.1");
   }
   return k == GLAYPAINT_COLOR_ERROR ? GLAYPAINT_ERR_INTERNAL : GLAYPAINT_OK;
 }
@@ -380,6 +380,7 @@ static GLAYPAINT_Result fill(const GLAYPAINT_Surface * s, GSHGEOM_Path * path, G
   memset(&paint, 0, sizeof paint);
   paint.kind = GSHSCENE_PAINT_SOLID;
   memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  glaypaint__label_paint(s->painter, paint.rgba, &paint.space);
   if ((r = intern(s, path, &res)) != GLAYPAINT_OK) {
     return r;
   }

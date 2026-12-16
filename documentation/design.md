@@ -47,11 +47,32 @@ horizontal position is not. These are used-value rules and live here, never in l
 
 ## 4. Color
 
-The target color space is sRGB. A color the style gives in a space the scene carries is recorded in that space; a color
-in a space it does not carry is converted by markup's conversions with CSS Color 4's gamut mapping to the target's
-gamut. Neither pinned browser gamut maps (both clip per channel), so out-of-gamut cases are rulings against the text.
-Images are converted to the target by `image`'s color transform, so an ICC-tagged raster never reaches the scene
-unconverted. A form of color not yet converted is a refusal by name, never a wrong color.
+Every computed form of a color is drawn: markup gives its numbers (`lab()`, `oklch()`, `color()` in every predefined space,
+`color-mix()`, relative colors, `light-dark()` of the element's used scheme, `currentcolor`, system colors of the style's
+environment), and the painter converts them to sRGB coordinates, mapped into the target's gamut by CSS Color 4's "CSS Gamut Mapping".
+Neither pinned browser gamut maps (both clip per channel), so out-of-gamut cases are rulings against the text. A color written as sRGB
+in the old syntax keeps its bytes. `device-cmyk()` and `color()` in a custom space have no numbers without a caller's profile and are
+refused (5.7.1).
+
+**The target.** `GLAYPAINT_Options::target_space` is sRGB (the default), Display P3 or BT.2020. Colors are held in sRGB coordinates in
+all three; for a wider target one outside sRGB keeps components below 0 or above 1 and every paint names sRGB as its space, so the
+sink converts to the surface's. A solid paint or stop outside sRGB is given in linear sRGB, so no sink has to choose how the sRGB curve
+continues below zero. A translucent color composites as `shape-scene` states: to nearest, where the browsers truncate, one
+level at some alphas (`alpha-rounding-sweep`).
+
+**Images.** An untagged raster is sRGB. A tagged one (ICC profile, `cICP`, `cHRM`, `gAMA`) is converted by `image`'s color transform
+to the target's space, relative colorimetric, before it reaches the scene, which carries no profile; for a wider target a space the
+scene names (Display P3, BT.2020, A98) is carried to the sink instead. `image`'s converted integer samples are clipped, as both
+browsers clip.
+
+**Gradients.** A line the scene can interpolate (sRGB, linear sRGB, Display P3, A98, BT.2020, with every color in sRGB's gamut) is
+recorded as its stops. Any other (a space the scene lacks, a hue method, colors in the newer syntax with no `in`, which interpolate
+in Oklab, colors outside sRGB, a hint in a named space) is sampled: each segment is halved until a straight line between neighbors is
+within half a level of `color-mix()`'s own interpolation, each sample mapped into the target's gamut after interpolating, and the
+report notes the approximation.
+
+**`font-palette`.** `palette-mix()` mixes the palettes entry by entry by the rules of `color-mix()`; an `override-colors` color in any
+space is converted like every other.
 
 ## 5. 3D rendering contexts
 
@@ -173,8 +194,8 @@ reorders: stacking is layout's, tested there.
 * **Colors.** A computed color is converted once, to the way a browser holds it: an alpha rounded to a byte, and each channel
   multiplied by it and rounded to a byte, given back to the scene as a straight color. This is why a translucent fill agrees
   with both browsers to the level; the scene's own blend rounds to nearest, where Skia's truncates, and where they differ
-  by one level (an alpha such as 0.35 over some colors) the corpus does not put a case, until the compositing slice (5.7)
-  measures it.
+  by one level (an alpha such as 0.35 over some colors) only the case that measures it puts one (`alpha-rounding-sweep`,
+  section 4).
 * **Backgrounds.** The color is filled in the shape `background-clip` names (border, padding or content box, rounded by the
   radii for that edge; `border-area` is the border itself drawn in the background's color as one shape, so the gap of a
   double border, the holes of dots and dashes and a hidden side are not painted, and a translucent color shows once where
@@ -244,7 +265,7 @@ reorders: stacking is layout's, tested there.
   subdivided into stops that follow the curve the text gives (packed near the start when the curve is steep there) and
   the diagnostic of kind approximation says how far the segments are from it. Interpolation is premultiplied. A
   gradient interpolated in a space the scene carries (`srgb-linear`, `display-p3`, `a98-rgb`, `rec2020`) is drawn in it;
-  any other is refused (`gradient-interpolation`, 5.7). The painter does not dither: Chromium does (by one level in a
+  any other is sampled (section 4). The painter does not dither: Chromium does (by one level in a
   smooth gradient) and Firefox does not, so a smooth gradient is an ENVELOPE case and a gradient with hard stops EXACT.
 * **Replaced content.** A box that layout gives as replaced content takes its picture from the content table, sizes it by
   `object-fit` (CSS Images 3, 5.5; `scale-down` is the smaller of `none` and `contain`), places it by `object-position` in
@@ -284,8 +305,8 @@ their clusters, the run's rectangle and the style of the box that owns it) and d
   turn or a skew has moved (vertical text, synthetic oblique) is drawn through the chain's map composed with that turn.
 * **Hinting.** Glyph outlines are given to the scene with its automatic light hinting, which both pinned browsers apply
   to a font with no hinting instructions of its own; `text-rendering: geometricPrecision` asks for none.
-* **Color.** The fill is `-webkit-text-fill-color`, whose initial value is `currentcolor`. A system color keyword (the
-  default `canvastext` among them) is read in the color slice (5.7) and the page is refused by that name until then.
+* **Color.** The fill is `-webkit-text-fill-color`, whose initial value is `currentcolor`. Any form of color is
+  read (section 4).
 * **Synthesis.** When the font match has no bold (or no italic) face for the weight (or style) the box asks for, the glyphs
   are emboldened by stroking the outline's center line with the width Skia uses, or skewed by the requested oblique angle
   (14 degrees when it names none). The advances never change: layout has already used the face's own. `font-synthesis-weight`
@@ -392,8 +413,7 @@ text color. A paint graph that names itself, or runs past the font's walk bound,
   an index past the palette is ignored, a repeated index takes the last. The text color is the font's foreground paint (index 0xFFFF).
 * **A shadow and the mask of `background-clip: text`** take the silhouette of a color glyph: its layers in one color, the alpha of
   the layers kept, so the glyph's own colors never show in a shadow.
-* **Refused by name:** `palette-mix()` and an `override-colors` color that is not sRGB (`font-palette`, `override-colors`, with the
-  color slice), and a glyph that is a picture or an SVG document (`CBDT`, `sbix`, `SVG `: `color-bitmap`, `color-svg`): the
+* **Refused by name:** a glyph that is a picture or an SVG document (`CBDT`, `sbix`, `SVG `: `color-bitmap`, `color-svg`): the
   font exposes the pictures and the documents, and the painter does not draw them yet. Synthetic bold is not applied to a
   color glyph; the case `font-palette-synthetic-bold` records what the browsers do.
 
@@ -470,8 +490,7 @@ scroll position is applied after layout (the painter shifts what the scrolling m
 two layouts; a case that is to be laid out again at its positions, because position-visibility is judged there, says
 `scroll-layout: after`.
 
-Not built, with the slice that will: a `scrollbar-color` that is not an sRGB color (5.7). The pair of the color scheme is in
-section 19.
+The pair of the color scheme is in section 19.
 
 ## 15. Groups: opacity, isolation and blending
 
@@ -669,10 +688,6 @@ as CSS Fonts 4 says a user agent should; neither pinned browser does). System co
 agent's style of an element (a link's or a button's colors): without it every adjusted color is `CanvasText` or `Canvas`. The
 backplate is an option, off by default, because neither browser draws one.
 
-In forced colors mode the selection and the target text take their paired default colors (`HighlightText` on `Highlight`,
-`MarkText` on `Mark`) from the palette of the environment the style was computed in, whatever the author wrote, unless the highlight
-says `forced-color-adjust: none`; the other highlights are forced like an element (`CanvasText` on `Canvas`).
-
 **Highlights.** The caller gives ranges as a text node and UTF-8 byte offsets of its data (`GLAYPAINT_Highlights`); layout maps them
 to the line and styles each highlight (`glay_context_highlight_style`). Layers stack, lowest first, `::highlight()` (by priority, then
 the order given), grammar error, spelling error, target text, search text (just under the selection, the draft leaving it to the
@@ -680,6 +695,9 @@ user agent), selection. All backgrounds are drawn first; then the original's dec
 layer's shadow, decorations and text. A `currentcolor` text color is the color of the next layer below at that glyph, else the
 original's. A layer redraws the original's decorations in its own color where that color is its own. The original's shadows stay.
 A cell is the glyph's advance by the line box.
+In forced colors mode the selection and the target text take their paired default colors (`HighlightText` on `Highlight`,
+`MarkText` on `Mark`) from the palette of the environment the style was computed in, whatever the author wrote, unless the highlight
+says `forced-color-adjust: none`; the other highlights are forced like an element (`CanvasText` on `Canvas`).
 
 **Widgets.** A box whose `appearance` is not `none` is offered to `GLAYPAINT_Widgets::paint` with the accent color, scheme, forced
 colors, print adjustment and border box; a picture it returns replaces the box's background and border. Without a painter, a value

@@ -68,6 +68,22 @@ TEST(Painter, ALimitAboveItsMaximumNamesTheField) {
   EXPECT_STRNE(e.message, "");
 }
 
+TEST(Painter, ATargetSpaceIsOneOfTheThree) {
+  Registry registry;
+  for (int space = -1; space <= GLAYPAINT_TARGET_REC2020 + 1; space++) {
+    GLAYPAINT_Options o = options(registry);
+    o.target_space = space;
+    GLAYPAINT_Painter * p = nullptr;
+    GLAYPAINT_Error e{};
+    const bool known = space >= GLAYPAINT_TARGET_SRGB && space <= GLAYPAINT_TARGET_REC2020;
+    EXPECT_EQ(glaypaint_painter_create(&o, &p, &e), known ? GLAYPAINT_OK : GLAYPAINT_ERR_INVALID) << space;
+    if (!known) {
+      EXPECT_STREQ(e.field, "target_space");
+    }
+    glaypaint_painter_destroy(p);
+  }
+}
+
 TEST(Painter, ABadCreateIsRefusedWithAReason) {
   GLAYPAINT_Error e{};
   EXPECT_EQ(glaypaint_painter_create(nullptr, nullptr, &e), GLAYPAINT_ERR_INVALID);

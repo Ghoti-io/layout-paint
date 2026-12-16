@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-wide-stops</title>
+<meta name="spec" content="css-color-4 §interpolation">
+<meta name="spec" content="css-color-4 §css-gamut-mapping">
+<meta name="assert" content="Stops outside sRGB interpolate in Oklab and each color of the line is gamut mapped.">
+<meta name="reference" content="gradient-wide-stops-ref">
+<meta name="oracle" content="analytic neither browser gamut maps">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 0; top: 0; width: 200px; height: 100px; background: linear-gradient(to right, color(display-p3 0 1 0), color(display-p3 0 0 1)); }
+</style>
+<div class=b></div>

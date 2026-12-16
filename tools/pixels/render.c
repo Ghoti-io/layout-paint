@@ -326,6 +326,9 @@ static GLAY_Unit css_px(const char * text) {
   return u;
 }
 
+/* The wider surface a case asks for (pixel-target): its pixels are numbers of that space, which is what the case's reference draws. */
+static int g_target = GLAYPAINT_TARGET_SRGB;
+
 static void write_pam(const char * path, const GIMG_Raster * raster) {
   FILE * f = fopen(path, "wb");
   uint32_t w = gimg_raster_width(raster), h = gimg_raster_height(raster);
@@ -391,7 +394,16 @@ int main(int argc, char ** argv) {
   GLAYPAINT_Content content;
   int status = 0;
 
-  if (argc != 8 && argc != 9) {
+  if (argc > 9 && strcmp(argv[9], "none") != 0) {
+    if (strcmp(argv[9], "display-p3") == 0) {
+      g_target = GLAYPAINT_TARGET_DISPLAY_P3;
+    } else if (strcmp(argv[9], "rec2020") == 0) {
+      g_target = GLAYPAINT_TARGET_REC2020;
+    } else {
+      die("the target is display-p3, rec2020 or none", argv[9]);
+    }
+  }
+  if (argc < 8 || argc > 10) {
     fprintf(stderr, "usage: render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam [chromium|firefox|none]\n");
     return 2;
   }
@@ -517,7 +529,7 @@ int main(int argc, char ** argv) {
   {
     double auto_px = 0, thin_px = 0;
     bool clamped = false;
-    if (!rv_thickness(argc == 9 ? argv[8] : "none", &auto_px, &thin_px)) {
+    if (!rv_thickness(argc >= 9 ? argv[8] : "none", &auto_px, &thin_px)) {
       die("the browser a scrollbar's thickness is for is chromium, firefox or none", argv[8]);
     }
     if (g_ro.thickness_set) {
@@ -555,6 +567,7 @@ int main(int argc, char ** argv) {
     content = g_ri_content;
     content.palette_values = &rp_palette_values;
     po.content = &content;
+    po.target_space = g_target;
     po.scrollbar_buttons = g_ro.buttons;
     po.print_economy = g_ro.economy;
     po.forced_backplate = g_ro.backplate;
@@ -592,6 +605,14 @@ int main(int argc, char ** argv) {
         gshcpu_sink_create(NULL, NULL, NULL, &sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &srep) != GSHSCENE_OK) {
       die("the render setup", NULL);
     }
+    if (g_target != GLAYPAINT_TARGET_SRGB) {
+      GCOL_Color_Info info = *gimg_raster_color_info_const(raster);
+      info.transfer = GCOL_TRANSFER_SRGB;
+      if (!gcol_color_info_set_gamut(&info, g_target == GLAYPAINT_TARGET_DISPLAY_P3 ? GCOL_PRIMARIES_DISPLAY_P3 : GCOL_PRIMARIES_BT2020) ||
+          gimg_raster_set_color_info(raster, &info) != GIMG_OK) {
+        die("the render setup", "the target's space");
+      }
+    }
     memset(&target, 0, sizeof target);
     target.kind = GSHSCENE_TARGET_RASTER;
     target.surface = raster;
@@ -603,8 +624,9 @@ int main(int argc, char ** argv) {
     request.list = list;
     request.target = &target;
     request.report = srep;
-    if (gshscene_sink_render(sink, &request) != GSHSCENE_OK) {
-      die("shape-cpu", "the render failed");
+    GSHSCENE_Result rendered = gshscene_sink_render(sink, &request);
+    if (rendered != GSHSCENE_OK) {
+      die("shape-cpu: the render failed", gshscene_result_string(rendered));
     }
     /* A sink that leaves something out says so in its report, and a picture with a part missing is never scored: what the scene
        refused is reported, not dropped. */

@@ -198,12 +198,12 @@ GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, G
       if (!first) {
         return GLAYPAINT_ERR_INTERNAL;
       }
-      k1 = glaypaint__read_color(style, first, thumb_rgba);
-      k2 = glaypaint__read_color(style, second, track_rgba);
+      k1 = glaypaint__read_color(painter, style, first, thumb_rgba);
+      k2 = glaypaint__read_color(painter, style, second, track_rgba);
       if (k1 == GLAYPAINT_COLOR_ERROR || k2 == GLAYPAINT_COLOR_ERROR) {
         return GLAYPAINT_ERR_INTERNAL;
       }
-      if (k1 == GLAYPAINT_COLOR_NOT_SRGB || k2 == GLAYPAINT_COLOR_NOT_SRGB) {
+      if (k1 == GLAYPAINT_COLOR_UNRESOLVED || k2 == GLAYPAINT_COLOR_UNRESOLVED) {
         *refused = "color-space";
         return GLAYPAINT_OK;
       }

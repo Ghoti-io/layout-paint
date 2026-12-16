@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-none-and-alpha</title>
+<meta name="spec" content="css-color-4 §missing">
+<meta name="assert" content="A missing component is zero when drawn, and alpha composites.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 40px; height: 80px; } .c { left: 55px; } .d { left: 100px; } .e { left: 145px; }
+</style>
+<div class="b" style="background: oklch(0.7 0.1 none)"></div><div class="b c" style="background: lab(50 none 40)"></div><div class="b d" style="background: color(srgb none 0.6 0.4)"></div><div class="b e" style="background: oklab(0.6 0.1 0.1 / 0.4)"></div>

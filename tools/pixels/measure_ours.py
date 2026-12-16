@@ -61,7 +61,7 @@ def measure(args):
             out = os.path.join(tmp, name + ".pam")
             done = subprocess.run([args.render, check.FONTS_TABLE, args.fonts, os.path.join(check.CASES, name + ".html"),
                                    str(case["viewport"][0]), str(case["viewport"][1]), repr(case["dpr"]), out,
-                                   check.scrollbar_engine(case)], capture_output=True, text=True, timeout=300)
+                                   check.scrollbar_engine(case), case["target"]], capture_output=True, text=True, timeout=300)
             if done.returncode != 0:
                 continue
             target = name

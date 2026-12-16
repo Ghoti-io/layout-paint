@@ -28,6 +28,7 @@
 #ifndef GHOTI_IO_GLAYPAINT_INTERNAL_H
 #define GHOTI_IO_GLAYPAINT_INTERNAL_H
 
+#include <ghoti.io/markup/css/css_color_convert.h>
 #include <ghoti.io/layout-paint/macros.h>
 #include <ghoti.io/layout-paint/painter.h>
 
@@ -82,6 +83,7 @@ struct GLAYPAINT_Painter {
   const GLAYPAINT_Widgets * widgets;       ///< The toolkit's widget painter, or NULL (painter.h).
   bool print_economy;                      ///< `print-color-adjust: economy` drops backgrounds (painter.h).
   bool forced_backplate;                   ///< The forced colors backplate is drawn (painter.h).
+  int target_space;                        ///< A ::GLAYPAINT_Target (color.c).
   struct GLAYPAINT_ImageProps * images;    ///< The properties image.c, gradient.c and layer.c read, found on first use (paintimg.h).
 };
 
@@ -105,7 +107,7 @@ double glaypaint__read_corner_shape(const GMARK_CSS_Value * v);
 /** What reading a color gave. */
 typedef enum GLAYPAINT_ColorKind {
   GLAYPAINT_COLOR_OK = 0,   ///< `rgba` holds a straight sRGB color, red, green and blue in 0 to 1.
-  GLAYPAINT_COLOR_NOT_SRGB, ///< A form not converted yet (a system color, `lab()`, `color-mix()`, ...): a refusal owned by 5.7.
+  GLAYPAINT_COLOR_UNRESOLVED, ///< A color nothing gives numbers for (`device-cmyk()`, a custom color space): a refusal owned by 5.7.1.
   GLAYPAINT_COLOR_ERROR     ///< The value is not a color at all: an internal error.
 } GLAYPAINT_ColorKind;
 
@@ -114,7 +116,24 @@ typedef enum GLAYPAINT_ColorKind {
  *
  * @param style The style whose `color` a `currentcolor` takes.
  */
-GLAYPAINT_ColorKind glaypaint__read_color(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, double rgba[4]);
+GLAYPAINT_ColorKind glaypaint__read_color(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style,
+    const GMARK_CSS_Value * v, double rgba[4]);
+
+/** The gamut colors are mapped into: the target's. */
+GMARK_CSS_Gamut glaypaint__gamut(const GLAYPAINT_Painter * painter);
+
+/** Name sRGB as the space of a paint that names none, when the target is not sRGB (color.c). */
+void glaypaint__label_space(const GLAYPAINT_Painter * painter, GSHSCENE_Color_Space * space);
+/** Gives a paint color in extended sRGB coordinates with a channel outside 0 to 1 as linear sRGB, which the scene reads as meant. */
+void glaypaint__extended_to_linear(double rgba[4], GSHSCENE_Color_Space * space);
+/** label_space and extended_to_linear, for a solid paint or a gradient's stop. */
+void glaypaint__label_paint(const GLAYPAINT_Painter * painter, double rgba[4], GSHSCENE_Color_Space * space);
+
+/** A computed color in the space the standard computes it in, unmapped: what gradients interpolate. */
+GLAYPAINT_ColorKind glaypaint__color_value(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, GMARK_CSS_Color_Value * out);
+
+/** `value` as straight sRGB, mapped into `gamut` and held in bytes as a browser holds it; false for a space with no numbers. */
+bool glaypaint__color_finish(const GMARK_CSS_Color_Value * value, GMARK_CSS_Gamut gamut, double rgba[4]);
 
 /** Straight sRGB `rgba` of a browser's byte color: `raw` is red, green and blue in 0 to 255 and the alpha in 0 to 1 (see style.c). */
 void glaypaint__quantize_color(const double raw[4], double rgba[4]);

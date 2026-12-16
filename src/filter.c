@@ -133,10 +133,10 @@ static GLAYPAINT_Result drop_shadow_args(const GLAYPAINT_Surface * s, const GMAR
   if (*sigma < 0) {
     *sigma = 0;
   }
-  k = glaypaint__read_color(style, color ? color : &current, rgba);
-  if (k == GLAYPAINT_COLOR_NOT_SRGB) {
+  k = glaypaint__read_color(s->painter, style, color ? color : &current, rgba);
+  if (k == GLAYPAINT_COLOR_UNRESOLVED) {
     *ok = false;
-    r = glaypaint_report_refuse(s->report, "filter", "5.7");
+    r = glaypaint_report_refuse(s->report, "filter", "5.7.1");
   }
   else if (k == GLAYPAINT_COLOR_ERROR) {
     r = GLAYPAINT_ERR_INTERNAL;
@@ -223,6 +223,7 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
       p->dx = s->map.a * dx + s->map.c * dy;
       p->dy = s->map.b * dx + s->map.d * dy;
       memcpy(p->color.rgba, rgba, sizeof p->color.rgba);
+      glaypaint__label_paint(s->painter, p->color.rgba, &p->color.space);
       p->opacity = 1.0;
     }
     else if (is(f, "grayscale") || is(f, "sepia")) {

@@ -199,6 +199,7 @@ static GLAYPAINT_Result fill_path(const GLAYPAINT_Surface * s, GSHGEOM_Path * pa
   memset(&paint, 0, sizeof paint);
   paint.kind = GSHSCENE_PAINT_SOLID;
   memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  glaypaint__label_paint(s->painter, paint.rgba, &paint.space);
   if ((r = s->count(s->ctx)) != GLAYPAINT_OK) {
     gshscene_resource_release(res);
     return r;
@@ -285,6 +286,7 @@ GLAYPAINT_Result glaypaint__border_shape_draw(const GLAYPAINT_Surface * s, const
     memset(&paint, 0, sizeof paint);
     paint.kind = GSHSCENE_PAINT_SOLID;
     memcpy(paint.rgba, rgba, sizeof paint.rgba);
+    glaypaint__label_paint(s->painter, paint.rgba, &paint.space);
     sr = gshscene_store_intern_path(s->store, paths[0], &centerline);
     gshgeom_path_destroy(paths[0]);
     if (sr != GSHSCENE_OK) {

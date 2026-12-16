@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-wide-border-outline</title>
+<meta name="spec" content="css-backgrounds-3 §border-color">
+<meta name="spec" content="css-color-4 §lab-colors">
+<meta name="assert" content="Borders and outlines take any color form.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 60px; height: 40px; } .b { border: 8px solid oklch(0.6 0.12 250); border-left-color: lab(50 40 30); outline: 4px solid color(display-p3 0.2 0.6 0.3); outline-offset: 2px; } 
+</style>
+<div class=b style="left:30px; top:20px"></div>

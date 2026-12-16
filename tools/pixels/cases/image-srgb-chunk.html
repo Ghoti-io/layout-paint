@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-srgb-chunk</title>
+<meta name="spec" content="css-color-4 §predefined">
+<meta name="assert" content="An sRGB chunk changes nothing.">
+<meta name="pixel-image" content="srgb-8x6.png 60a77eba9c28c7cb123f4ed51c37cad85de515c51fc2b84f43342cb2d66eb7c3">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 64px; height: 48px; image-rendering: pixelated; }
+</style>
+<img class=b src="/images/srgb-8x6.png">

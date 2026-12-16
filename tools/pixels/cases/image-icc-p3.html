@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-icc-p3</title>
+<meta name="spec" content="css-color-4 §predefined">
+<meta name="assert" content="A PNG with a Display P3 ICC profile is converted to sRGB.">
+<meta name="pixel-image" content="p3-icc-8x6.png 91d8c046c547e77b689baf81afed6099b6136ad476f3a320249fbf5acbd0416e">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 64px; height: 48px; image-rendering: pixelated; }
+</style>
+<img class=b src="/images/p3-icc-8x6.png">

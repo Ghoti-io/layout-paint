@@ -119,7 +119,7 @@ static GLAYPAINT_Result layer_color(GLAYPAINT_Text * t, const GMARK_CSS_Computed
     *ok = true;
     return GLAYPAINT_OK;
   }
-  return k == GLAYPAINT_COLOR_NOT_SRGB ? t->h.refuse(t->h.user, "color-space", "5.7") : GLAYPAINT_ERR_INTERNAL;
+  return k == GLAYPAINT_COLOR_UNRESOLVED ? t->h.refuse(t->h.user, "color-space", "5.7.1") : GLAYPAINT_ERR_INTERNAL;
 }
 
 /**

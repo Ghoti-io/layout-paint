@@ -43,6 +43,7 @@
 
 #include <ghoti.io/image/raster.h>
 #include <ghoti.io/layout/layout.h>
+#include <ghoti.io/markup/css/css_color.h>
 #include <ghoti.io/markup/css/css_computed.h>
 #include <ghoti.io/markup/css/css_registry.h>
 #include <ghoti.io/shape-scene/shape-scene.h>
@@ -83,11 +84,11 @@ typedef enum GLAYPAINT_Animation {
  *
  * `raster` is the decoded picture as the caller holds it: gray, RGB or RGBA, 8, 12 or 16 bits or float, straight or
  * premultiplied, of any stride; the painter copies it into the scene store and keeps no pointer to it past the call. The
- * painter never decodes and never guesses a color: `space` says what the samples mean (the zero value is the target's, which
- * is where an untagged or sRGB image stands), and an image the caller cannot describe in a space the scene carries (an ICC
- * profile) must be converted by the caller first; the painter refuses a space it cannot carry by name (`image-color`, owner
- * 5.7). The natural size of the image is not asked here: layout has measured it already, through the callback that was given
- * to it, and the painter reads it back from the box (`GLAY_Replaced`).
+ * painter never decodes and never guesses a color: `space` says what the samples mean, and the zero value leaves that to the
+ * raster's own color description (none is sRGB; an ICC profile or other tag is converted to the target's space). A conversion
+ * the image library cannot make is refused by name (`image-color`, 5.7.1). The natural size of the image is not asked here:
+ * layout has measured it already, through the callback that was given to it, and the painter reads it back from the box
+ * (`GLAY_Replaced`).
  */
 typedef struct GLAYPAINT_ContentImage {
   size_t size;                 ///< sizeof of this struct as the caller compiled it. Required.
@@ -123,10 +124,11 @@ typedef struct GLAYPAINT_PaletteOverride {
   uint32_t index;   ///< The zero-based entry. One past the palette's last is ignored.
   double rgba[4];   ///< The color, straight sRGB components in `[0, 1]`, when `srgb` is true.
   /**
-   * False when the color is written in a color space the caller could not give in sRGB (`oklch()`, `color(display-p3 ...)`):
-   * the painter refuses the palette (`override-colors`, owned by 5.7) rather than draw another color.
+   * False when the color is not one `rgba` holds (`oklch()`, `color(display-p3 ...)`): the painter then converts `color`, mapped
+   * into the target's gamut, and refuses the palette (`override-colors`, owned by 5.7.1) where `color` is NULL or has no numbers.
    */
   bool srgb;
+  const GMARK_CSS_Color * color; ///< The color as parsed, when `srgb` is false; the caller's until the callback's answer is used.
 } GLAYPAINT_PaletteOverride;
 
 /** @brief What a `@font-palette-values` rule says, as the caller resolved it. The arrays belong to the caller until the call returns. */
@@ -262,6 +264,13 @@ typedef struct GLAYPAINT_Widgets {
 } GLAYPAINT_Widgets;
 
 /** @brief What a painter is made with. Start from ::glaypaint_options_default. */
+/** The color space of the surface the list will be rendered into: colors are mapped into its gamut. */
+typedef enum GLAYPAINT_Target {
+  GLAYPAINT_TARGET_SRGB = 0,   ///< sRGB (the default).
+  GLAYPAINT_TARGET_DISPLAY_P3, ///< Display P3 with the sRGB transfer function.
+  GLAYPAINT_TARGET_REC2020     ///< ITU-R BT.2020 with the sRGB transfer function.
+} GLAYPAINT_Target;
+
 typedef struct GLAYPAINT_Options {
   size_t size;                           ///< sizeof of this struct as the caller compiled it; set by ::glaypaint_options_default.
   GLAYPAINT_Limits limits;               ///< Zero fields are the defaults.
@@ -315,6 +324,11 @@ typedef struct GLAYPAINT_Options {
    * Added after the first version.
    */
   bool forced_backplate;
+  /**
+   * The surface's gamut (::GLAYPAINT_Target). With one wider than sRGB every paint names its space as sRGB, its components
+   * outside 0 to 1 where the color is outside sRGB, and the sink converts to the surface's space. Added after the first version.
+   */
+  int target_space;
 } GLAYPAINT_Options;
 
 /** @brief The default options. */

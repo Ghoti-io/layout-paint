@@ -47,6 +47,8 @@
 #include <math.h>
 #include <string.h>
 
+#include "paintimg.h"
+
 static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
   switch (r) {
     case GSHSCENE_OK: return GLAYPAINT_OK;
@@ -98,22 +100,29 @@ void glaypaint__text_palette_free(GLAYPAINT_Text * t, TextPalette * p) {
   memset(p, 0, sizeof *p);
 }
 
-GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * face, const GMARK_CSS_Computed_Style * style,
-    TextPalette * out) {
-  const GLAYPAINT_Allocator * a = &t->h.painter->allocator;
-  const GMARK_CSS_Value * v = style ? glaypaint__text_value(style, t->p.font_palette) : NULL;
+/* How deep `palette-mix()` may nest; a deeper one is not resolved. */
+enum { PALETTE_MIX_DEPTH = 16 };
+
+typedef struct PaletteFont {
+  GLAYPAINT_Text * t;
+  const GFNT_Face * face;
+  const GMARK_CSS_Computed_Style * style;
+  size_t palettes, entries;
+} PaletteFont;
+
+static GLAYPAINT_Result palette_values(const PaletteFont * f, const GMARK_CSS_Value * v, int depth, GMARK_CSS_Color_Value * out, bool * ok);
+
+/* One palette named by a keyword or a `@font-palette-values` identifier (v NULL: `normal`), as unmapped colors. */
+static GLAYPAINT_Result named_palette(const PaletteFont * f, const GMARK_CSS_Value * v, GMARK_CSS_Color_Value * out, bool * ok) {
+  GLAYPAINT_Text * t = f->t;
+  const GMARK_CSS_Computed_Style * style = f->style;
   GLAYPAINT_PaletteValues rule;
-  size_t count = 0, entries = 0, chosen = 0;
   int base = GLAYPAINT_PALETTE_BASE_NORMAL;
   uint32_t base_index = 0;
   bool have_rule = false;
+  size_t chosen;
   GLAYPAINT_Result r;
-  memset(out, 0, sizeof *out);
   memset(&rule, 0, sizeof rule);
-  if (gfnt_face_palette_count(face, &count, NULL) != GFNT_OK || !count || gfnt_face_palette_entry_count(face, &entries, NULL) != GFNT_OK) {
-    /* No CPAL: every palette paint is missing, and the foreground is the text color. */
-    return GLAYPAINT_OK;
-  }
   if (v && v->kind == GMARK_CSS_VAL_KEYWORD) {
     if (glaypaint__is_keyword(v, "light")) {
       base = GLAYPAINT_PALETTE_BASE_LIGHT;
@@ -126,7 +135,7 @@ GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * f
     const GLAYPAINT_Content * c = t->h.painter->content;
     bool found = false;
     if (c && c->size >= offsetof(GLAYPAINT_Content, palette_values) + sizeof c->palette_values && c->palette_values) {
-      r = c->palette_values(c->user, face, v->text.data, v->text.length, gmark_css_computed_declaration_context(style, t->p.font_palette),
+      r = c->palette_values(c->user, f->face, v->text.data, v->text.length, gmark_css_computed_declaration_context(style, t->p.font_palette),
           &rule, &found);
       if (r != GLAYPAINT_OK) {
         return r;
@@ -138,12 +147,6 @@ GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * f
       base_index = rule.base_index;
     }
   }
-  else if (v && v->kind == GMARK_CSS_VAL_FUNCTION) {
-    /* palette-mix(): the interpolation of two palettes' colors in a color space is the color slice's (CSS Fonts 4, 9.1). */
-    if ((r = t->h.refuse(t->h.user, "font-palette", "5.7")) != GLAYPAINT_OK) {
-      return r;
-    }
-  }
   if (base == GLAYPAINT_PALETTE_BASE_NORMAL && style) {
     /* CSS Fonts 4, `font-palette: normal`: "If the color-scheme property is set to a value other than normal, user-agents should select the
        first light or dark palette as appropriate": the element's used scheme (a forced colors page computes `light dark`, so it is the preference's). */
@@ -153,40 +156,205 @@ GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * f
       base = glaypaint__dark(style) ? GLAYPAINT_PALETTE_BASE_DARK : GLAYPAINT_PALETTE_BASE_LIGHT;
     }
   }
-  chosen = palette_index(face, count, base, base_index);
-  if (!(out->rgba = a->calloc_fn(a->ctx, entries ? entries : 1, sizeof *out->rgba))) {
-    return GLAYPAINT_ERR_OOM;
-  }
-  out->count = entries;
-  for (size_t e = 0; e < entries; e++) {
+  chosen = palette_index(f->face, f->palettes, base, base_index);
+  for (size_t e = 0; e < f->entries; e++) {
     GFNT_Color c;
-    if (gfnt_face_palette_color(face, chosen, e, &c, NULL) != GFNT_OK) {
-      glaypaint__text_palette_free(t, out);
+    if (gfnt_face_palette_color(f->face, chosen, e, &c, NULL) != GFNT_OK) {
       return GLAYPAINT_ERR_INTERNAL;
     }
-    out->rgba[e][0] = c.red / 255.0;
-    out->rgba[e][1] = c.green / 255.0;
-    out->rgba[e][2] = c.blue / 255.0;
-    out->rgba[e][3] = c.alpha / 255.0;
+    memset(&out[e], 0, sizeof out[e]);
+    out[e].space = GMARK_CSS_SPACE_SRGB;
+    out[e].c[0] = c.red / 255.0;
+    out[e].c[1] = c.green / 255.0;
+    out[e].c[2] = c.blue / 255.0;
+    out[e].alpha = c.alpha / 255.0;
   }
   if (have_rule) {
     /* "If the keys of multiple distinct key/value pairs identify the same color index, the last key is used": in order, later wins. */
     for (size_t i = 0; i < rule.override_count; i++) {
       const GLAYPAINT_PaletteOverride * o = &rule.overrides[i];
-      if (o->index >= entries) {
+      GMARK_CSS_Color_Value value;
+      bool resolved = false;
+      if (o->index >= f->entries) {
         continue; /* "A key that is outside the range of indices of the initial palette is ignored." */
       }
-      if (!o->srgb) {
-        if ((r = t->h.refuse(t->h.user, "override-colors", "5.7")) != GLAYPAINT_OK) {
-          glaypaint__text_palette_free(t, out);
-          return r;
-        }
-        continue;
+      memset(&value, 0, sizeof value);
+      if (o->srgb) {
+        value.space = GMARK_CSS_SPACE_SRGB;
+        memcpy(value.c, o->rgba, sizeof value.c);
+        value.alpha = o->rgba[3];
+        resolved = true;
       }
-      memcpy(out->rgba[o->index], o->rgba, sizeof o->rgba);
+      else if (o->color && gmark_css_color_value_of(o->color, NULL, &value, &resolved) != GMARK_CSS_OK) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+      if (!resolved) {
+        *ok = false;
+        return t->h.refuse(t->h.user, "override-colors", "5.7.1");
+      }
+      out[o->index] = value;
     }
   }
   return GLAYPAINT_OK;
+}
+
+/*
+ * `palette-mix()` (CSS Fonts 4, "font-palette"): for each index the colors of the palettes interpolated by the rules of `color-mix()`
+ * (CSS Color 5: Oklab when no space is named, percentages normalized, an alpha multiplier when they add to less than 100%).
+ */
+static GLAYPAINT_Result mixed_palette(const PaletteFont * f, const GMARK_CSS_Value * fn, int depth, GMARK_CSS_Color_Value * out, bool * ok) {
+  GLAYPAINT_Painter * painter = f->t->h.painter;
+  const GLAYPAINT_Allocator * a = &painter->allocator;
+  GLAYPAINT_Tok * toks = NULL;
+  GLAYPAINT_MixSpace space;
+  const GMARK_CSS_Value ** items = NULL;
+  double * percent = NULL, sum = 0, weight = 0, multiplier = 1;
+  GMARK_CSS_Color_Value * one = NULL;
+  size_t n = 0, at = 0, count = 0, omitted = 0;
+  GLAYPAINT_Result r = glaypaint__toks_make(painter, fn, &toks, &n);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  memset(&space, 0, sizeof space);
+  space.space = GMARK_CSS_SPACE_OKLAB;
+  items = a->calloc_fn(a->ctx, n + 1, sizeof *items);
+  percent = a->calloc_fn(a->ctx, n + 1, sizeof *percent);
+  one = a->calloc_fn(a->ctx, f->entries ? f->entries : 1, sizeof *one);
+  if (!items || !percent || !one) {
+    r = GLAYPAINT_ERR_OOM;
+    goto done;
+  }
+  if (n && glaypaint__tok_is(&toks[0], "in")) {
+    if (!glaypaint__read_mix_space(toks, n, &at, &space)) {
+      goto unresolved;
+    }
+    if (at < n && toks[at].comma) {
+      at++;
+    }
+  }
+  while (at < n) {
+    const GMARK_CSS_Value * palette = NULL;
+    double p = -1;
+    for (; at < n && !toks[at].comma; at++) {
+      if (toks[at].v && toks[at].v->kind == GMARK_CSS_VAL_PERCENTAGE) {
+        p = toks[at].v->number;
+      }
+      else {
+        palette = toks[at].v;
+      }
+    }
+    at++;
+    if (!palette) {
+      goto unresolved;
+    }
+    items[count] = palette;
+    percent[count++] = p;
+    if (p < 0) {
+      omitted++;
+    }
+    else {
+      sum += p;
+    }
+  }
+  /* Percentage normalization (CSS Color 5). */
+  if (omitted) {
+    const double rest = sum < 100 ? (100 - sum) / (double)omitted : 0;
+    for (size_t i = 0; i < count; i++) {
+      if (percent[i] < 0) {
+        percent[i] = rest;
+        sum += rest;
+      }
+    }
+  }
+  if (!count || !(sum > 0)) {
+    goto unresolved;
+  }
+  if (sum < 100 - 1e-9) {
+    multiplier = sum / 100;
+  }
+  for (size_t i = 0; i < count && *ok; i++) {
+    if ((r = palette_values(f, items[i], depth + 1, one, ok)) != GLAYPAINT_OK || !*ok) {
+      goto done;
+    }
+    weight += percent[i];
+    for (size_t e = 0; e < f->entries; e++) {
+      if (i == 0) {
+        out[e] = one[e];
+      }
+      else if (weight > 0 && gmark_css_color_value_mix(&out[e], &one[e], percent[i] / weight, space.space, space.hue, &out[e]) != GMARK_CSS_OK) {
+        r = GLAYPAINT_ERR_INTERNAL;
+        goto done;
+      }
+    }
+  }
+  for (size_t e = 0; e < f->entries && count; e++) {
+    if (count == 1 && gmark_css_color_value_mix(&out[e], &out[e], 0, space.space, space.hue, &out[e]) != GMARK_CSS_OK) {
+      r = GLAYPAINT_ERR_INTERNAL;
+      goto done;
+    }
+    out[e].alpha *= multiplier;
+  }
+  goto done;
+unresolved:
+  *ok = false;
+  r = f->t->h.refuse(f->t->h.user, "font-palette", "5.7.1");
+done:
+  a->free_fn(a->ctx, items);
+  a->free_fn(a->ctx, percent);
+  a->free_fn(a->ctx, one);
+  glaypaint__toks_free(painter, toks);
+  return r;
+}
+
+static GLAYPAINT_Result palette_values(const PaletteFont * f, const GMARK_CSS_Value * v, int depth, GMARK_CSS_Color_Value * out, bool * ok) {
+  if (v && v->kind == GMARK_CSS_VAL_FUNCTION) {
+    if (depth >= PALETTE_MIX_DEPTH) {
+      *ok = false;
+      return f->t->h.refuse(f->t->h.user, "font-palette", "5.7.1");
+    }
+    return mixed_palette(f, v, depth, out, ok);
+  }
+  return named_palette(f, v, out, ok);
+}
+
+GLAYPAINT_Result glaypaint__text_palette(GLAYPAINT_Text * t, const GFNT_Face * face, const GMARK_CSS_Computed_Style * style,
+    TextPalette * out) {
+  const GLAYPAINT_Allocator * a = &t->h.painter->allocator;
+  const GMARK_CSS_Value * v = style ? glaypaint__text_value(style, t->p.font_palette) : NULL;
+  PaletteFont f = {t, face, style, 0, 0};
+  GMARK_CSS_Color_Value * values;
+  bool ok = true;
+  GLAYPAINT_Result r;
+  memset(out, 0, sizeof *out);
+  if (gfnt_face_palette_count(face, &f.palettes, NULL) != GFNT_OK || !f.palettes ||
+      gfnt_face_palette_entry_count(face, &f.entries, NULL) != GFNT_OK) {
+    /* No CPAL: every palette paint is missing, and the foreground is the text color. */
+    return GLAYPAINT_OK;
+  }
+  values = a->calloc_fn(a->ctx, f.entries ? f.entries : 1, sizeof *values);
+  out->rgba = a->calloc_fn(a->ctx, f.entries ? f.entries : 1, sizeof *out->rgba);
+  if (!values || !out->rgba) {
+    a->free_fn(a->ctx, values);
+    glaypaint__text_palette_free(t, out);
+    return GLAYPAINT_ERR_OOM;
+  }
+  out->count = f.entries;
+  r = palette_values(&f, v, 0, values, &ok);
+  if (r == GLAYPAINT_OK && !ok) {
+    /* Refused, and said so: the font's first palette stands in. */
+    ok = true;
+    r = named_palette(&f, NULL, values, &ok);
+  }
+  for (size_t e = 0; r == GLAYPAINT_OK && e < f.entries; e++) {
+    if (gmark_css_color_value_convert(&values[e], GMARK_CSS_SPACE_SRGB, glaypaint__gamut(t->h.painter), out->rgba[e]) != GMARK_CSS_OK) {
+      r = GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  a->free_fn(a->ctx, values);
+  if (r != GLAYPAINT_OK) {
+    glaypaint__text_palette_free(t, out);
+  }
+  return r;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -198,6 +366,7 @@ static void set_srgb(GSHSCENE_Paint * p) {
   p->space.primaries = GCOL_PRIMARIES_SRGB;
   p->space.transfer = GCOL_TRANSFER_SRGB;
   p->space.gamma = 0.0;
+  glaypaint__extended_to_linear(p->rgba, &p->space);
 }
 
 /**

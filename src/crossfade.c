@@ -134,12 +134,12 @@ GLAYPAINT_Result glaypaint__crossfade_resolve(const GLAYPAINT_Surface * s, const
       if (!bad) {
         GLAYPAINT_Picture * kid = &x->kids[x->count];
         if (is_color(image)) {
-          GLAYPAINT_ColorKind ck = glaypaint__read_color(style, image, kid->rgba);
+          GLAYPAINT_ColorKind ck = glaypaint__read_color(s->painter, style, image, kid->rgba);
           if (ck == GLAYPAINT_COLOR_OK) {
             kid->kind = GLAYPAINT_PIC_COLOR;
           }
-          else if (ck == GLAYPAINT_COLOR_NOT_SRGB) {
-            r = glaypaint_report_refuse(s->report, "color-space", "5.7");
+          else if (ck == GLAYPAINT_COLOR_UNRESOLVED) {
+            r = glaypaint_report_refuse(s->report, "color-space", "5.7.1");
           }
           else {
             bad = true;

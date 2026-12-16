@@ -184,7 +184,8 @@ bool glaypaint__is_keyword(const GMARK_CSS_Value * v, const char * word) {
 
 void glaypaint__quantize_color(const double raw[4], double rgba[4]) {
   /* A browser holds a color in bytes and composites its premultiplied bytes: the alpha is rounded to a byte and each
-     channel's product with it to a byte, which is what the sink is given back as a straight color. */
+     channel's product with it to a byte, which is what the sink is given back as a straight color. A color outside sRGB (only a
+     wide target keeps one) has no byte to be held in and is left as it is. */
   double a8 = (double)(int64_t)(raw[3] * 255.0 + 0.5);
   if (a8 <= 0) {
     rgba[0] = rgba[1] = rgba[2] = rgba[3] = 0;
@@ -192,9 +193,15 @@ void glaypaint__quantize_color(const double raw[4], double rgba[4]) {
   }
   rgba[3] = a8 / 255.0;
   for (int k = 0; k < 3; k++) {
-    double c8 = (double)(int64_t)(raw[k] + 0.5);
-    double premult8 = (double)(int64_t)(c8 * a8 / 255.0 + 0.5);
-    rgba[k] = premult8 / a8;
+    if (raw[k] < -0.5 || raw[k] > 255.5) {
+      rgba[k] = raw[k] / 255.0;
+      continue;
+    }
+    {
+      double c8 = (double)(int64_t)(raw[k] + 0.5);
+      double premult8 = (double)(int64_t)(c8 * a8 / 255.0 + 0.5);
+      rgba[k] = premult8 / a8;
+    }
   }
 }
 
@@ -210,59 +217,24 @@ bool glaypaint__is_currentcolor(const GMARK_CSS_Value * v) {
       v->color->keyword == GMARK_CSS_COLOR_KW_CURRENTCOLOR;
 }
 
-GLAYPAINT_ColorKind glaypaint__read_color(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, double rgba[4]) {
-  const GMARK_CSS_Color * c;
-  double raw[4];
-  v = single(v);
-  if (!v) {
-    return GLAYPAINT_COLOR_ERROR;
-  }
-  if (v->kind == GMARK_CSS_VAL_KEYWORD) {
-    if (glaypaint__is_keyword(v, "currentcolor")) {
-      const GMARK_CSS_Value_Set * set = NULL;
-      const GMARK_CSS_Value * used;
-      if (gmark_css_computed_used_color(style, &set) != GMARK_CSS_OK || !set) {
-        return GLAYPAINT_COLOR_ERROR;
-      }
-      used = single(gmark_css_value_set_root(set));
-      /* The used `color` is a color, never the keyword: a keyword here would loop. */
-      if (!used || used->kind != GMARK_CSS_VAL_COLOR || !used->color || used->color->keyword == GMARK_CSS_COLOR_KW_CURRENTCOLOR) {
-        return GLAYPAINT_COLOR_ERROR;
-      }
-      return glaypaint__read_color(style, used, rgba);
-    }
-    if (glaypaint__is_keyword(v, "transparent")) {
-      rgba[0] = rgba[1] = rgba[2] = rgba[3] = 0;
+GLAYPAINT_ColorKind glaypaint__read_color(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style,
+    const GMARK_CSS_Value * v, double rgba[4]) {
+  GMARK_CSS_Color_Value value;
+  GLAYPAINT_ColorKind kind;
+  const GMARK_CSS_Value * one = single(v);
+  if (one && one->kind == GMARK_CSS_VAL_COLOR && one->color && one->color->kind != GMARK_CSS_COLOR_KEYWORD) {
+    /* The forms that are sRGB as written keep their bytes (no conversion's rounding). */
+    double raw[4];
+    if (gmark_css_color_srgb(one->color, raw) && raw[0] >= 0 && raw[0] <= 255 && raw[1] >= 0 && raw[1] <= 255 && raw[2] >= 0 && raw[2] <= 255) {
+      glaypaint__quantize_color(raw, rgba);
       return GLAYPAINT_COLOR_OK;
     }
-    return GLAYPAINT_COLOR_NOT_SRGB;
   }
-  if (v->kind != GMARK_CSS_VAL_COLOR || !v->color) {
-    return GLAYPAINT_COLOR_ERROR;
+  kind = glaypaint__color_value(style, v, &value);
+  if (kind != GLAYPAINT_COLOR_OK) {
+    return kind;
   }
-  c = v->color;
-  if (c->kind == GMARK_CSS_COLOR_KEYWORD) {
-    if (c->keyword == GMARK_CSS_COLOR_KW_CURRENTCOLOR) {
-      GMARK_CSS_Value k;
-      memset(&k, 0, sizeof k);
-      k.kind = GMARK_CSS_VAL_KEYWORD;
-      k.text.data = "currentcolor";
-      k.text.length = 12;
-      return glaypaint__read_color(style, &k, rgba);
-    }
-    if (c->keyword == GMARK_CSS_COLOR_KW_TRANSPARENT) {
-      rgba[0] = rgba[1] = rgba[2] = rgba[3] = 0;
-      return GLAYPAINT_COLOR_OK;
-    }
-    if (c->keyword == GMARK_CSS_COLOR_KW_SYSTEM || c->keyword == GMARK_CSS_COLOR_KW_DEPRECATED) {
-      return GLAYPAINT_COLOR_NOT_SRGB;
-    }
-  }
-  if (!gmark_css_color_srgb(c, raw)) {
-    return GLAYPAINT_COLOR_NOT_SRGB;
-  }
-  glaypaint__quantize_color(raw, rgba);
-  return GLAYPAINT_COLOR_OK;
+  return glaypaint__color_finish(&value, glaypaint__gamut(painter), rgba) ? GLAYPAINT_COLOR_OK : GLAYPAINT_COLOR_UNRESOLVED;
 }
 
 bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double dpr, double basis, double * out) {

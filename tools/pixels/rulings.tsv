@@ -6,6 +6,13 @@
 # section where there is one. A row for a case the two recordings do not split is an error; a split with no row is a
 # case that is not counted as determined-correct.
 color-gamut-*	text	ANALYTIC	PROBES.md §4	css-color-4 §css-gamut-mapping: an out-of-gamut color is gamut mapped for an RGB display; both browsers clip per channel
+alpha-rounding-sweep	both	ENVELOPE	PROBES.md §4	css-color-4 §transparency: both browsers truncate a composited channel and the scene rounds it to nearest; one level at some alphas
+gradient-wide-stops	text	ENVELOPE	PROBES.md §4	css-color-4 §interpolation and §css-gamut-mapping: each color of the line is interpolated, then gamut mapped; both browsers clip
+font-palette-mix-*	chromium	EXACT	PROBES.md §4	css-fonts-4 §font-palette-prop: palette-mix() interpolates each palette entry as color-mix() does; Chromium does, Firefox draws one palette
+gradient-hint-oklab	text	ENVELOPE	PROBES.md §4	css-images-4 §coloring-gradient-line: a hint places the midpoint color by the curve P^(ln 0.5 / ln H); the samples are straight between stops within half a level
+color-wide-scrollbar	chromium	ENVELOPE	PROBES.md §4	css-scrollbars-1 §scrollbar-color: Chromium dithers a scrollbar painted from a color of the newer syntax by one level
+gradient-repeating-oklch	chromium	ENVELOPE	PROBES.md §4	css-color-4 §interpolation: each repetition interpolates in the named space; Firefox draws another color line
+color-wide-text-decoration	chromium	EXACT	PROBES.md §4	css-text-decor-4 §text-decoration-color-property: the underline and the shadow take their colors; the browsers differ in how the shadow of a decoration is drawn
 system-color-*	chromium	EXACT	PROBES.md §5	the UA's system colors are not set by the text; the painter takes the palette from its options, the case sets it to Chromium's
 forced-colors-highlight	firefox	EXACT	PROBES.md §24	css-color-adjust-1 §forced-colors-properties: a registered highlight has no paired default colors, so its forced color is CanvasText and its background the opposite, Canvas, which Firefox draws; Chromium draws its platform Highlight
 forced-colors-*	chromium	EXACT	PROBES.md §5	css-color-adjust-1 §forced: the forced palette is the UA's; the case sets Chromium's palette

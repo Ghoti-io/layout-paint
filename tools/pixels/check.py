@@ -781,7 +781,7 @@ def command_score(args):
             out = os.path.join(tmp, name + ".pam")
             done = subprocess.run([args.render, FONTS_TABLE, args.fonts, os.path.join(CASES, name + ".html"),
                                    str(case["viewport"][0]), str(case["viewport"][1]), repr(case["dpr"]), out,
-                                   scrollbar_engine(case)],
+                                   scrollbar_engine(case), case["target"]],
                                   capture_output=True, text=True, timeout=300)
             if name in pending and done.returncode == 3:
                 owners = {l.split("(owner ")[-1].rstrip(")") for l in done.stderr.splitlines() if l.startswith("refused: ") for l in l[len("refused: "):].split("; ")}

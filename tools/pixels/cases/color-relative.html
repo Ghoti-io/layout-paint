@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-relative</title>
+<meta name="spec" content="css-color-5 §relative-colors">
+<meta name="assert" content="Relative colors are computed and converted.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 40px; height: 80px; } .c { left: 55px; } .d { left: 100px; } .e { left: 145px; }
+</style>
+<div class="b" style="background: rgb(from #c60 b r g)"></div><div class="b c" style="background: oklch(from #06c l c calc(h + 120))"></div><div class="b d" style="background: lab(from #a55 calc(l * 0.6) a b)"></div><div class="b e" style="background: hsl(from #0a0 h s 30%)"></div>

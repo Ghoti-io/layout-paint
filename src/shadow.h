@@ -56,8 +56,8 @@ typedef GLAYPAINT_Result (*GLAYPAINT_ShadowRefuse)(void * user, const char * pro
  * @brief The `box-shadow` (or, with `text`, the `text-shadow`) of `style`, from the first of the list to the last.
  *
  * `box-shadow` is the coordinated list of its longhands, whose base is `box-shadow-offset` (CSS Borders 4, "Layering, Layout,
- * and Other Details"): a longhand that has fewer entries than the offset repeats to its length. A color that is not sRGB is
- * refused (owner 5.7) and its shadow left out.
+ * and Other Details"): a longhand that has fewer entries than the offset repeats to its length. A color the painter cannot give numbers
+ * to is refused (`color-space`, 5.7.1) and its shadow left out.
  *
  * @param report Where a refusal is reported, unless `refuse` is given: it is called with `user` instead.
  * @param out Written only on success: an array the caller releases with glaypaint__shadows_free, or NULL for none.

@@ -74,8 +74,9 @@ partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 6
   and `color(srgb 1.2 -0.1 0.5)` are drawn as the per-channel clip of the converted value (`#ff0000`, `#ff0000`,
   `#00ff36`, `#00eb00`, `#ff0080`). CSS Color 4 "CSS Gamut Mapping to an RGB Destination" requires a mapped result
   (the implementation may choose one of three algorithms); so the text and both browsers split, and an exact
-  value is not fixed by the text either. The cases for out-of-gamut colors are `SPLIT`; the painter maps by the first
-  algorithm of the text and the ruling says so. In-gamut conversions agree: `lab(50 40 30)` `#bb5846`,
+  value is not fixed by the text either. The cases for out-of-gamut colors (`gamut-*`) are analytic, against the sRGB colors
+  of the draft's binary search with local MINDE, computed outside the library (`#ff0b0c`, `#ff5843`, `#42ff87`, `#00e728`,
+  `#ff678d`). In-gamut conversions agree: `lab(50 40 30)` `#bb5846`,
   `oklab(0.6 0.1 0.1)` `#c3602e`, `color(display-p3 0.8 0.4 0.2)` `#db5e1f`, `color(rec2020 0.5 0.3 0.7)` `#9c51c1`,
   `color(prophoto-rgb 0.8 0.4 0.2)` `#ff522f` (this one is out of gamut and clipped) in both, within one level
   (display-p3 gray 0.5: `#7f8080` and `#808080`).
@@ -91,12 +92,17 @@ partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 6
   one level between the browsers at the 5 samples read; transparent stops interpolate premultiplied in both (a
   transparent-to-blue gradient has no gray in it).
 * **A translucent color over an opaque one is truncated by both browsers and rounded to nearest by our sink.** Channel 51
-  under a 60 percent black is 30 in Chromium and in Firefox (30.6 truncated) and 31 from the sink, one level apart on
-  every pixel of the blend, so a case that uses such a value is not EXACT with either. Values that blend exactly (a
-  channel of 200 or 50 under an alpha of 0.4, whose product is a whole level) agree to the bit, and the cases that blend
-  (`top-layer-order`, the translucent borders) use only those. The difference is the sink's (`shape-scene`'s compositing
-  rule), not the painter's, and is not claimed away: a case that needs a value that does not blend exactly takes
-  ENVELOPE with a delta of 1 once `TOLERANCE` has measured one.
+  under a 60 percent black is 30 in Chromium and in Firefox (30.6 truncated) and 31 from the sink. `alpha-rounding-sweep`
+  measures it over eight alphas and four color pairs: the browsers agree to the bit, ours differs by at most one level, on
+  9216 of the 18432 painted pixels. The difference is the sink's (`shape-scene`'s compositing rule), not the painter's; the
+  case is ENVELOPE, and other cases that need EXACT use values that blend exactly.
+* **Rec. 2020.** The pinned draft gives `rec2020` a gamma of 2.4; both browsers still use the piecewise curve of BT.2020
+  (`color(rec2020 0.5 0.3 0.7)` `#9c51c1` against `#8935b6`), so `color-rec2020` is analytic.
+* **`palette-mix()`** interpolates entry by entry in Chromium; Firefox draws one of the palettes. Chromium's is the text's
+  (`font-palette-mix-*`).
+* **Gradients beyond the legacy form.** Firefox draws a repeating `in oklch` gradient's later repetitions differently from
+  Chromium, and both approximate a color hint in a named space with a few stops (`gradient-hint-oklab` is analytic). Chromium
+  dithers a scrollbar painted from a color of the newer syntax by one level.
 
 ## 5. System colors, forced colors, highlights, focus rings
 
@@ -522,8 +528,7 @@ palettes, three of them flagged for light and dark backgrounds) and Google's COL
   every transform and every Porter-Duff and blend mode of the test font is in a case.
 * **Not compared:** a variation that makes a radius or a color stop's alpha negative (Chromium draws a one-pixel ring at the
   limit of a clamped radial gradient where ours draws none; the cases stay clear of it).
-* **`palette-mix()` and a wide-gamut `override-colors` color** are refused for 5.7 (`refuse-font-palette-mix`,
-  `refuse-font-palette-override-wide`), which owns color functions in the painter's solid colors.
+* **`palette-mix()` and a wide-gamut `override-colors` color** are converted as any other color (section 4).
 
 ## 20. Text decorations of columns
 

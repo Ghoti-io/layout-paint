@@ -383,6 +383,7 @@ static GLAYPAINT_Result fill_path(Ctx * c, GSHGEOM_Path * path, GSHGEOM_Fill_Rul
   memset(&paint, 0, sizeof paint);
   paint.kind = GSHSCENE_PAINT_SOLID;
   memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  glaypaint__label_paint(c->painter, paint.rgba, &paint.space);
   s = gshscene_store_intern_path(c->store, path, &res);
   gshgeom_path_destroy(path);
   if (s != GSHSCENE_OK) {
@@ -824,8 +825,8 @@ static GLAYPAINT_Result take_forced(Ctx * c, const GLAY_Box * box, const GMARK_C
     *ok = true;
     return GLAYPAINT_OK;
   }
-  if (k == GLAYPAINT_COLOR_NOT_SRGB) {
-    return refuse(c, "color-space", "5.7");
+  if (k == GLAYPAINT_COLOR_UNRESOLVED) {
+    return refuse(c, "color-space", "5.7.1");
   }
   return GLAYPAINT_ERR_INTERNAL;
 }
@@ -1082,6 +1083,7 @@ static GLAYPAINT_Result stroke_dashed(Ctx * c, Aff map, GSHGEOM_Path * path, dou
   memset(&paint, 0, sizeof paint);
   paint.kind = GSHSCENE_PAINT_SOLID;
   memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  glaypaint__label_paint(c->painter, paint.rgba, &paint.space);
   s = gshscene_store_intern_path(c->store, path, &centerline);
   gshgeom_path_destroy(path);
   if (s != GSHSCENE_OK) {
@@ -1564,7 +1566,7 @@ static GLAYPAINT_Result draw_scrollbars(Ctx * c, const GLAY_Fragment * fragment,
     return r;
   }
   if (refused) {
-    return refuse(c, refused, "5.7");
+    return refuse(c, refused, "5.7.1");
   }
   for (size_t i = 0; i < count; i++) {
     GSHGEOM_Path * path = NULL;
@@ -1777,9 +1779,9 @@ static GLAYPAINT_Result widget_draw(Ctx * c, const GLAY_PaintItem * it, const GM
   accent = gmark_css_computed_root(style, P->accent_color);
   req.accent_auto = !accent || glaypaint__is_keyword(accent, "auto");
   if (!req.accent_auto) {
-    GLAYPAINT_ColorKind k = glaypaint__read_color(style, accent, req.accent);
-    if (k == GLAYPAINT_COLOR_NOT_SRGB) {
-      return refuse(c, "color-space", "5.7");
+    GLAYPAINT_ColorKind k = glaypaint__read_color(c->painter, style, accent, req.accent);
+    if (k == GLAYPAINT_COLOR_UNRESOLVED) {
+      return refuse(c, "color-space", "5.7.1");
     }
     if (k != GLAYPAINT_COLOR_OK) {
       return GLAYPAINT_ERR_INTERNAL;

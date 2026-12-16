@@ -1,0 +1,216 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+
+/**
+ * @file
+ *
+ * Colors for painting (CSS Color 4 and 5): any computed form of a color as straight sRGB numbers, gamut mapped to the target's gamut
+ * (CSS Color 4, "CSS Gamut Mapping", by markup's implementation of it), and the space the scene is told those numbers are in.
+ *
+ * Every color the painter records is in sRGB coordinates. With the sRGB target a mapped color lies in 0 to 1 and the paint names no
+ * space (the target's). With a wider target (GLAYPAINT_Options::target_space) a color outside sRGB keeps coordinates below 0 or
+ * above 1, so the paint names sRGB, and the sink converts to the target. Such a color is given to the scene in linear sRGB: the
+ * extended sRGB curve is mirrored about zero (CSS Color 4), which a sink need not do with a negative encoded channel, and linear
+ * values need no curve at all.
+ */
+
+#include <ghoti.io/layout-paint/macros.h>
+
+#include "internal.h"
+#include "paintimg.h"
+
+#include <ghoti.io/markup/css/css_forced_colors.h>
+#include <ghoti.io/math/elementary.h>
+
+#include <stdint.h>
+#include <string.h>
+
+GMARK_CSS_Gamut glaypaint__gamut(const GLAYPAINT_Painter * painter) {
+  switch (painter ? painter->target_space : GLAYPAINT_TARGET_SRGB) {
+    case GLAYPAINT_TARGET_DISPLAY_P3: return GMARK_CSS_GAMUT_DISPLAY_P3;
+    case GLAYPAINT_TARGET_REC2020: return GMARK_CSS_GAMUT_REC2020;
+    default: return GMARK_CSS_GAMUT_SRGB;
+  }
+}
+
+void glaypaint__label_space(const GLAYPAINT_Painter * painter, GSHSCENE_Color_Space * space) {
+  if (painter && painter->target_space != GLAYPAINT_TARGET_SRGB && space->primaries == 0 && space->transfer == 0) {
+    space->primaries = GCOL_PRIMARIES_SRGB;
+    space->transfer = GCOL_TRANSFER_SRGB;
+    space->gamma = 0.0;
+  }
+}
+
+static double to_linear(double v) {
+  const double a = v < 0 ? -v : v, linear = a <= 0.04045 ? a / 12.92 : gmath_pow((a + 0.055) / 1.055, 2.4);
+  return v < 0 ? -linear : linear;
+}
+
+void glaypaint__extended_to_linear(double rgba[4], GSHSCENE_Color_Space * space) {
+  if (space->primaries != GCOL_PRIMARIES_SRGB || space->transfer != GCOL_TRANSFER_SRGB ||
+      (rgba[0] >= 0 && rgba[0] <= 1 && rgba[1] >= 0 && rgba[1] <= 1 && rgba[2] >= 0 && rgba[2] <= 1)) {
+    return;
+  }
+  for (int k = 0; k < 3; k++) {
+    rgba[k] = to_linear(rgba[k]);
+  }
+  space->transfer = GCOL_TRANSFER_LINEAR;
+}
+
+void glaypaint__label_paint(const GLAYPAINT_Painter * painter, double rgba[4], GSHSCENE_Color_Space * space) {
+  glaypaint__label_space(painter, space);
+  glaypaint__extended_to_linear(rgba, space);
+}
+
+/* A system color inside a computed color (`canvas`, also in a mix): the palette of the environment the style was computed in. */
+static bool resolve_system(void * user, const GMARK_CSS_Color * color, GMARK_CSS_Color_Scheme scheme, double rgba[4]) {
+  double c[4];
+  (void)scheme; /* the style's own used scheme, which is the one asked for */
+  if (color->kind != GMARK_CSS_COLOR_KEYWORD ||
+      !gmark_css_computed_system_color((const GMARK_CSS_Computed_Style *)user, color->name.data, color->name.length, c)) {
+    return false;
+  }
+  for (int k = 0; k < 3; k++) {
+    rgba[k] = c[k] * 255.0;
+  }
+  rgba[3] = c[3];
+  return true;
+}
+
+static const GMARK_CSS_Value * only(const GMARK_CSS_Value * v) {
+  return v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1 ? &v->children[0] : v;
+}
+
+GLAYPAINT_ColorKind glaypaint__color_value(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, GMARK_CSS_Color_Value * out) {
+  GMARK_CSS_Color_Paint_Options po = gmark_css_color_paint_options_default();
+  const GMARK_CSS_Value_Set * set = NULL;
+  const GMARK_CSS_Value * used = NULL;
+  bool resolved = false;
+  v = only(v);
+  if (!v) {
+    return GLAYPAINT_COLOR_ERROR;
+  }
+  if (gmark_css_computed_used_color(style, &set) == GMARK_CSS_OK && set) {
+    used = only(gmark_css_value_set_root(set));
+  }
+  po.scheme = glaypaint__dark(style) ? GMARK_CSS_SCHEME_DARK : GMARK_CSS_SCHEME_LIGHT;
+  po.resolve_color = resolve_system;
+  po.user = (void *)style;
+  if (used && used->kind == GMARK_CSS_VAL_COLOR && used->color && used->color->keyword != GMARK_CSS_COLOR_KW_CURRENTCOLOR) {
+    po.current_color = used->color;
+  }
+  if (v->kind == GMARK_CSS_VAL_KEYWORD) {
+    double c[4];
+    if (glaypaint__is_keyword(v, "currentcolor")) {
+      return po.current_color ? glaypaint__color_value(style, used, out) : GLAYPAINT_COLOR_ERROR;
+    }
+    memset(out, 0, sizeof *out);
+    out->space = GMARK_CSS_SPACE_SRGB;
+    if (glaypaint__is_keyword(v, "transparent")) {
+      return GLAYPAINT_COLOR_OK;
+    }
+    if (!v->text.data || !gmark_css_computed_system_color(style, v->text.data, v->text.length, c)) {
+      return GLAYPAINT_COLOR_UNRESOLVED;
+    }
+    memcpy(out->c, c, sizeof out->c);
+    out->alpha = c[3];
+    return GLAYPAINT_COLOR_OK;
+  }
+  if (v->kind != GMARK_CSS_VAL_COLOR || !v->color) {
+    return GLAYPAINT_COLOR_ERROR;
+  }
+  if (gmark_css_color_value_of(v->color, &po, out, &resolved) != GMARK_CSS_OK) {
+    return GLAYPAINT_COLOR_ERROR;
+  }
+  return resolved ? GLAYPAINT_COLOR_OK : GLAYPAINT_COLOR_UNRESOLVED;
+}
+
+bool glaypaint__color_finish(const GMARK_CSS_Color_Value * value, GMARK_CSS_Gamut gamut, double rgba[4]) {
+  double c[4], raw[4];
+  if (gmark_css_color_value_convert(value, GMARK_CSS_SPACE_SRGB, gamut, c) != GMARK_CSS_OK) {
+    return false;
+  }
+  for (int k = 0; k < 3; k++) {
+    raw[k] = c[k] * 255.0;
+  }
+  raw[3] = c[3];
+  glaypaint__quantize_color(raw, rgba);
+  return true;
+}
+
+/** `in <space> [<hue> hue]`: the interpolation space and hue method, and the scene's name for the space where it has one. */
+bool glaypaint__read_mix_space(const GLAYPAINT_Tok * toks, size_t n, size_t * at, GLAYPAINT_MixSpace * out) {
+  static const struct {
+    const char * name;
+    GMARK_CSS_Color_Space space;
+    GCOL_Primaries primaries; ///< 0 where the scene has no such space (the gradient is then sampled), and for sRGB, the target's.
+    GCOL_Transfer transfer;
+    double gamma;
+    bool scene;
+  } spaces[] = {
+      {"srgb", GMARK_CSS_SPACE_SRGB, 0, 0, 0, true},
+      {"srgb-linear", GMARK_CSS_SPACE_SRGB_LINEAR, GCOL_PRIMARIES_SRGB, GCOL_TRANSFER_LINEAR, 0, true},
+      {"display-p3", GMARK_CSS_SPACE_DISPLAY_P3, GCOL_PRIMARIES_DISPLAY_P3, GCOL_TRANSFER_SRGB, 0, true},
+      {"a98-rgb", GMARK_CSS_SPACE_A98_RGB, GCOL_PRIMARIES_ADOBE_RGB, GCOL_TRANSFER_GAMMA, 563.0 / 256.0, true},
+      {"rec2020", GMARK_CSS_SPACE_REC2020, GCOL_PRIMARIES_BT2020, GCOL_TRANSFER_SRGB, 0, true},
+      {"display-p3-linear", GMARK_CSS_SPACE_DISPLAY_P3_LINEAR, 0, 0, 0, false},
+      {"prophoto-rgb", GMARK_CSS_SPACE_PROPHOTO_RGB, 0, 0, 0, false},
+      {"xyz", GMARK_CSS_SPACE_XYZ_D65, 0, 0, 0, false},
+      {"xyz-d50", GMARK_CSS_SPACE_XYZ_D50, 0, 0, 0, false},
+      {"xyz-d65", GMARK_CSS_SPACE_XYZ_D65, 0, 0, 0, false},
+      {"lab", GMARK_CSS_SPACE_LAB, 0, 0, 0, false},
+      {"lch", GMARK_CSS_SPACE_LCH, 0, 0, 0, false},
+      {"oklab", GMARK_CSS_SPACE_OKLAB, 0, 0, 0, false},
+      {"oklch", GMARK_CSS_SPACE_OKLCH, 0, 0, 0, false},
+      {"hsl", GMARK_CSS_SPACE_HSL, 0, 0, 0, false},
+      {"hwb", GMARK_CSS_SPACE_HWB, 0, 0, 0, false},
+  };
+  static const struct {
+    const char * name;
+    GMARK_CSS_Hue_Method method;
+  } hues[] = {{"shorter", GMARK_CSS_HUE_SHORTER}, {"longer", GMARK_CSS_HUE_LONGER}, {"increasing", GMARK_CSS_HUE_INCREASING},
+      {"decreasing", GMARK_CSS_HUE_DECREASING}};
+  size_t i = 0;
+  if (*at + 1 >= n) {
+    return false;
+  }
+  while (i < sizeof spaces / sizeof spaces[0] && !glaypaint__tok_is(&toks[*at + 1], spaces[i].name)) {
+    i++;
+  }
+  if (i == sizeof spaces / sizeof spaces[0]) {
+    return false;
+  }
+  memset(out, 0, sizeof *out);
+  out->scene.primaries = spaces[i].primaries;
+  out->scene.transfer = spaces[i].transfer;
+  out->scene.gamma = spaces[i].gamma;
+  out->scene_has = spaces[i].scene;
+  out->space = spaces[i].space;
+  *at += 2;
+  for (size_t h = 0; *at + 1 < n && h < sizeof hues / sizeof hues[0]; h++) {
+    if (glaypaint__tok_is(&toks[*at], hues[h].name) && glaypaint__tok_is(&toks[*at + 1], "hue")) {
+      out->hue = hues[h].method;
+      *at += 2;
+      break;
+    }
+  }
+  return true;
+}

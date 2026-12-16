@@ -118,8 +118,8 @@ static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GLAY_Box * box, con
                                                   : DECOR_SOLID;
   k = glaypaint__read_forced(t->h.painter, box ? glay_box_node(box) : NULL, style, p->decoration_color,
       gmark_css_computed_root(style, p->decoration_color), d->rgba);
-  if (k == GLAYPAINT_COLOR_NOT_SRGB) {
-    return t->h.refuse(t->h.user, "color-space", "5.7");
+  if (k == GLAYPAINT_COLOR_UNRESOLVED) {
+    return t->h.refuse(t->h.user, "color-space", "5.7.1");
   }
   if (k != GLAYPAINT_COLOR_OK) {
     return GLAYPAINT_ERR_INTERNAL;

@@ -86,7 +86,9 @@ programs find it at run time.
 
 Found through pkg-config and named in the installed `.pc` file.
 
+- [ghoti.io-color](https://github.com/Ghoti-io/color): gamuts and the spaces of tagged images.
 - [ghoti.io-cutil](https://github.com/Ghoti-io/cutil): the allocator.
+- [ghoti.io-image](https://github.com/Ghoti-io/image): decoded pictures and their color conversion.
 - [ghoti.io-layout](https://github.com/Ghoti-io/layout): the fragments to be
   painted.
 - [ghoti.io-markup](https://github.com/Ghoti-io/markup): the computed values

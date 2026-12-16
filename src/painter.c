@@ -100,6 +100,13 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
   if (options->size >= offsetof(GLAYPAINT_Options, forced_backplate) + sizeof options->forced_backplate) {
     painter->forced_backplate = options->forced_backplate;
   }
+  if (options->size >= offsetof(GLAYPAINT_Options, target_space) + sizeof options->target_space) {
+    if (options->target_space < GLAYPAINT_TARGET_SRGB || options->target_space > GLAYPAINT_TARGET_REC2020) {
+      allocator->free_fn(allocator->ctx, painter);
+      return fail(error, GLAYPAINT_ERR_INVALID, "target_space", "not a target space");
+    }
+    painter->target_space = options->target_space;
+  }
   {
     GLAYPAINT_Result r = glaypaint__props_init(painter, error);
     if (r != GLAYPAINT_OK) {

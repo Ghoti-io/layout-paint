@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gamut-oklch-green</title>
+<meta name="spec" content="css-color-4 §css-gamut-mapping">
+<meta name="assert" content="An out of gamut color is gamut mapped, not clipped.">
+<meta name="reference" content="gamut-oklch-green-ref">
+<meta name="oracle" content="analytic neither browser gamut maps (both clip per channel)">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 80px; height: 80px; background: oklch(0.9 0.35 150); }
+</style>
+<div class=b></div>

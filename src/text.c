@@ -266,10 +266,11 @@ GLAYPAINT_Result glaypaint__text_path_new(GLAYPAINT_Text * t, GSHGEOM_Path ** ou
 /** What every shape of a `background-clip: text` mask is drawn in. */
 static const double mask_rgba[4] = {0.0, 0.0, 0.0, 1.0};
 
-static void paint_of(const double rgba[4], GSHSCENE_Paint * paint) {
+static void paint_of(const GLAYPAINT_Painter * painter, const double rgba[4], GSHSCENE_Paint * paint) {
   memset(paint, 0, sizeof *paint);
   paint->kind = GSHSCENE_PAINT_SOLID;
   memcpy(paint->rgba, rgba, sizeof paint->rgba);
+  glaypaint__label_paint(painter, paint->rgba, &paint->space);
 }
 
 GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule,
@@ -283,7 +284,7 @@ GLAYPAINT_Result glaypaint__text_fill_path(GLAYPAINT_Text * t, size_t node, GSHG
   TAff shift = {1, 0, 0, 1, offset_x, offset_y};
   m = taff_compose(m, shift);
   map = taff_map(m);
-  paint_of(t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);
+  paint_of(t->h.painter, t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);
   s = gshscene_store_intern_path(t->h.store, path, &res);
   gshgeom_path_destroy(path);
   if (s != GSHSCENE_OK) {
@@ -308,7 +309,7 @@ GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GS
   GSHGEOM_Map map = taff_map(chain_of(t, node));
   GSHSCENE_Result s;
   GLAYPAINT_Result r;
-  paint_of(t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);
+  paint_of(t->h.painter, t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);
   s = gshscene_store_intern_path(t->h.store, path, &res);
   gshgeom_path_destroy(path);
   if (s != GSHSCENE_OK) {
@@ -425,6 +426,7 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, uint
   paint.rgba[1] = rgba[1];
   paint.rgba[2] = rgba[2];
   paint.rgba[3] = group ? 1.0 : rgba[3];
+  glaypaint__label_paint(t->h.painter, paint.rgba, &paint.space);
   if ((r = t->h.count_item(t->h.user)) != GLAYPAINT_OK) {
     gshscene_resource_release(res);
     return r;
@@ -785,14 +787,14 @@ GLAYPAINT_Result glaypaint__text_fill(GLAYPAINT_Text * t, const GMARK_CSS_Comput
     *ok = true;
     return GLAYPAINT_OK;
   }
-  k = glaypaint__read_color(style, gmark_css_computed_root(style, t->p.fill_color), rgba);
+  k = glaypaint__read_color(t->h.painter, style, gmark_css_computed_root(style, t->p.fill_color), rgba);
   *ok = false;
   if (k == GLAYPAINT_COLOR_OK) {
     *ok = true;
     return GLAYPAINT_OK;
   }
-  if (k == GLAYPAINT_COLOR_NOT_SRGB) {
-    return t->h.refuse(t->h.user, "color-space", "5.7");
+  if (k == GLAYPAINT_COLOR_UNRESOLVED) {
+    return t->h.refuse(t->h.user, "color-space", "5.7.1");
   }
   return GLAYPAINT_ERR_INTERNAL;
 }

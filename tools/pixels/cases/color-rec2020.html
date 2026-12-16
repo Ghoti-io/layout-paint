@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-rec2020</title>
+<meta name="spec" content="css-color-4 §predefined-rec2020">
+<meta name="assert" content="rec2020 has the transfer of a gamma of 2.4 in the pinned draft.">
+<meta name="reference" content="color-rec2020-ref">
+<meta name="oracle" content="analytic both browsers use the piecewise curve of BT.2020, which the pinned draft replaced">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 80px; height: 80px; background: color(rec2020 0.5 0.3 0.7); }
+</style>
+<div class=b></div>

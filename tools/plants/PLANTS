@@ -117,7 +117,7 @@ shadow-radius-grown-by-sum	box-shadow-radius-spread-small	src/shadow.c	o.c[k].rx
 shadow-list-first-below	box-shadow-multiple	src/shadow.c	for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {\n      if (list[i].inset != inset) {	for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {\n      if (list[i].inset != inset) {
 inset-starts-at-border-edge	box-shadow-inset-border	src/shadow.c	i.r.x += bw[GLAYPAINT_LEFT];	i.r.x += 0 * bw[GLAYPAINT_LEFT];
 text-shadow-list-first-below	text-shadow-multiple	src/text.c	for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {\n    const GLAYPAINT_Shadow * sh = &list[i];	for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {\n    const GLAYPAINT_Shadow * sh = &list[i];
-text-shadow-decoration-in-its-own-color	text-shadow-decoration	src/text.c	map = taff_map(m);\n  paint_of(t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);	map = taff_map(m);\n  paint_of(t->mask_on ? mask_rgba : rgba, &paint);
+text-shadow-decoration-in-its-own-color	text-shadow-decoration	src/text.c	map = taff_map(m);\n  paint_of(t->h.painter, t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);	map = taff_map(m);\n  paint_of(t->h.painter, t->mask_on ? mask_rgba : rgba, &paint);
 filter-list-applied-in-reverse	filter-list-order	src/filter.c	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[n - 1 - i] : list;
 drop-shadow-before-blur	filter-drop-shadow-order	src/filter.c	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[n - 1 - i] : list;
 grayscale-matrix-amount-for-remainder	filter-grayscale	src/filter.c	const double m[20] = {0.2126 + 0.7874 * q,	const double m[20] = {0.2126 + 0.7874 * a,
@@ -154,7 +154,7 @@ palette-entry-alpha-dropped	font-palette-values-override	src/colorglyph.c	    ou
 foreground-paint-is-black	colrv1-foreground-color	src/colorglyph.c	    out->rgba[0] = fg[0];\n	    out->rgba[0] = 0;\n
 shadow-keeps-the-glyph-colors	font-palette-text-shadow	src/colorglyph.c	  if (tint && out->kind == GSHSCENE_PAINT_SOLID) {	  if (0 && tint && out->kind == GSHSCENE_PAINT_SOLID) {
 paint-cycle-draws-the-outline	colrv1-colrglyph	src/colorglyph.c	    *drawn = low.refusal == GFNT_COLOR_REFUSED_WALK_LIMIT;	    *drawn = false;
-color-glyph-uses-the-first-palette	font-palette-values-base	src/colorglyph.c	  chosen = palette_index(face, count, base, base_index);	  chosen = palette_index(face, count, base, base_index) * 0;
+color-glyph-uses-the-first-palette	font-palette-values-base	src/colorglyph.c	  chosen = palette_index(f->face, f->palettes, base, base_index);	  chosen = palette_index(f->face, f->palettes, base, base_index) * 0;
 column-underline-on-the-over-side	text-decoration-vertical-lines	src/decor.c	      top_f = d->side_right ? baseline - (floor(edge + 1.0) + off) - rows : baseline + floor(edge + 1.0) + off;	      top_f = baseline - (floor(edge + 1.0) + off) - rows;
 sideways-under-keeps-the-row-gap	text-decoration-vertical-lato	src/decor.c	      top_f = baseline + floor(f->typo_desc + 1.0) + offset;	      top_f = baseline + f->desc + gap + offset;
 upright-column-baseline-at-the-axis	text-decoration-vertical-lines	src/decor.c	    raw = (where->x + p->pen_x) * dpr - (double)fr->s * (own.asc - own.desc) / 2.0;	    raw = (where->x + p->pen_x) * dpr + 0.0 * ((double)fr->s * (own.asc - own.desc));
@@ -175,3 +175,8 @@ forced-color-not-applied	forced-colors-adjust	src/scheme.c	if (gmark_css_compute
 print-exact-ignored	print-color-adjust-exact	src/lower.c	return c->painter->print_economy && !glaypaint__is_keyword(	return c->painter->print_economy || !glaypaint__is_keyword(
 widget-picture-ignored	appearance-widget-painter	src/lower.c	*drawn = true;\n  return GLAYPAINT_OK;	*drawn = false;\n  return GLAYPAINT_OK;
 forced-selection-not-paired	forced-colors-selection	src/highlight.c	      forced_pair(t, layer);\n	      (void)forced_pair;\n
+gamut-clipped-not-mapped	gamut-oklch-hot	src/color.c	GMARK_CSS_SPACE_SRGB, gamut, c)	GMARK_CSS_SPACE_SRGB, gamut == GMARK_CSS_GAMUT_NONE ? gamut : GMARK_CSS_GAMUT_NONE, c)
+hue-method-ignored	gradient-in-oklch-longer	src/color.c	out->hue = hues[h].method;	out->hue = GMARK_CSS_HUE_SHORTER;
+tagged-image-left-as-is	image-icc-p3	src/image.c	is_tagged(gimg_raster_color_info_const(raster))) {	is_tagged(gimg_raster_color_info_const(raster)) && !params.space.primaries && false) {
+p3-color-read-as-srgb	color-predefined-rgb	src/color.c	  return resolved ? GLAYPAINT_COLOR_OK	  if (resolved && out->space == GMARK_CSS_SPACE_DISPLAY_P3) {\n    out->space = GMARK_CSS_SPACE_SRGB;\n  }\n  return resolved ? GLAYPAINT_COLOR_OK
+wide-color-handed-encoded	color-target-p3	src/color.c	  glaypaint__label_space(painter, space);\n  glaypaint__extended_to_linear(rgba, space);	  glaypaint__label_space(painter, space);\n  (void)rgba;

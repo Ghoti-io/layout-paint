@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-palette-override-p3</title>
+<meta name="spec" content="css-fonts-4 §override-color">
+<meta name="assert" content="override-colors may name a wide color inside sRGB.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+@font-face { font-family: ColrPalettes; src: url(/fonts/COLR-palettes-test-font.ttf); }
+@font-palette-values --w { font-family: ColrPalettes; override-colors: 0 color(display-p3 0.8 0.4 0.2), 1 oklch(0.6 0.12 250); }
+.b { position: absolute; left: 20px; top: 20px; font: 60px/70px ColrPalettes; font-palette: --w; }
+</style>
+<div class=b>A</div>

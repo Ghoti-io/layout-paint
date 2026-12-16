@@ -25,6 +25,8 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
   assert          what the case asserts (required, repeatable)
   pixel-viewport  "W H", the viewport in CSS px (default 200 200)
   pixel-dpr       the device pixel ratio, a positive decimal (default 1)
+  pixel-target    "display-p3" or "rec2020": the painter and the surface render in that space, so the picture is that space's numbers;
+                  an analytic case only, whose reference draws the numbers
   scroll          "ID X Y": that element, or the viewport for `(viewport)`, scrolled to whole CSS px (repeatable)
   scroll-layout   "after": the case is laid out again at its scroll positions, as a page that lays out when it scrolls
                   (layout then judges position-visibility there, and remembers the positions: the painter shifts nothing);
@@ -80,6 +82,7 @@ DECLARATIONS = {
     "assert": re.compile(r"^\S.*$"),
     "pixel-viewport": re.compile(r"^([1-9][0-9]*) ([1-9][0-9]*)$"),
     "pixel-dpr": re.compile(r"^[0-9]+(\.[0-9]+)?$"),
+    "pixel-target": re.compile(r"^(display-p3|rec2020)$"),
     "scroll": re.compile(r"^(\S+) (-?[0-9]+) (-?[0-9]+)$"),
     "scroll-layout": re.compile(r"^after$"),
     "oracle": re.compile(r"^(both|chromium|firefox|analytic)( .+)?$"),
@@ -97,7 +100,7 @@ DECLARATIONS = {
     "forced-backplate": re.compile(r"^yes$"),
     "widget-painter": re.compile(r"^yes$"),
 }
-SINGLE = ("forced-colors", "color-scheme-pref", "print-economy", "forced-backplate", "widget-painter", "pixel-viewport", "pixel-dpr", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
+SINGLE = ("forced-colors", "color-scheme-pref", "print-economy", "forced-backplate", "widget-painter", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
 
 
 class PixCaseError(Exception):
@@ -182,7 +185,7 @@ def read_case(path):
     for key in ("scrollbar-thickness", "scrollbar-buttons"):
         if key in found and oracle != "analytic":
             raise PixCaseError("%s: %s is for an analytic case, whose scrollbars are the painter's own" % (path, key))
-    for key in ("print-economy", "forced-backplate", "widget-painter"):
+    for key in ("print-economy", "forced-backplate", "widget-painter", "pixel-target"):
         if key in found and oracle != "analytic":
             raise PixCaseError("%s: %s is for an analytic case, a browser has no such setting or draws its own" % (path, key))
     for content in found.get("highlight", []):
@@ -193,6 +196,7 @@ def read_case(path):
         raise PixCaseError("%s: forced colors with the dark palette has no Firefox recording" % path)
     return {"name": name, "sha256": sha256_bytes(raw), "mode": mode, "text": text, "spec": found["spec"], "assert": found["assert"],
             "viewport": viewport, "dpr": dpr, "scrolls": scrolls, "oracle": oracle, "oracle_reason": reason,
+            "target": found["pixel-target"][0] if "pixel-target" in found else "none",
             "blank": "pixel-blank" in found, "reference": reference, "top_layer": found.get("top-layer", [])}
 
 
