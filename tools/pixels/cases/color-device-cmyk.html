@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-device-cmyk</title>
+<meta name="spec" content="css-color-5 §device-cmyk">
+<meta name="assert" content="With no color profile, device-cmyk() is the naive conversion to sRGB; neither browser implements the function, so the expected picture is plain rgb() boxes.">
+<meta name="oracle" content="analytic neither pinned browser implements device-cmyk()">
+<meta name="reference" content="color-device-cmyk-expected">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; top: 10px; width: 40px; height: 50px; }
+#a { left: 10px; background-color: device-cmyk(0 1 1 0); }
+#b { left: 60px; background-color: device-cmyk(0% 100% 0% 50%); }
+#c { left: 110px; background-color: device-cmyk(0.2, 0.4, 0.6, 0); }
+#d { left: 160px; width: 30px; background-color: device-cmyk(1 0 0 0 / 50%); }
+</style>
+<div id=a></div><div id=b></div><div id=c></div><div id=d></div>

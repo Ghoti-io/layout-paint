@@ -1,6 +1,8 @@
 <!doctype html>
 <meta charset="utf-8">
-<meta name="refuses" content="transform-style 5.11b.1">
+<title>transform-3d-untransformed-root-nested</title>
+<meta name="spec" content="css-transforms-2 §perspective">
+<meta name="assert" content="The root of a 3D rendering context with no transform, inside a turned plane that does not preserve 3D, draws its content into that plane, sorted by its own depth.">
 <style>
 html, body { margin: 0; padding: 0; background: #fff; }
 .p { position: absolute; left: 10px; top: 10px; width: 170px; height: 170px; perspective: 300px; }

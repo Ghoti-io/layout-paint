@@ -246,6 +246,7 @@ clip-path-transform	74	354	24000	8
 clip-path-url	38	105	16800	4
 clip-rule-html	0	0	20000	0
 clip-sibling-containers	0	0	40000	0
+color-device-cmyk-expected	0	0	20000	0
 color-lab-lch	0	0	20000	0
 color-light-dark-dark	0	0	20000	0
 color-light-dark-light	0	0	20000	0
@@ -555,8 +556,13 @@ highlight-selection-decoration	204	360	30000	0
 highlight-selection-keeps-decoration	255	960	30000	48
 highlight-selection-over-custom	0	0	30000	0
 highlight-selection-shadow	255	124	30000	0
+highlight-sideways-lr	0	0	52000	0
+highlight-sideways-rl	0	0	52000	0
 highlight-spelling-error-ref	0	0	30000	0
 highlight-target-text-ref	0	0	30000	0
+highlight-vertical-lr	0	0	52000	0
+highlight-vertical-rl	0	0	52000	0
+highlight-vertical-upright	0	0	52000	0
 iframe-basic	0	0	40000	0
 image-animation-background-reference	0	0	40000	0
 image-animation-border-image-reference	0	0	40000	0
@@ -611,6 +617,7 @@ mask-composite	3	29	49400	1
 mask-image-gradients	221	7096	49400	-
 mask-image-raster	32	3036	26000	13
 mask-image-url	1	1440	22400	5
+mask-inline-svg-page-style	0	0	24000	0
 mask-mode-luminance	2	9807	49400	9
 mask-origin-clip	1	2400	49400	6
 mask-repeat-position-size	4	800	49400	2
@@ -878,6 +885,8 @@ transform-3d-matrix3d	0	0	40000	0
 transform-3d-nested-context	48	519	40000	2
 transform-3d-orthographic-order	62	673	40000	6
 transform-3d-text	164	652	40000	9
+transform-3d-untransformed-root	88	538	40000	3
+transform-3d-untransformed-root-nested	85	1049	40000	2
 transform-background-fixed	72	121	40000	5
 transform-blend	8	22	40000	1
 transform-body-canvas	44	167	40000	1

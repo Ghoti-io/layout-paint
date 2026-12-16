@@ -3981,31 +3981,6 @@ static GLAYPAINT_Result walk(Ctx * c) {
     if (it->kind == GLAY_PAINT_CONTEXT_BEGIN && it->box && it->rendering_context == it->box && it->node < c->node_count &&
         !c->root_node[it->node]) {
       /* The root of a rendering context with no transform node of its own: what its content holds is drawn in a plane that is its own. */
-      const GLAY_PaintNode * pn = c->plane_of[it->node] ? glay_paint_list_node(c->plist, c->plane_of[it->node]) : NULL;
-      const GLAY_Box * parent = glay_box_parent(it->box);
-      const GMARK_CSS_Computed_Style * pstyle;
-      while (parent && glay_box_anonymous(parent)) {
-        parent = glay_box_parent(parent);
-      }
-      pstyle = parent ? (const GMARK_CSS_Computed_Style *)glay_box_style(parent) : NULL;
-      if (pstyle && !glaypaint__is_keyword(gmark_css_computed_root(pstyle, c->painter->props.perspective), "none")) {
-        /* The perspective of the parent element applies to this box, and layout gives a box with no transform no node to say so: its
-           planes would be drawn without it. Owned by 5.11b.1. */
-        if ((r = refuse(c, "perspective", "5.11b.1")) != GLAYPAINT_OK) {
-          return r;
-        }
-        hidden = 1;
-        continue;
-      }
-      if (pn && !pn->flattens) {
-        /* The chain has no flattening point at this element, so its content would be given the depth of the plane it is in, which it
-           is not in (the box is flat in the plane's context and has no transform to say so): owned by 5.11b.1. */
-        if ((r = refuse(c, "transform-style", "5.11b.1")) != GLAYPAINT_OK) {
-          return r;
-        }
-        hidden = 1;
-        continue;
-      }
       if (!(c->virtuals = grow(c, c->virtuals, &c->virtual_cap, c->virtual_count + 1, sizeof *c->virtuals))) {
         return GLAYPAINT_ERR_OOM;
       }

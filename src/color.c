@@ -99,6 +99,47 @@ static const GMARK_CSS_Value * only(const GMARK_CSS_Value * v) {
   return v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1 ? &v->children[0] : v;
 }
 
+/** A `device-cmyk()` component as a number in 0 to 1 (`none` is 0); false when it is not one yet. */
+static bool cmyk_part(const GMARK_CSS_Color_Component * p, double * out) {
+  if (p->kind == GMARK_CSS_COMP_NONE) {
+    *out = 0.0;
+  }
+  else if (p->kind == GMARK_CSS_COMP_NUMBER || p->kind == GMARK_CSS_COMP_PERCENT) {
+    *out = p->kind == GMARK_CSS_COMP_PERCENT ? p->value / 100.0 : p->value;
+  }
+  else {
+    return false;
+  }
+  *out = *out < 0.0 ? 0.0 : *out > 1.0 ? 1.0 : *out;
+  return true;
+}
+
+/**
+ * `device-cmyk()` with no `@color-profile` for it (CSS Color 5, "device-cmyk"): the naive conversion to sRGB.
+ */
+static bool cmyk_value(const GMARK_CSS_Color * color, GMARK_CSS_Color_Value * out) {
+  double c[4], alpha = 1.0;
+  if (color->component_count != 4) {
+    return false;
+  }
+  for (size_t i = 0; i < 4; i++) {
+    if (!cmyk_part(&color->components[i], &c[i])) {
+      return false;
+    }
+  }
+  if (color->alpha_written && !cmyk_part(&color->alpha, &alpha)) {
+    return false;
+  }
+  memset(out, 0, sizeof *out);
+  out->space = GMARK_CSS_SPACE_SRGB;
+  for (int i = 0; i < 3; i++) {
+    const double ink = c[i] * (1.0 - c[3]) + c[3];
+    out->c[i] = 1.0 - (ink < 1.0 ? ink : 1.0);
+  }
+  out->alpha = alpha;
+  return true;
+}
+
 GLAYPAINT_ColorKind glaypaint__color_value(const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * v, GMARK_CSS_Color_Value * out) {
   GMARK_CSS_Color_Paint_Options po = gmark_css_color_paint_options_default();
   const GMARK_CSS_Value_Set * set = NULL;
@@ -136,6 +177,9 @@ GLAYPAINT_ColorKind glaypaint__color_value(const GMARK_CSS_Computed_Style * styl
   }
   if (v->kind != GMARK_CSS_VAL_COLOR || !v->color) {
     return GLAYPAINT_COLOR_ERROR;
+  }
+  if (v->color->kind == GMARK_CSS_COLOR_DEVICE_CMYK) {
+    return cmyk_value(v->color, out) ? GLAYPAINT_COLOR_OK : GLAYPAINT_COLOR_UNRESOLVED;
   }
   if (gmark_css_color_value_of(v->color, &po, out, &resolved) != GMARK_CSS_OK) {
     return GLAYPAINT_COLOR_ERROR;

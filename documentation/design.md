@@ -51,7 +51,8 @@ Every computed form of a color is drawn: markup gives its numbers (`lab()`, `okl
 `color-mix()`, relative colors, `light-dark()` of the element's used scheme, `currentcolor`, system colors of the style's
 environment), and the painter converts them to sRGB coordinates, mapped into the target's gamut by CSS Color 4's "CSS Gamut Mapping".
 Neither pinned browser gamut maps (both clip per channel), so out-of-gamut cases are rulings against the text. A color written as sRGB
-in the old syntax keeps its bytes. `device-cmyk()` and `color()` in a custom space have no numbers without a caller's profile and are
+in the old syntax keeps its bytes. `device-cmyk()` is converted by CSS Color 5's naive conversion (there is no `@color-profile` for it
+here; neither pinned browser implements the function). `color()` in a custom space has no numbers without a caller's profile and is
 refused (5.7.1).
 
 **The target.** `GLAYPAINT_Options::target_space` is sRGB (the default), Display P3 or BT.2020. Colors are held in sRGB coordinates in
@@ -101,9 +102,9 @@ Transforms 2 requires and Chromium does) and draws each convex piece through the
   intersection", which Firefox does not do and Chromium does). Planes that do not share any area of the screen are not ordered, and
   so are not cut: an order between them would show nothing but a seam where a cut is drawn. The pieces are limited by
   `limits.max_planes` (4096); past it a plane that would be cut is drawn whole on the side of most of it and a note is reported.
-* **What is refused.** A rendering context whose root has no transform of its own and is a child of an element with a
-  `perspective` (layout gives such a box no node, so the perspective would be left out: `perspective`, owner 5.11b.1), and one that is
-  the child of a plane that does not flatten (`transform-style`, owner 5.11b.1). Nothing of the box's subtree is drawn.
+* **A root with no transform.** Layout gives a box whose used `transform-style` is `preserve-3d` an identity transform node when
+  its parent has a `perspective`, or when it begins a context under a chain that does not flatten, so that it is a plane like any
+  other.
 * **Limits of the model.** `background-clip: text` is drawn only from what is in the same plane as the box.
 
 ## 6. Where the browsers split
@@ -736,8 +737,11 @@ other than `auto` is noted as missing.
 **Print economy.** With `GLAYPAINT_Options::print_economy`, an element whose `print-color-adjust` is `economy` draws no background,
 and the canvas none of the page's.
 
-**Not built, with the slice that will.** A highlight in vertical or turned text is refused (`highlight-vertical`, 5.6.1): layout's
-run rectangle and the line box do not agree there and the cells have not been placed. A tree that cannot style a highlight refuses
+**Columns.** In vertical and turned text a highlight's cells run down the column and span the run's content area (its ascent and
+descent about its baseline, or centered on the central axis for an upright run), as both pinned browsers draw them; a run turned the
+other way (`sideways-lr`) advances up the page.
+
+**Not built, with the slice that will.** A tree that cannot style a highlight refuses
 `highlight-style` (5.6.1). The ranges are of text only, so the wash a highlight lays over selected replaced content has no way in and
 is not drawn (5.6.1). `accent-color` reaches only the widget painter.
 

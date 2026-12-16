@@ -221,11 +221,11 @@ typedef struct GLAYPAINT_LayerIds {
 
 /**
  * Run `paint` (which draws what a `background-clip: text` layer or color shows) cut to the geometry of the box's text: the surface's
- * `clip_text` draws the text. Refused as `background-clip` (5.3.2) when the surface has none.
+ * `clip_text` draws the text; a surface without one is an internal error (`mask-clip` has no `text` value, and markup drops it).
  */
 GLAYPAINT_Result glaypaint__text_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg);
 
-/** As ::glaypaint__text_clipped, cut to what `mask` draws; refused as `background-clip` when there is no mask. */
+/** As ::glaypaint__text_clipped, cut to what `mask` draws; an internal error when there is no mask. */
 GLAYPAINT_Result glaypaint__area_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_Result (*mask)(void *),
     GLAYPAINT_Result (*paint)(const GLAYPAINT_Surface *, void *), void * arg);
 

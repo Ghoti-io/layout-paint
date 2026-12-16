@@ -1217,6 +1217,26 @@ static double column_baseline(const GLAY_TextRun * run, const TextGlyphs * where
   return rnd(raw);
 }
 
+void glaypaint__column_extent(GLAYPAINT_Text * t, const GLAY_TextRun * run, const TextGlyphs * g, double * x0, double * x1) {
+  const double dpr = t->h.dpr;
+  Frame fr;
+  Face f;
+  double base;
+  memset(&fr, 0, sizeof fr);
+  fr.s = run->quarter_turns == 3 ? -1 : 1;
+  face_of(run, dpr, 1.0, &f);
+  if (!run->quarter_turns) {
+    /* An upright run stands centered on the line's central axis. */
+    const double center = (g->x + run->run->glyphs[0].pen_x) * dpr;
+    *x0 = center - (f.asc + f.desc) / 2.0;
+    *x1 = center + (f.asc + f.desc) / 2.0;
+    return;
+  }
+  base = column_baseline(run, g, &fr, dpr);
+  *x0 = base - (fr.s > 0 ? f.desc : f.asc);
+  *x1 = base + (fr.s > 0 ? f.asc : f.desc);
+}
+
 GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through) {
   return glaypaint__decor_draw_ex(t, item, run, g, through, NULL, NULL);
 }

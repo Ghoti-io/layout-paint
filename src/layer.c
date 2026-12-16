@@ -452,10 +452,6 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       attach = ATTACH_SCROLL;
     }
   }
-  if (clip_kind == AREA_TEXT && P->mask) {
-    r = glaypaint_report_refuse(s->report, "mask-clip", "5.3.2");
-    goto done;
-  }
   if (clip_kind == AREA_BORDER_AREA) {
     clip_kind = AREA_BORDER; /* painted over the border box; draw_layer_masked cuts it to the border */
   }
@@ -675,7 +671,7 @@ GLAYPAINT_Result glaypaint__area_clipped(const GLAYPAINT_Surface * s, GLAYPAINT_
   e.opacity = 1.0;
   e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
   if (!mask) {
-    return glaypaint_report_refuse(s->report, "background-clip", "5.3.2");
+    return GLAYPAINT_ERR_INTERNAL; /* every surface that reaches a `text` or `border-area` clip is lent both (surface_make) */
   }
   if ((r = s->count(s->ctx)) != GLAYPAINT_OK || (r = glaypaint__group_push(s->list, &e)) != GLAYPAINT_OK) {
     return r;

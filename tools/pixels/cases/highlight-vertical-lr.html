@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-vertical-lr</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="In writing-mode vertical-lr a highlight's background covers the cells of its characters down the column, across the line's extent.">
+<meta name="highlight" content="custom m 0 a 1 4">
+<meta name="pixel-viewport" content="200 260">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 30px/50px Ahem; color: #06c; }
+::highlight(m) { color: #c00; background: #cfc; }
+p { writing-mode: vertical-lr; }
+</style>
+<p id=a style="margin:0;position:absolute;top:10px;left:40px">&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;&#xC9;</p>

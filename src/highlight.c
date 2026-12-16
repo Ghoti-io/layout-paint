@@ -158,11 +158,6 @@ GLAYPAINT_Result glaypaint__hl_plan(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       run->kind != GLAY_TEXT_RUN_TEXT || glay_context_box_element(t->h.context, run->box, &element) != GLAY_OK || !element) {
     return GLAYPAINT_OK;
   }
-  if (run->vertical || run->quarter_turns) {
-    /* A highlight's cells across a column or a turned run are laid from the run's own box, which the painter does not yet place the way both
-       browsers do (the cells of a vertical line come out of the line box, not the rectangle layout gives the run). */
-    return t->h.refuse(t->h.user, "highlight-vertical", "5.6.1");
-  }
   plan = hcalloc(t, 1, sizeof *plan);
   if (!plan) {
     return GLAYPAINT_ERR_OOM;
@@ -303,12 +298,16 @@ static size_t cells(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_
     size_t layer, Which which, bool snap, double grow, double * rects) {
   const double dpr = t->h.dpr;
   const GLAYINLINE_PlacedGlyph * p = run->run->glyphs;
-  const bool vertical = run->vertical;
-  const double ax = (glay_unit_to_px(item->rect.x)) * dpr, ay = (glay_unit_to_px(item->rect.y)) * dpr;
+  const bool vertical = run->vertical || run->quarter_turns;
+  const double ay = (glay_unit_to_px(item->rect.y)) * dpr, ax = (glay_unit_to_px(item->rect.x)) * dpr;
   const double aw = glay_unit_to_px(item->rect.width) * dpr, ah = glay_unit_to_px(item->rect.height) * dpr;
+  double cx0 = ax, cx1 = ax + aw;
   size_t n = 0;
   bool open = false;
   double lo = 0, hi = 0;
+  if (vertical && run->run->glyph_count) {
+    glaypaint__column_extent(t, run, g, &cx0, &cx1);
+  }
   for (size_t i = 0; i <= run->run->glyph_count; i++) {
     bool in = false;
     double a = 0, z = 0;
@@ -319,7 +318,7 @@ static size_t cells(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_
       if (in) {
         const double pen = vertical ? p[i].pen_y + g->y : p[i].pen_x + g->x;
         a = pen * dpr;
-        z = (pen + p[i].advance) * dpr;
+        z = (pen + (run->quarter_turns == 3 ? -p[i].advance : p[i].advance)) * dpr;
         if (z < a) {
           const double s = a;
           a = z;
@@ -340,8 +339,8 @@ static size_t cells(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_
       double * r = &rects[n * 4];
       const double s0 = snap ? glaypaint__snap(lo) : lo, s1 = snap ? glaypaint__snap(hi) : hi;
       if (vertical) {
-        r[0] = (snap ? glaypaint__snap(ax) : ax) - grow;
-        r[2] = (snap ? glaypaint__snap(ax + aw) : ax + aw) + grow;
+        r[0] = (snap ? glaypaint__snap(cx0) : cx0) - grow;
+        r[2] = (snap ? glaypaint__snap(cx1) : cx1) + grow;
         r[1] = s0;
         r[3] = s1;
       }
@@ -539,19 +538,21 @@ GLAYPAINT_Result glaypaint__text_backplate(GLAYPAINT_Text * t, const GLAY_PaintI
     return GLAYPAINT_OK;
   }
   for (size_t i = 0; i < lr->glyph_count; i++) {
-    const double pen = run->vertical ? p[i].pen_y + g->y : p[i].pen_x + g->x;
-    const double a = pen * dpr, z = (pen + p[i].advance) * dpr;
+    const double pen = run->vertical || run->quarter_turns ? p[i].pen_y + g->y : p[i].pen_x + g->x;
+    const double a = pen * dpr, z = (pen + (run->quarter_turns == 3 ? -p[i].advance : p[i].advance)) * dpr;
     lo = i == 0 || a < lo ? a : lo;
     lo = z < lo ? z : lo;
     hi = i == 0 || z > hi ? z : hi;
     hi = a > hi ? a : hi;
   }
   {
-    const double ax = glay_unit_to_px(item->rect.x) * dpr, ay = glay_unit_to_px(item->rect.y) * dpr;
-    const double aw = glay_unit_to_px(item->rect.width) * dpr, ah = glay_unit_to_px(item->rect.height) * dpr;
-    if (run->vertical) {
-      rect[0] = glaypaint__snap(ax);
-      rect[2] = glaypaint__snap(ax + aw);
+    const double ay = glay_unit_to_px(item->rect.y) * dpr;
+    const double ah = glay_unit_to_px(item->rect.height) * dpr;
+    if (run->vertical || run->quarter_turns) {
+      double cx0, cx1;
+      glaypaint__column_extent(t, run, g, &cx0, &cx1);
+      rect[0] = glaypaint__snap(cx0);
+      rect[2] = glaypaint__snap(cx1);
       rect[1] = glaypaint__snap(lo);
       rect[3] = glaypaint__snap(hi);
     }
