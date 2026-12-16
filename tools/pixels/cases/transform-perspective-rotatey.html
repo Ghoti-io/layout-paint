@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-perspective-rotatey</title>
+<meta name="spec" content="css-transforms-2 §perspective-property">
+<meta name="assert" content="A box turned about the y axis inside a parent with a perspective is drawn in perspective: the nearer edge is taller than the farther one.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; perspective: 300px; }
+.b { width: 100px; height: 100px; margin: 30px; background: #cc3333; transform: rotateY(50deg); }
+</style>
+<div class=p><div class=b></div></div>

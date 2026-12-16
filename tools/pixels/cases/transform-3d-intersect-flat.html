@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-intersect-flat</title>
+<meta name="spec" content="css-transforms-2 §4.3">
+<meta name="assert" content="A plane that is not turned and a plane turned about the x axis through it are cut where they meet: the turned one is in front of the flat one on one side of the line and behind it on the other.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; transform-style: preserve-3d; perspective: 500px; }
+.b { position: absolute; left: 20px; top: 30px; width: 120px; height: 100px; }
+.a { background: #fff; left: -20px; width: 200px; }
+.b2 { background: #cc3333; transform: rotateX(50deg); }
+</style>
+<div class=p><div class="b a"></div><div class="b b2"></div></div>

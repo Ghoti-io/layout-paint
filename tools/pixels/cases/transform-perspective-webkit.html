@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-perspective-webkit</title>
+<meta name="spec" content="css-transforms-2 §perspective-property">
+<meta name="assert" content="The -webkit- forms of perspective, perspective-origin, transform-style and backface-visibility are the same properties.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; -webkit-perspective: 300px; -webkit-perspective-origin: 20% 30%; -webkit-transform-style: preserve-3d; }
+.b { position: absolute; width: 70px; height: 70px; -webkit-backface-visibility: hidden; }
+.a { left: 10px; top: 10px; background: #cc3333; transform: rotateY(40deg); }
+.b2 { left: 90px; top: 10px; background: #33aa55; transform: rotateY(200deg); }
+.c { left: 50px; top: 90px; background: #3355cc; transform: translateZ(40px) rotateX(30deg); }
+</style>
+<div class=p><div class="b a"></div><div class="b b2"></div><div class="b c"></div></div>

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-text</title>
+<meta name="spec" content="css-transforms-2 §4.3">
+<meta name="assert" content="Text in a plane of a 3D context is drawn with the plane: it is skewed by the projection and covered by a nearer plane.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 10px; top: 10px; width: 180px; height: 180px; perspective: 300px; transform-style: preserve-3d; }
+.b { position: absolute; left: 20px; top: 20px; width: 140px; height: 60px; font: 40px/60px Ahem; color: #223; background: #eeeeaa; }
+.a { transform: rotateY(35deg); }
+.c { top: 100px; transform: rotateX(30deg) translateZ(20px); }
+</style>
+<div class=p><div class="b a">Hi</div><div class="b c">Ho</div></div>

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-orthographic-order</title>
+<meta name="spec" content="css-transforms-2 §4.3">
+<meta name="assert" content="With no perspective the depth still orders the planes of a context: a box moved toward the viewer covers one in its way.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; transform-style: preserve-3d; transform: rotateX(20deg) rotateY(-20deg); }
+.b { position: absolute; width: 90px; height: 90px; }
+.a { left: 10px; top: 10px; background: #cc3333; transform: translateZ(60px); }
+.b2 { left: 60px; top: 60px; background: #3355cc; transform: translateZ(-60px); }
+.c { left: 50px; top: 10px; background: #fff; transform: translateZ(0); }
+</style>
+<div class=p><div class="b a"></div><div class="b b2"></div><div class="b c"></div></div>

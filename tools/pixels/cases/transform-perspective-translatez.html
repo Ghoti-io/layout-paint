@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-perspective-translatez</title>
+<meta name="spec" content="css-transforms-2 §perspective-property">
+<meta name="assert" content="Under a perspective a box moved toward the viewer is larger, one moved away is smaller, and one moved through the viewer is not drawn.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 0; top: 0; width: 200px; height: 200px; perspective: 100px; perspective-origin: 100px 100px; }
+.b { position: absolute; width: 40px; height: 40px; }
+.a { left: 30px; top: 30px; background: #cc3333; transform: translateZ(-100px); }
+.b2 { left: 130px; top: 30px; background: #33aa55; transform: translateZ(40px); }
+.c { left: 30px; top: 130px; background: #3355cc; transform: translateZ(100px); }
+.d { left: 130px; top: 130px; background: #ee8822; transform: translateZ(150px); }
+</style>
+<div class=p><div class="b a"></div><div class="b b2"></div><div class="b c"></div><div class="b d"></div></div>

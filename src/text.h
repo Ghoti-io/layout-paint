@@ -59,6 +59,9 @@ typedef struct GLAYPAINT_TextHost {
 /** The text lowering's state for one paint. */
 typedef struct GLAYPAINT_Text GLAYPAINT_Text;
 
+/** The scene list the text is drawn into from now on (the walker draws the planes of a 3D rendering context into lists of their own). */
+void glaypaint__text_set_list(GLAYPAINT_Text * text, GSHSCENE_List * list);
+
 /** Begin: resolve the properties text reads. Fails with ::GLAYPAINT_ERR_INTERNAL naming the property the registry lacks. */
 GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAINT_Text ** out);
 

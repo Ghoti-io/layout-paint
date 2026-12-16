@@ -57,10 +57,33 @@ unconverted. A form of color not yet converted is a refusal by name, never a wro
 
 The scene's maps are affine, so `perspective` and `preserve-3d` cannot be expressed in them. Layout hands each item's
 matrix; the painter does the geometry (depth sort and splitting of the planes of one rendering context, as CSS
-Transforms 2 requires and one of the two pinned browsers does) and draws each convex piece through a planar projective
-map. Until the scene has that primitive, the 3D half is a refusal by name, owned by 5.11b: `perspective`,
-`perspective-origin`, `transform-style` and the `-webkit-` forms of the three, and a chain that is not a map of the plane
-(section 17). A 3D matrix in a flat context is not part of it; section 17 says what is drawn.
+Transforms 2 requires and Chromium does) and draws each convex piece through the scene's planar projective item
+(`gshscene_list_projective`). `src/plane.c` is the geometry and `src/lower.c` the use of it.
+
+* **Planes.** A transform node that does not flatten (its parent preserves 3D, or it is under a perspective), the transform node of the
+  root of a rendering context, and a node whose matrix is not an affine map of the plane are *planes*. What is drawn under a plane
+  goes to a scene list of its own, which becomes a picture when the plane is complete (at the end of the box that owns it: the root
+  of its context, or the plane's own box). The root of a context that has no transform of its own has a plane that is its own.
+  Everything under a node that does flatten is drawn as before, through the affine map of the chain to the nearest plane, so a
+  chain of 2D transforms stays six numbers.
+* **Placing a plane.** The plane's matrix into the space its context is seen in is the product of the chain from the node that
+  flattens (the context's root, or the viewport), taken with the node's own depth. A plane is hidden when its box has
+  `backface-visibility: hidden` and that matrix turns its back to the viewer (the sign of the plane's normal through the inverse,
+  as in section 17). What of it can be seen is its ink (the extent of what is drawn in it, widened by the box and text shadows,
+  the outline and half a line's height of a line of text; unbounded for a filter, a backdrop filter or a border image), cut to the
+  half-space in front of the viewer and to the viewport. The picture is made at the scale the screen draws the plane at where it
+  draws it largest (a multiple of 1/64, at least 2 for the picture to be sampled finely, at most 8, and no more than the render
+  holds), and is magnified with the linear filter and minified with the area filter.
+* **Ordering.** The planes of a context are sorted back to front by a binary space partition: the first plane in paint order is the
+  root, planes behind it are drawn first, then the planes in its surface in paint order, then those in front. A plane that
+  straddles another's plane is cut along the line where they meet (CSS Transforms 2: intersecting elements "are rendered with
+  intersection", which Firefox does not do and Chromium does). Planes that do not share any area of the screen are not ordered, and
+  so are not cut: an order between them would show nothing but a seam where a cut is drawn. The pieces are limited by
+  `limits.max_planes` (4096); past it a plane that would be cut is drawn whole on the side of most of it and a note is reported.
+* **What is refused.** A rendering context whose root has no transform of its own and is a child of an element with a
+  `perspective` (layout gives such a box no node, so the perspective would be left out: `perspective`, owner 5.11b.1), and one that is
+  the child of a plane that does not flatten (`transform-style`, owner 5.11b.1). Nothing of the box's subtree is drawn.
+* **Limits of the model.** `background-clip: text` is drawn only from what is in the same plane as the box.
 
 ## 6. Where the browsers split
 
@@ -143,7 +166,7 @@ reorders: stacking is layout's, tested there.
 * **The chain.** Each node of the list's chain (scroll, clip, transform, sticky) has an affine map in device pixels; a
   clip node is a rectangle rounded by the padding edge's radii (the border radii less the border widths); a switch from one
   node to another pops and pushes the clips of the two chains down to their common ancestor. A transform node is a map of the
-  plane (section 17); a chain that is not one is refused (`transform-3d`, 5.11b). Scrolling, sticky and anchor nodes are maps too
+  plane (section 17), or a plane of a 3D rendering context (section 5). Scrolling, sticky and anchor nodes are maps too
   (section 14).
 * **The canvas.** The root's background color paints the canvas; a root with none and no image hands it to the `body`
   (CSS Backgrounds 3, 2.11.2), which then paints no background of its own. The canvas covers the viewport.
@@ -577,10 +600,8 @@ it maps is dropped. The painter composes the nodes and draws; it does not read t
   `(x, y, 0, 1)`, so only the first two columns and the last count, and the map is the one they give when the matrix does not
   vary `w` with `x` or `y`. A `rotateY(40deg)` or a `translateZ()` with no perspective is therefore a narrower box or a box
   that has not moved, as both pinned browsers draw it, and `matrix3d()` with a zero fourth row likewise.
-* **What is refused, and who owns it.** A chain that varies `w` with a point of the plane (a `perspective()` function, a
-  parent's `perspective`), a node that does not flatten (a box in a 3D rendering context: `transform-style: preserve-3d` or a
-  child of one), and the properties `perspective`, `perspective-origin` and `transform-style` are refused by name with the
-  owner 5.11b, which needs a planar projective primitive of the scene (section 5). Nothing under such a chain is drawn.
+* **What is refused, and who owns it.** A box in a 3D rendering context is drawn as section 5 says; what it does not draw is refused by
+  name there (5.11b.1). Nothing in a flat context is refused.
 * **Boxes are snapped in their own space.** A box's edges are rounded to device pixels before its map, as with every
   box (`PROBES.md` section 2), so a box that is moved by a fraction of a pixel keeps the edges it has and is moved by the
   fraction, and a box that is turned has its rounded edges turned. Text keeps its pen position along the line and rounds its
@@ -596,11 +617,7 @@ it maps is dropped. The painter composes the nodes and draws; it does not read t
   viewer. The test is geometric, the sign of the z of the plane's normal taken through the inverse of the matrix, which both pinned
   browsers apply; the text's own steps give the sign of the third diagonal entry and its note says that is not sufficient. A
   mirror (`scaleX(-1)`) is not a back; a matrix that cannot be inverted has none. A child is judged by its own matrix, in the plane its
-  parent flattens it into. A box in a 3D rendering context is judged against the planes of its context, which is 5.11b.
-* **Not built (5.11b).** The 3D rendering context: `perspective`, `perspective-origin`, `transform-style: preserve-3d`, the depth
-  sort and splitting of the planes of one context and `backface-visibility` for a plane in one. The matrices layout hands for them
-  are already complete; what is missing is the scene's planar projective map.
-
+  parent flattens it into. A box in a 3D rendering context is judged when its plane is placed (section 5): the box's own `backface-visibility`, not its parent's.
 ## 18. Clip paths, masks and border shapes
 
 `clip-path` and `clip` (`src/clippath.c`), `mask-*` and `-webkit-mask-*` (`src/mask.c`) and `border-shape` (`src/bordershape.c`).

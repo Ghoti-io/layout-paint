@@ -155,6 +155,12 @@ GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAIN
   return GLAYPAINT_OK;
 }
 
+void glaypaint__text_set_list(GLAYPAINT_Text * text, GSHSCENE_List * list) {
+  if (text) {
+    text->h.list = list;
+  }
+}
+
 void glaypaint__text_end(GLAYPAINT_Text * t) {
   if (!t) {
     return;

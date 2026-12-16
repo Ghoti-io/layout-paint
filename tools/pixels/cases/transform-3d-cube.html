@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-cube</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="assert" content="A cube of six planes with backface-visibility hidden shows the three faces that face the viewer, in perspective.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.s { position: absolute; left: 60px; top: 60px; width: 80px; height: 80px; perspective: 400px; }
+.c { position: relative; width: 80px; height: 80px; transform-style: preserve-3d; transform: rotateX(-30deg) rotateY(40deg); }
+.f { position: absolute; width: 80px; height: 80px; backface-visibility: hidden; }
+.f1 { background: #cc3333; transform: translateZ(40px); }
+.f2 { background: #fff; transform: rotateY(90deg) translateZ(40px); }
+.f3 { background: #fff; transform: rotateY(180deg) translateZ(40px); }
+.f4 { background: #ee8822; transform: rotateY(-90deg) translateZ(40px); }
+.f5 { background: #8833aa; transform: rotateX(90deg) translateZ(40px); }
+.f6 { background: #fff; transform: rotateX(-90deg) translateZ(40px); }
+</style>
+<div class=s><div class=c><div class="f f1"></div><div class="f f2"></div><div class="f f3"></div><div class="f f4"></div><div class="f f5"></div><div class="f f6"></div></div></div>

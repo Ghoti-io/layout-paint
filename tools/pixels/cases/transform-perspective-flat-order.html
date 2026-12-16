@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-perspective-flat-order</title>
+<meta name="spec" content="css-transforms-2 §transform-style-property">
+<meta name="assert" content="Under a perspective alone (transform-style: flat) the children are flattened into the parent in paint order whatever their depth: the nearer box does not cover the box after it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; perspective: 300px; }
+.b { position: absolute; width: 80px; height: 80px; }
+.a { left: 10px; top: 10px; background: #cc3333; transform: translateZ(60px); }
+.b2 { left: 50px; top: 40px; background: #fff; transform: translateZ(-60px); }
+</style>
+<div class=p><div class="b a"></div><div class="b b2"></div></div>

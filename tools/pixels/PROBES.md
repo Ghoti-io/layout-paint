@@ -621,6 +621,44 @@ distance, in either browser: the line height of neither box is read.
   (ours stands one pixel further out than Firefox, and its base a pixel higher, at 40 px over a 100 px line) and `-descent0` (a
   pixel off, at a half-pixel distance), which are owed.
 
+## 23. 3D rendering contexts, drawn
+
+The cases `transform-perspective-*` and `transform-3d-*` (every case of them that has a plane in perspective or in a context) were
+recorded in both browsers and are drawn through the scene's projective item.
+
+* **Geometry agrees.** In every case the two browsers draw the same polygons (the edges of a plane in perspective, the order of the
+  planes by depth, and which planes are hidden), and differ only in the anti-aliasing of a slanted edge by up to a third of the
+  range (a rotated plane, an Ahem line in perspective). Cases whose browsers agree to the bit under a flat chain stay `EXACT`;
+  the others are held to the ink (`TEXTINK`) by the rulings `transform-perspective-*` and `transform-3d-intersect-*`.
+* **Intersection.** `transform-3d-intersect-*` (two planes crossing, in either document order; a flat plane crossed by one turned
+  about x; three planes) are drawn by Chromium cut along the line where the planes meet, which is what CSS Transforms 2 gives; Firefox
+  lets document order decide (section 9). Our picture is held to Chromium's, whose result the text's own steps and the case's
+  geometry confirm.
+* **Depth order.** Planes of a context are drawn by depth, not in document order (`transform-3d-depth-order`, `-orthographic-order`,
+  a cube with its backs visible or hidden); under a perspective alone (`transform-style: flat`) the children stay in paint order
+  whatever their depth (`transform-perspective-flat-order`). Both browsers agree.
+* **`backface-visibility`.** It is read from the plane's own box (`transform-3d-backface-flat-parent`: a visible child of a hidden
+  parent is drawn turned away, a hidden child of a visible parent is not) and from the sign of the plane's normal through the
+  inverse of its matrix, so a plane turned by perspective alone or by more than 90 degrees is hidden
+  (`transform-3d-backface-perspective`). A cube of six hidden-back planes and the same cube with the backs visible show the same
+  three faces.
+* **Flattening.** An ancestor with `overflow` other than `visible` forces its subtree flat in both
+  (`transform-3d-flat-ancestor-overflow`: the child's depth does not order it against the planes of the context).
+* **A perspective on a child of the perspective's element only.** `perspective: 150px` on a plane inside a context that is under a
+  `perspective` of its own varies `w` twice (`transform-perspective-nested`), the inner in the plane of its element. A transform list
+  with `perspective()` varies `w` in the box's own chain (`transform-perspective-function`).
+* **`-webkit-` forms.** `-webkit-perspective`, `-webkit-perspective-origin`, `-webkit-transform-style` and `-webkit-backface-visibility`
+  are the same properties in both (`transform-perspective-webkit`).
+* **Not drawn, and refused by name (5.11b.1).** A context root with no transform of its own that is the child of a perspective
+  element: layout gives such a box no node, so the perspective is not applied to its planes (`refuse-perspective-untransformed-root`). A
+  context root with no transform under a plane that does not flatten (`refuse-preserve-3d-under-perspective`).
+* **Seams.** The scene fills a projective piece as one convex polygon. Two pieces that share an edge (a plane cut by another) are
+  composited one over the other, which leaves a faint seam where the shared edge has partial coverage, so the ordering does not cut
+  planes that share no area of the screen (a cut that would change nothing).
+* **What the cases can see.** The class `TEXTINK` sees where ink is and how much, not its color, so each case in which the order or
+  the cut matters has a plane of the page's own color (white): an order that is wrong covers ink with it, or shows ink it should
+  hide, and the silhouette changes.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

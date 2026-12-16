@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-perspective-function</title>
+<meta name="spec" content="css-transforms-2 §perspective-matrix-computation">
+<meta name="assert" content="The perspective() function in a transform list makes the box's own plane a perspective projection: a chain that varies w.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.b { position: absolute; width: 60px; height: 60px; }
+.a { left: 20px; top: 20px; background: #cc3333; transform: perspective(150px) rotateY(45deg); }
+.b2 { left: 110px; top: 20px; background: #33aa55; transform: perspective(100px) translateZ(30px); }
+.c { left: 20px; top: 110px; background: #3355cc; transform: translateX(10px) perspective(200px) rotateX(-50deg) translateX(-10px); }
+.d { left: 110px; top: 110px; background: #ee8822; transform: rotate(20deg) perspective(120px) rotateY(-40deg); }
+</style>
+<div class="b a"></div><div class="b b2"></div><div class="b c"></div><div class="b d"></div>

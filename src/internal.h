@@ -54,7 +54,7 @@ typedef struct GLAYPAINT_Props {
   GMARK_CSS_Property_Id outline_color, outline_style, outline_width, outline_offset;
   GMARK_CSS_Property_Id visibility, color, box_sizing;
   GMARK_CSS_Property_Id overflow_x, overflow_y;
-  GMARK_CSS_Property_Id backface_visibility;
+  GMARK_CSS_Property_Id backface_visibility, perspective;
 } GLAYPAINT_Props;
 
 /** One row of the table of what is not drawn yet (refused.inc), with the property's id in the registry. */

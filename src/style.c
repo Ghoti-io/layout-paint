@@ -110,6 +110,7 @@ GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Er
   FIND(p->overflow_x, "overflow-x");
   FIND(p->overflow_y, "overflow-y");
   FIND(p->backface_visibility, "backface-visibility");
+  FIND(p->perspective, "perspective");
 
   painter->refused = painter->allocator.calloc_fn(painter->allocator.ctx, glaypaint__refused_table_count() + 1, sizeof *painter->refused);
   if (!painter->refused) {

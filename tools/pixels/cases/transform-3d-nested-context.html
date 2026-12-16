@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-nested-context</title>
+<meta name="spec" content="css-transforms-2 §4.3">
+<meta name="assert" content="A preserve-3d element inside a 3D context joins its parent's context: its planes are sorted with the parent's, so a plane of the child can be behind a sibling of the parent and in front of another.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; transform-style: preserve-3d; perspective: 500px; transform: rotateY(20deg); }
+.m { position: absolute; left: 10px; top: 10px; width: 120px; height: 120px; transform-style: preserve-3d; transform: translateZ(0); }
+.b { position: absolute; width: 80px; height: 80px; }
+.a { left: 0; top: 0; background: #cc3333; transform: translateZ(40px); }
+.c { left: 30px; top: 30px; background: #fff; transform: translateZ(-40px); }
+.d { left: 10px; top: 50px; width: 100px; background: #33aa55; transform: translateZ(0px) rotateX(30deg); }
+</style>
+<div class=p><div class=m><div class="b a"></div><div class="b c"></div><div class="b d"></div></div></div>

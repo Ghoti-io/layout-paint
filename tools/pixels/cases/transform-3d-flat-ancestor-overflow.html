@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-flat-ancestor-overflow</title>
+<meta name="spec" content="css-transforms-2 §grouping-property-values">
+<meta name="assert" content="An ancestor with overflow other than visible forces transform-style to flat: its child is flattened into it, so the child's depth does not order it against the planes of the context.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; transform-style: preserve-3d; perspective: 500px; }
+.o { position: absolute; left: 0; top: 0; width: 120px; height: 120px; overflow: hidden; transform-style: preserve-3d; transform: translateZ(60px) rotateY(30deg); }
+.b { position: absolute; width: 90px; height: 90px; }
+.a { left: 20px; top: 20px; background: #cc3333; transform: translateZ(80px); }
+.c { left: 40px; top: 50px; background: #3355cc; transform: translateZ(-90px); }
+.s { left: 50px; top: 40px; width: 100px; height: 100px; background: #fff; transform: translateZ(10px); }
+</style>
+<div class=p><div class="b s"></div><div class=o><div class="b a"></div><div class="b c"></div></div></div>

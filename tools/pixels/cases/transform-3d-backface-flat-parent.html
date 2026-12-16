@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-backface-flat-parent</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="assert" content="backface-visibility is read from the plane's own box and not its parent: a visible child of a hidden parent is drawn turned away, and a hidden child of a visible parent is not.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 0; top: 0; width: 200px; height: 200px; perspective: 300px; transform-style: preserve-3d; }
+.b { position: absolute; width: 70px; height: 70px; transform: rotateY(180deg); }
+.a { left: 20px; top: 20px; background: #cc3333; backface-visibility: hidden; }
+.b2 { left: 110px; top: 20px; background: #33aa55; }
+.c { left: 20px; top: 110px; background: #3355cc; backface-visibility: visible; }
+.d { left: 110px; top: 110px; background: #ee8822; backface-visibility: hidden; }
+</style>
+<div class=p><div class="b a"></div><div class="b b2"></div><div class="b c"></div><div class="b d"></div></div>

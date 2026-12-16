@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-intersect-three</title>
+<meta name="spec" content="css-transforms-2 §4.3">
+<meta name="assert" content="Three planes that cross one another are each cut by the other two.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; transform-style: preserve-3d; perspective: 600px; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 100px; }
+.a { background: #cc3333; transform: rotateY(50deg); }
+.b2 { background: #fff; transform: rotateY(-50deg); }
+.c { background: #33aa55; transform: rotateX(60deg); }
+</style>
+<div class=p><div class="b a"></div><div class="b b2"></div><div class="b c"></div></div>

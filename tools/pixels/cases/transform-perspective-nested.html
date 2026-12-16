@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-perspective-nested</title>
+<meta name="spec" content="css-transforms-2 §perspective-property">
+<meta name="assert" content="A perspective on a plane inside a context that is itself under a perspective varies w twice: the projections are composed, the inner one in the plane of its element.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; perspective: 400px; }
+.m { position: absolute; left: 10px; top: 10px; width: 130px; height: 130px; transform: rotateY(25deg); perspective: 150px; background: #dde; }
+.b { position: absolute; left: 25px; top: 25px; width: 80px; height: 80px; background: #cc3333; transform: rotateX(40deg); }
+</style>
+<div class=p><div class=m><div class=b></div></div></div>

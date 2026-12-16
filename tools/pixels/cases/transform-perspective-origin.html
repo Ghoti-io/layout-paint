@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-perspective-origin</title>
+<meta name="spec" content="css-transforms-2 §perspective-origin-property">
+<meta name="assert" content="The vanishing point of a perspective is at the perspective-origin: boxes turned the same way under origins of lengths, percentages and keywords lean toward their own.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; width: 80px; height: 80px; perspective: 200px; }
+.b { width: 50px; height: 50px; margin: 15px; transform: rotateY(40deg); }
+.a { left: 10px; top: 10px; perspective-origin: 0 0; } .a .b { background: #cc3333; }
+.b2 { left: 110px; top: 10px; perspective-origin: 100% 100%; } .b2 .b { background: #33aa55; }
+.c { left: 10px; top: 110px; perspective-origin: 20px 70px; } .c .b { background: #3355cc; }
+.d { left: 110px; top: 110px; perspective-origin: right center; } .d .b { background: #ee8822; }
+</style>
+<div class="p a"><div class=b></div></div><div class="p b2"><div class=b></div></div><div class="p c"><div class=b></div></div><div class="p d"><div class=b></div></div>

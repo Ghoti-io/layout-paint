@@ -47,6 +47,7 @@
 #include "bordershape.h"
 #include "filter.h"
 #include "shadow.h"
+#include "plane.h"
 #include "transform.h"
 
 #include <ghoti.io/layout/paint.h>
@@ -59,8 +60,10 @@
 #include <ghoti.io/shape-geometry/map.h>
 #include <ghoti.io/shape-geometry/path.h>
 #include <ghoti.io/shape-geometry/shapes.h>
+#include <ghoti.io/shape-scene/projective.h>
 #include <ghoti.io/shape-scene/stroke.h>
 
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -130,6 +133,26 @@ typedef struct Piece {
   double offset;        ///< The inline extents of the pieces the walk has passed.
 } Piece;
 
+/** One plane of a paint (see chain_make): what is drawn in it, the clips open in its list, and how far its ink reaches. */
+typedef struct Plane {
+  size_t node;            ///< The transform node that is the plane; 0 for the plane of an element that begins a context and has none.
+  size_t anchor;          ///< For that plane: the node its content is drawn through.
+  const GLAY_Box * owner; ///< The box at whose end the plane is drawn into the plane above: a context's root, or the plane's own box.
+  const GLAY_Box * face;  ///< The box whose `backface-visibility` holds for the plane.
+  GSHSCENE_List * list;
+  size_t * open;          ///< The clip nodes open in the list, outermost first, while the list is not the one being drawn into.
+  size_t open_count;
+  double bb[4];           ///< The extent of what the plane draws, in the plane's own device pixels: x0, y0, x1, y1.
+  bool have_bb, unbounded, done;
+} Plane;
+
+/** An element that begins a 3D rendering context and has no transform node: the planes of its content are drawn in this one. */
+typedef struct Virtual {
+  size_t anchor;          ///< The node its content is drawn through.
+  size_t plane;           ///< Its plane, 0 until something is drawn in it.
+  const GLAY_Box * box;
+} Virtual;
+
 typedef struct Ctx {
   GLAYPAINT_Painter * painter;
   GLAY_Context * context;
@@ -144,9 +167,14 @@ typedef struct Ctx {
   size_t items_made;
 
   /* The chain. */
-  Aff * map;              ///< Per node, the map to device pixels: scroll offsets, sticky shifts and transforms of the chain.
-  unsigned char * chain_kind; ///< Per node, what its map is the whole of: CHAIN_2D, CHAIN_PLANE or CHAIN_PROJECTIVE.
-  double (*chain_m4)[16]; ///< Per node that is not CHAIN_2D, the chain as a 4 by 4 matrix in device pixels (transform.h).
+  Aff * map;              ///< Per node, the map of its content to the plane it is drawn in: scroll offsets, sticky shifts and the transforms of
+                          ///< the chain between them. With no plane above the node this is the map to device pixels.
+  size_t * plane_of;      ///< Per node, the nearest node at or above it that is a plane (see chain_make); 0 for none.
+  size_t * node_plane;    ///< Per node that is a plane, the plane's number in `planes` (1 on), 0 until it is made.
+  size_t * bpar;          ///< Per node, the node whose content the chain's flattening point is in; SIZE_MAX for the device itself.
+  double (*raw4)[16];     ///< Per node, its matrix from the nearest flattening node (that one's included), in device pixels, not flattened.
+  unsigned char * root_node; ///< Per node: the transform node of an element that begins a 3D rendering context.
+  size_t max_clip_depth;
   double * shift_x, * shift_y; ///< Per node, what a scroll, sticky or anchor node shifts its content by, in CSS px (scroll.c).
   size_t * clip_parent;   ///< Per node, the nearest ancestor node (not itself) that is a clip.
   size_t * clip_depth;    ///< Per node, how many clips are in its chain, itself included.
@@ -187,10 +215,19 @@ typedef struct Ctx {
   bool canvas_group;      ///< An isolated group holds the canvas's color and layers (`background-blend-mode` on the canvas).
   size_t canvas_depth;    ///< The number of open contexts when it began.
 
+  /* The planes (chain_make): planes[0] is the device's, drawn into `list` as the list was given. */
+  Plane * planes;
+  size_t plane_count, plane_cap;
+  size_t cur;               ///< The plane `list`, `open` and `open_count` are those of.
+  Virtual * virtuals;       ///< The open contexts whose root has no transform node, innermost last.
+  size_t virtual_count, virtual_cap;
+
   /* Styles already checked for what is not drawn. */
   const void ** checked;
   size_t checked_count, checked_cap;
 } Ctx;
+
+static GLAYPAINT_Result plane_for(Ctx * c, size_t node, const GLAY_PaintItem * it, size_t * id);
 
 static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
   switch (r) {
@@ -400,84 +437,95 @@ static void scroll_offset(Ctx * c, const GLAY_Fragment * fragment, double * dx, 
   }
 }
 
-/* What the map of a node is the whole of (transform.h). A chain of two dimensional matrices is a map of the plane, `map`. A matrix with
-   a third dimension keeps the chain as a 4 by 4 matrix, which is a map of the plane when it does not make a perspective of it
-   (an element turned about an axis with no perspective, seen from above). A chain that makes one is a planar projective map, which
-   the scene has no primitive for until the rendering contexts of 5.11b: it is refused by name and its `map` is the identity. */
-enum { CHAIN_2D = 0, CHAIN_PLANE, CHAIN_PROJECTIVE };
+/* A chain is drawn in planes (CSS Transforms 2, "3D Rendering Contexts"). A node of the chain is a *plane* when what is under it is not
+   drawn into the plane its parent is drawn in by a map of the plane: it does not flatten (it is in a 3D rendering context, or
+   under a perspective, and keeps its depth), it is the transform node of the element that begins a context (its own box takes part
+   in the depth sort of the context), or its matrix varies `w` with a point of the plane (a perspective that is its own). What is
+   under a plane is drawn in a list of its own, as a picture of the plane's own space, and the picture is drawn into the list of the
+   plane above through a homography (plane.c, flush_planes). The map of a node is then relative: from its content to the plane it is
+   in, and the plane's own node has the identity. A node that is not a plane is an affine map of the plane above it, and nodes of
+   no plane at all are drawn in the device's, as they were before planes were. */
 
-/** Node `i`'s map from its 4 by 4 matrix. */
-static void chain_derive(Ctx * c, size_t i) {
-  double a[6];
-  if (glaypaint__matrix_plane_affine(c->chain_m4[i], a)) {
-    c->chain_kind[i] = CHAIN_PLANE;
-    c->map[i].a = a[0];
-    c->map[i].b = a[1];
-    c->map[i].c = a[2];
-    c->map[i].d = a[3];
-    c->map[i].e = a[4];
-    c->map[i].f = a[5];
+/** The 4 by 4 matrix of the affine map `m` of the plane. */
+static void aff_to_m4(const Aff * m, double out[16]) {
+  memset(out, 0, 16 * sizeof *out);
+  out[0] = m->a;
+  out[1] = m->b;
+  out[4] = m->c;
+  out[5] = m->d;
+  out[10] = out[15] = 1;
+  out[12] = m->e;
+  out[13] = m->f;
+}
+
+/** The inverse of the affine map `m`; false when it has none. */
+static bool aff_inverse(Aff m, Aff * out) {
+  double det = m.a * m.d - m.b * m.c;
+  if (!(fabs(det) > 1e-12) || !isfinite(det)) {
+    return false;
   }
-  else {
-    c->chain_kind[i] = CHAIN_PROJECTIVE;
-    c->map[i] = aff_identity();
-  }
+  out->a = m.d / det;
+  out->b = -m.b / det;
+  out->c = -m.c / det;
+  out->d = m.a / det;
+  out->e = -(out->a * m.e + out->c * m.f);
+  out->f = -(out->b * m.e + out->d * m.f);
+  return true;
+}
+
+/** Node `i`, which has taken its parent `p`'s chain, adds a shift of `(x, y)` device pixels inside it. */
+static void chain_shift(Ctx * c, size_t i, double x, double y) {
+  double t[16];
+  c->map[i] = aff_compose(c->map[i], aff_translate(x, y));
+  glaypaint__matrix_translate(t, x, y);
+  glaypaint__matrix_multiply(c->raw4[i], c->raw4[i], t);
 }
 
 /** Node `i` takes its parent `p`'s chain, which it then adds to. */
 static void chain_inherit(Ctx * c, size_t i, size_t p) {
   c->map[i] = c->map[p];
-  c->chain_kind[i] = c->chain_kind[p];
-  if (c->chain_kind[p] != CHAIN_2D) {
-    memcpy(c->chain_m4[i], c->chain_m4[p], sizeof c->chain_m4[i]);
-  }
+  c->plane_of[i] = c->plane_of[p];
+  c->bpar[i] = c->bpar[p];
+  memcpy(c->raw4[i], c->raw4[p], sizeof c->raw4[i]);
 }
 
-/** Node `i`, which has inherited its parent's chain, adds a shift of `(x, y)` device pixels inside it. */
-static void chain_shift(Ctx * c, size_t i, double x, double y) {
-  if (c->chain_kind[i] == CHAIN_2D) {
-    c->map[i] = aff_compose(c->map[i], aff_translate(x, y));
+/** Node `i`, which has taken its parent `p`'s chain, adds the matrix of the transform node `n` (in CSS pixels) inside it. */
+static void chain_transform(Ctx * c, size_t i, size_t p, const GLAY_PaintNode * n) {
+  double raw[16], flat[16], a[6];
+  bool affine;
+  glaypaint__matrix_device(raw, n->matrix.m, c->dpr, false);
+  glaypaint__matrix_device(flat, n->matrix.m, c->dpr, n->flattens);
+  affine = glaypaint__matrix_plane_affine(flat, a);
+  if (n->flattens) {
+    /* The depth of what is under it is dropped here: the chain above is a flat one, and this is where a rendering context ends. */
+    memcpy(c->raw4[i], raw, sizeof raw);
+    c->bpar[i] = p;
+  }
+  else {
+    glaypaint__matrix_multiply(c->raw4[i], c->raw4[p], raw);
+  }
+  if (!n->flattens || c->root_node[i] || !affine) {
+    c->plane_of[i] = i;
+    c->map[i] = aff_identity();
+    c->clip_parent[i] = 0;
+    c->clip_depth[i] = 0;
     return;
   }
   {
-    double t[16];
-    glaypaint__matrix_translate(t, x, y);
-    glaypaint__matrix_multiply(c->chain_m4[i], c->chain_m4[i], t);
+    Aff t = {a[0], a[1], a[2], a[3], a[4], a[5]};
+    c->map[i] = aff_compose(c->map[p], t);
   }
-  chain_derive(c, i);
-}
-
-/** Node `i`, which has inherited its parent's chain, adds the matrix `m` of a transform node (in CSS pixels) inside it. */
-static void chain_transform(Ctx * c, size_t i, const GLAY_PaintNode * n) {
-  double a[16];
-  if (c->chain_kind[i] == CHAIN_2D && glaypaint__matrix_is_2d(n->matrix.m)) {
-    const double * m = n->matrix.m;
-    Aff t = {m[0], m[1], m[4], m[5], m[12] * c->dpr, m[13] * c->dpr};
-    c->map[i] = aff_compose(c->map[i], t);
-    return;
-  }
-  if (c->chain_kind[i] == CHAIN_2D) {
-    const Aff * p = &c->map[i];
-    memset(c->chain_m4[i], 0, sizeof c->chain_m4[i]);
-    c->chain_m4[i][0] = p->a;
-    c->chain_m4[i][1] = p->b;
-    c->chain_m4[i][4] = p->c;
-    c->chain_m4[i][5] = p->d;
-    c->chain_m4[i][10] = c->chain_m4[i][15] = 1;
-    c->chain_m4[i][12] = p->e;
-    c->chain_m4[i][13] = p->f;
-  }
-  glaypaint__matrix_device(a, n->matrix.m, c->dpr, n->flattens);
-  glaypaint__matrix_multiply(c->chain_m4[i], c->chain_m4[i], a);
-  chain_derive(c, i);
 }
 
 /** Work every node's map and clip chain out, once, in the order the list gives them (a parent comes first). */
 static GLAYPAINT_Result chain_make(Ctx * c) {
   c->node_count = glay_paint_list_node_count(c->plist);
   c->map = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->map);
-  c->chain_kind = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->chain_kind);
-  c->chain_m4 = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->chain_m4);
+  c->plane_of = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->plane_of);
+  c->node_plane = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->node_plane);
+  c->bpar = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->bpar);
+  c->raw4 = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->raw4);
+  c->root_node = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->root_node);
   /* A scroll container with scrollbars cuts twice: its padding edge, rounded, and its scrollport, a rectangle inside it. The
      second cut is a clip of its own in the chain, numbered node_count + the node's, so the arrays below hold both. */
   c->clip_parent = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->clip_parent);
@@ -487,8 +535,18 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
   c->pending = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->pending);
   c->shift_x = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_x);
   c->shift_y = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_y);
-  if (!c->map || !c->chain_kind || !c->chain_m4 || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending || !c->shift_x || !c->shift_y) {
+  if (!c->map || !c->plane_of || !c->node_plane || !c->bpar || !c->raw4 || !c->root_node || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending || !c->shift_x || !c->shift_y) {
     return GLAYPAINT_ERR_OOM;
+  }
+  /* The transform node of an element that begins a 3D rendering context is a plane: the box's own paint takes part in the depth sort. */
+  for (size_t k = 0, items = glay_paint_list_count(c->plist); k < items; k++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(c->plist, k);
+    if (it->kind == GLAY_PAINT_CONTEXT_BEGIN && it->box && it->rendering_context == it->box && it->node < c->node_count) {
+      const GLAY_PaintNode * rn = glay_paint_list_node(c->plist, it->node);
+      if (rn && rn->kind == GLAY_PAINT_NODE_TRANSFORM && rn->fragment && glay_fragment_box(rn->fragment) == it->box) {
+        c->root_node[it->node] = 1;
+      }
+    }
   }
   {
     GLAYPAINT_Result sr = glaypaint__scroll_shifts(c->painter, c->context, c->result, c->env, c->plist, c->shift_x, c->shift_y);
@@ -510,6 +568,8 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
         glaypaint__physical_gutters(icb, gutter);
         c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));
       }
+      aff_to_m4(&c->map[0], c->raw4[0]);
+      c->bpar[0] = SIZE_MAX;
       continue;
     }
     if (p >= i) {
@@ -545,15 +605,7 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
         c->clip_depth[i]++;
         break;
       case GLAY_PAINT_NODE_TRANSFORM:
-        chain_transform(c, i, n);
-        if (!n->flattens || c->chain_kind[i] == CHAIN_PROJECTIVE) {
-          /* What this node is under keeps its depth (it is in a 3D rendering context) or is seen in perspective: the planes of a
-             context, and the map of a plane that is not affine, are 5.11b's. */
-          GLAYPAINT_Result r = refuse(c, "transform-3d", "5.11b");
-          if (r != GLAYPAINT_OK) {
-            return r;
-          }
-        }
+        chain_transform(c, i, p, n);
         break;
       case GLAY_PAINT_NODE_STICKY:
       case GLAY_PAINT_NODE_ANCHOR:
@@ -562,6 +614,9 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
       default:
         return GLAYPAINT_ERR_INTERNAL;
     }
+  }
+  for (size_t i = 0; i < c->node_count; i++) {
+    c->max_clip_depth = c->clip_depth[i] > c->max_clip_depth ? c->clip_depth[i] : c->max_clip_depth;
   }
   return GLAYPAINT_OK;
 }
@@ -2738,8 +2793,12 @@ static GLAYPAINT_Result text_mask(void * user) {
     if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_DECORATIONS) || !it->box || !glaypaint__text_in_mask(c->text, it->box)) {
       continue;
     }
-    if (it->node < c->node_count && c->chain_kind[it->node] == CHAIN_PROJECTIVE) {
-      continue;
+    {
+      /* What is in another plane is drawn through the maps of that one. */
+      size_t id;
+      if (plane_for(c, it->node, it, &id) != GLAYPAINT_OK || id != c->cur) {
+        continue;
+      }
     }
     /* The clips of the item's chain that are not open, outermost first. */
     b = it->node < c->node_count && c->is_clip[it->node] ? it->node : c->clip_parent[it->node];
@@ -2779,12 +2838,556 @@ static GLAYPAINT_Result text_line(Ctx * c, const GLAY_PaintItem * it) {
   return glaypaint__text_item(c->text, it);
 }
 
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Planes and 3D rendering contexts                                                                                   */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/* What is drawn in a plane goes into a list of its own, which becomes a picture when the plane is complete: at the end of the box that
+   owns it (the root of its 3D rendering context, or the box itself when it is in none). The planes of one context are then put in
+   depth order, cut where they cross (plane.c) and drawn into the list of the plane the context is in, each piece through the
+   homography the plane's matrix gives it (CSS Transforms 2, "3D Rendering Contexts"; the scene's projective item). The nesting of
+   planes follows the chain: a context whose root is flat in an element that is itself a plane is drawn into that plane's picture. */
+
+static const GLAY_Box * node_box(const Ctx * c, size_t node) {
+  const GLAY_PaintNode * n = node < c->node_count ? glay_paint_list_node(c->plist, node) : NULL;
+  return n && n->fragment ? glay_fragment_box(n->fragment) : NULL;
+}
+
+/** Make a plane: its list, and room for the clips open in it. */
+static GLAYPAINT_Result plane_new(Ctx * c, size_t node, size_t anchor, const GLAY_Box * owner, const GLAY_Box * face, size_t * id) {
+  Plane * p;
+  const GLAYPAINT_Allocator * a = &c->painter->allocator;
+  if (!(p = grow(c, c->planes, &c->plane_cap, c->plane_count + 1, sizeof *c->planes))) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  c->planes = p;
+  p = &c->planes[c->plane_count];
+  memset(p, 0, sizeof *p);
+  p->node = node;
+  p->anchor = anchor;
+  p->owner = owner;
+  p->face = face;
+  if (gshscene_list_create(NULL, NULL, c->store, &p->list) != GSHSCENE_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  if (!(p->open = a->calloc_fn(a->ctx, c->max_clip_depth + 2, sizeof *p->open))) {
+    gshscene_list_destroy(p->list);
+    p->list = NULL;
+    return GLAYPAINT_ERR_OOM;
+  }
+  if (node) {
+    c->node_plane[node] = c->plane_count;
+  }
+  *id = c->plane_count++;
+  return GLAYPAINT_OK;
+}
+
+/**
+ * The plane something drawn through chain node `node` is in, made when there is none yet; 0 for the device's. `it` is the item that
+ * asks (NULL: a lookup of the host of a plane, which exists). A context whose root has no transform node is drawn in a plane of its own
+ * (a Virtual): so is what its flat members hold.
+ */
+static GLAYPAINT_Result plane_for(Ctx * c, size_t node, const GLAY_PaintItem * it, size_t * id) {
+  size_t pn = node < c->node_count ? c->plane_of[node] : 0;
+  GLAYPAINT_Result r;
+  *id = 0;
+  if (c->virtual_count) {
+    Virtual * v = &c->virtuals[c->virtual_count - 1];
+    if (pn == c->plane_of[v->anchor]) {
+      if (!v->plane && (r = plane_new(c, 0, v->anchor, v->box, v->box, &v->plane)) != GLAYPAINT_OK) {
+        return r;
+      }
+      *id = v->plane;
+      return GLAYPAINT_OK;
+    }
+  }
+  if (pn) {
+    if (!c->node_plane[pn]) {
+      const GLAY_Box * box = node_box(c, pn);
+      const GLAY_Box * rc = it && it->box == box ? it->rendering_context : NULL;
+      if ((r = plane_new(c, pn, 0, rc ? rc : box, box, &c->node_plane[pn])) != GLAYPAINT_OK) {
+        c->node_plane[pn] = 0;
+        return r;
+      }
+    }
+    *id = c->node_plane[pn];
+  }
+  return GLAYPAINT_OK;
+}
+
+/** Draw into the plane `id` from now on (0: the device's), with the clips that are open in its list. */
+static void plane_enter(Ctx * c, size_t id) {
+  Plane * o, * n;
+  if (id == c->cur) {
+    return;
+  }
+  o = &c->planes[c->cur];
+  n = &c->planes[id];
+  o->open = c->open;
+  o->open_count = c->open_count;
+  c->open = n->open;
+  c->open_count = n->open_count;
+  c->list = n->list;
+  c->cur = id;
+  glaypaint__text_set_list(c->text, c->list);
+}
+
+/**
+ * How far a box's ink reaches past its border box, in device pixels, and whether that cannot be said: a filter's region, a border
+ * image's outset. A plane's picture covers the ink of what is drawn in it and no more.
+ */
+static GLAYPAINT_Result ink_reach(Ctx * c, const GMARK_CSS_Computed_Style * style, bool text, double * reach, bool * unbounded) {
+  const GLAYPAINT_Props * P = &c->painter->props;
+  GLAYPAINT_Shadow * shadows = NULL;
+  size_t count = 0;
+  double zoom = gmark_css_computed_effective_zoom(style);
+  GLAYPAINT_Result r;
+  *reach = 0;
+  if (text) {
+    r = glaypaint__shadows_read(c->painter, c->dpr, style, zoom, true, c->report, NULL, NULL, &shadows, &count);
+  }
+  else {
+    r = glaypaint__shadows_read(c->painter, c->dpr, style, zoom, false, c->report, NULL, NULL, &shadows, &count);
+  }
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  for (size_t i = 0; i < count; i++) {
+    double reach_i = shadows[i].inset ? 0 : dmax(fabs(shadows[i].dx), fabs(shadows[i].dy)) + shadows[i].spread + 1.5 * shadows[i].blur;
+    *reach = dmax(*reach, reach_i);
+  }
+  glaypaint__shadows_free(c->painter, shadows);
+  if (!text) {
+    double width = 0, offset = 0;
+    const GMARK_CSS_Value * os = gmark_css_computed_root(style, P->outline_style);
+    if (!glaypaint__is_keyword(os, "none") && !glaypaint__is_keyword(os, "hidden") &&
+        glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, c->dpr, 0, &width) &&
+        glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, c->dpr, 0, &offset)) {
+      *reach = dmax(*reach, width + dmax(offset, 0) + (glaypaint__is_keyword(os, "auto") ? 8 * c->dpr * zoom : 0));
+    }
+    {
+      GLAYPAINT_GroupEffect e;
+      const char * missing = NULL;
+      const GLAYPAINT_ImageProps * IP = glaypaint__image_props(c->painter, &missing);
+      if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK) {
+        return r;
+      }
+      if (e.filtered || e.backdrop || !IP || !glaypaint__is_keyword(gmark_css_computed_root(style, IP->border_image_source), "none")) {
+        *unbounded = true;
+      }
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+/** What the item `it`, which is drawn in the current plane, adds to the extent of the plane's ink. */
+static GLAYPAINT_Result plane_extent(Ctx * c, const GLAY_PaintItem * it) {
+  Plane * p = &c->planes[c->cur];
+  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+  double x0 = unit_px(it->rect.x) * c->dpr, y0 = unit_px(it->rect.y) * c->dpr;
+  double x1 = x0 + unit_px(it->rect.width) * c->dpr, y1 = y0 + unit_px(it->rect.height) * c->dpr;
+  double m = 2, reach = 0, lo[2] = {INFINITY, INFINITY}, hi[2] = {-INFINITY, -INFINITY};
+  Aff map;
+  GLAYPAINT_Result r;
+  if (!p || it->kind == GLAY_PAINT_CONTEXT_END || it->kind == GLAY_PAINT_CONTAINER_END || it->kind == GLAY_PAINT_OUTLINES || it->node >= c->node_count) {
+    return GLAYPAINT_OK;
+  }
+  if (style && it->kind != GLAY_PAINT_CANVAS) {
+    bool text = it->kind == GLAY_PAINT_TEXT;
+    if ((r = ink_reach(c, style, text, &reach, &p->unbounded)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (text) {
+      m += 0.3 * (y1 - y0) + reach;
+    }
+    else {
+      m += reach;
+    }
+  }
+  map = c->map[it->node];
+  for (int k = 0; k < 4; k++) {
+    double x = k % 2 ? x1 : x0, y = k < 2 ? y0 : y1;
+    double tx = map.a * x + map.c * y + map.e, ty = map.b * x + map.d * y + map.f;
+    lo[0] = dmin(lo[0], tx);
+    lo[1] = dmin(lo[1], ty);
+    hi[0] = dmax(hi[0], tx);
+    hi[1] = dmax(hi[1], ty);
+  }
+  if (!(isfinite(lo[0]) && isfinite(lo[1]) && isfinite(hi[0]) && isfinite(hi[1]))) {
+    return GLAYPAINT_OK;
+  }
+  lo[0] -= m;
+  lo[1] -= m;
+  hi[0] += m;
+  hi[1] += m;
+  if (!p->have_bb) {
+    p->bb[0] = lo[0];
+    p->bb[1] = lo[1];
+    p->bb[2] = hi[0];
+    p->bb[3] = hi[1];
+    p->have_bb = true;
+  }
+  else {
+    p->bb[0] = dmin(p->bb[0], lo[0]);
+    p->bb[1] = dmin(p->bb[1], lo[1]);
+    p->bb[2] = dmax(p->bb[2], hi[0]);
+    p->bb[3] = dmax(p->bb[3], hi[1]);
+  }
+  return GLAYPAINT_OK;
+}
+
+/** The chain of node `node` as one matrix to device pixels, as it flattens: what the device sees of the points of the node's content. */
+static GLAYPAINT_Result chain_abs4(Ctx * c, size_t node, double out[16]) {
+  const GLAYPAINT_Allocator * a = &c->painter->allocator;
+  size_t depth = 0;
+  size_t * path;
+  for (size_t i = node; i != 0; i = glay_paint_list_node(c->plist, i)->parent) {
+    depth++;
+  }
+  if (!(path = a->calloc_fn(a->ctx, depth + 1, sizeof *path))) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  for (size_t i = node, k = depth; i != 0; i = glay_paint_list_node(c->plist, i)->parent) {
+    path[--k] = i;
+  }
+  aff_to_m4(&c->map[0], out);
+  for (size_t k = 0; k < depth; k++) {
+    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, path[k]);
+    double t[16];
+    switch (n->kind) {
+      case GLAY_PAINT_NODE_TRANSFORM:
+        glaypaint__matrix_device(t, n->matrix.m, c->dpr, n->flattens);
+        glaypaint__matrix_multiply(out, out, t);
+        break;
+      case GLAY_PAINT_NODE_SCROLL:
+      case GLAY_PAINT_NODE_STICKY:
+      case GLAY_PAINT_NODE_ANCHOR:
+        glaypaint__matrix_translate(t, c->shift_x[path[k]] * c->dpr, c->shift_y[path[k]] * c->dpr);
+        glaypaint__matrix_multiply(out, out, t);
+        break;
+      default:
+        break;
+    }
+  }
+  a->free_fn(a->ctx, path);
+  return GLAYPAINT_OK;
+}
+
+/** A plane that is complete, with where it goes. */
+typedef struct Placed {
+  size_t id;
+  size_t bnode;                 ///< The node whose content the plane's flattening point is in: SIZE_MAX for the device.
+  double ms[16];                ///< The plane's matrix into the space its context is seen in (before the perspective's division).
+  double up[16];                ///< The same into the plane above.
+  double k;                     ///< The scale of the picture: one unit of it is 1 / k units of the plane.
+  int32_t window[4];
+  const GSHSCENE_Resource * picture;
+  GLAYPAINT_Poly region;        ///< What of the plane can be seen, in its own coordinates.
+} Placed;
+
+/** The picture of the plane `p` at the scale `k`: its list, closed, or an instance of that under the scale. */
+static GLAYPAINT_Result plane_picture(Ctx * c, Plane * p, double k, const GSHSCENE_Resource ** out) {
+  const GSHSCENE_Resource * inner = NULL;
+  GSHSCENE_Result s = gshscene_list_close(p->list);
+  *out = NULL;
+  if (s == GSHSCENE_OK) {
+    s = gshscene_store_intern_picture(c->store, p->list, &inner);
+  }
+  gshscene_list_destroy(p->list);
+  p->list = NULL;
+  if (s != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  if (k == 1) {
+    *out = inner;
+    return GLAYPAINT_OK;
+  }
+  {
+    GSHSCENE_List * wrap = NULL;
+    GSHGEOM_Map map = aff_to_map((Aff){k, 0, 0, k, 0, 0});
+    if ((s = gshscene_list_create(NULL, NULL, c->store, &wrap)) == GSHSCENE_OK) {
+      s = gshscene_list_instance(wrap, inner, &map, 0, 0.0);
+      if (s == GSHSCENE_OK) {
+        s = gshscene_list_close(wrap);
+      }
+      if (s == GSHSCENE_OK) {
+        s = gshscene_store_intern_picture(c->store, wrap, out);
+      }
+      gshscene_list_destroy(wrap);
+    }
+    gshscene_resource_release(inner);
+  }
+  return from_scene(s);
+}
+
+/** Whether anything is drawn in the plane's list: a list of nothing but clips and groups, which a box with no paint of its own makes, is not. */
+static bool plane_paints(const Plane * p) {
+  size_t n = gshscene_list_count(p->list);
+  for (size_t i = 0; i < n; i++) {
+    const GSHSCENE_Item * item;
+    if (gshscene_list_item(p->list, i, &item) == GSHSCENE_OK && item->kind != GSHSCENE_ITEM_CLIP_PUSH && item->kind != GSHSCENE_ITEM_CLIP_POP &&
+        item->kind != GSHSCENE_ITEM_GROUP_PUSH && item->kind != GSHSCENE_ITEM_GROUP_POP) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The plane `p` as it is placed: its matrices, the part of it that can be seen (its ink, in front of the viewer and on the screen) and
+ * the scale and window of its picture. `*placed` is false for a plane that nothing of it is seen: it has no ink, its back is turned
+ * to the viewer, or it is off the screen.
+ */
+static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * placed) {
+  Plane * p = &c->planes[id];
+  size_t node = p->node ? p->node : p->anchor;
+  double rel[16], abs4[16], vis[16], h[9];
+  GLAYPAINT_Poly * g = &pl->region;
+  double x0, y0, x1, y1, vw, vh, k, bx0, by0, bx1, by1;
+  GLAYPAINT_Result r;
+  const GMARK_CSS_Computed_Style * face = p->face ? (const GMARK_CSS_Computed_Style *)glay_box_style(p->face) : NULL;
+  *placed = false;
+  memset(pl, 0, sizeof *pl);
+  pl->id = id;
+  pl->bnode = c->bpar[node];
+  if (p->node) {
+    memcpy(pl->ms, c->raw4[node], sizeof pl->ms);
+  }
+  else {
+    Aff inv;
+    double t[16];
+    if (!aff_inverse(c->map[node], &inv)) {
+      return GLAYPAINT_OK;
+    }
+    aff_to_m4(&inv, t);
+    glaypaint__matrix_multiply(pl->ms, c->raw4[node], t);
+  }
+  if (pl->bnode == SIZE_MAX) {
+    memcpy(pl->up, pl->ms, sizeof pl->up);
+  }
+  else {
+    aff_to_m4(&c->map[pl->bnode], rel);
+    glaypaint__matrix_multiply(pl->up, rel, pl->ms);
+  }
+  /* The back of the plane toward the viewer, and the plane is hidden when its back is. */
+  if (face && glaypaint__is_keyword(gmark_css_computed_root(face, c->painter->props.backface_visibility), "hidden") &&
+      glaypaint__matrix_back_faces(pl->ms)) {
+    return GLAYPAINT_OK;
+  }
+  /* A plane in whose list nothing was drawn (a context's root with no paint of its own) has nothing to place. */
+  if (!p->list || !plane_paints(p) || (!p->have_bb && !p->unbounded)) {
+    return GLAYPAINT_OK;
+  }
+  /* The device's own view of the plane, to know what is on the screen. */
+  if ((r = chain_abs4(c, node, abs4)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (!p->node) {
+    Aff inv;
+    double t[16];
+    if (!aff_inverse(c->map[node], &inv)) {
+      return GLAYPAINT_OK;
+    }
+    aff_to_m4(&inv, t);
+    glaypaint__matrix_multiply(vis, abs4, t);
+    memcpy(abs4, vis, sizeof abs4);
+  }
+  x0 = p->unbounded || !p->have_bb ? -1.0e6 : p->bb[0];
+  y0 = p->unbounded || !p->have_bb ? -1.0e6 : p->bb[1];
+  x1 = p->unbounded || !p->have_bb ? 1.0e6 : p->bb[2];
+  y1 = p->unbounded || !p->have_bb ? 1.0e6 : p->bb[3];
+  if (!(x1 > x0 && y1 > y0)) {
+    return GLAYPAINT_OK;
+  }
+  g->n = 4;
+  g->v[0][0] = x0; g->v[0][1] = y0;
+  g->v[1][0] = x1; g->v[1][1] = y0;
+  g->v[2][0] = x1; g->v[2][1] = y1;
+  g->v[3][0] = x0; g->v[3][1] = y1;
+  vw = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
+  vh = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
+  /* In front of the viewer in the plane above, and where the viewport is: each a half plane of the plane's own coordinates. */
+  {
+    const double margin = 4;
+    const double * w = &abs4[3];
+    bool ok = glaypaint__poly_clip(g, pl->up[3], pl->up[7], pl->up[15] - 1e-4) && glaypaint__poly_clip(g, w[0], w[4], w[12] - 1e-4);
+    for (int axis = 0; axis < 2 && ok; axis++) {
+      const double * v = &abs4[axis];
+      double lo = -margin, hi = (axis ? vh : vw) + margin;
+      ok = glaypaint__poly_clip(g, v[0] - lo * w[0], v[4] - lo * w[4], v[12] - lo * w[12]) &&
+          glaypaint__poly_clip(g, hi * w[0] - v[0], hi * w[4] - v[4], hi * w[12] - v[12]);
+    }
+    if (!ok || g->n < 3 || !(glaypaint__poly_area(g) > 1e-6)) {
+      return GLAYPAINT_OK;
+    }
+  }
+  /* The scale of the picture: as large as the screen draws the plane where it draws it largest, a whole multiple of 1/64, and no more
+     than the render holds (the scene draws a picture whose window is no larger than the render's extent). */
+  glaypaint__homography(abs4, h);
+  k = 0;
+  bx0 = by0 = INFINITY;
+  bx1 = by1 = -INFINITY;
+  for (size_t i = 0; i < g->n; i++) {
+    k = dmax(k, glaypaint__homography_stretch(h, g->v[i][0], g->v[i][1]));
+    bx0 = dmin(bx0, g->v[i][0]);
+    by0 = dmin(by0, g->v[i][1]);
+    bx1 = dmax(bx1, g->v[i][0]);
+    by1 = dmax(by1, g->v[i][1]);
+  }
+  k = !(k > 0) ? 1 : dmin(dmax(k, 2.0), 8);
+  k = floor(k * 64 + 0.5) / 64;
+  {
+    double fit = dmin((vw - 2) / (bx1 - bx0), (vh - 2) / (by1 - by0));
+    if (fit < k) {
+      k = dmax(floor(fit * 64) / 64, 1.0 / 64);
+    }
+    if (k * (bx1 - bx0) > vw - 2 || k * (by1 - by0) > vh - 2) {
+      /* Smaller than a sixty-fourth, which the plane's extent would need: the part of it nearest the middle of what is seen is drawn. */
+      double cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, hx = (vw - 2) / k / 2, hy = (vh - 2) / k / 2;
+      if (!glaypaint__poly_clip(g, 1, 0, -(cx - hx)) || !glaypaint__poly_clip(g, -1, 0, cx + hx) || !glaypaint__poly_clip(g, 0, 1, -(cy - hy)) ||
+          !glaypaint__poly_clip(g, 0, -1, cy + hy) || g->n < 3) {
+        return GLAYPAINT_OK;
+      }
+      bx0 = cx - hx;
+      bx1 = cx + hx;
+      by0 = cy - hy;
+      by1 = cy + hy;
+    }
+  }
+  pl->k = k;
+  pl->window[0] = (int32_t)floor(k * bx0);
+  pl->window[1] = (int32_t)floor(k * by0);
+  pl->window[2] = (int32_t)ceil(k * bx1);
+  pl->window[3] = (int32_t)ceil(k * by1);
+  if (pl->window[2] <= pl->window[0]) {
+    pl->window[2] = pl->window[0] + 1;
+  }
+  if (pl->window[3] <= pl->window[1]) {
+    pl->window[3] = pl->window[1] + 1;
+  }
+  *placed = true;
+  return GLAYPAINT_OK;
+}
+
+/** Every plane whose owner is the box `owner` is complete: sort the planes of the context, and draw them into the plane above. */
+static GLAYPAINT_Result flush_planes(Ctx * c, const GLAY_Box * owner) {
+  const GLAYPAINT_Allocator * al = &c->painter->allocator;
+  size_t n = 0, kept = 0, out_n = 0, host = 0, first_bnode = SIZE_MAX;
+  size_t * sel = NULL;
+  Placed * pl = NULL;
+  double (*ms)[16] = NULL;
+  GLAYPAINT_Poly * polys = NULL;
+  GLAYPAINT_Sorted * out = NULL;
+  bool limited = false;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  for (size_t i = 1; i < c->plane_count; i++) {
+    n += !c->planes[i].done && c->planes[i].owner == owner;
+  }
+  if (!n) {
+    return GLAYPAINT_OK;
+  }
+  sel = al->calloc_fn(al->ctx, n, sizeof *sel);
+  pl = al->calloc_fn(al->ctx, n, sizeof *pl);
+  ms = al->calloc_fn(al->ctx, n, sizeof *ms);
+  polys = al->calloc_fn(al->ctx, n, sizeof *polys);
+  if (!sel || !pl || !ms || !polys) {
+    r = GLAYPAINT_ERR_OOM;
+    goto done;
+  }
+  n = 0;
+  for (size_t i = 1; i < c->plane_count; i++) {
+    if (!c->planes[i].done && c->planes[i].owner == owner) {
+      sel[n++] = i;
+    }
+  }
+  /* Close every plane: the clips open in its list end with it. */
+  for (size_t k = 0; k < n; k++) {
+    plane_enter(c, sel[k]);
+    if ((r = clips_close(c)) != GLAYPAINT_OK) {
+      goto done;
+    }
+    c->planes[sel[k]].done = true;
+  }
+  for (size_t k = 0; k < n; k++) {
+    Placed one;
+    bool placed;
+    if ((r = plane_place(c, sel[k], &one, &placed)) != GLAYPAINT_OK) {
+      goto done;
+    }
+    if (!placed) {
+      continue;
+    }
+    pl[kept] = one;
+    memcpy(ms[kept], one.ms, sizeof ms[kept]);
+    polys[kept] = one.region;
+    if (!kept) {
+      first_bnode = one.bnode;
+    }
+    kept++;
+  }
+  /* The pictures: after the placing, for a plane that is not seen has no use for one. */
+  for (size_t k = 0; k < kept && r == GLAYPAINT_OK; k++) {
+    r = plane_picture(c, &c->planes[pl[k].id], pl[k].k, &pl[k].picture);
+  }
+  if (r == GLAYPAINT_OK && kept) {
+    r = glaypaint__planes_sort(al, kept, (const double (*)[16])ms, polys, (size_t)c->painter->limits.max_planes, &out, &out_n, &limited);
+  }
+  if (r == GLAYPAINT_OK && limited) {
+    glaypaint_report_note(c->report, GLAYPAINT_DIAGNOSTIC_LIMIT, 0, "a 3D rendering context has more planes than a context may draw: the last that would be cut are drawn whole");
+  }
+  if (r == GLAYPAINT_OK && out_n) {
+    /* Into the plane the context is in, under the clips of the chain above it. */
+    if ((r = plane_for(c, first_bnode == SIZE_MAX ? 0 : first_bnode, NULL, &host)) == GLAYPAINT_OK) {
+      plane_enter(c, host);
+      r = activate(c, first_bnode == SIZE_MAX ? 0 : first_bnode);
+    }
+    for (size_t i = 0; i < out_n && r == GLAYPAINT_OK; i++) {
+      const Placed * q = &pl[out[i].plane];
+      GSHSCENE_Result s;
+      double hom[9], poly[2 * GLAYPAINT_POLY_MAX];
+      glaypaint__homography(q->up, hom);
+      for (int row = 0; row < 3; row++) {
+        hom[3 * row] /= q->k;
+        hom[3 * row + 1] /= q->k;
+      }
+      for (size_t v = 0; v < out[i].poly.n; v++) {
+        poly[2 * v] = dmin(dmax(out[i].poly.v[v][0] * q->k, q->window[0]), q->window[2]);
+        poly[2 * v + 1] = dmin(dmax(out[i].poly.v[v][1] * q->k, q->window[1]), q->window[3]);
+      }
+      if ((r = count_item(c)) != GLAYPAINT_OK) {
+        break;
+      }
+      s = gshscene_list_projective(c->list, q->picture, q->window, hom, poly, out[i].poly.n, GSHSCENE_IMAGE_FILTER_LINEAR,
+          GSHSCENE_IMAGE_FILTER_AREA, 0, 0.0);
+      r = from_scene(s);
+    }
+  }
+done:
+  for (size_t k = 0; k < kept; k++) {
+    gshscene_resource_release(pl[k].picture);
+  }
+  /* A plane that was complete but not seen still holds its list. */
+  for (size_t k = 0; k < n && sel; k++) {
+    Plane * p = &c->planes[sel[k]];
+    if (p->list) {
+      gshscene_list_destroy(p->list);
+      p->list = NULL;
+    }
+  }
+  al->free_fn(al->ctx, sel);
+  al->free_fn(al->ctx, pl);
+  al->free_fn(al->ctx, ms);
+  al->free_fn(al->ctx, polys);
+  al->free_fn(al->ctx, out);
+  return r;
+}
+
 /**
  * Whether the stacking context or container that begins with `it` is hidden by `backface-visibility: hidden` (CSS Transforms 2,
  * "backface-visibility-property"): its own transformation turns its back to the viewer. A box is judged by its own matrix, relative to
  * the plane its parent flattens it into (the text: "relative to the parent of the element that establishes the 3D rendering
  * context"), so a flat parent that is turned over does not hide a child whose own matrix does not. A box in a rendering context
- * (its node does not flatten) is 5.11b's, which the property `transform-style` is refused for until then.
+ * (its node does not flatten) is judged with the planes of its context when they are placed (plane_place).
  */
 static bool back_hidden(const Ctx * c, const GLAY_PaintItem * it) {
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
@@ -2794,6 +3397,11 @@ static bool back_hidden(const Ctx * c, const GLAY_PaintItem * it) {
   }
   n = glay_paint_list_node(c->plist, it->node);
   if (!n || n->kind != GLAY_PAINT_NODE_TRANSFORM || !n->flattens || !n->fragment || glay_fragment_box(n->fragment) != it->box) {
+    return false;
+  }
+  /* The root of a rendering context is a plane of it, with members that are planes of their own: it is judged with the planes of its
+     context when they are placed (plane_place), and what is in them is not hidden by its back. */
+  if (it->rendering_context == it->box) {
     return false;
   }
   return glaypaint__matrix_back_faces(n->matrix.m);
@@ -2818,10 +3426,52 @@ static GLAYPAINT_Result walk(Ctx * c) {
       hidden = 1;
       continue;
     }
-    /* Under a chain whose map is a perspective (refused by name, 5.11b) nothing is drawn: it would be drawn in the wrong place. */
-    if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT) &&
-        it->node < c->node_count && c->chain_kind[it->node] == CHAIN_PROJECTIVE) {
-      continue;
+    if (it->kind == GLAY_PAINT_CONTEXT_BEGIN && it->box && it->rendering_context == it->box && it->node < c->node_count &&
+        !c->root_node[it->node]) {
+      /* The root of a rendering context with no transform node of its own: what its content holds is drawn in a plane that is its own. */
+      const GLAY_PaintNode * pn = c->plane_of[it->node] ? glay_paint_list_node(c->plist, c->plane_of[it->node]) : NULL;
+      const GLAY_Box * parent = glay_box_parent(it->box);
+      const GMARK_CSS_Computed_Style * pstyle;
+      while (parent && glay_box_anonymous(parent)) {
+        parent = glay_box_parent(parent);
+      }
+      pstyle = parent ? (const GMARK_CSS_Computed_Style *)glay_box_style(parent) : NULL;
+      if (pstyle && !glaypaint__is_keyword(gmark_css_computed_root(pstyle, c->painter->props.perspective), "none")) {
+        /* The perspective of the parent element applies to this box, and layout gives a box with no transform no node to say so: its
+           planes would be drawn without it. Owned by 5.11b.1. */
+        if ((r = refuse(c, "perspective", "5.11b.1")) != GLAYPAINT_OK) {
+          return r;
+        }
+        hidden = 1;
+        continue;
+      }
+      if (pn && !pn->flattens) {
+        /* The chain has no flattening point at this element, so its content would be given the depth of the plane it is in, which it
+           is not in (the box is flat in the plane's context and has no transform to say so): owned by 5.11b.1. */
+        if ((r = refuse(c, "transform-style", "5.11b.1")) != GLAYPAINT_OK) {
+          return r;
+        }
+        hidden = 1;
+        continue;
+      }
+      if (!(c->virtuals = grow(c, c->virtuals, &c->virtual_cap, c->virtual_count + 1, sizeof *c->virtuals))) {
+        return GLAYPAINT_ERR_OOM;
+      }
+      c->virtuals[c->virtual_count].anchor = it->node;
+      c->virtuals[c->virtual_count].plane = 0;
+      c->virtuals[c->virtual_count].box = it->box;
+      c->virtual_count++;
+    }
+    {
+      size_t id;
+      if ((r = plane_for(c, it->node, it, &id)) != GLAYPAINT_OK) {
+        return r;
+      }
+      plane_enter(c, id);
+      if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT) &&
+          (r = plane_extent(c, it)) != GLAYPAINT_OK) {
+        return r;
+      }
     }
     if (it->box && (r = sweep(c, (const GMARK_CSS_Computed_Style *)glay_box_style(it->box))) != GLAYPAINT_OK) {
       return r;
@@ -2847,6 +3497,12 @@ static GLAYPAINT_Result walk(Ctx * c) {
         if (r == GLAYPAINT_OK) {
           r = clip_frame_end(c, c->fflags[c->frame_count]);
         }
+        if (r == GLAYPAINT_OK && it->kind == GLAY_PAINT_CONTEXT_END) {
+          if (c->virtual_count && c->virtuals[c->virtual_count - 1].box == it->box) {
+            c->virtual_count--;
+          }
+          r = flush_planes(c, it->box);
+        }
         break;
       case GLAY_PAINT_CANVAS:
         r = draw_canvas(c, it);
@@ -2863,9 +3519,16 @@ static GLAYPAINT_Result walk(Ctx * c) {
       case GLAY_PAINT_OUTLINES: {
         size_t from = c->frame_count ? c->frames[c->frame_count - 1] : 0;
         r = GLAYPAINT_OK;
+        size_t here = c->cur;
         for (size_t k = from; k < c->outline_count && r == GLAYPAINT_OK; k++) {
-          r = draw_outline(c, &c->outlines[k]);
+          /* An outline is drawn in the plane of its box, with the maps of that plane. */
+          size_t id;
+          if ((r = plane_for(c, c->outlines[k].node, NULL, &id)) == GLAYPAINT_OK) {
+            plane_enter(c, id);
+            r = draw_outline(c, &c->outlines[k]);
+          }
         }
+        plane_enter(c, here);
         c->outline_count = from;
         break;
       }
@@ -2877,6 +3540,13 @@ static GLAYPAINT_Result walk(Ctx * c) {
       return r;
     }
   }
+  /* A plane whose owner's end the list did not have (a list that ends inside it) is drawn here, and the device's plane is the last. */
+  for (size_t i = 1; i < c->plane_count; i++) {
+    if (!c->planes[i].done && (r = flush_planes(c, c->planes[i].owner)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  plane_enter(c, 0);
   /* The chain's clips are closed with the list. */
   while (c->open_count) {
     if ((r = clip_pop(c)) != GLAYPAINT_OK) {
@@ -2920,6 +3590,18 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     r = pieces_make(&c);
   }
   if (r == GLAYPAINT_OK) {
+    c.plane_cap = 16;
+    c.planes = painter->allocator.calloc_fn(painter->allocator.ctx, c.plane_cap, sizeof *c.planes);
+    if (!c.planes) {
+      r = GLAYPAINT_ERR_OOM;
+    }
+    else {
+      c.plane_count = 1;
+      c.planes[0].list = list;
+      c.planes[0].open = c.open;
+    }
+  }
+  if (r == GLAYPAINT_OK) {
     r = glaypaint__group_plan(painter, plist, &c.plan);
   }
   if (r == GLAYPAINT_OK) {
@@ -2943,12 +3625,23 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
   {
     const GLAYPAINT_Allocator * a = &painter->allocator;
     a->free_fn(a->ctx, c.map);
-    a->free_fn(a->ctx, c.chain_kind);
-    a->free_fn(a->ctx, c.chain_m4);
+    a->free_fn(a->ctx, c.plane_of);
+    a->free_fn(a->ctx, c.node_plane);
+    a->free_fn(a->ctx, c.bpar);
+    a->free_fn(a->ctx, c.raw4);
+    a->free_fn(a->ctx, c.root_node);
+    for (size_t i = 1; i < c.plane_count; i++) {
+      if (c.planes[i].list) {
+        gshscene_list_destroy(c.planes[i].list);
+      }
+      a->free_fn(a->ctx, c.planes[i].open);
+    }
+    a->free_fn(a->ctx, c.planes);
+    a->free_fn(a->ctx, c.virtuals);
     a->free_fn(a->ctx, c.clip_parent);
     a->free_fn(a->ctx, c.clip_depth);
     a->free_fn(a->ctx, c.is_clip);
-    a->free_fn(a->ctx, c.open);
+    a->free_fn(a->ctx, c.planes ? c.planes[0].open : c.open);
     a->free_fn(a->ctx, c.pending);
     a->free_fn(a->ctx, c.shift_x);
     a->free_fn(a->ctx, c.shift_y);

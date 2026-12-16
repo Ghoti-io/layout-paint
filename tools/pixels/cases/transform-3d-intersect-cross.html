@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-intersect-cross</title>
+<meta name="spec" content="css-transforms-2 §4.3">
+<meta name="assert" content="Planes of a context that cross are rendered with intersection: each is drawn in front of the other on its own side of the line where they meet, whichever is first in the document.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; transform-style: preserve-3d; perspective: 500px; }
+.b { position: absolute; left: 30px; top: 30px; width: 100px; height: 100px; }
+.a { background: #cc3333; transform: rotateY(40deg); }
+.b2 { background: #fff; transform: rotateY(-40deg); }
+</style>
+<div class=p><div class="b a"></div><div class="b b2"></div></div>
