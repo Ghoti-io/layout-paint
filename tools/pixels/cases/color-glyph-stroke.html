@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-glyph-stroke</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="spec" content="css-fonts-4 §font-palette-prop">
+<meta name="assert" content="A stroke on a color glyph.">
+<meta name="pixel-viewport" content="328 54">
+<style>
+@font-face { font-family: ColrV1Test; src: url(/fonts/test_glyphs-glyf_colr_1.ttf); }
+div { position: absolute; left: 4px; font: 40px/50px ColrV1Test; white-space: pre; color: #000; color: #c3501c; }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { -webkit-text-stroke: 4px #f0f; }
+</style>
+<div style="top: 0px">&#xF0B00;&#xF0B01;&#xF0B02;&#xF0B03;&#xF0B04;&#xF0B05;&#xF0B06;&#xF0B07;</div>
+

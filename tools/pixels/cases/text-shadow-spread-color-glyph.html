@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-shadow-spread-color-glyph</title>
+<meta name="spec" content="css-text-decor-4 §text-shadow-property">
+<meta name="assert" content="The spread of a color glyph's shadow dilates its silhouette.">
+<meta name="oracle" content="analytic neither pinned browser implements the spread of text-shadow">
+<meta name="reference" content="text-shadow-spread-color-glyph-reference">
+<meta name="pixel-viewport" content="200 80">
+<style>
+@font-face { font-family: ColrV1Test; src: url(/fonts/test_glyphs-glyf_colr_1.ttf); }
+.t { position: absolute; left: 4px; top: 0; font: 40px/50px ColrV1Test; color: #000; }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+.t { text-shadow: 100px 8px 0 6px #00f; }
+</style>
+<div class=t>&#xF0B00;</div>

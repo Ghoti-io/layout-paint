@@ -424,6 +424,60 @@ static double snap(double v) {
   return glaypaint__snap(v);
 }
 
+/** A group of the list in which what follows is dilated (or, with `erode`, eroded) by `radius` device pixels. */
+static GLAYPAINT_Result morph_push(GLAYPAINT_Text * t, double radius, bool erode) {
+  static const GSHSCENE_Filter_Input previous = {GSHSCENE_FILTER_INPUT_PREVIOUS, 0};
+  GSHSCENE_Filter_Primitive p;
+  GSHSCENE_Filter f;
+  const GSHSCENE_Resource * res = NULL;
+  GLAYPAINT_Result r;
+  memset(&p, 0, sizeof p);
+  p.kind = GSHSCENE_FILTER_MORPHOLOGY;
+  p.mode = erode ? GSHSCENE_FILTER_MORPHOLOGY_ERODE : GSHSCENE_FILTER_MORPHOLOGY_DILATE;
+  p.sx = p.sy = radius;
+  p.input_count = 1;
+  p.inputs = &previous;
+  memset(&f, 0, sizeof f);
+  f.region_mode = GSHSCENE_FILTER_REGION_AUTO;
+  f.color_space = GSHSCENE_FILTER_SPACE_SRGB;
+  f.primitive_count = 1;
+  f.primitives = &p;
+  if ((r = from_scene(gshscene_store_intern_filter(t->h.store, &f, &res))) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
+    r = glaypaint__filter_group_push(t->h.list, res, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+  }
+  gshscene_resource_release(res);
+  return r;
+}
+
+static GLAYPAINT_Result morph_pop(GLAYPAINT_Text * t, GLAYPAINT_Result r) {
+  const GLAYPAINT_Result q = from_scene(gshscene_list_group_pop(t->h.list));
+  return r != GLAYPAINT_OK ? r : q;
+}
+
+static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count,
+    TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints);
+
+/** A text shadow's silhouette of a painted run grown or shrunk as a whole; the second pass of an inner shadow adds nothing. */
+static GLAYPAINT_Result morphed_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count, TAff map,
+    TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints) {
+  const double spread = t->shadow_spread, erode = t->shadow_erode;
+  GLAYPAINT_Result r;
+  if (t->shadow_ring) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = morph_push(t, spread > 0 ? spread : erode, erode > 0)) != GLAYPAINT_OK) {
+    return r;
+  }
+  t->shadow_spread = t->shadow_erode = 0;
+  r = emit_run(t, face, size, glyphs, count, map, local, chain, synth, rgba, g, paints);
+  t->shadow_spread = spread;
+  t->shadow_erode = erode;
+  return morph_pop(t, r);
+}
+
 /** One run of glyphs of one scale, filled (and stroked, for a synthetic bold) in `rgba`. */
 static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count,
     TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints) {
@@ -458,11 +512,10 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
     gshscene_resource_release(res);
     return r;
   }
-  if (t->shadow_on && (t->shadow_spread > 0 || t->shadow_erode > 0 || t->shadow_ring)) {
-    if (paints->active) {
-      gshscene_resource_release(res);
-      return t->h.refuse(t->h.user, "text-shadow", "5.9.2"); /* a spread or an inner shadow of text with a stroke or image of its own */
-    }
+  if (t->shadow_on && (t->shadow_spread > 0 || t->shadow_erode > 0) && paints->active && paints->stroke.dash_count) {
+    /* A dashed stroke's silhouette cannot be grown by widening it (its dash ends would not grow): it is dilated or eroded whole. */
+    gshscene_resource_release(res);
+    return morphed_run(t, face, size, glyphs, count, map, local, chain, synth, rgba, g, paints);
   }
   if (t->measure_on || paints->active) {
     GLAYPAINT_PaintedRun painted = {res, map, local, chain, embolden > 0 ? embolden : 0, synth && synth->oblique, g};
@@ -697,13 +750,22 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     local = taff_compose(placed, taff_compose(turn, taff_compose(narrow, shear)));
     m = taff_compose(chain, local);
     if (n && has_color) {
-      /* The colors of a color glyph are the font's: a stroke or an image of the text is not laid over them yet. */
-      r = paints->stroke_visible || paints->fill_images ? t->h.refuse(t->h.user, paints->fill_images ? "fill-image" : "stroke-color", "5.12.1")
-                                                       : GLAYPAINT_OK;
-      if (r == GLAYPAINT_OK && t->shadow_on && (t->shadow_spread > 0 || t->shadow_erode > 0 || t->shadow_ring)) {
-        r = t->h.refuse(t->h.user, "text-shadow", "5.9.2"); /* a color glyph's silhouette is not grown or shrunk */
+      /* The colors of a color glyph are the font's: a stroke or a fill image of the text is not laid over them, as Firefox has it and
+         as Chromium has it for bitmap glyphs. */
+      /* A color glyph's silhouette is grown or shrunk whole (a square's corners, not a disk's): the inner shadow's second pass, which
+         takes out the ring of an outline, is then not wanted. */
+      if (t->shadow_on && (t->shadow_spread > 0 || t->shadow_erode > 0 || t->shadow_ring)) {
+        const double spread = t->shadow_spread, erode = t->shadow_erode;
+        r = GLAYPAINT_OK;
+        if (!t->shadow_ring && (r = morph_push(t, spread > 0 ? spread : erode, erode > 0)) == GLAYPAINT_OK) {
+          t->shadow_spread = t->shadow_erode = 0;
+          r = color_run(t, face, g, scale, out, n, m, local, chain, synth, rgba, &pal, paints);
+          t->shadow_spread = spread;
+          t->shadow_erode = erode;
+          r = morph_pop(t, r);
+        }
       }
-      if (r == GLAYPAINT_OK) {
+      else {
         r = color_run(t, face, g, scale, out, n, m, local, chain, synth, rgba, &pal, paints);
       }
       if (r != GLAYPAINT_OK) {

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-shadow-spread-color-glyph-reference</title>
+<meta name="spec" content="css-text-decor-4 §text-shadow-property">
+<meta name="assert" content="The dilated shadow as a box.">
+<meta name="pixel-viewport" content="200 80">
+<style>
+@font-face { font-family: ColrV1Test; src: url(/fonts/test_glyphs-glyf_colr_1.ttf); }
+.t { position: absolute; left: 4px; top: 0; font: 40px/50px ColrV1Test; color: #000; }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+.s { position: absolute; left: 102px; top: 8px; width: 44px; height: 40px; background: #00f; }
+</style>
+<div class=s></div><div class=t>&#xF0B00;</div>

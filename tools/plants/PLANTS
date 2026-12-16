@@ -234,3 +234,5 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 171-external-url-id-truncated	url-external-clip-path	src/effects.c	return content->document_element(content->user, url, url_length, id, length);	return content->document_element(content->user, url, url_length, id, length - 1);
 172-bold-stroke-band-halved	stroke-synthetic-bold	src/fillstroke.c	  hi = lo + width;	  hi = lo + width / 2;
 173-oblique-stroke-unsheared-outline	stroke-oblique-scaled	src/fillstroke.c	q[k].x = m->a * e.curve.p[k].x + m->c * e.curve.p[k].y + m->e;	q[k].x = m->a * e.curve.p[k].x + m->e;
+174-color-glyph-spread-erodes	text-shadow-spread-color-glyph	src/text.c	erode ? GSHSCENE_FILTER_MORPHOLOGY_ERODE : GSHSCENE_FILTER_MORPHOLOGY_DILATE;	erode ? GSHSCENE_FILTER_MORPHOLOGY_ERODE : GSHSCENE_FILTER_MORPHOLOGY_ERODE;
+175-stroked-spread-not-widened	text-shadow-spread-stroke	src/fillstroke.c	 width + 2 * t->shadow_spread - 2 * t->shadow_erode, paint);	 width - 2 * t->shadow_erode, paint);

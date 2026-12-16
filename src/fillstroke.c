@@ -832,6 +832,43 @@ static GLAYPAINT_Result draw_stroke(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
   return p->stroke_opacity < 1.0 && p->layers > 1 ? pop(t, r) : r;
 }
 
+/** A stroke of the run's outlines with round joins: what grows or shrinks a filled outline by half of `width`. */
+static GLAYPAINT_Result round_stroke(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run, double width,
+    const GSHSCENE_Paint * paint) {
+  GLAYPAINT_TextPaint round = *p;
+  round.legacy_width = 0;
+  gshscene_stroke_style_init(&round.stroke);
+  round.stroke.join = GSHSCENE_STROKE_JOIN_ROUND;
+  round.stroke.cap = GSHSCENE_STROKE_CAP_ROUND;
+  return stroke_outline(t, &round, run, width, paint);
+}
+
+/**
+ * The silhouette of stroked text with a shadow's spread or erosion (only one is set). The painted area is the glyphs and their
+ * stroke, of half width h: grown by s, the glyphs grown by s and the stroke of half width h + s; shrunk by e, the glyphs and the
+ * stroke of half width h - e where the stroke is wide enough, and else the glyphs less the part of them within e - h of their edge
+ * (drawn in the two passes of an inner shadow, the second being the part to take out).
+ */
+static GLAYPAINT_Result grown_silhouette(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run, double width,
+    const GSHSCENE_Paint * paint) {
+  const double half = width / 2;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  GLAYPAINT_TextPaint joined = *p;
+  if (t->shadow_ring) {
+    return t->shadow_erode > half ? round_stroke(t, p, run, 2 * (t->shadow_erode - half), paint) : GLAYPAINT_OK;
+  }
+  r = fill_run(t, run, paint);
+  if (r == GLAYPAINT_OK && t->shadow_spread > 0) {
+    r = round_stroke(t, p, run, 2 * t->shadow_spread, paint);
+    joined.stroke.join = GSHSCENE_STROKE_JOIN_ROUND;
+    joined.legacy_width = 0;
+  }
+  if (r == GLAYPAINT_OK && half + t->shadow_spread - t->shadow_erode > 0) {
+    r = stroke_run(t, &joined, run, width + 2 * t->shadow_spread - 2 * t->shadow_erode, paint);
+  }
+  return r;
+}
+
 /** The shapes of the run alone, in one color: a text shadow or the mask of `background-clip: text`. */
 static GLAYPAINT_Result silhouette(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run, const double rgba[4]) {
   const bool both = p->stroke_visible && rgba[3] < 1.0;
@@ -842,6 +879,15 @@ static GLAYPAINT_Result silhouette(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint
   }
   solid(t, rgba, 1.0, &paint);
   paint.rgba[3] = both ? 1.0 : rgba[3];
+  if (t->shadow_on && p->stroke_visible && (t->shadow_spread > 0 || t->shadow_erode > 0 || t->shadow_ring)) {
+    double width = p->legacy_width;
+    for (size_t i = 0; !p->legacy_width && i < p->layers; i++) {
+      const double w = stroke_width_at(t, run->glyphs->paint_style, i);
+      width = w > width ? w : width;
+    }
+    r = grown_silhouette(t, p, run, width, &paint);
+    return both ? pop(t, r) : r;
+  }
   r = fill_run(t, run, &paint);
   if (r == GLAYPAINT_OK && p->stroke_visible) {
     if (p->legacy_width) {
