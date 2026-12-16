@@ -549,6 +549,7 @@ radius-percent	69	224	40000	2
 radius-style-transition	121	1071	40000	8
 radius-uniform	58	224	40000	1
 radius-webkit-aliases	60	287	40000	1
+ruby-annotation-metrics	255	800	79200	-
 ruby-text	0	0	36000	0
 scroll-abspos-contained	0	0	40000	0
 scroll-block	0	0	40000	0

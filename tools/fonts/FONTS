@@ -23,3 +23,4 @@ test_glyphs-glyf_colr_1_variable.ttf	ColrV1Var	ad575a09d6748aebcb3b90ffd384c64d5
 samples-glyf_colr_1.ttf	SamplesColr	dd87e9b9c2da1ff54b28e1ea0caecf9e57cca0e7873fd160e9a8b05287d1a248	gfcf:fonts/samples-glyf_colr_1.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)
 samples-sbix.ttf	SamplesSbix	0fd0a23379b0e982db8bef5f9a50cf7960a6ee3504778a9a9c039bde4d2f573d	gfcf:fonts/samples-sbix.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)
 samples-untouchedsvg.ttf	SamplesSvg	ab86aec653bdd9d412e2d6670ba9485fd56a4e89dcd3c034ae43abca921c7e25	gfcf:fonts/samples-untouchedsvg.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)
+CanvasTest-ascent256.ttf	CanvasTestAscent256	38fc9063def3c271324ba72625436aa3484849483592c656e2a37c9c64217cc5	wpt:fonts/CanvasTest-ascent256.ttf	3-Clause BSD (wpt LICENSE.md)

@@ -595,6 +595,32 @@ Measured with `clip-path-*`, `mask-*` and `border-shape-*` pages in Chromium 156
   a stroke of the border width centered on the shape (default `half-border-box`); with two it is the area between them; the
   box's radii are ignored (`border-shape-radius-ignored`) and the background is clipped to the outer shape.
 
+## 22. Ruby annotation metrics
+
+Probed 2026-12-15 in the pinned Chromium and Firefox: a red base `HHHH` (or `AAAA`) with a blue `rt` over or under it, the distance
+between the two baselines measured from the glyphs' bottom rows, in Lato, Liberation Mono, Sans and Serif, DejaVu Sans and
+three WPT test faces (`CanvasTest`, `-ascent256`, `-descent0`), at base/annotation sizes 120/30, 120/60, 120/120 and 60/120, with the
+base's line height 1, normal and four times its size, and with the `rt` line height unset and `normal`. Neither changes a
+distance, in either browser: the line height of neither box is read.
+
+* **The distance is `a * base size + b * annotation size`** (over; under swaps the two), and `a + b` is 1 on a face whose ascent and
+  descent do not exceed the em. Firefox's `(a, b)` are the faces' ascent and descent half-leaded to the em, i.e. the metrics
+  under `line-height: 1`, `((1 + A - D) / 2, (1 - A + D) / 2)`, on all eleven faces and both positions (Lato .90/.10 against
+  .887/.113; Liberation Mono .767/.233 against .766/.234; the test face of ascent 256 and descent 256 over a 1024 em, .50/.50, where
+  a face's content area would give .25/.25; the face with a descent of 0, .867/.133 against .875/.125), taking the typographic
+  ascent and descent where `fsSelection` bit 7 is set and the hhea ones where it is not (the canvas of each browser reports the same).
+* **Chromium agrees where the ascent and descent add up to the em** (the plain test face: .75/.25), and keeps the content area where
+  they add up to less (ascent 256 and descent 256: .25/.25, so 60 where Firefox has 120 at 120/120; descent 0: .75/0). Where they
+  add up to more than the em (Lato 1.2, Liberation Sans 1.12) it stands between the two, to about a pixel and a half either side
+  of the em-scaled reading `A / (A + D)`, which the typographic and the hhea readings (Lato .805/.195 and .987/.213) each miss by
+  more at the other faces. No formula of the face's metrics fitted every face, so it is a split and not a rule.
+* **Followed: Firefox, the specification's.** css-ruby-1's sample style sheet (default-ua-ruby) gives `rt` and `rtc` `line-height: 1`,
+  and the annotation container's `line-height` does not apply. The case `ruby-annotation-metrics` sets the test face whose result the
+  readings split most (`-ascent256`, an ascent and descent of a quarter em each, where Chromium's annotation overlaps the base's em
+  box) over and under; `layout-inline`'s `ruby_em_leading`, which `layout` sets, is what makes ours follow it. Not in the case: Lato
+  (ours stands one pixel further out than Firefox, and its base a pixel higher, at 40 px over a 100 px line) and `-descent0` (a
+  pixel off, at a half-pixel distance), which are owed.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one
