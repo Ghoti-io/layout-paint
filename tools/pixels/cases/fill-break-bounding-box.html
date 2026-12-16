@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fill-break-bounding-box</title>
+<meta name="spec" content="fill-stroke-3 §fill-break">
+<meta name="assert" content="The area is the box around all the fragments.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="fill-break-bounding-box-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.p { position: absolute; left: 10px; top: 10px; width: 80px; }
+span { fill-image: linear-gradient(90deg, #c00 50%, #00c 50%); fill-origin: border-box; }
+
+</style>
+<div class=p><span>XX X</span></div>

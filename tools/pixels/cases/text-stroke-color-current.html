@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-stroke-color-current</title>
+<meta name="spec" content="fill-stroke-3 §strokes">
+<meta name="assert" content="The stroke color is currentcolor by default.">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.t { color: #c0c; -webkit-text-fill-color: #000; -webkit-text-stroke-width: 6px; }
+</style>
+<div class=t>X</div>

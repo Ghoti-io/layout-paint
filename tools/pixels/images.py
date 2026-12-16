@@ -61,7 +61,7 @@ import zlib
 NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-1x1.png", "alpha-8x8.png", "ramp-16x16.png",
          "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png",
          "frame-12x12.png",
-         "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png")
+         "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png", "pq-8x8.png")
 
 
 def chunk(kind, data):
@@ -279,6 +279,8 @@ MAKERS.update({
         ">8I", 31270, 32900, 68000, 32000, 26500, 69000, 15000, 6000)))),
     "linear-8x6.png": lambda: patches(extra=(gama_chunk(100000),)),
     "srgb-8x6.png": lambda: patches(extra=((b"sRGB", b"\0"),)),
+    # A gray of code 192 in PQ (cICP: BT.2020 primaries, ST 2084, full range): about 1000 cd/m2, five times HDR reference white.
+    "pq-8x8.png": lambda: png(8, 8, [[(192, 192, 192)] * 8 for _ in range(8)], extra=((b"cICP", bytes((9, 16, 0, 1))),)),
 })
 
 

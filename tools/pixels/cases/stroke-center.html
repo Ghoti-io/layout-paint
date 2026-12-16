@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stroke-center</title>
+<meta name="spec" content="fill-stroke-3 §stroke-align">
+<meta name="assert" content="The stroke is centered on the outline and drawn over the fill.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="stroke-center-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.t { stroke-color: #c00; stroke-width: 10px; }
+
+</style>
+<div class=t>X</div>

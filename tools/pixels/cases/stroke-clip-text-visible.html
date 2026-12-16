@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stroke-clip-text-visible</title>
+<meta name="spec" content="fill-stroke-3 §stroke-color">
+<meta name="assert" content="The background shows through the text and its stroke, and the stroke is drawn on it.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="stroke-clip-text-visible-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.t { stroke-color: #000; stroke-width: 10px; color: transparent; background: #090; background-clip: text; paint-order: stroke; }
+</style>
+<div class=t>X</div>

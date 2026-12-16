@@ -39,6 +39,16 @@
 #include <stddef.h>
 
 /** What the walker lends the text lowering for one paint. */
+struct GLAYPAINT_Surface;
+
+/** The border boxes of one box's fragments, joined (the page's device px: x0, y0, x1, y1), its border widths and padding (top, right, bottom, left). */
+typedef struct GLAYPAINT_BoxRects {
+  double rect[4];
+  double border[4], padding[4];
+  size_t node;  ///< The chain the first is drawn through.
+  size_t count; ///< How many fragments.
+} GLAYPAINT_BoxRects;
+
 typedef struct GLAYPAINT_TextHost {
   GLAYPAINT_Painter * painter;
   GLAY_Context * context;
@@ -54,6 +64,13 @@ typedef struct GLAYPAINT_TextHost {
   GLAYPAINT_Result (*count_item)(void * user);
   /** Report what is not drawn: the property's ledger name and the slice that will. */
   GLAYPAINT_Result (*refuse)(void * user, const char * property, const char * owner);
+  double viewport_w, viewport_h; ///< The viewport in CSS px.
+  /** What the image files draw with, at chain node `node`. */
+  GLAYPAINT_Result (*surface)(void * user, size_t node, struct GLAYPAINT_Surface * out);
+  /** The fragments of `box` (those of line `line` only, when not NULL); false when it has none. */
+  bool (*box_rects)(void * user, const GLAY_Box * box, const void * line, GLAYPAINT_BoxRects * out);
+  /** Measure the text of `box` and its in-flow and floated descendants (glaypaint__text_measure_begin()). */
+  GLAYPAINT_Result (*measure)(void * user, const GLAY_Box * box, const void * line, bool stroke);
 } GLAYPAINT_TextHost;
 
 /** The text lowering's state for one paint. */
@@ -61,6 +78,10 @@ typedef struct GLAYPAINT_Text GLAYPAINT_Text;
 
 /** The scene list the text is drawn into from now on (the walker draws the planes of a 3D rendering context into lists of their own). */
 void glaypaint__text_set_list(GLAYPAINT_Text * text, GSHSCENE_List * list);
+
+/** Measure instead of draw from here (see GLAYPAINT_Text::measure_on), and stop. */
+void glaypaint__text_measure_begin(GLAYPAINT_Text * text, const GLAY_Box * root, const void * line, bool stroke);
+void glaypaint__text_measure_end(GLAYPAINT_Text * text);
 
 /** Begin: resolve the properties text reads. Fails with ::GLAYPAINT_ERR_INTERNAL naming the property the registry lacks. */
 GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAINT_Text ** out);

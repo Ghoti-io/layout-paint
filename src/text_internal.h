@@ -57,6 +57,10 @@ typedef struct TextProps {
       decoration_inset;
   GMARK_CSS_Property_Id emphasis_style, emphasis_color, emphasis_position, emphasis_skip;
   GMARK_CSS_Property_Id text_overflow, font_palette, text_rendering, writing_mode, display, break_decoration, position;
+  GMARK_CSS_Property_Id text_color, fill_color_std, fill_image, fill_opacity, fill_origin, fill_position, fill_size, fill_repeat, fill_break;
+  GMARK_CSS_Property_Id stroke_color, stroke_image, stroke_opacity, stroke_origin, stroke_position, stroke_size, stroke_repeat, stroke_break;
+  GMARK_CSS_Property_Id stroke_width, stroke_align, stroke_linecap, stroke_linejoin, stroke_miterlimit, stroke_dasharray, stroke_dashoffset,
+      stroke_dash_corner, stroke_dash_justify, paint_order, text_stroke_width, text_stroke_color;
 } TextProps;
 
 /** A face the paint has made a scene resource of: its scene font, and the resource at its variation. */
@@ -94,6 +98,16 @@ struct GLAYPAINT_Text {
   const GLAY_Box * mask_root;
   TextTaken * walk_taken;
   size_t walk_taken_cap, walk_taken_count;
+  /**
+   * The text of a box is being measured for a `fill-box` or `stroke-box` area: nothing is drawn, and what each run covers is added to
+   * `measured` (x0, y0, x1, y1, the page's device px). `measure_line` keeps one line's (`clone`).
+   */
+  bool measure_on, measure_stroke;
+  double measured[4];
+  const void * measure_line;
+  /** The box of the line's item being drawn: what a mark of the line takes its areas from. */
+  const GLAY_Box * line_box;
+  const void * line_fragment;
 };
 
 /** What a run of glyphs is drawn from (a line's run, a mark, an annotation's run). */
@@ -112,6 +126,9 @@ typedef struct TextGlyphs {
   double x, y;                ///< Added to a glyph's coordinates to bring them to the page, in layout px (CSS px at zoom 1).
   size_t node;                ///< The chain node it is drawn through.
   const GMARK_CSS_Computed_Style * style; ///< The style the run's text has, which gives `font-palette`; NULL: the font's default palette.
+  const GMARK_CSS_Computed_Style * paint_style; ///< The style whose fill and stroke the run takes; NULL: one solid color.
+  const GLAY_Box * box;       ///< The box whose areas `fill-origin` and `stroke-origin` are found from; NULL: none.
+  const void * line;          ///< The line's fragment.
   uint32_t hint;              ///< A GSHSCENE_Hint_Mode: what both pinned browsers do is the automatic light hinter; geometricPrecision turns it off.
 } TextGlyphs;
 

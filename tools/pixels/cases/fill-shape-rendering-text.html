@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fill-shape-rendering-text</title>
+<meta name="spec" content="fill-stroke-3 §fill-rule">
+<meta name="assert" content="The SVG rendering hints and the dynamic range limit change nothing about black text on a standard display.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="fill-shape-rendering-text-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.t { shape-rendering: crispedges; color-interpolation: linearrgb; dynamic-range-limit: dynamic-range-limit-mix(standard 25%, no-limit 75%); }
+</style>
+<div class=t>X</div>

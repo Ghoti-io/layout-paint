@@ -696,6 +696,16 @@ Measured in the pinned Chromium and Firefox with `record.py` (the cases `highlig
 * **Cells.** At `line-height: 1` and an Ahem em box both browsers cover exactly the glyph cells; a highlight's cross extent in the
   painter is the line box (what the draft allows, and what Chromium does at a taller line).
 
+## 25. Fill and stroke of text
+
+Neither pinned browser applies `fill`, `stroke` or their longhands to HTML text (the SVG properties of the same names are
+read on SVG content only), so the cases `fill-*` and `stroke-*` are analytic: each is held to a page of plain boxes drawn from
+the specification's own geometry over an Ahem glyph, whose outline is the em square, traced clockwise from its top left corner.
+Both browsers draw `-webkit-text-stroke` (`text-stroke-*`), centered on the outline over the fill, honoring `paint-order` and
+a transform; both ignore `stroke-*` where it is given. Both leave the text stroke out of a `text-shadow` (the shadow is of the
+fill's silhouette), while css-text-decor-4 says an outer shadow includes any text stroke: `text-stroke-shadow` follows the text.
+`fill-opacity` and `stroke-opacity` differ by one level from the browsers' composited alpha (section 4's truncation).
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one

@@ -180,3 +180,14 @@ hue-method-ignored	gradient-in-oklch-longer	src/color.c	out->hue = hues[h].metho
 tagged-image-left-as-is	image-icc-p3	src/image.c	is_tagged(gimg_raster_color_info_const(raster))) {	is_tagged(gimg_raster_color_info_const(raster)) && !params.space.primaries && false) {
 p3-color-read-as-srgb	color-predefined-rgb	src/color.c	  return resolved ? GLAYPAINT_COLOR_OK	  if (resolved && out->space == GMARK_CSS_SPACE_DISPLAY_P3) {\n    out->space = GMARK_CSS_SPACE_SRGB;\n  }\n  return resolved ? GLAYPAINT_COLOR_OK
 wide-color-handed-encoded	color-target-p3	src/color.c	  glaypaint__label_space(painter, space);\n  glaypaint__extended_to_linear(rgba, space);	  glaypaint__label_space(painter, space);\n  (void)rgba;
+paint-order-ignored	stroke-paint-order	src/fillstroke.c	  if (p->stroke_first) {\n    r = draw_stroke	  if (0) {\n    r = draw_stroke
+stroke-inset-drawn-centered	stroke-inset	src/fillstroke.c	s->alignment = GSHSCENE_STROKE_ALIGN_INSIDE;	s->alignment = GSHSCENE_STROKE_ALIGN_CENTER;
+dash-offset-backwards	stroke-dash-offset	src/fillstroke.c	        s->dash_offset = offset;	        s->dash_offset = -offset;
+bevel-drawn-as-miter	stroke-linejoin-bevel	src/fillstroke.c	round ? GSHSCENE_STROKE_JOIN_ROUND : GSHSCENE_STROKE_JOIN_BEVEL;	round ? GSHSCENE_STROKE_JOIN_ROUND : GSHSCENE_STROKE_JOIN_MITER;
+stroke-percent-of-the-width	stroke-percent	src/fillstroke.c	*out = v->number / 100.0 * viewport_basis(t) * t->h.dpr;	*out = v->number / 100.0 * t->h.viewport_w * 2 * t->h.dpr;
+stroke-layers-reversed	stroke-layers	src/fillstroke.c	  for (size_t i = p->layers; i-- > 0 && r == GLAYPAINT_OK;) {\n    const double width	  for (size_t i = 0; i < p->layers && r == GLAYPAINT_OK; i++) {\n    const double width
+color-drawn-under-a-valid-image	fill-image-positioned	src/fillstroke.c	    color = !color;	    color = true;
+match-parent-takes-its-own-box	fill-image-match-parent	src/fillstroke.c	    if (!glaypaint__is_keyword(v, "match-parent")) {	    if (1) {
+fill-clone-as-one-box	fill-break-clone	src/fillstroke.c	const bool clone = glaypaint__is_keyword(gmark_css_computed_root(style, brk), "clone");	const bool clone = false && brk;
+fill-color-over-the-legacy	fill-color-legacy-wins	src/text.c	    if (glaypaint__is_currentcolor(v)) {	    if (1) {
+hdr-clipped-not-mapped	hdr-pq-image	src/image.c	    to.flags |= GCOL_TRANSFORM_TONE_MAP;	    to.flags |= 0u;

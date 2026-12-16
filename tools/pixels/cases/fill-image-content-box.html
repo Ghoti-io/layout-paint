@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fill-image-content-box</title>
+<meta name="spec" content="fill-stroke-3 §fill-origin">
+<meta name="assert" content="The content box of the element positions the image.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="fill-image-content-box-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.t { left: 20px; padding-left: 10px; width: 60px; fill-image: linear-gradient(90deg, #c00 50%, #00c 50%); fill-origin: content-box; }
+</style>
+<div class=t>X</div>

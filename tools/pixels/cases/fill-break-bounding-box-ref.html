@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fill-break-bounding-box-ref</title>
+<meta name="spec" content="fill-stroke-3 §fill-break">
+<meta name="assert" content="The picture fill-break-bounding-box must draw.">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+div { position: absolute; }
+#b0 { left: 10px; top: 10px; width: 40px; height: 40px; background: #c00; }
+#b1 { left: 50px; top: 10px; width: 40px; height: 40px; background: #00c; }
+#b2 { left: 10px; top: 50px; width: 40px; height: 40px; background: #c00; }
+
+</style>
+<div id=b0></div><div id=b1></div><div id=b2></div>

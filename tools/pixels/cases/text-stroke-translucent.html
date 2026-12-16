@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-stroke-translucent</title>
+<meta name="spec" content="fill-stroke-3 §strokes">
+<meta name="assert" content="The stroke and the fill composite one over the other.">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.t { -webkit-text-stroke: 10px rgba(255,0,0,0.5); }
+</style>
+<div class=t>X</div>

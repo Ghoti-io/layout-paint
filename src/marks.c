@@ -98,6 +98,9 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
     g.x = glaypaint__snap(at * t->h.dpr) / t->h.dpr - run->glyphs[0].x;
   }
   g.node = node;
+  g.paint_style = style;
+  g.box = t->line_box;
+  g.line = t->line_fragment;
   g.hint = glaypaint__text_hint(t, style);
   glaypaint__text_synthesis(t, style, run->face, &synth);
   return glaypaint__text_draw_glyphs(t, &g, &synth, rgba);

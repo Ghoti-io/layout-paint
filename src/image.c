@@ -34,6 +34,7 @@
 #include "crossfade.h"
 #include "paintimg.h"
 
+#include <ghoti.io/color/transform.h>
 #include <ghoti.io/image/ops.h>
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/shape-geometry/path.h>
@@ -699,6 +700,11 @@ static GIMG_Raster * in_target(const GLAYPAINT_Painter * painter, const GIMG_Ras
     }
     space->primaries = p;
     space->transfer = GCOL_TRANSFER_SRGB;
+  }
+  if (info.transfer == GCOL_TRANSFER_PQ) {
+    /* HDR into a target that shows nothing brighter than white: the highlights are rolled off (BT.2390), not clipped. That is what
+       every value of `dynamic-range-limit` comes to on such a target (css-color-hdr-1). */
+    to.flags |= GCOL_TRANSFORM_TONE_MAP;
   }
   if (gimg_ops_transform_color(src, &to, &out) != GIMG_OK) {
     /* A curve with no primaries (a PNG's gAMA alone) is that curve over sRGB's primaries. */

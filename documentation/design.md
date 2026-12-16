@@ -710,3 +710,37 @@ and the canvas none of the page's.
 run rectangle and the line box do not agree there and the cells have not been placed. A tree that cannot style a highlight refuses
 `highlight-style` (5.6.1). The ranges are of text only, so the wash a highlight lays over selected replaced content has no way in and
 is not drawn (5.6.1). `accent-color` reaches only the widget painter.
+
+## 20. Fill and stroke of text, and dynamic range
+
+Neither pinned browser applies CSS Fill and Stroke 3 to HTML text, so it is built from the draft, and `-webkit-text-stroke` is
+held to both browsers. A run whose style asks nothing beyond one solid color is drawn as before; otherwise `src/fillstroke.c`
+draws the run's fill and stroke as scene fills and strokes of the glyph run, in `paint-order`.
+
+**Which color.** `-webkit-text-fill-color` is the fill unless it says `currentcolor` (its initial value), then `fill-color`.
+Where `-webkit-text-stroke-width` is above 0 that stroke is what is drawn and `stroke-*` paint is not read, as both browsers do.
+`fill-rule` does not apply to text. Decorations are not filled or stroked by these properties.
+
+**Images.** `fill-image` and `stroke-image` are layered as background images are (the same tiling code), in the area
+`fill-origin` / `stroke-origin` names: the nearest element that does not say `match-parent`, else the initial containing block;
+`fill-box` is the box of the glyph outlines of that element's in-flow and floated text, `stroke-box` that grown by the stroke's
+outset. `fill-break: clone` takes each line's fragment alone. A layer is painted into a group and cut to the run's shapes, or to
+its stroke, by a destination-in group. The fill color is under the images only where the last layer has none or an invalid one.
+
+**Stroke geometry.** The draft's `center`, `inset`, `outset` are the scene's alignments; `inset` ignores the join and the miter
+limit. Joins: an omitted first keyword is `crop` and an omitted second `fallback`, and `crop bevel` is the plain bevel
+("the minimal amount past the corner necessary to form a convex corner"), so `miter` is the legacy miter that falls back to a
+bevel. `miter bevel` and `arcs bevel` are clipped at the limit; `round` is a round join. Percentages of `stroke-width` and the
+dashes are of the geometric mean of the viewport's width and height. The strokes of one run are one union.
+
+**Shadows and masks** take the silhouette of the fill and the stroke together (css-text-decor-4: an outer shadow includes the
+text stroke).
+
+**Dynamic range.** Every target the painter offers is standard dynamic range, so every value of `dynamic-range-limit` comes to the
+same: HDR content is shown within white. A PQ-tagged raster is tone mapped (BT.2390, `GCOL_TRANSFORM_TONE_MAP`), not clipped.
+
+**Refused, slice 5.12.1:** the `fill` and `stroke` shorthands (markup computes them as the SVG properties and does not expand them
+into the longhands); `stroke-linejoin` with `round` after `miter` or `arcs` under a limit above 1, and `arcs fallback`;
+`stroke-dash-corner` and `stroke-dash-justify` over a dash pattern; a stroke of an emboldened outline, and of an oblique one under
+a chain that does more than move; a stroke or image on a color glyph; a highlight that sets its own fill or stroke; `slice` of a
+broken element; an area whose element is scrolled or transformed apart from the text; a mark of a line with no box.

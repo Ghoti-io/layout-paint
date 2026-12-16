@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stroke-image-sized</title>
+<meta name="spec" content="fill-stroke-3 §stroke-image">
+<meta name="assert" content="Size, position and repeat place the stroke image's tiles.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="stroke-image-sized-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.t { stroke-image: linear-gradient(90deg, #c00 50%, #00c 50%); stroke-width: 10px; stroke-origin: fill-box; stroke-size: 20px 100%; stroke-position: 10px 0px; stroke-repeat: repeat; paint-order: stroke; }
+</style>
+<div class=t>X</div>

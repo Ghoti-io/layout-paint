@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stroke-dash</title>
+<meta name="spec" content="fill-stroke-3 §stroke-dasharray">
+<meta name="assert" content="Dashes run clockwise from the top left corner.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="stroke-dash-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.t { color: #fff; stroke-color: #000; stroke-width: 6px; stroke-dasharray: 30px 10px; stroke-dash-corner: none; stroke-dash-justify: none; stroke-break: bounding-box; }
+
+</style>
+<div class=t>X</div>

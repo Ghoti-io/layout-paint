@@ -35,6 +35,7 @@
 
 #include "text_internal.h"
 #include "shadow.h"
+#include "fillstroke.h"
 
 #include <ghoti.io/font/color.h>
 #include <ghoti.io/font/match.h>
@@ -147,7 +148,19 @@ GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAIN
       !find(t, &p->emphasis_skip, "text-emphasis-skip") || !find(t, &p->text_overflow, "text-overflow") ||
       !find(t, &p->font_palette, "font-palette") || !find(t, &p->text_rendering, "text-rendering") ||
       !find(t, &p->writing_mode, "writing-mode") || !find(t, &p->display, "display") || !find(t, &p->break_decoration, "box-decoration-break") ||
-      !find(t, &p->position, "position")) {
+      !find(t, &p->position, "position") || !find(t, &p->text_color, "color") || !find(t, &p->fill_color_std, "fill-color") ||
+      !find(t, &p->fill_image, "fill-image") || !find(t, &p->fill_opacity, "fill-opacity") || !find(t, &p->fill_origin, "fill-origin") ||
+      !find(t, &p->fill_position, "fill-position") || !find(t, &p->fill_size, "fill-size") || !find(t, &p->fill_repeat, "fill-repeat") ||
+      !find(t, &p->fill_break, "fill-break") || !find(t, &p->stroke_color, "stroke-color") || !find(t, &p->stroke_image, "stroke-image") ||
+      !find(t, &p->stroke_opacity, "stroke-opacity") || !find(t, &p->stroke_origin, "stroke-origin") ||
+      !find(t, &p->stroke_position, "stroke-position") || !find(t, &p->stroke_size, "stroke-size") ||
+      !find(t, &p->stroke_repeat, "stroke-repeat") || !find(t, &p->stroke_break, "stroke-break") || !find(t, &p->stroke_width, "stroke-width") ||
+      !find(t, &p->stroke_align, "stroke-align") || !find(t, &p->stroke_linecap, "stroke-linecap") ||
+      !find(t, &p->stroke_linejoin, "stroke-linejoin") || !find(t, &p->stroke_miterlimit, "stroke-miterlimit") ||
+      !find(t, &p->stroke_dasharray, "stroke-dasharray") || !find(t, &p->stroke_dashoffset, "stroke-dashoffset") ||
+      !find(t, &p->stroke_dash_corner, "stroke-dash-corner") || !find(t, &p->stroke_dash_justify, "stroke-dash-justify") ||
+      !find(t, &p->paint_order, "paint-order") || !find(t, &p->text_stroke_width, "-webkit-text-stroke-width") ||
+      !find(t, &p->text_stroke_color, "-webkit-text-stroke-color")) {
     mem_free(t, t);
     return GLAYPAINT_ERR_INTERNAL;
   }
@@ -381,8 +394,8 @@ static double snap(double v) {
 }
 
 /** One run of glyphs of one scale, filled (and stroked, for a synthetic bold) in `rgba`. */
-static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, uint32_t hint, double size, const GSHSCENE_Glyph * glyphs, size_t count,
-    TAff map, const TextSynth * synth, const double rgba[4], size_t node) {
+static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count,
+    TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints) {
   GSHSCENE_Glyph_Run run;
   const GSHSCENE_Resource * res = NULL;
   GSHSCENE_Paint paint;
@@ -391,6 +404,9 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, uint
   GLAYPAINT_Result r;
   bool bold = synth && synth->bold;
   bool group = false;
+  const uint32_t hint = g->hint;
+  const size_t node = g->node;
+  double embolden = 0;
   memset(&run, 0, sizeof run);
   run.source = GSHSCENE_GLYPHS_FROM_FONT;
   run.face = face->resource;
@@ -401,7 +417,18 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, uint
   if ((s = gshscene_store_intern_glyph_run(t->h.store, &run, &res)) != GSHSCENE_OK) {
     return from_scene(s);
   }
-  if ((r = t->h.activate(t->h.user, node)) != GLAYPAINT_OK) {
+  if (bold) {
+    double size16 = size * 65536.0;
+    embolden = (double)gfnt_fontsynthesis_embolden(size16 > 2147483647.0 ? 2147483647 : (GFNT_F16Dot16)size16) / 65536.0;
+  }
+  /* Measuring draws nothing, so it leaves the clips as they are. */
+  if (!t->measure_on && (r = t->h.activate(t->h.user, node)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  if (t->measure_on || paints->active) {
+    GLAYPAINT_PaintedRun painted = {res, map, local, chain, embolden > 0 ? embolden : 0, synth && synth->oblique, g};
+    r = t->measure_on ? glaypaint__textpaint_measure(t, paints, &painted) : glaypaint__textpaint_draw(t, paints, &painted, rgba);
     gshscene_resource_release(res);
     return r;
   }
@@ -436,10 +463,8 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, uint
     /* Skia's fake bold: the outline is stroked by the width font gives for the size, centered on it, and filled. */
     GSHSCENE_Stroke_Style style;
     const GSHSCENE_Resource * sres = NULL;
-    double size16 = size * 65536.0;
-    GFNT_F16Dot16 w = gfnt_fontsynthesis_embolden(size16 > 2147483647.0 ? 2147483647 : (GFNT_F16Dot16)size16);
     gshscene_stroke_style_init(&style);
-    style.width = (double)w / 65536.0;
+    style.width = embolden;
     if (style.width > 0) {
       s = gshscene_store_intern_stroke_style(t->h.store, &style, &sres);
       if (s == GSHSCENE_OK) {
@@ -466,7 +491,7 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, uint
  * the silhouette of the colors, in the color of the shadow or in black.
  */
 static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, const TextGlyphs * g, double scale, const GSHSCENE_Glyph * glyphs,
-    size_t count, TAff map, const TextSynth * synth, const double rgba[4], const TextPalette * pal) {
+    size_t count, TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextPalette * pal, const GLAYPAINT_TextPaint * paints) {
   const double * tint = t->mask_on || t->shadow_on ? rgba : NULL;
   double size = g->size * scale * t->h.dpr;
   for (size_t k = 0; k < count; k++) {
@@ -484,7 +509,7 @@ static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, con
       one.x = 0;
       one.y = 0;
       /* A glyph without a color description is its outline, in the text color, as a face of no color tables draws it. */
-      if ((r = emit_run(t, face, g->hint, size, &one, 1, at, synth, rgba, g->node)) != GLAYPAINT_OK) {
+      if ((r = emit_run(t, face, size, &one, 1, at, taff_compose(local, shift), chain, synth, rgba, g, paints)) != GLAYPAINT_OK) {
         return r;
       }
     }
@@ -492,7 +517,8 @@ static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, con
   return GLAYPAINT_OK;
 }
 
-GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, const TextSynth * synth, const double rgba[4]) {
+static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, const TextSynth * synth, const double rgba[4],
+    const GLAYPAINT_TextPaint * paints) {
   TextFace * face = NULL;
   GLAYPAINT_Result r;
   GSHSCENE_Glyph * out = NULL;
@@ -505,10 +531,14 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
   double qa = 1, qb = 0, qc = 0, qd = 1; /* Rq */
   double ia = 1, ib = 0, ic = 0, id = 1; /* Rq inverse */
   double tn = synth && synth->oblique ? synth->tan_angle : 0.0;
+  TAff local;
   if (t->mask_on) {
     rgba = mask_rgba;
   }
-  if (!g->count || rgba[3] <= 0) {
+  if (!g->count) {
+    return GLAYPAINT_OK;
+  }
+  if (rgba[3] <= 0 && !paints->active && !t->measure_on) {
     return GLAYPAINT_OK;
   }
   memset(&pal, 0, sizeof pal);
@@ -599,9 +629,15 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
     placed.f = dy0 + snap_dy;
     turn.a = qa; turn.b = qb; turn.c = qc; turn.d = qd; turn.e = 0; turn.f = 0;
     shear.a = 1; shear.b = 0; shear.c = -tn; shear.d = 1; shear.e = 0; shear.f = 0;
-    m = taff_compose(chain, taff_compose(placed, taff_compose(turn, shear)));
+    local = taff_compose(placed, taff_compose(turn, shear));
+    m = taff_compose(chain, local);
     if (n && has_color) {
-      r = color_run(t, face, g, scale, out, n, m, synth, rgba, &pal);
+      /* The colors of a color glyph are the font's: a stroke or an image of the text is not laid over them yet. */
+      r = paints->stroke_visible || paints->fill_images ? t->h.refuse(t->h.user, paints->fill_images ? "fill-image" : "stroke-color", "5.12.1")
+                                                       : GLAYPAINT_OK;
+      if (r == GLAYPAINT_OK) {
+        r = color_run(t, face, g, scale, out, n, m, local, chain, synth, rgba, &pal, paints);
+      }
       if (r != GLAYPAINT_OK) {
         glaypaint__text_palette_free(t, &pal);
         mem_free(t, out);
@@ -609,7 +645,7 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
       }
     }
     else if (n) {
-      r = emit_run(t, face, g->hint, g->size * scale * dpr, out, n, m, synth, rgba, g->node);
+      r = emit_run(t, face, g->size * scale * dpr, out, n, m, local, chain, synth, rgba, g, paints);
       if (r != GLAYPAINT_OK) {
         mem_free(t, out);
         return r;
@@ -620,6 +656,32 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
   glaypaint__text_palette_free(t, &pal);
   mem_free(t, out);
   return GLAYPAINT_OK;
+}
+
+GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, const TextSynth * synth, const double rgba[4]) {
+  GLAYPAINT_TextPaint paints;
+  GLAYPAINT_Result r;
+  if (!g->count) {
+    return GLAYPAINT_OK;
+  }
+  r = glaypaint__textpaint_read(t, g->paint_style, &paints);
+  if (r == GLAYPAINT_OK) {
+    r = draw_glyphs(t, g, synth, rgba, &paints);
+  }
+  glaypaint__textpaint_free(t, &paints);
+  return r;
+}
+
+void glaypaint__text_measure_begin(GLAYPAINT_Text * t, const GLAY_Box * root, const void * line, bool stroke) {
+  glaypaint__text_mask_begin(t, root);
+  t->measure_on = true;
+  t->measure_stroke = stroke;
+  t->measure_line = line;
+}
+
+void glaypaint__text_measure_end(GLAYPAINT_Text * t) {
+  t->measure_on = false;
+  glaypaint__text_mask_end(t);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -787,7 +849,14 @@ GLAYPAINT_Result glaypaint__text_fill(GLAYPAINT_Text * t, const GMARK_CSS_Comput
     *ok = true;
     return GLAYPAINT_OK;
   }
-  k = glaypaint__read_color(t->h.painter, style, gmark_css_computed_root(style, t->p.fill_color), rgba);
+  {
+    /* `-webkit-text-fill-color` is what browsers draw; where it says `currentcolor` (its initial value), `fill-color` is the fill. */
+    const GMARK_CSS_Value * v = gmark_css_computed_root(style, t->p.fill_color);
+    if (glaypaint__is_currentcolor(v)) {
+      v = gmark_css_computed_root(style, t->p.fill_color_std);
+    }
+    k = glaypaint__read_color(t->h.painter, style, v, rgba);
+  }
   *ok = false;
   if (k == GLAYPAINT_COLOR_OK) {
     *ok = true;
@@ -1001,7 +1070,9 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     if ((r = taken_next(t, item->fragment, (const void *)t, &first)) != GLAYPAINT_OK) {
       return r;
     }
-    if (first == 0 &&
+    t->line_box = item->box;
+    t->line_fragment = item->fragment;
+    if (first == 0 && !t->measure_on &&
         (r = glaypaint__marks_line(t, item, &line, glay_unit_to_px(item->rect.x) - run.x - run.origin_x,
              glay_unit_to_px(item->rect.y) - run.y - run.origin_y)) != GLAYPAINT_OK) {
       return r;
@@ -1037,6 +1108,9 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   g.y = glay_unit_to_px(item->rect.y) - run.y - run.origin_y + run.dy;
   g.node = item->node;
   g.style = style;
+  g.paint_style = style;
+  g.box = item->box;
+  g.line = item->fragment;
   g.hint = glaypaint__text_hint(t, style);
   glaypaint__text_synthesis(t, style, run.run->face, &synth);
   /* The clusters text-overflow hides. */
@@ -1061,6 +1135,11 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     }
   }
   g.skip = skip;
+  if (t->measure_on) {
+    r = !t->measure_line || t->measure_line == item->fragment ? glaypaint__text_draw_glyphs(t, &g, &synth, rgba) : GLAYPAINT_OK;
+    mem_free(t, skip);
+    return r;
+  }
   r = glaypaint__text_backplate(t, item, &run, &g, style);
   if (r == GLAYPAINT_OK) {
     r = glaypaint__text_shadows(t, item, &run, style, &g, &synth, true);

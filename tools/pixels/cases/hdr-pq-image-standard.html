@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>hdr-pq-image-standard</title>
+<meta name="spec" content="css-color-hdr-1 §controlling-dynamic-range">
+<meta name="assert" content="PQ content on a standard display is tone mapped to white (BT.2390), whatever the limit.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="hdr-pq-image-standard-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+img { position: absolute; left: 30px; top: 30px; width: 40px; height: 40px; dynamic-range-limit: standard; }
+</style>
+<img src="/images/pq-8x8.png">

@@ -2888,6 +2888,95 @@ static GLAYPAINT_Result group_end(Ctx * c) {
 }
 
 /* What the text lowering asks of the walker. */
+static GLAYPAINT_Result text_surface(void * user, size_t node, GLAYPAINT_Surface * out) {
+  Ctx * c = user;
+  surface_make(c, c->map[node], out);
+  return GLAYPAINT_OK;
+}
+
+/** The fragments of a box as the paint list has them, joined: what `content-box`, `padding-box` and `border-box` name for text. */
+static bool text_box_rects(void * user, const GLAY_Box * box, const void * line, GLAYPAINT_BoxRects * out) {
+  Ctx * c = user;
+  const size_t n = glay_paint_list_count(c->plist);
+  double base_y0 = 0, base_y1 = 0;
+  memset(out, 0, sizeof *out);
+  if (line) {
+    /* `clone`: the fragment on this line, which is the one whose rows the line's text stands in. */
+    for (size_t i = 0; i < n; i++) {
+      const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+      if (it->kind == GLAY_PAINT_TEXT && (const void *)it->fragment == line) {
+        base_y0 = unit_px(it->rect.y) * c->dpr;
+        base_y1 = base_y0 + unit_px(it->rect.height) * c->dpr;
+        break;
+      }
+    }
+  }
+  for (size_t i = 0; i < n; i++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    const GMARK_CSS_Computed_Style * style;
+    double r[4];
+    if (it->kind != GLAY_PAINT_DECORATIONS || it->box != box) {
+      continue;
+    }
+    r[0] = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
+    r[1] = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
+    r[2] = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);
+    r[3] = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);
+    if (line && (r[1] > (base_y0 + base_y1) / 2 || r[3] < (base_y0 + base_y1) / 2)) {
+      continue;
+    }
+    if (!out->count) {
+      memcpy(out->rect, r, sizeof r);
+      out->node = it->node;
+      style = (const GMARK_CSS_Computed_Style *)glay_box_style(box);
+      if (style) {
+        static const char * const widths[4] = {"border-top-width", "border-right-width", "border-bottom-width", "border-left-width"};
+        static const char * const styles[4] = {"border-top-style", "border-right-style", "border-bottom-style", "border-left-style"};
+        for (int k = 0; k < 4; k++) {
+          const GMARK_CSS_Property_Id w = gmark_css_registry_find_property(c->painter->registry, widths[k], strlen(widths[k]));
+          const GMARK_CSS_Property_Id st = gmark_css_registry_find_property(c->painter->registry, styles[k], strlen(styles[k]));
+          double px = 0;
+          const GMARK_CSS_Value * sv = gmark_css_computed_root(style, st);
+          if (!glaypaint__is_keyword(sv, "none") && !glaypaint__is_keyword(sv, "hidden") &&
+              glaypaint__read_length(gmark_css_computed_root(style, w), gmark_css_computed_effective_zoom(style), c->dpr, 0, &px)) {
+            out->border[k] = px >= 1 ? (double)(long)px : px > 0 ? 1 : 0;
+          }
+        }
+      }
+      GLAY_Unit units[4];
+      if (it->fragment && glay_fragment_padding(it->fragment, units)) {
+        for (int k = 0; k < 4; k++) {
+          out->padding[k] = glaypaint__snap(unit_px(units[k]) * c->dpr);
+        }
+      }
+    }
+    else {
+      out->rect[0] = r[0] < out->rect[0] ? r[0] : out->rect[0];
+      out->rect[1] = r[1] < out->rect[1] ? r[1] : out->rect[1];
+      out->rect[2] = r[2] > out->rect[2] ? r[2] : out->rect[2];
+      out->rect[3] = r[3] > out->rect[3] ? r[3] : out->rect[3];
+    }
+    out->count++;
+  }
+  return out->count > 0;
+}
+
+/** Run the text of `box` through the text lowering with nothing drawn (`fill-box` and `stroke-box`). */
+static GLAYPAINT_Result text_measure(void * user, const GLAY_Box * box, const void * line, bool stroke) {
+  Ctx * c = user;
+  const size_t n = glay_paint_list_count(c->plist);
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  glaypaint__text_measure_begin(c->text, box, line, stroke);
+  for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    if (it->kind == GLAY_PAINT_TEXT && it->box && glaypaint__text_in_mask(c->text, it->box)) {
+      r = glaypaint__text_item(c->text, it);
+    }
+  }
+  glaypaint__text_measure_end(c->text);
+  return r;
+}
+
 static GLAYPAINT_Result text_activate(void * user, size_t node) {
   return activate((Ctx *)user, node);
 }
@@ -3755,6 +3844,11 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     host.node_map = &text_node_map;
     host.count_item = &text_count;
     host.refuse = &text_refuse;
+    host.surface = &text_surface;
+    host.box_rects = &text_box_rects;
+    host.measure = &text_measure;
+    host.viewport_w = unit_px(c.env->viewport_width);
+    host.viewport_h = unit_px(c.env->viewport_height);
     r = glaypaint__text_begin(&host, &c.text);
   }
   if (r == GLAYPAINT_OK) {

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-stroke-center</title>
+<meta name="spec" content="fill-stroke-3 §strokes">
+<meta name="assert" content="-webkit-text-stroke is centered on the outline, over the fill.">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; }
+.t { -webkit-text-stroke: 10px #c00; }
+</style>
+<div class=t>X</div>

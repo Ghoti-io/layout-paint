@@ -240,6 +240,20 @@ GLAYPAINT_Result glaypaint__hl_plan(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       bool ok;
       const double * below = i ? plan->layers[i - 1].color : base;
       layer->color_explicit = !glaypaint__is_currentcolor(gmark_css_computed_root(layer->style, color_id)) || gmark_css_computed_forced_colors(layer->style);
+      {
+        /* A highlight may set the fill and stroke of its text (CSS Pseudo 4); what is drawn takes the originating element's. */
+        const GMARK_CSS_Property_Id own[] = {t->p.fill_color_std, t->p.stroke_color, t->p.stroke_width, t->p.text_stroke_width, t->p.text_stroke_color};
+        static const char * const names[] = {"fill-color", "stroke-color", "stroke-width", "-webkit-text-stroke-width", "-webkit-text-stroke-color"};
+        for (size_t k = 0; k < sizeof own / sizeof own[0] && r == GLAYPAINT_OK; k++) {
+          bool initial = true;
+          if (gmark_css_computed_is_initial_status(layer->style, own[k], &initial) == GMARK_CSS_OK && !initial) {
+            r = t->h.refuse(t->h.user, names[k], "5.12.1");
+          }
+        }
+        if (r != GLAYPAINT_OK) {
+          break;
+        }
+      }
       if ((r = layer_color(t, layer->style, color_id, below, layer->color, &ok)) != GLAYPAINT_OK) {
         break;
       }
