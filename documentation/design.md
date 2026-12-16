@@ -431,8 +431,10 @@ text color. A paint graph that names itself, or runs past the font's walk bound,
   largest, scaled to that size and placed by the font's bearings; `sbix` draws the outline over it where the font asks. Its
   shadow and text mask are the image's alpha in one color. Chromium draws `sbix` and Firefox does not; css-fonts-4 counts
   it among the color formats, so the painter draws it.
-* **Refused by name:** a glyph that is an SVG document (`SVG `: `color-svg`): the font exposes the document, and the painter
-  does not draw it yet. Synthetic bold is not applied to a color glyph; the case `font-palette-synthetic-bold` records what
+* **An SVG glyph** (`SVG `) is drawn from the font's document: the document is read as definitions and its element `glyphID`
+  used, a font unit to a unit, with the text color as `currentColor` and the palette's entries as `--colorN`; a shadow is the
+  silhouette. Firefox draws these and Chromium does not. A `COLR` description of the same glyph is preferred.
+* Synthetic bold is not applied to a color glyph; the case `font-palette-synthetic-bold` records what
   the browsers do.
 
 ### 13.6 Decorations of columns
