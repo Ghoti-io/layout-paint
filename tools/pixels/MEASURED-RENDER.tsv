@@ -103,6 +103,8 @@ gradient-smooth-radial-sizes	ENVELOPE	1	518	40000
 gradient-smooth-repeating-conic	ENVELOPE	1	332	40000
 gradient-smooth-repeating-linear	ENVELOPE	0	0	40000
 gradient-smooth-repeating-radial	ENVELOPE	1	236	40000
+gradient-webkit-linear	ENVELOPE	1	813	40000
+gradient-webkit-radial	ENVELOPE	1	275	40000
 group-bbm-body	ENVELOPE	0	0	40000
 group-bbm-border	ENVELOPE	1	5600	40000
 group-bbm-canvas	ENVELOPE	0	0	40000
