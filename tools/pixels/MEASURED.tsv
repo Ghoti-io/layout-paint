@@ -325,9 +325,11 @@ font-palette-values-override	0	0	54400	0
 forced-colors-adjust	0	0	30000	0
 forced-colors-backplate-ref	0	0	30000	0
 forced-colors-decoration	0	0	30000	0
+forced-colors-highlight	255	3200	30000	-
 forced-colors-opt-out	0	0	30000	0
 forced-colors-selection-ref	0	0	30000	0
 forced-colors-shadow-gradient	0	0	30000	0
+forced-colors-target-text-ref	0	0	30000	0
 gradient-exact-canvas-root	0	0	6400	0
 gradient-exact-conic-quadrants	0	0	40000	0
 gradient-exact-linear-flat	0	0	40000	0

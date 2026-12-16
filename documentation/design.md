@@ -669,6 +669,10 @@ as CSS Fonts 4 says a user agent should; neither pinned browser does). System co
 agent's style of an element (a link's or a button's colors): without it every adjusted color is `CanvasText` or `Canvas`. The
 backplate is an option, off by default, because neither browser draws one.
 
+In forced colors mode the selection and the target text take their paired default colors (`HighlightText` on `Highlight`,
+`MarkText` on `Mark`) from the palette of the environment the style was computed in, whatever the author wrote, unless the highlight
+says `forced-color-adjust: none`; the other highlights are forced like an element (`CanvasText` on `Canvas`).
+
 **Highlights.** The caller gives ranges as a text node and UTF-8 byte offsets of its data (`GLAYPAINT_Highlights`); layout maps them
 to the line and styles each highlight (`glay_context_highlight_style`). Layers stack, lowest first, `::highlight()` (by priority, then
 the order given), grammar error, spelling error, target text, search text (just under the selection, the draft leaving it to the

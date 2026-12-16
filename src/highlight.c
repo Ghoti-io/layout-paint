@@ -122,6 +122,31 @@ static GLAYPAINT_Result layer_color(GLAYPAINT_Text * t, const GMARK_CSS_Computed
   return k == GLAYPAINT_COLOR_NOT_SRGB ? t->h.refuse(t->h.user, "color-space", "5.7") : GLAYPAINT_ERR_INTERNAL;
 }
 
+/**
+ * In forced colors mode the highlights that have paired default colors (CSS Pseudo-Elements 4, "Default UA Styles": the selection
+ * and the target text) take that pair, whatever the author wrote: Color Adjust 1 forces a color to what an empty author style sheet
+ * gives, and an empty one gives the pair (both pinned browsers draw the selection so). `forced-color-adjust: none` keeps the author's.
+ */
+static void forced_pair(GLAYPAINT_Text * t, HlLayer * layer) {
+  const char * fg = layer->rank == 5 ? "HighlightText" : layer->rank == 3 ? "MarkText" : NULL;
+  double text[4], back[4];
+  if (!fg || !gmark_css_computed_forced_colors(layer->style)) {
+    return;
+  }
+  if (!glaypaint__system_color(t->h.painter, layer->style, fg, glaypaint__dark(layer->style), text) ||
+      !glaypaint__system_color(t->h.painter, layer->style, layer->rank == 5 ? "Highlight" : "Mark", glaypaint__dark(layer->style), back)) {
+    return;
+  }
+  for (int k = 0; k < 3; k++) {
+    text[k] *= 255.0;
+    back[k] *= 255.0;
+  }
+  glaypaint__quantize_color(text, layer->color);
+  glaypaint__quantize_color(back, layer->bg);
+  layer->color_explicit = true;
+  layer->has_bg = layer->bg[3] > 0;
+}
+
 GLAYPAINT_Result glaypaint__hl_plan(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const double base[4], HlPlan ** out) {
   const GLAYPAINT_Highlights * hs = t->h.painter->highlights;
   const GLAYINLINE_LineRun * lr = run->run;
@@ -222,6 +247,7 @@ GLAYPAINT_Result glaypaint__hl_plan(GLAYPAINT_Text * t, const GLAY_PaintItem * i
         break;
       }
       layer->has_bg = layer->bg[3] > 0;
+      forced_pair(t, layer);
     }
   }
   if (r != GLAYPAINT_OK) {

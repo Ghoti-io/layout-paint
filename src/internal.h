@@ -126,7 +126,7 @@ bool glaypaint__is_currentcolor(const GMARK_CSS_Value * v);
 bool glaypaint__dark(const GMARK_CSS_Computed_Style * style);
 
 /** System color `name` (CSS Color 4 spelling) of the scheme in sRGB, from the platform option or the library's default palette. */
-bool glaypaint__system_color(const GLAYPAINT_Painter * painter, const char * name, bool dark, double rgba[4]);
+bool glaypaint__system_color(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, const char * name, bool dark, double rgba[4]);
 
 /**
  * @brief The color `v` gives as the value of `property` of the element `element`, with forced colors mode applied: where the element's

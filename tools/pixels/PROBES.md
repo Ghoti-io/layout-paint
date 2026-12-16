@@ -668,9 +668,14 @@ Measured in the pinned Chromium and Firefox with `record.py` (the cases `highlig
   borders `CanvasText`, shadows and gradients gone, and `forced-color-adjust: none` keeps the author's colors. With the dark theme
   (`prefers-color-scheme: dark` with it) Chromium draws white on black; Firefox has no such mode, so those cases are Chromium's only.
 * **A selection in forced colors mode.** Both browsers ignore the author's `::selection` colors and use their own system `Highlight`
-  (`#37336d` in Chromium, `#3399ff` in Firefox) with a white text color. The palettes differ, and the draft names no such pairing for a
-  highlight, so the painter follows the draft's adjustment (the highlight is an element-like style whose colors are forced to
-  `CanvasText` and `Canvas`) and the case is analytic (`forced-colors-selection`).
+  (`#37336d` in Chromium, `#3399ff` in Firefox) with a white text color, and Firefox does so also without a `::selection` rule. CSS
+  Pseudo-Elements 4 gives the selection the paired default colors `HighlightText` and `Highlight` (and the target text `MarkText` and
+  `Mark`), which is what an empty author style sheet gives and so what Color Adjust 1 forces them to; the painter draws those of the
+  environment's palette (`forced-colors-selection` and `forced-colors-target-text`, analytic). Chromium draws the pair even under
+  `::selection { forced-color-adjust: none }`, which the draft's opt-out forbids; the painter keeps the author's colors there.
+* **A registered highlight in forced colors mode.** Chromium draws it in its `Highlight` pair; Firefox draws the text in `CanvasText`
+  with no visible background. It has no paired default colors, so the painter follows the text's forcing, which is Firefox's picture
+  (`forced-colors-highlight`).
 * **Palettes.** `Canvas` in a dark scheme is `#121212` in Chromium and `#1c1b22` in Firefox, and `LinkText` is `#00009f` against
   `#0000ee`; the painter takes markup's default palette, and the cases that would show them are analytic with a reference of that palette.
 * **A dark scrollbar.** Under `color-scheme: dark` Chromium's track is `#2c2c2c` and its thumb and arrow buttons `#9f9f9f` (arrows beside

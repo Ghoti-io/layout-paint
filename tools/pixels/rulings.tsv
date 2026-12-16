@@ -7,6 +7,7 @@
 # case that is not counted as determined-correct.
 color-gamut-*	text	ANALYTIC	PROBES.md §4	css-color-4 §css-gamut-mapping: an out-of-gamut color is gamut mapped for an RGB display; both browsers clip per channel
 system-color-*	chromium	EXACT	PROBES.md §5	the UA's system colors are not set by the text; the painter takes the palette from its options, the case sets it to Chromium's
+forced-colors-highlight	firefox	EXACT	PROBES.md §24	css-color-adjust-1 §forced-colors-properties: a registered highlight has no paired default colors, so its forced color is CanvasText and its background the opposite, Canvas, which Firefox draws; Chromium draws its platform Highlight
 forced-colors-*	chromium	EXACT	PROBES.md §5	css-color-adjust-1 §forced: the forced palette is the UA's; the case sets Chromium's palette
 selection-default-*	chromium	EXACT	PROBES.md §5	css-pseudo-4 §highlight-ua-styles: the default highlight colors are UA-defined
 target-text-default-*	chromium	EXACT	PROBES.md §5	css-pseudo-4 §highlight-ua-styles: the default color is UA-defined

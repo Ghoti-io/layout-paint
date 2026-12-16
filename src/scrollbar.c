@@ -175,8 +175,8 @@ GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, G
   /* The colors: `auto`, or the thumb's and the track's. */
   if (gmark_css_computed_forced_colors(style)) {
     /* Forced colors: the bar is drawn in the system colors, a `Canvas` track and a `CanvasText` thumb (scrollbar-color computes to `auto`). */
-    if (!glaypaint__system_color(painter, "CanvasText", glaypaint__dark(style), thumb_rgba) ||
-        !glaypaint__system_color(painter, "Canvas", glaypaint__dark(style), track_rgba)) {
+    if (!glaypaint__system_color(painter, style, "CanvasText", glaypaint__dark(style), thumb_rgba) ||
+        !glaypaint__system_color(painter, style, "Canvas", glaypaint__dark(style), track_rgba)) {
       return GLAYPAINT_ERR_INTERNAL;
     }
   }

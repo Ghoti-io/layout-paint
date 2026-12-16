@@ -2,9 +2,9 @@
 <meta charset="utf-8">
 <title>forced-colors-selection</title>
 <meta name="spec" content="css-color-adjust-1 §forced">
-<meta name="spec" content="css-pseudo-4 §highlight-painting">
-<meta name="assert" content="A highlight in forced colors mode is adjusted like any element: its author colors are replaced by CanvasText and Canvas, so the selected text is the unselected text's color on the canvas.">
-<meta name="oracle" content="analytic both browsers draw a selection in forced colors mode with the platform's own Highlight and HighlightText, which differ between them and which the draft does not name for a highlight">
+<meta name="spec" content="css-pseudo-4 §highlight-ua-styles">
+<meta name="assert" content="A selection in forced colors mode takes the paired default highlight colors, HighlightText on Highlight, whatever the author wrote: they are what an empty author style sheet gives.">
+<meta name="oracle" content="analytic both browsers draw the platform's Highlight (#37336d in Chromium, #3399ff in Firefox) with white text; the painter draws markup's emulation palette, which neither screenshot holds">
 <meta name="reference" content="forced-colors-selection-ref">
 <meta name="forced-colors" content="light">
 <meta name="highlight" content="selection b 1 3">

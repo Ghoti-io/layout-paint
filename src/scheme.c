@@ -38,12 +38,16 @@ bool glaypaint__dark(const GMARK_CSS_Computed_Style * style) {
   return style && gmark_css_computed_used_color_scheme(style, &used) == GMARK_CSS_OK && used.scheme == GMARK_CSS_SCHEME_DARK;
 }
 
-bool glaypaint__system_color(const GLAYPAINT_Painter * painter, const char * name, bool dark, double rgba[4]) {
+bool glaypaint__system_color(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, const char * name, bool dark, double rgba[4]) {
   const int scheme = dark ? (int)GMARK_CSS_SCHEME_DARK : (int)GMARK_CSS_SCHEME_LIGHT;
   const GLAYPAINT_Platform * platform = painter ? painter->platform : NULL;
   if (platform && platform->size >= offsetof(GLAYPAINT_Platform, system_color) + sizeof platform->system_color && platform->system_color &&
       platform->system_color(platform->user, name, strlen(name), scheme, rgba)) {
     return true;
+  }
+  /* In forced colors mode the palette is the one the style was computed in: a theme's, not the library's default. */
+  if (style && gmark_css_computed_forced_colors(style)) {
+    return gmark_css_computed_system_color(style, name, strlen(name), rgba);
   }
   {
     GMARK_CSS_Environment env = gmark_css_environment_default();

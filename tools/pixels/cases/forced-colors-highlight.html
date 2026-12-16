@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>forced-colors-highlight</title>
+<meta name="spec" content="css-color-adjust-1 §forced">
+<meta name="spec" content="css-pseudo-4 §highlight-ua-styles">
+<meta name="assert" content="A registered highlight in forced colors mode has no paired default colors: its color is forced to CanvasText and its background to the opposite, Canvas.">
+<meta name="forced-colors" content="light">
+<meta name="highlight" content="custom x 0 b 1 3">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+.b { position: absolute; left: 10px; top: 10px; } ::highlight(x) { background:#fc0; color:#c00 }
+</style>
+<div class=b id=b>&#xC9;&#xC9;&#xC9;&#xC9;</div>

@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>forced-colors-target-text</title>
+<meta name="spec" content="css-color-adjust-1 §forced">
+<meta name="spec" content="css-pseudo-4 §highlight-ua-styles">
+<meta name="assert" content="The target text in forced colors mode takes its paired default highlight colors, MarkText on Mark.">
+<meta name="oracle" content="analytic a browser cannot be made to show a target text highlight in a screenshot">
+<meta name="reference" content="forced-colors-target-text-ref">
+<meta name="forced-colors" content="light">
+<meta name="highlight" content="target-text b 1 3">
+<meta name="pixel-viewport" content="300 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #06c; }
+.b { position: absolute; left: 10px; top: 10px; } ::target-text { background:#fc0; color:#c00 }
+</style>
+<div class=b id=b>&#xC9;&#xC9;&#xC9;&#xC9;</div>

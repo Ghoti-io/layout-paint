@@ -2483,7 +2483,7 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
   if (r != GLAYPAINT_OK || *have || !style) {
     return r;
   }
-  if (glaypaint__system_color(c->painter, "Canvas", glaypaint__dark(style), rgba)) {
+  if (glaypaint__system_color(c->painter, style, "Canvas", glaypaint__dark(style), rgba)) {
     double raw[4] = {rgba[0] * 255.0, rgba[1] * 255.0, rgba[2] * 255.0, rgba[3]};
     glaypaint__quantize_color(raw, rgba);
     /* A white canvas is the page the scene is composited on: it is left to the sink, so that a blend with nothing behind it stays so. */
