@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fill-image-marks</title>
+<meta name="spec" content="fill-stroke-3 §fill-image">
+<meta name="assert" content="A fill image paints the ellipsis, the hyphen and the emphasis marks as it paints the letters.">
+<meta name="pixel-viewport" content="200 120">
+<meta name="oracle" content="analytic no pinned browser has fill-image">
+<meta name="reference" content="fill-image-marks-ref">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { font: 20px/30px Ahem; margin: 10px; width: 100px; fill-image: linear-gradient(#f00,#f00); }
+</style>
+<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">XXXXXXXXXX</div>
+<div style="hyphens:manual;text-emphasis:'X'">XXX&shy;XXXX</div>
