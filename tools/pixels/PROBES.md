@@ -763,3 +763,10 @@ background of the `foreignObject` element itself: Chromium paints it over the re
 (`foreign-object-background`, followed to Chromium). Both browsers scale an SVG image that has a size and no `viewBox` to the
 box it is drawn in, each axis on its own (`svg-image-img-no-viewbox-stretched`), and slice an SVG border image at its natural
 size.
+
+## 29. A selection over a replaced element
+
+`highlight-replaced-selection` (an image with a padding and a border, `::selection { background: #f00 }`): Chromium lays the
+color at four fifths over the border box, Firefox at one half over the content box. css-pseudo-4 asks for a semi-transparent wash
+whose alpha the user agent may adjust, over at least the replaced object, so both conform; Firefox's is drawn (the picture shows
+through). Our blend differs from Firefox's by one 8-bit level on some pixels.

@@ -2733,6 +2733,8 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
   return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under */
 }
 
+static GLAYPAINT_Result highlight_wash(Ctx * c, const GLAYPAINT_Surface * surface, const GLAYPAINT_BoxGeometry * geometry, GLAY_Node node, Aff map);
+
 /** A replaced element's content: its picture in the content box, by `object-fit` and `object-position`. */
 static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
@@ -2781,8 +2783,35 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   }
   surface_make(c, map, &surface);
   geometry_make(c, it, style, &outer, bw, zoom, &geometry);
-  return glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box),
-      glay_box_content_image(box));
+  if ((r = glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box), glay_box_content_image(box))) != GLAYPAINT_OK ||
+      glay_box_pseudo(box) != 0) {
+    return r;
+  }
+  return highlight_wash(c, &surface, &geometry, node, map);
+}
+
+/** The highlight overlay of a selected replaced element: a wash over its content box, above its picture. */
+static GLAYPAINT_Result highlight_wash(Ctx * c, const GLAYPAINT_Surface * surface, const GLAYPAINT_BoxGeometry * geometry, GLAY_Node node, Aff map) {
+  enum { WASHES = 8 };
+  double color[WASHES][4];
+  GLAYPAINT_RoundRect content;
+  size_t n = 0;
+  GLAYPAINT_Result r = glaypaint__hl_wash(c->text, node, color, WASHES, &n);
+  if (r != GLAYPAINT_OK || !n || !glaypaint__box_edge(surface, geometry, 2, &content)) {
+    return r;
+  }
+  for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {
+    GSHGEOM_Path * path = NULL;
+    if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (glaypaint__path_add_round_rect(path, &content) != GSHGEOM_OK) {
+      gshgeom_path_destroy(path);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    r = fill_path(c, path, GSHGEOM_FILL_NONZERO, color[i], map);
+  }
+  return r;
 }
 
 

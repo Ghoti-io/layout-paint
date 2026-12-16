@@ -745,9 +745,12 @@ other way (`sideways-lr`) advances up the page.
 with them (neither pinned browser applies them; the `-webkit-` text properties are not applicable to a highlight, and are ignored as
 both browsers ignore them).
 
-**Not built, with the slice that will.** A tree that cannot style a highlight refuses
-`highlight-style` (5.6.1). The ranges are of text only, so the wash a highlight lays over selected replaced content has no way in and
-is not drawn (5.6.1). `accent-color` reaches only the widget painter.
+**Selected replaced content.** A range that names a replaced element is washed over its content box, above its picture, in the
+highlight's background color (its `color` where the background is transparent) at an alpha of at most 128/255 (css-pseudo-4,
+"Replaced Elements"; Firefox's reading, Chromium washes the border box at four fifths).
+
+**Not built.** A tree that cannot style a highlight refuses `highlight-style` (5.6.1). `accent-color` reaches only the widget
+painter.
 
 The canvas takes the root's `forced-color-adjust`, not body's: a body that opted out of an adjusted root does not color it
 (a root that opted out over an adjusted body is still forced, as both pinned browsers draw it).

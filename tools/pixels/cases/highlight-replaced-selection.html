@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-replaced-selection</title>
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="A selection around a replaced element is washed over its content box in the selection's background color, made translucent.">
+<meta name="highlight" content="selection a 0 1">
+<meta name="pixel-image" content="ramp-16x16.png 45a592cbd96b390ba22d7af06c5a5bc26f56af843b806c21bc5b063bb8d5cd74">
+<meta name="pixel-viewport" content="300 100">
+<style>
+html, body { margin: 0; background: #fff; }
+::selection { background: #f00; }
+img { position: absolute; top: 10px; left: 10px; width: 64px; height: 64px; padding: 8px; border: 4px solid #000; }
+</style>
+<img id=a src="/images/ramp-16x16.png" alt="">

@@ -75,13 +75,20 @@ static void ro_highlight(GMARK_Tree_Document * markup, const char * text, const 
   }
   owner = element_by_id(markup, id, strlen(id));
   node = owner ? gmark_tree_node_first_child(owner) : NULL;
-  if (!node || gmark_tree_node_kind(node) != GMARK_TREE_KIND_TEXT || gmark_tree_node_text_content(node, NULL, &data, &length) != GMARK_TREE_OK) {
+  if (node && gmark_tree_node_kind(node) == GMARK_TREE_KIND_TEXT && gmark_tree_node_text_content(node, NULL, &data, &length) == GMARK_TREE_OK) {
+    if (glay_text_utf16_to_utf8(data, length, from, &a) != GLAY_OK || glay_text_utf16_to_utf8(data, length, to, &b) != GLAY_OK) {
+      die("a highlight range is outside its text", id);
+    }
+    gmark_tree_string_free(NULL, data);
+  }
+  else if (owner && !node && from == 0 && to == 1) {
+    node = owner; /* a replaced element: the range is around the element */
+    a = 0;
+    b = 1;
+  }
+  else {
     die("a highlight names an element with no text node", id);
   }
-  if (glay_text_utf16_to_utf8(data, length, from, &a) != GLAY_OK || glay_text_utf16_to_utf8(data, length, to, &b) != GLAY_OK) {
-    die("a highlight range is outside its text", id);
-  }
-  gmark_tree_string_free(NULL, data);
   for (k = 0; k < g_ro.set_count; k++) {
     GLAYPAINT_HighlightSet * set = &g_ro.sets[k];
     if (set->kind == kind_code && (kind_code != GLAY_HIGHLIGHT_CUSTOM || strcmp(g_ro.names[k], name) == 0)) {

@@ -250,7 +250,11 @@ typedef struct GLAYPAINT_Platform {
   GLAYPAINT_Result (*ua_style)(void * user, GLAY_Node element, const GMARK_CSS_Computed_Style ** out);
 } GLAYPAINT_Platform;
 
-/** @brief A stretch of one text node's data a highlight covers: bytes of its UTF-8 data (glay_text_utf16_to_utf8() converts a DOM range's offsets). */
+/**
+ * @brief A stretch of one text node's data a highlight covers: bytes of its UTF-8 data (glay_text_utf16_to_utf8() converts a DOM
+ * range's offsets). A range that names a replaced element instead of a text node selects the element (any `end > start`): it is washed
+ * over its content box.
+ */
 typedef struct GLAYPAINT_HighlightRange {
   const void * node; ///< The text node, as the styled tree names it.
   size_t start;      ///< First byte of the node's data.

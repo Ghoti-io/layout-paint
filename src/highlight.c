@@ -148,6 +148,22 @@ static void forced_pair(GLAYPAINT_Text * t, HlLayer * layer) {
   layer->has_bg = layer->bg[3] > 0;
 }
 
+/** The computed style of `set`'s highlight pseudo-element on `element`; `*style` NULL when it cannot be had. */
+static GLAYPAINT_Result layer_style(GLAYPAINT_Text * t, GLAY_Node element, const GLAYPAINT_HighlightSet * set, GMARK_CSS_Computed_Style ** style) {
+  GLAY_Error err;
+  uint64_t version = 0;
+  GLAY_Result gr;
+  memset(&err, 0, sizeof err);
+  *style = NULL;
+  gr = glay_context_highlight_style(t->h.context, element, (GLAY_Highlight)set->kind, set->name, set->name_length, style, &version, &err);
+  if (gr == GLAY_OK) {
+    return GLAYPAINT_OK;
+  }
+  *style = NULL;
+  /* The tree cannot style a highlight (no `highlight_style`), or the call was refused: the highlight is not drawn, and said so. */
+  return gr == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : t->h.refuse(t->h.user, "highlight-style", "5.6.1");
+}
+
 GLAYPAINT_Result glaypaint__hl_plan(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const double base[4], HlPlan ** out) {
   const GLAYPAINT_Highlights * hs = t->h.painter->highlights;
   const GLAYINLINE_LineRun * lr = run->run;
@@ -199,25 +215,10 @@ GLAYPAINT_Result glaypaint__hl_plan(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       layer->cov = NULL;
       continue;
     }
-    {
-      GLAY_Error err;
-      uint64_t version = 0;
-      GLAY_Result gr;
-      memset(&err, 0, sizeof err);
-      gr = glay_context_highlight_style(t->h.context, element, (GLAY_Highlight)set->kind, set->name, set->name_length, &layer->style, &version, &err);
-      if (gr == GLAY_ERR_OOM) {
-        r = GLAYPAINT_ERR_OOM;
-      }
-      else if (gr != GLAY_OK) {
-        /* The tree cannot style a highlight (no `highlight_style`), or the call was refused: the highlight is not drawn, and said so. */
-        r = t->h.refuse(t->h.user, "highlight-style", "5.6.1");
-      }
-      if (gr != GLAY_OK || !layer->style) {
-        hfree(t, layer->cov);
-        layer->cov = NULL;
-        layer->style = NULL;
-        continue;
-      }
+    if ((r = layer_style(t, element, set, &layer->style)) != GLAYPAINT_OK || !layer->style) {
+      hfree(t, layer->cov);
+      layer->cov = NULL;
+      continue;
     }
     layer->rank = rank_of(set->kind);
     layer->priority = set->kind == GLAY_HIGHLIGHT_CUSTOM ? set->priority : 0;
@@ -354,6 +355,70 @@ static size_t cells(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_
     }
   }
   return n;
+}
+
+GLAYPAINT_Result glaypaint__hl_wash(GLAYPAINT_Text * t, GLAY_Node element, double (*out)[4], size_t cap, size_t * count) {
+  const GLAYPAINT_Highlights * hs = t->h.painter->highlights;
+  const GLAYPAINT_Props * P = &t->h.painter->props;
+  HlLayer * layers;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  size_t n = 0;
+  *count = 0;
+  if (!hs || hs->size < offsetof(GLAYPAINT_Highlights, set_count) + sizeof hs->set_count || !hs->set_count) {
+    return GLAYPAINT_OK;
+  }
+  if (!(layers = hcalloc(t, hs->set_count, sizeof *layers))) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  for (size_t si = 0; si < hs->set_count && r == GLAYPAINT_OK; si++) {
+    const GLAYPAINT_HighlightSet * set = &hs->sets[si];
+    HlLayer * layer = &layers[n];
+    bool covered = false;
+    for (size_t ri = 0; ri < set->range_count; ri++) {
+      covered = covered || (set->ranges[ri].node == (const void *)element && set->ranges[ri].end > set->ranges[ri].start);
+    }
+    if (!covered) {
+      continue;
+    }
+    if ((r = layer_style(t, element, set, &layer->style)) != GLAYPAINT_OK || !layer->style) {
+      continue;
+    }
+    layer->rank = rank_of(set->kind);
+    layer->priority = set->kind == GLAY_HIGHLIGHT_CUSTOM ? set->priority : 0;
+    layer->order = si;
+    n++;
+  }
+  qsort(layers, n, sizeof *layers, cmp_layer);
+  for (size_t i = 0; i < n && r == GLAYPAINT_OK && *count < cap; i++) {
+    HlLayer * layer = &layers[i];
+    const double none[4] = {0, 0, 0, 0};
+    bool ok;
+    /* The wash is the highlight's background color, or its color where that is transparent (CSS Pseudo-Elements 4, "Replaced
+       Elements"); a `color` that was not specified, the originating element's, is neither. */
+    layer->color_explicit = !glaypaint__is_currentcolor(gmark_css_computed_root(layer->style, P->color)) || gmark_css_computed_forced_colors(layer->style);
+    if ((r = layer_color(t, layer->style, P->color, none, layer->color, &ok)) != GLAYPAINT_OK ||
+        (r = layer_color(t, layer->style, P->background_color, layer->color, layer->bg, &ok)) != GLAYPAINT_OK) {
+      break;
+    }
+    forced_pair(t, layer);
+    if (!(layer->bg[3] > 0)) {
+      if (!layer->color_explicit) {
+        continue;
+      }
+      memcpy(layer->bg, layer->color, sizeof layer->bg);
+    }
+    if (layer->bg[3] > 0) {
+      memcpy(out[*count], layer->bg, sizeof layer->bg);
+      /* "a semi-transparent wash": the user agent may adjust the alpha. Half, as Firefox. */
+      out[*count][3] = layer->bg[3] < 128.0 / 255.0 ? layer->bg[3] : 128.0 / 255.0;
+      (*count)++;
+    }
+  }
+  for (size_t i = 0; i < n; i++) {
+    gmark_css_computed_free(layers[i].style);
+  }
+  hfree(t, layers);
+  return r;
 }
 
 static GLAYPAINT_Result fill_rects(GLAYPAINT_Text * t, size_t node, const double * rects, size_t count, const double rgba[4]) {

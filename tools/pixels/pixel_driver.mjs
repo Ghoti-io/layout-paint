@@ -307,12 +307,18 @@ const SETUP = `async function () {
     const to = Number(custom ? parts[5] : parts[3]);
     const owner = document.getElementById(id);
     const text = owner && owner.firstChild;
-    if (!text || text.nodeType !== 3) {
+    // A replaced element has no text: the range is around the element itself, and the offsets are 0 and 1.
+    const whole = owner && owner.localName === 'img';
+    if (!whole && (!text || text.nodeType !== 3)) {
       throw new Error('not a highlight declaration: ' + content);
     }
     const range = new Range();
-    range.setStart(text, from);
-    range.setEnd(text, to);
+    if (whole) {
+      range.selectNode(owner);
+    } else {
+      range.setStart(text, from);
+      range.setEnd(text, to);
+    }
     if (custom) {
       let h = named.get(parts[1]);
       if (!h) {

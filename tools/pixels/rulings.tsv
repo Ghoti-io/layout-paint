@@ -213,3 +213,4 @@ colrv1-var-gradient-negative-end	chromium	TEXTINK	PROBES.md §19	css-fonts-4 §c
 text-decoration-sideways-wavy	chromium	TEXTINK	PROBES.md §20	css-text-decor-4 §text-decoration-style-property: the wave is an anti-aliased curve whose shape the text leaves to the user agent; both browsers place it alike
 text-combine-squeezed	firefox	EXACT	PROBES.md §20	css-writing-modes-4 §text-combine-layout: the composition is centered in its column, where Chromium stands it off the column's axis
 highlight-own-stroke	both	TEXTINK	PROBES.md §25	css-pseudo-4 §highlight-painting: the expected picture is a stroked span, whose miter corners the two pinned browsers anti-alias differently
+highlight-replaced-selection	firefox	ENVELOPE	PROBES.md §26	css-pseudo-4 §highlight-replaced: a semi-transparent wash, its alpha the user agent's; Firefox washes the content box at one half, Chromium the border box at four fifths, which hides most of the picture
