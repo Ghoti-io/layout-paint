@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-nested</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="assert" content="A foreignObject inside the content of another is laid out in its own rectangle.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { width: 100px; height: 100px; background: #eee; } .b { width: 100%; height: 50%; background: #080; } .a svg { left: 10px; top: 10px; }
+</style>
+<svg width="160" height="160"><foreignObject x="0" y="0" width="120" height="120"><div xmlns="http://www.w3.org/1999/xhtml" class="a"><svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><foreignObject x="5" y="5" width="30" height="40"><div xmlns="http://www.w3.org/1999/xhtml" class="b"></div></foreignObject></svg></div></foreignObject></svg>

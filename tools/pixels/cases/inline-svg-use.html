@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-use</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="A use clone takes the page's styles of the referenced element and inherits from the use.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.o { fill: #c00; } .s { stroke: #00c; stroke-width: 6px; }
+</style>
+<svg width="160" height="160"><defs><path id="p" d="M10 10h40v40h-40z" class="s"/></defs><use href="#p" class="o"/></svg>

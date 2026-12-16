@@ -25,6 +25,7 @@
  */
 
 #include "effects.h"
+#include "svgdoc.h"
 
 #include <ghoti.io/markup/tree.h>
 
@@ -40,6 +41,7 @@ typedef struct Source {
   GVEC_Doc * doc;
   GVEC_Effects * session;
   GVEC_Diagnostics diagnostics;
+  GLAYPAINT_SvgHost host; /* the session keeps its options, whose callbacks use this */
 } Source;
 
 struct GLAYPAINT_Effects {
@@ -66,6 +68,7 @@ static void source_free(const GLAYPAINT_Painter * painter, Source * s) {
   gvec_effects_free(s->session);
   gvec_doc_free(s->doc);
   gvec_diagnostics_destroy(&s->diagnostics);
+  glaypaint__svg_host_clear(&s->host);
   painter->allocator.free_fn(painter->allocator.ctx, s);
 }
 
@@ -218,7 +221,7 @@ static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_
   memset(&load, 0, sizeof load);
   load.allocator = al;
   memset(&lower, 0, sizeof lower);
-  lower.store = e->store;
+  glaypaint__svg_options(&src->host, s, &load, &lower, true);
   r = gvec_doc_load_tree(svg, &load, &src->diagnostics, &src->doc);
   if (r == GVEC_OK) {
     r = gvec_effects_create(src->doc, &lower, &src->diagnostics, &src->session);

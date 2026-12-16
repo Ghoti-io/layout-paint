@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-border-image</title>
+<meta name="spec" content="css-backgrounds-3 §border-images">
+<meta name="assert" content="An SVG image sliced into a border.">
+<meta name="pixel-image" content="both.svg 898aff32547d5d13c6dbdab3db478b85bce46db2ad3720ec648074abaac3b34e">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { position: absolute; left: 20px; top: 20px; width: 80px; height: 60px; border: 10px solid transparent; border-image: url(/images/both.svg) 10 / 10px stretch; }
+</style>
+<div class=a></div>

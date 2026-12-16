@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-rotate</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="spec" content="css-transforms-1 §svg-transform">
+<meta name="assert" content="A quarter turn of the element turns its content and its clip.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { width: 60px; height: 20px; background: #080; }
+</style>
+<svg width="160" height="160"><foreignObject x="0" y="0" width="80" height="40" transform="translate(80,20) rotate(90)"><div xmlns="http://www.w3.org/1999/xhtml" class="a"></div></foreignObject></svg>

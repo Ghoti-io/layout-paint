@@ -168,8 +168,16 @@ static GLAYPAINT_Result draw_piece(const GLAYPAINT_Surface * s, GLAYPAINT_Pictur
       if ((r = s->count(s->ctx)) != GLAYPAINT_OK) {
         return r;
       }
-      if ((r = glaypaint__picture_draw(s, s->map, pic, pw * kx, ph * ky, glaypaint__aff_translate(x - window.x, y - window.y), clip,
-               &window)) != GLAYPAINT_OK) {
+      /* An SVG image is drawn once at its size and the slices are scaled from it: its `viewBox` does not fit each slice anew. */
+      if (pic->kind == GLAYPAINT_PIC_SVG) {
+        GLAYPAINT_Rect part = {src.sx, src.sy, tw / kx, th / ky};
+        r = glaypaint__picture_draw(s, s->map, pic, pw, ph,
+            glaypaint__aff_compose(glaypaint__aff_translate(x - window.x, y - window.y), glaypaint__aff_scale(kx, ky)), clip, &part);
+      }
+      else {
+        r = glaypaint__picture_draw(s, s->map, pic, pw * kx, ph * ky, glaypaint__aff_translate(x - window.x, y - window.y), clip, &window);
+      }
+      if (r != GLAYPAINT_OK) {
         return r;
       }
     }
@@ -263,7 +271,8 @@ GLAYPAINT_Result glaypaint__draw_border_image_of(const GLAYPAINT_Surface * s, co
   }
   pw = pic.has_w ? pic.w : area.w;
   ph = pic.has_h ? pic.h : area.h;
-  if (pic.kind != GLAYPAINT_PIC_RASTER) {
+  /* An SVG image of a size of its own is sliced as an image of that size is; a generated image takes the area's. */
+  if (pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_SVG) {
     pw = area.w;
     ph = area.h;
   }

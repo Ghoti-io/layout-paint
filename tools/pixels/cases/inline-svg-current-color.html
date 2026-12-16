@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-current-color</title>
+<meta name="spec" content="css-color-4 §currentcolor-color">
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="currentColor and inherited properties come from the page's ancestors of the svg.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+body { color: #080; } .w { fill: currentColor; }
+</style>
+<svg width="160" height="160"><path class="w" d="M10 10h40v40h-40z"/></svg>

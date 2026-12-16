@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-hidden-svg-style</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="assert" content="The page's style sheets style the svg's elements, and the content inherits from them.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+body { font: 16px/1 Ahem; } g { color: #c00; } rect { fill: #00c; } .a { background: currentColor; width: 30px; height: 20px; }
+</style>
+<svg width="160" height="160"><g><rect x="80" y="80" width="30" height="30" fill="green"/><foreignObject x="10" y="10" width="60" height="40"><div xmlns="http://www.w3.org/1999/xhtml" class="a"></div></foreignObject></g></svg>

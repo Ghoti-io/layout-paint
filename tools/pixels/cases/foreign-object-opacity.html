@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-opacity</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="spec" content="css-color-4 §transparency">
+<meta name="assert" content="Opacity on the element applies once to the content.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { width: 60px; height: 40px; background: #000; }
+</style>
+<svg width="160" height="160"><foreignObject x="10" y="10" width="60" height="40" opacity="0.2"><div xmlns="http://www.w3.org/1999/xhtml" class="a"></div></foreignObject></svg>

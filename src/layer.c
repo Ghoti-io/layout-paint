@@ -27,6 +27,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "svgdoc.h"
 #include "group.h"
 #include "paintimg.h"
 
@@ -868,11 +869,18 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   if (!P) {
     return GLAYPAINT_ERR_INVALID;
   }
-  if (!content || !content->replaced || content->size < offsetof(GLAYPAINT_Content, replaced) + sizeof content->replaced) {
+  if ((!content || !content->replaced || content->size < offsetof(GLAYPAINT_Content, replaced) + sizeof content->replaced) &&
+      !glaypaint__nested_replaced(s, element)) {
     glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "a replaced element has no content table to ask");
     return GLAYPAINT_OK;
   }
   memset(&pic, 0, sizeof pic);
+  if (pseudo == 0 && glaypaint__nested_replaced(s, element)) {
+    if (!area_of(s, g, AREA_CONTENT, false, &box)) {
+      return glaypaint_report_refuse(s->report, "padding", "5.2.2");
+    }
+    return glaypaint__draw_nested(s, g, element, &box, g->zoom);
+  }
   generated = glaypaint__generated_image(P, g->style, pseudo, &several);
   if (several) {
     /* Layout makes a box for each image of the content and the box does not say which of them it is. */

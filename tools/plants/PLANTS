@@ -210,3 +210,9 @@ margin-box-without-used-margins	clip-path-margin-box-used	src/lower.c	geometry->
 border-shape-shadow-from-the-center-line	border-shape-box-shadow	src/bordershape.c	return region(s, moved, path, rule, half + sh->spread, solid);	return region(s, moved, path, rule, sh->spread, solid);
 border-shape-overflow-to-the-center-line	border-shape-overflow-rect	src/bordershape.c	rules[0], -width / 2, white)	rules[0], 0 * width, white)
 shadow-offset-in-the-page-axes	box-shadow-rotated-parent	src/shadow.c	GLAYPAINT_RoundRect shape = outer_shape(&g->border, sh);	GLAYPAINT_Shadow turned = *sh;\n  turned.dx = s->map.a * sh->dx + s->map.b * sh->dy;\n  turned.dy = s->map.c * sh->dx + s->map.d * sh->dy;\n  GLAYPAINT_RoundRect shape = outer_shape(&g->border, &turned);
+foreign-object-origin-as-the-roots	foreign-object-boxes	src/svgdoc.c	if (clamped[1]) result->y = values[1];	result->x = 0;\n  result->y = 0;\n  if (clamped[1]) result->y = values[1];
+foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (!grouped || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {	if (!grouped) {
+inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_specified	clip = false && !(gmark_css_computed_specified
+inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
+svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	"preserveAspectRatio", "none", 4);	"preserveAspectRatio", "meet", 4);
+svg-border-image-sliced-at-the-area	svg-image-border-image	src/borderimage.c	pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_SVG	pic.kind != GLAYPAINT_PIC_RASTER

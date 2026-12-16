@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-translate</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="spec" content="css-transforms-1 §svg-transform">
+<meta name="assert" content="The element's own transform places the content once.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { width: 30px; height: 20px; background: #080; }
+</style>
+<svg width="160" height="160"><foreignObject x="0" y="0" width="40" height="40" transform="translate(50,30) scale(2)"><div xmlns="http://www.w3.org/1999/xhtml" class="a"></div></foreignObject></svg>

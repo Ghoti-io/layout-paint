@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-equals-html</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="assert" content="The content of a foreignObject is painted as the same subtree laid out in a box of the same rectangle is.">
+<meta name="oracle" content="analytic the reference is the same subtree in an HTML box of the rectangle">
+<meta name="reference" content="foreign-object-equals-html-reference">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 0; top: 0; }
+.a { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; background: #c00; } .r { position: relative; left: 30px; top: 10px; width: 50%; height: 30%; background: #080; } .t { opacity: 0.6; transform: translate(10px, 5px); width: 40px; height: 20px; background: #00c; }
+</style>
+<svg width="200" height="200"><foreignObject x="20" y="30" width="100" height="90"><div xmlns="http://www.w3.org/1999/xhtml" class="r"></div><div xmlns="http://www.w3.org/1999/xhtml" class="t"></div><div xmlns="http://www.w3.org/1999/xhtml" class="a"></div></foreignObject></svg>

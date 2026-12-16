@@ -85,6 +85,9 @@ struct GLAYPAINT_Painter {
   bool forced_backplate;                   ///< The forced colors backplate is drawn (painter.h).
   int target_space;                        ///< A ::GLAYPAINT_Target (color.c).
   struct GLAYPAINT_ImageProps * images;    ///< The properties image.c, gradient.c and layer.c read, found on first use (paintimg.h).
+  bool embedded;                           ///< Painting the content of a `foreignObject` (svgdoc.c): no canvas of its own.
+  const GLAY_Box * embedded_root;          ///< Then the root's box, whose effects the SVG element already applies.
+  int nesting;                             ///< How many documents deep this painting is (`foreignObject`, `iframe`).
 };
 
 /** Free what image.c keeps in the painter (a no-op for a painter that never drew an image). */

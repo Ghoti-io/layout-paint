@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-image</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="assert" content="An image inside is drawn in the content.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a img { display: block; width: 32px; height: 24px; image-rendering: pixelated; }
+</style>
+<svg width="160" height="160"><foreignObject x="30" y="20" width="80" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="a"><img src="/images/quad-8x6.png" alt="" /></div></foreignObject></svg>

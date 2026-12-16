@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-viewport-units</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="spec" content="css-values-4 §viewport-relative-lengths">
+<meta name="assert" content="Viewport units and media queries use the page's viewport, not the rectangle.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { width: 30vw; height: 10vh; background: #080; } @media (min-width: 150px) { .b { width: 20px; height: 20px; background: #00c; } }
+</style>
+<svg width="160" height="160"><foreignObject x="10" y="10" width="50" height="100"><div xmlns="http://www.w3.org/1999/xhtml" class="a"></div><div xmlns="http://www.w3.org/1999/xhtml" class="b"></div></foreignObject></svg>

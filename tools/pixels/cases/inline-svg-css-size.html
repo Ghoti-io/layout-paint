@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-css-size</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="CSS width and height size the svg, and its viewBox scales the content.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+svg { width: 120px; height: 80px; background: #eee; }
+</style>
+<svg viewBox="0 0 60 40"><rect x="5" y="5" width="20" height="20" fill="#080"/></svg>

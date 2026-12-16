@@ -1,0 +1,566 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * The documents inside the page (svgdoc.h).
+ */
+
+#include <ghoti.io/layout-paint/macros.h>
+
+#include "svgdoc.h"
+#include "internal.h"
+
+#include <ghoti.io/markup/css/css_computed.h>
+#include <ghoti.io/markup/css/css_style.h>
+#include <ghoti.io/markup/tree.h>
+#include <ghoti.io/markup/xml.h>
+
+#include <stdio.h>
+#include <string.h>
+
+#define SVG_NAMESPACE "http://www.w3.org/2000/svg"
+#define HTML_NAMESPACE "http://www.w3.org/1999/xhtml"
+
+/** How many documents deep a painting goes (a foreignObject in an svg in a foreignObject ...) before it is refused. */
+#define NESTING_MAX 16
+
+#define HAS(content, member) \
+  ((content) && (content)->size >= offsetof(GLAYPAINT_Content, member) + sizeof(content)->member && (content)->member)
+
+static GLAYPAINT_Result from_vector(GVEC_Result r) {
+  switch (r) {
+    case GVEC_OK: return GLAYPAINT_OK;
+    case GVEC_ERR_LIMIT: return GLAYPAINT_ERR_LIMIT;
+    case GVEC_ERR_OOM: return GLAYPAINT_ERR_OOM;
+    default: return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
+  return r == GSHSCENE_OK ? GLAYPAINT_OK : r == GSHSCENE_ERR_OOM ? GLAYPAINT_ERR_OOM : r == GSHSCENE_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT
+                                                                                                             : GLAYPAINT_ERR_INTERNAL;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The page's styles for an inline svg                                                                               */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/* The properties of SVG's rendering a page's sheets may set on an element of an inline `svg`: the first INHERITED are inherited, and
+   the outermost element takes their computed values whether or not it declares them. */
+static const char * const svg_properties[] = {
+    "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
+    "stroke-dasharray", "stroke-dashoffset", "stroke-opacity", "paint-order", "color", "visibility", "clip-rule", "shape-rendering",
+    "text-rendering", "image-rendering", "color-interpolation", "color-interpolation-filters", "marker-start", "marker-mid",
+    "marker-end", "font-family", "font-size", "font-weight", "font-style", "font-width", "font-variant-caps", "letter-spacing",
+    "word-spacing", "text-anchor", "writing-mode", "direction", "white-space-collapse", "text-wrap-mode",
+#define INHERITED 36
+    "opacity", "display", "transform", "transform-origin", "transform-box", "clip-path", "mask-image", "mask-mode", "filter",
+    "flood-color", "flood-opacity", "lighting-color", "stop-color", "stop-opacity", "vector-effect", "dominant-baseline",
+    "alignment-baseline", "baseline-shift", "text-decoration-line", "unicode-bidi", "overflow-x", "overflow-y", "mix-blend-mode",
+    "isolation", "x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "mask-type"};
+
+static bool text_add(GLAYPAINT_SvgHost * h, const char * bytes, size_t length) {
+  const GLAYPAINT_Allocator * a = &h->surface.painter->allocator;
+  if (h->text_length + length + 1 > h->text_capacity) {
+    size_t cap = h->text_capacity ? h->text_capacity : 256;
+    char * grown;
+    while (cap < h->text_length + length + 1) {
+      cap *= 2;
+    }
+    grown = a->realloc_fn(a->ctx, h->text, cap);
+    if (!grown) {
+      h->status = GLAYPAINT_ERR_OOM;
+      return false;
+    }
+    h->text = grown;
+    h->text_capacity = cap;
+  }
+  memcpy(h->text + h->text_length, bytes, length);
+  h->text_length += length;
+  return true;
+}
+
+static GMARK_Tree_Status text_write(void * user, const char * bytes, size_t length) {
+  return text_add(user, bytes, length) ? GMARK_TREE_OK : GMARK_TREE_E_OOM;
+}
+
+static bool is_svg(const GMARK_Tree_Node * n, const char * local) {
+  const char * ns = n && gmark_tree_node_kind(n) == GMARK_TREE_KIND_ELEMENT ? gmark_tree_element_namespace(n) : NULL;
+  return ns && strcmp(ns, SVG_NAMESPACE) == 0 && strcmp(gmark_tree_element_local_name(n), local) == 0;
+}
+
+/**
+ * The declarations of the page's cascade for `element` (GVEC_Load_Options::host_style): every property a declaration won, and for
+ * the outermost `svg` the inherited ones too, at their computed values. The outermost element's effects are the box's, so they are
+ * set to nothing here.
+ */
+static const char * host_style(void * user, const GMARK_Tree_Node * element, size_t * length) {
+  GLAYPAINT_SvgHost * h = user;
+  const GLAYPAINT_Painter * painter = h->surface.painter;
+  const GLAY_StyledTree * tree = painter->tree;
+  GMARK_CSS_Computed_Style * style = NULL;
+  GMARK_Tree_Sink sink = {text_write, h};
+  GLAY_Error error;
+  uint64_t version;
+  bool outer = !is_svg(element, "svg") ? false : true;
+  for (const GMARK_Tree_Node * p = gmark_tree_node_parent(element); outer && p; p = gmark_tree_node_parent(p)) {
+    outer = !is_svg(p, "svg");
+  }
+  h->text_length = 0;
+  memset(&error, 0, sizeof error);
+  if (!tree || !tree->style || tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
+    return NULL;
+  }
+  for (size_t i = 0; i < sizeof svg_properties / sizeof *svg_properties; i++) {
+    const char * name = svg_properties[i];
+    GMARK_CSS_Property_Id id = gmark_css_registry_find_property(painter->registry, name, strlen(name));
+    size_t mark = h->text_length;
+    if (!id || (!(outer && i < INHERITED) && !gmark_css_computed_specified(style, id, NULL))) {
+      continue;
+    }
+    if (!text_add(h, name, strlen(name)) || !text_add(h, ":", 1) ||
+        gmark_css_computed_serialize(style, id, NULL, &sink) != GMARK_CSS_OK || !text_add(h, "!important;", 11)) {
+      h->text_length = mark;
+    }
+  }
+  gmark_css_computed_free(style);
+  if (outer) {
+    static const char neutral[] = "opacity:1!important;transform:none!important;translate:none!important;rotate:none!important;"
+                                  "scale:none!important;filter:none!important;clip-path:none!important;mask-image:none!important;"
+                                  "mix-blend-mode:normal!important;display:inline!important;";
+    char size[128];
+    int n = snprintf(size, sizeof size, "width:%.6fpx!important;height:%.6fpx!important;", h->viewport_width, h->viewport_height);
+    (void)text_add(h, neutral, sizeof neutral - 1);
+    if (h->viewport_width > 0 && n > 0 && (size_t)n < sizeof size) {
+      (void)text_add(h, size, (size_t)n);
+    }
+  }
+  *length = h->text_length;
+  return h->text_length ? h->text : NULL;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Painting a nested layout                                                                                          */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** The picture of a layout painted by a painter of its own: `embedded` is the content of a `foreignObject`. */
+static GLAYPAINT_Result paint_layout(const GLAYPAINT_Surface * s, const GLAY_StyledTree * tree, bool embedded, GLAY_Context * context,
+    const GLAY_LayoutResult * result, const GLAY_Environment * env, const GSHSCENE_Resource ** out) {
+  GLAYPAINT_Painter child = *s->painter;
+  GSHSCENE_List * list = NULL;
+  GLAYPAINT_Error error;
+  GLAYPAINT_Result r;
+  GSHSCENE_Result sr;
+  *out = NULL;
+  if (child.nesting >= NESTING_MAX) {
+    return glaypaint_report_refuse(s->report, "document-nesting", "limit");
+  }
+  child.nesting++;
+  child.tree = tree;
+  child.embedded = embedded;
+  child.embedded_root = NULL;
+  if (embedded) {
+    const GLAY_Fragment * root = glay_layout_result_fragment(result);
+    const GLAY_Box * box = root ? glay_fragment_box(root) : NULL;
+    child.embedded_root = box ? glay_box_first_child(box) : NULL;
+  }
+  if (gshscene_list_create(NULL, NULL, s->store, &list) != GSHSCENE_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  memset(&error, 0, sizeof error);
+  r = glaypaint__lower(&child, context, result, env, s->store, list, s->report, &error);
+  /* What the child found of the registry's properties is kept for the next painting. */
+  s->painter->images = child.images;
+  if (r == GLAYPAINT_OK) {
+    if ((sr = gshscene_list_close(list)) != GSHSCENE_OK || (sr = gshscene_store_intern_picture(s->store, list, out)) != GSHSCENE_OK) {
+      r = from_scene(sr);
+    }
+  }
+  gshscene_list_destroy(list);
+  return r;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* foreignObject                                                                                                      */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** A length of a foreignObject's rectangle as a layout unit, truncated toward zero; `*clamped` set where it saturates. */
+static GLAY_Unit unit_of(double px, bool * clamped) {
+  double raw = trunc(px * 64.0); /* toward zero */
+  return glay_unit_from_raw(raw >= 9.0e18 ? INT64_MAX : raw <= -9.0e18 ? INT64_MIN : (int64_t)raw, clamped);
+}
+
+static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, GVEC_Foreign_Result * result) {
+  GLAYPAINT_SvgHost * h = user;
+  const GLAYPAINT_Surface * s = &h->surface;
+  const GLAYPAINT_Content * content = s->painter->content;
+  GLAY_ContextOptions options;
+  GLAY_ContainingBlock block;
+  GLAY_Context * context = NULL;
+  GLAY_LayoutResult * layout = NULL;
+  const GSHSCENE_Resource * inner = NULL;
+  GLAY_Error error;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  GSHSCENE_List * wrap = NULL;
+  GSHGEOM_Map scale;
+  GSHSCENE_Result sr = GSHSCENE_OK;
+  bool found = false, clamped[4] = {false, false, false, false};
+  GLAY_Unit x, y;
+  double values[4];
+  if (q->store != s->store || !q->markup || !HAS(content, foreign) || !s->env) {
+    r = glaypaint_report_refuse(s->report, "foreign-object", "host");
+    goto done;
+  }
+  memset(&options, 0, sizeof options);
+  if ((r = content->foreign(content->user, q->markup, &options, &found)) != GLAYPAINT_OK) {
+    goto done;
+  }
+  if (!found || !options.tree) {
+    r = glaypaint_report_refuse(s->report, "foreign-object", "host");
+    goto done;
+  }
+  x = unit_of(q->x, &clamped[0]);
+  y = unit_of(q->y, &clamped[1]);
+  block.width = unit_of(q->width, &clamped[2]);
+  block.height = unit_of(q->height, &clamped[3]);
+  values[0] = (double)glay_unit_to_raw(x) / 64.0;
+  values[1] = (double)glay_unit_to_raw(y) / 64.0;
+  values[2] = (double)glay_unit_to_raw(block.width) / 64.0;
+  values[3] = (double)glay_unit_to_raw(block.height) / 64.0;
+  /* Only a saturated side is a change to the rectangle: the truncation to 1/64 px moves no device pixel of it. */
+  if (clamped[0]) result->x = values[0];
+  if (clamped[1]) result->y = values[1];
+  if (clamped[2]) result->width = values[2];
+  if (clamped[3]) result->height = values[3];
+  memset(&error, 0, sizeof error);
+  {
+    GLAY_Result g = glay_context_create(&options, &context, &error);
+    if (g == GLAY_OK) {
+      g = glay_context_layout_embedded(context, &block, s->env, &layout, &error);
+    }
+    if (g != GLAY_OK) {
+      if (g == GLAY_ERR_OOM || g == GLAY_ERR_LIMIT) {
+        r = g == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_LIMIT;
+      }
+      else {
+        r = glaypaint_report_refuse(s->report, "foreign-object", "layout");
+      }
+      goto done;
+    }
+  }
+  if ((r = paint_layout(s, options.tree, true, context, layout, s->env, &inner)) != GLAYPAINT_OK || !inner) {
+    goto done;
+  }
+  /* The content is painted in device pixels of the page's ratio; the picture vector places is in the element's user units. */
+  if (s->dpr != 1) {
+    if (gshgeom_map_scale(2, 1.0 / s->dpr, 1.0 / s->dpr, 1, &scale) != GSHGEOM_OK) {
+      r = GLAYPAINT_ERR_INTERNAL;
+    }
+    else if (gshscene_list_create(NULL, NULL, s->store, &wrap) != GSHSCENE_OK) {
+      r = GLAYPAINT_ERR_OOM;
+    }
+    else if ((sr = gshscene_list_instance(wrap, inner, &scale, 0, 0.0)) != GSHSCENE_OK || (sr = gshscene_list_close(wrap)) != GSHSCENE_OK ||
+        (sr = gshscene_store_intern_picture(s->store, wrap, &result->picture)) != GSHSCENE_OK) {
+      r = from_scene(sr);
+    }
+    gshscene_list_destroy(wrap);
+  }
+  else {
+    result->picture = inner;
+    inner = NULL;
+  }
+done:
+  if (inner) {
+    gshscene_resource_release(inner);
+  }
+  glay_layout_result_unref(layout);
+  glay_context_destroy(context);
+  if (r != GLAYPAINT_OK) {
+    h->status = r;
+    return r == GLAYPAINT_ERR_OOM ? GVEC_ERR_OOM : GVEC_ERR_LIMIT;
+  }
+  return GVEC_OK;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Lowering an SVG document                                                                                           */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower,
+    bool styled) {
+  const GLAYPAINT_Content * content = s->painter->content;
+  memset(host, 0, sizeof *host);
+  host->surface = *s;
+  lower->store = s->store;
+  lower->fonts = content && content->size >= offsetof(GLAYPAINT_Content, svg_fonts) + sizeof content->svg_fonts ? content->svg_fonts : NULL;
+  lower->foreign = foreign_object;
+  lower->foreign_user = host;
+  if (styled) {
+    load->host_style = host_style;
+    load->host_user = host;
+  }
+}
+
+void glaypaint__svg_host_clear(GLAYPAINT_SvgHost * host) {
+  if (host->text) {
+    host->surface.painter->allocator.free_fn(host->surface.painter->allocator.ctx, host->text);
+    host->text = NULL;
+  }
+}
+
+/** Report what vector did not draw of a lowering. */
+static GLAYPAINT_Result report(const GLAYPAINT_Surface * s, const GVEC_Diagnostics * d) {
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  for (size_t i = 0; r == GLAYPAINT_OK && i < d->count; i++) {
+    if (d->items[i].code == GVEC_DIAG_LOWER_REFUSED) {
+      r = glaypaint_report_refuse(s->report, gvec_lower_reason_string((GVEC_Lower_Reason)d->items[i].detail), "vector");
+    }
+    else if (d->items[i].code == GVEC_DIAG_FOREIGN_OBJECT_CLAMPED) {
+      r = glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_APPROXIMATION, 0, "a foreignObject is drawn at another size than its own");
+    }
+  }
+  return r;
+}
+
+/**
+ * The picture of the document `doc`, loaded from bytes or a tree: in the CSS px of the viewport it was loaded with. `host` is what
+ * the document and the options were set up with.
+ */
+static GLAYPAINT_Result lower_document(const GLAYPAINT_Surface * s, GLAYPAINT_SvgHost * host, const GVEC_Doc * doc,
+    const GVEC_Lower_Options * options, GVEC_Diagnostics * diagnostics, const GSHSCENE_Resource ** out) {
+  GSHSCENE_List * list = NULL;
+  GLAYPAINT_Result r;
+  GSHSCENE_Result sr;
+  GVEC_Result v;
+  *out = NULL;
+  if (gshscene_list_create(NULL, NULL, s->store, &list) != GSHSCENE_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  v = gvec_doc_lower_list(doc, options, list, diagnostics);
+  r = host->status != GLAYPAINT_OK ? host->status : from_vector(v);
+  if (r == GLAYPAINT_OK) {
+    r = report(s, diagnostics);
+  }
+  if (r == GLAYPAINT_OK && ((sr = gshscene_list_close(list)) != GSHSCENE_OK ||
+                               (sr = gshscene_store_intern_picture(s->store, list, out)) != GSHSCENE_OK)) {
+    r = from_scene(sr);
+  }
+  gshscene_list_destroy(list);
+  return r;
+}
+
+static void load_options(const GMARK_CSS_Computed_Style * style, double width, double height, GVEC_Load_Options * load) {
+  memset(load, 0, sizeof *load);
+  load->viewport_width = width < 1e9 ? width : 1e9;
+  load->viewport_height = height < 1e9 ? height : 1e9;
+  load->color_scheme = style && glaypaint__dark(style) ? GVEC_COLOR_SCHEME_DARK : GVEC_COLOR_SCHEME_LIGHT;
+}
+
+/** The tree of an SVG image with its root sized by the viewport, or NULL for bytes that are not an XML document with an `svg` root. */
+static GMARK_Tree_Document * image_tree(const void * bytes, size_t length, double natural_width, double natural_height) {
+  GMARK_XML_Parse_Options options = gmark_xml_parse_options_default();
+  GMARK_XML_Error error;
+  GMARK_Tree_Document * tree = NULL;
+  GMARK_Tree_Node * root;
+  GMARK_Tree_Attribute a;
+  char box[96];
+  memset(&error, 0, sizeof error);
+  if (gmark_xml_parse(bytes, length, &options, &tree, &error) != GMARK_XML_OK) {
+    return NULL;
+  }
+  root = gmark_tree_document_element(tree);
+  if (!root || !is_svg(root, "svg")) {
+    gmark_tree_document_free(tree);
+    return NULL;
+  }
+  if (!gmark_tree_element_get_attribute(root, NULL, "viewBox", &a) && natural_width > 0 && natural_height > 0) {
+    (void)gmark_tree_element_set_attribute(root, NULL, NULL, "preserveAspectRatio", "none", 4);
+    int n = snprintf(box, sizeof box, "0 0 %.9g %.9g", natural_width, natural_height);
+    if (n > 0 && (size_t)n < sizeof box) {
+      (void)gmark_tree_element_set_attribute(root, NULL, NULL, "viewBox", box, (size_t)n);
+    }
+  }
+  (void)gmark_tree_element_set_attribute(root, NULL, NULL, "width", "100%", 4);
+  (void)gmark_tree_element_set_attribute(root, NULL, NULL, "height", "100%", 4);
+  return tree;
+}
+
+GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const void * bytes, size_t length,
+    double width, double height, double natural_width, double natural_height, const GSHSCENE_Resource ** out) {
+  GVEC_Load_Options load;
+  GVEC_Lower_Options lower;
+  GVEC_Diagnostics diagnostics;
+  GLAYPAINT_SvgHost host;
+  GVEC_Stream * stream = NULL;
+  GMARK_Tree_Document * tree;
+  GVEC_Doc * doc = NULL;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  GVEC_Result v;
+  *out = NULL;
+  load_options(style, width, height, &load);
+  memset(&lower, 0, sizeof lower);
+  glaypaint__svg_options(&host, s, &load, &lower, false);
+  gvec_diagnostics_init(&diagnostics, NULL);
+  /* The root of an image takes the size it is drawn at, whatever its own `width` and `height` say, and one with a size and no
+     `viewBox` scales its content to it, as both pinned browsers do: the tree is given those attributes before it is read. Bytes that
+     are not XML (a gzip transport) are read as they are. */
+  tree = image_tree(bytes, length, natural_width, natural_height);
+  if (tree) {
+    v = gvec_doc_load_tree(gmark_tree_document_element(tree), &load, &diagnostics, &doc);
+  }
+  else if (gvec_stream_create_memory(bytes, length, &stream) != GVEC_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  else {
+    v = gvec_doc_load(stream, &load, &diagnostics, &doc);
+  }
+  if (v == GVEC_OK) {
+    r = lower_document(s, &host, doc, &lower, &diagnostics, out);
+  }
+  else if (v == GVEC_ERR_OOM || v == GVEC_ERR_LIMIT) {
+    r = from_vector(v);
+  }
+  else {
+    r = glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "an SVG image is not a document that can be read");
+  }
+  gvec_doc_free(doc);
+  gvec_stream_destroy(stream);
+  if (tree) {
+    gmark_tree_document_free(tree);
+  }
+  gvec_diagnostics_destroy(&diagnostics);
+  glaypaint__svg_host_clear(&host);
+  return r;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Replaced elements drawn from the tree                                                                              */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+static const GMARK_Tree_Node * node_of(const GLAYPAINT_Surface * s, GLAY_Node element) {
+  const GLAYPAINT_Content * content = s->painter->content;
+  return HAS(content, element_node) ? content->element_node(content->user, element) : NULL;
+}
+
+static bool is_iframe(const GLAYPAINT_Surface * s, GLAY_Node element) {
+  const GLAY_StyledTree * tree = s->painter->tree;
+  const char * name = tree && tree->html_name ? tree->html_name(tree->user, element) : NULL;
+  return name && strcmp(name, "iframe") == 0;
+}
+
+bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element) {
+  const GMARK_Tree_Node * node = node_of(s, element);
+  return (node && is_svg(node, "svg")) || (HAS(s->painter->content, frame) && is_iframe(s, element));
+}
+
+/** Instance `picture` under `map` into the surface, inside `box`'s rounded edge when `clip`. */
+static GLAYPAINT_Result place(const GLAYPAINT_Surface * s, const GSHSCENE_Resource * picture, GLAYPAINT_Aff map,
+    const GLAYPAINT_RoundRect * box, bool clip) {
+  GSHGEOM_Map m = glaypaint__aff_map(map);
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  GSHSCENE_Result sr;
+  if (clip && (r = glaypaint__clip_round_rect(s, s->map, box)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = s->count(s->ctx)) == GLAYPAINT_OK && (sr = gshscene_list_instance(s->list, picture, &m, 0, 0.0)) != GSHSCENE_OK) {
+    r = from_scene(sr);
+  }
+  if (clip) {
+    GLAYPAINT_Result q = glaypaint__clip_pop(s);
+    r = r != GLAYPAINT_OK ? r : q;
+  }
+  return r;
+}
+
+static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, GLAY_Node element, const GLAYPAINT_RoundRect * box, double unit) {
+  const GLAYPAINT_Content * content = s->painter->content;
+  const GSHSCENE_Resource * picture = NULL;
+  GLAYPAINT_Frame frame;
+  GLAYPAINT_Result r;
+  bool found = false;
+  memset(&frame, 0, sizeof frame);
+  frame.size = sizeof frame;
+  if ((r = content->frame(content->user, element, box->r.w / unit, box->r.h / unit, &frame, &found)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (!found || !frame.context || !frame.result || !frame.environment) {
+    return glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no document for an iframe");
+  }
+  if ((r = paint_layout(s, frame.tree, false, frame.context, frame.result, frame.environment, &picture)) != GLAYPAINT_OK || !picture) {
+    return r;
+  }
+  r = place(s, picture, glaypaint__aff_compose(s->map, glaypaint__aff_translate(box->r.x, box->r.y)), box, true);
+  gshscene_resource_release(picture);
+  return r;
+}
+
+GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element,
+    const GLAYPAINT_RoundRect * box, double zoom) {
+  const GMARK_Tree_Node * node = node_of(s, element);
+  double unit = s->dpr * zoom;
+  GVEC_Load_Options load;
+  GVEC_Lower_Options lower;
+  GVEC_Diagnostics diagnostics;
+  GLAYPAINT_SvgHost host;
+  GVEC_Doc * doc = NULL;
+  const GSHSCENE_Resource * picture = NULL;
+  GLAYPAINT_Result r;
+  GVEC_Result v;
+  bool clip;
+  if (!(box->r.w > 0 && box->r.h > 0) || !(unit > 0)) {
+    return GLAYPAINT_OK;
+  }
+  if (!node || !is_svg(node, "svg")) {
+    return draw_frame(s, element, box, unit);
+  }
+  load_options(g->style, box->r.w / unit, box->r.h / unit, &load);
+  memset(&lower, 0, sizeof lower);
+  glaypaint__svg_options(&host, s, &load, &lower, true);
+  host.viewport_width = load.viewport_width;
+  host.viewport_height = load.viewport_height;
+  gvec_diagnostics_init(&diagnostics, NULL);
+  v = gvec_doc_load_tree(node, &load, &diagnostics, &doc);
+  if (v == GVEC_OK) {
+    r = lower_document(s, &host, doc, &lower, &diagnostics, &picture);
+  }
+  else {
+    r = from_vector(v);
+  }
+  if (r == GLAYPAINT_OK && picture) {
+    /* The user agent's style of an `svg` that is not the root (SVG 2) hides its overflow: only a declaration that says `visible`
+       lets it out. */
+    GMARK_CSS_Property_Id overflow = gmark_css_registry_find_property(s->painter->registry, "overflow-x", strlen("overflow-x"));
+    clip = !(gmark_css_computed_specified(g->style, overflow, NULL) &&
+        glaypaint__is_keyword(gmark_css_computed_root(g->style, overflow), "visible"));
+    r = place(s, picture,
+        glaypaint__aff_compose(s->map,
+            glaypaint__aff_compose(glaypaint__aff_translate(box->r.x, box->r.y), glaypaint__aff_scale(unit, unit))),
+        box, clip);
+  }
+  if (picture) {
+    gshscene_resource_release(picture);
+  }
+  gvec_doc_free(doc);
+  gvec_diagnostics_destroy(&diagnostics);
+  glaypaint__svg_host_clear(&host);
+  return r;
+}

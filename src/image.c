@@ -30,6 +30,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "svgdoc.h"
 #include "contour.h"
 #include "crossfade.h"
 #include "paintimg.h"
@@ -728,6 +729,27 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
   const GIMG_Raster * raster = content->raster;
   double res;
   memset(out, 0, sizeof *out);
+  if (content->size >= offsetof(GLAYPAINT_ContentImage, natural_ratio) + sizeof content->natural_ratio && content->svg) {
+    const GLAYPAINT_Allocator * a = &s->painter->allocator;
+    out->svg = a->malloc_fn(a->ctx, content->svg_length ? content->svg_length : 1);
+    if (!out->svg) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    memcpy(out->svg, content->svg, content->svg_length);
+    out->svg_length = content->svg_length;
+    out->natural_w = content->natural_width;
+    out->natural_h = content->natural_height;
+    out->kind = GLAYPAINT_PIC_SVG;
+    out->unit = s->dpr * zoom;
+    out->style = style;
+    out->has_w = content->natural_width > 0;
+    out->has_h = content->natural_height > 0;
+    out->w = content->natural_width * out->unit;
+    out->h = content->natural_height * out->unit;
+    out->has_ratio = content->natural_ratio > 0;
+    out->ratio = content->natural_ratio;
+    return GLAYPAINT_OK;
+  }
   if (!raster) {
     return GLAYPAINT_OK;
   }
@@ -805,6 +827,9 @@ void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture *
   }
   if (pic->cross) {
     glaypaint__crossfade_release(s, pic);
+  }
+  if (pic->svg) {
+    s->painter->allocator.free_fn(s->painter->allocator.ctx, pic->svg);
   }
   memset(pic, 0, sizeof *pic);
 }
@@ -912,6 +937,10 @@ static GLAYPAINT_Result resolve_url(const GLAYPAINT_Surface * s, const GMARK_CSS
   if (!found) {
     glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no picture for an image url()");
     return GLAYPAINT_OK;
+  }
+  /* A fragment of an SVG image names a view or a target of it, which is not selected. */
+  if (ci.size >= offsetof(GLAYPAINT_ContentImage, svg) + sizeof ci.svg && ci.svg && memchr(v->text.data, '#', v->text.length)) {
+    return glaypaint_report_refuse(s->report, "svg-fragment", "5.13.1");
   }
   return glaypaint__picture_from_content(s, style, zoom, &ci, out);
 }
@@ -1060,7 +1089,7 @@ GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const G
       return glaypaint__crossfade_resolve(s, style, zoom, v, out);
     }
     if (fn_is(v, "element") || fn_is(v, "-moz-element")) {
-      return glaypaint_report_refuse(s->report, "element()", "5.13");
+      return glaypaint_report_refuse(s->report, "element()", "5.13.1");
     }
     if (fn_is(v, "paint")) {
       return glaypaint_report_refuse(s->report, "paint()", "9");
@@ -1195,6 +1224,59 @@ static GLAYPAINT_Result draw_gradient(const GLAYPAINT_Surface * s, GLAYPAINT_Aff
   return fill_rect_paint(s, glaypaint__aff_compose(fill_map, to_local), region, &paint);
 }
 
+/** An SVG image at `size_w` by `size_h` device px: lowered in that viewport and clipped to the region the fill covers. */
+static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, GLAYPAINT_Picture * pic, double size_w, double size_h,
+    GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip, const GLAYPAINT_Rect * window) {
+  GSHGEOM_Map m;
+  GLAYPAINT_Result r;
+  GSHSCENE_Result sr;
+  GLAYPAINT_RoundRect edge;
+  if (!(size_w > 0 && size_h > 0 && pic->unit > 0)) {
+    return GLAYPAINT_OK;
+  }
+  if (!pic->prep || pic->prep_w != size_w || pic->prep_h != size_h) {
+    if (pic->prep) {
+      gshscene_resource_release(pic->prep);
+      pic->prep = NULL;
+    }
+    if ((r = glaypaint__svg_image(s, pic->style, pic->svg, pic->svg_length, size_w / pic->unit, size_h / pic->unit,
+             pic->natural_w, pic->natural_h, &pic->prep)) != GLAYPAINT_OK) {
+      return r;
+    }
+    pic->prep_w = size_w;
+    pic->prep_h = size_h;
+  }
+  if (!pic->prep) {
+    return GLAYPAINT_OK;
+  }
+  /* The region the fill covers, and no more of it than the picture's own rectangle (a `window` of it is that part only). */
+  memset(&edge, 0, sizeof edge);
+  edge.r = clip;
+  if (window) {
+    double x0 = window->x * to_local.a + to_local.e, y0 = window->y * to_local.d + to_local.f;
+    double x1 = (window->x + window->w) * to_local.a + to_local.e, y1 = (window->y + window->h) * to_local.d + to_local.f;
+    double cx1 = clip.x + clip.w, cy1 = clip.y + clip.h;
+    edge.r.x = x0 > clip.x ? x0 : clip.x;
+    edge.r.y = y0 > clip.y ? y0 : clip.y;
+    edge.r.w = (x1 < cx1 ? x1 : cx1) - edge.r.x;
+    edge.r.h = (y1 < cy1 ? y1 : cy1) - edge.r.y;
+    if (!(edge.r.w > 0 && edge.r.h > 0)) {
+      return GLAYPAINT_OK;
+    }
+  }
+  m = glaypaint__aff_map(glaypaint__aff_compose(fill_map, glaypaint__aff_compose(to_local, glaypaint__aff_scale(pic->unit, pic->unit))));
+  if ((r = glaypaint__clip_round_rect(s, fill_map, &edge)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = s->count(s->ctx)) == GLAYPAINT_OK && (sr = gshscene_list_instance(s->list, pic->prep, &m, 0, 0.0)) != GSHSCENE_OK) {
+    r = from_scene(sr);
+  }
+  {
+    GLAYPAINT_Result q = glaypaint__clip_pop(s);
+    return r != GLAYPAINT_OK ? r : q;
+  }
+}
+
 GLAYPAINT_Result glaypaint__picture_draw(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, GLAYPAINT_Picture * pic, double size_w,
     double size_h, GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip, const GLAYPAINT_Rect * window) {
   if (!(clip.w > 0 && clip.h > 0)) {
@@ -1207,6 +1289,8 @@ GLAYPAINT_Result glaypaint__picture_draw(const GLAYPAINT_Surface * s, GLAYPAINT_
       return draw_raster(s, fill_map, pic, size_w, size_h, to_local, clip, window);
     case GLAYPAINT_PIC_GRADIENT:
       return draw_gradient(s, fill_map, pic, size_w, size_h, to_local, clip, NULL);
+    case GLAYPAINT_PIC_SVG:
+      return draw_svg(s, fill_map, pic, size_w, size_h, to_local, clip, window);
     case GLAYPAINT_PIC_CROSSFADE:
       return glaypaint__crossfade_draw(s, fill_map, pic, size_w, size_h, to_local, clip, window);
     default:

@@ -61,7 +61,8 @@ import zlib
 NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-1x1.png", "alpha-8x8.png", "ramp-16x16.png",
          "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png",
          "frame-12x12.png",
-         "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png", "pq-8x8.png")
+         "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png", "pq-8x8.png",
+         "both.svg", "ratio.svg", "fixed.svg")
 
 
 def chunk(kind, data):
@@ -223,6 +224,13 @@ def animated(cover):
             chunk(b"IEND", b""))
 
 
+def svg(attributes):
+    """An SVG image of a green square, a blue circle's bounding square and a red corner: sharp edges on whole px."""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" %s><rect x="0" y="0" width="40" height="20" fill="#080"/>'
+            '<rect x="0" y="0" width="10" height="10" fill="#c00"/><rect x="20" y="10" width="20" height="10" fill="#00c"/></svg>\n'
+            % attributes).encode("ascii")
+
+
 MAKERS = {"anim-cover-4x4.png": lambda: animated(True), "anim-plain-4x4.png": lambda: animated(False), "nine-12x12.png": nine, "quad-8x6.png": quad, "wide-12x4.png": lambda: bands(12, 4, True), "tall-4x12.png": lambda: bands(4, 12, False),
           "tile-4x4.png": tile, "dot-1x1.png": dot, "alpha-8x8.png": alpha, "frame-12x12.png": frame, "ramp-16x16.png": ramp, "turned-6x4.png": turned,
           "dense-300x2.png": dense, "rgb16-4x4.png": rgb16}
@@ -281,6 +289,13 @@ MAKERS.update({
     "srgb-8x6.png": lambda: patches(extra=((b"sRGB", b"\0"),)),
     # A gray of code 192 in PQ (cICP: BT.2020 primaries, ST 2084, full range): about 1000 cd/m2, five times HDR reference white.
     "pq-8x8.png": lambda: png(8, 8, [[(192, 192, 192)] * 8 for _ in range(8)], extra=((b"cICP", bytes((9, 16, 0, 1))),)),
+})
+
+
+MAKERS.update({
+    "both.svg": lambda: svg('width="40" height="20" viewBox="0 0 40 20"'),
+    "ratio.svg": lambda: svg('viewBox="0 0 40 20"'),
+    "fixed.svg": lambda: svg('width="40" height="20"'),
 })
 
 

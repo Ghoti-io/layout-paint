@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-boxes</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="spec" content="css-position-3 §def-cb">
+<meta name="assert" content="The rectangle is the containing block of absolute and fixed boxes inside.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; background: #c00; } .f { position: fixed; left: 5px; top: 5px; width: 10px; height: 10px; background: #00c; } .r { position: relative; left: 30px; top: 10px; width: 40px; height: 30px; background: #080; }
+</style>
+<svg width="160" height="160"><foreignObject x="20" y="30" width="100" height="90"><div xmlns="http://www.w3.org/1999/xhtml" class="r"></div><div xmlns="http://www.w3.org/1999/xhtml" class="a"></div><div xmlns="http://www.w3.org/1999/xhtml" class="f"></div></foreignObject></svg>

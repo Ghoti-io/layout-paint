@@ -46,6 +46,7 @@
 #include "mask.h"
 #include "bordershape.h"
 #include "effects.h"
+#include "svgdoc.h"
 #include "filter.h"
 #include "shadow.h"
 #include "plane.h"
@@ -1674,6 +1675,9 @@ static GLAYPAINT_Result draw_scrollbars(Ctx * c, const GLAY_Fragment * fragment,
  * viewport are read, CSS Scrollbars 1, "Applying" the properties to the viewport). They are not moved by any scroll or clip.
  */
 static GLAYPAINT_Result draw_viewport_scrollbars(Ctx * c) {
+  if (c->painter->embedded) {
+    return GLAYPAINT_OK;
+  }
   const GLAY_Fragment * icb = glay_layout_result_fragment(c->result);
   const GLAY_FragmentScroll * sc = icb ? glay_fragment_scroll(icb) : NULL;
   RRect outer;
@@ -1706,6 +1710,7 @@ static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   surface->count = &count_item_cb;
   surface->ctx = c;
   surface->effects = c->effects;
+  surface->env = c->env;
   surface->clip_text = &text_mask;
   surface->viewport_w = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
   surface->viewport_h = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
@@ -2589,6 +2594,11 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
 static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
   double rgba[4];
   bool have, fallback;
+  if (c->painter->embedded) {
+    /* The content of a foreignObject has no canvas: its root's background is its box's, and nothing of the viewport is painted. */
+    c->root_box = it->box;
+    return GLAYPAINT_OK;
+  }
   GLAYPAINT_Result r = canvas_source(c, it, rgba, &have, &fallback);
   GSHGEOM_Path * path = NULL;
   if (r != GLAYPAINT_OK) {
@@ -2648,11 +2658,18 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   Rect border;
   RRect outer;
   double zoom, bw[4];
-  if (!box || !style || glay_box_force_hidden(box) || !is_visible(c, style)) {
+  if (!box || !style || glay_box_force_hidden(box)) {
     return GLAYPAINT_OK;
   }
   if (glay_context_box_element(c->context, box, &node) != GLAY_OK || !node) {
-    return refuse(c, "replaced-content", "5.13");
+    return refuse(c, "replaced-content", "host");
+  }
+  if (!is_visible(c, style)) {
+    /* An inline `svg` paints a child that says `visibility: visible` though the element itself is hidden. */
+    surface_make(c, c->map[it->node], &surface);
+    if (!glaypaint__nested_replaced(&surface, node)) {
+      return GLAYPAINT_OK;
+    }
   }
   zoom = gmark_css_computed_effective_zoom(style);
   map = c->map[it->node];
@@ -2959,7 +2976,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   }
   g = &c->groups[c->group_count++];
   memset(g, 0, sizeof *g);
-  if (!grouped) {
+  if (!grouped || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {
     return GLAYPAINT_OK;
   }
   if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {

@@ -91,6 +91,7 @@ typedef struct GLAYPAINT_Surface {
       canvas's images take the root element's, whichever element gives the background (CSS Image Animation 1). */
   const GMARK_CSS_Computed_Style * animation_style;
   struct GLAYPAINT_Effects * effects; ///< The `url()` effects of boxes (effects.h).
+  const GLAY_Environment * env;       ///< The environment the layout was made in, which the documents nested in the page share.
 } GLAYPAINT_Surface;
 
 /** What is known of the box whose background and border image are drawn. */
@@ -127,7 +128,8 @@ typedef enum GLAYPAINT_PictureKind {
   GLAYPAINT_PIC_RASTER,   ///< A decoded raster the caller gave.
   GLAYPAINT_PIC_GRADIENT, ///< A gradient function, sized when it is drawn.
   GLAYPAINT_PIC_COLOR,    ///< A flat color: `image(<color>)`.
-  GLAYPAINT_PIC_CROSSFADE ///< A weighted mix of images and colors: `cross-fade()` (crossfade.c).
+  GLAYPAINT_PIC_CROSSFADE, ///< A weighted mix of images and colors: `cross-fade()` (crossfade.c).
+  GLAYPAINT_PIC_SVG        ///< An SVG image the caller gave, lowered at the size it is drawn at (svgdoc.c).
 } GLAYPAINT_PictureKind;
 
 typedef struct GLAYPAINT_GradientSpec GLAYPAINT_GradientSpec;
@@ -150,6 +152,11 @@ typedef struct GLAYPAINT_Picture {
   int rendering;                   ///< The `image-rendering` mode: 0 auto, 1 smooth, 2 pixelated, 3 crisp-edges.
   const GSHSCENE_Resource * prep;  ///< The gradient made for `prep_w` by `prep_h`, kept while tiles are drawn.
   double prep_w, prep_h;
+  unsigned char * svg;             ///< An SVG image: a copy of its bytes.
+  size_t svg_length;
+  double unit;                     ///< An SVG image: device px per CSS px where it is used.
+  double natural_w, natural_h;     ///< An SVG image: its own size in CSS px, 0 for none.
+  const GMARK_CSS_Computed_Style * style; ///< An SVG image: whose color scheme it is loaded with.
 } GLAYPAINT_Picture;
 
 /** The properties, found on first use. NULL on out of memory; sets `*missing` to a property the registry lacks. */

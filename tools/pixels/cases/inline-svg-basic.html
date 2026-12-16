@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-basic</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="An inline svg's shapes are drawn in its box, the box's background under them.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+svg { background: #eee; }
+</style>
+<svg width="140" height="100"><rect x="10" y="10" width="50" height="40" fill="#080"/><path d="M80 10h40v40h-40z" fill="#c00"/></svg>

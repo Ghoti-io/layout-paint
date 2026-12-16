@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-page-style</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="Rules of the page's sheets, selectors that reach from outside included, style the svg's elements over their attributes.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+body rect { fill: #00c; } .g { fill: #080; stroke: #c00; stroke-width: 4px; } #w { display: none; }
+</style>
+<svg width="160" height="160"><rect x="10" y="10" width="40" height="40" fill="red"/><g class="g"><path d="M70 10h40v40h-40z"/></g><path id="w" d="M10 70h40v40h-40z"/></svg>

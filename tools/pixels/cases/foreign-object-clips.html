@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-clips</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="spec" content="css-overflow-3 §overflow-control">
+<meta name="assert" content="The content is clipped to the rectangle by default.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { width: 200px; height: 200px; background: #080; }
+</style>
+<svg width="160" height="160"><foreignObject x="20" y="20" width="60" height="50"><div xmlns="http://www.w3.org/1999/xhtml" class="a"></div></foreignObject></svg>

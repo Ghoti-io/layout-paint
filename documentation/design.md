@@ -685,7 +685,7 @@ All three are built from the shape waist's paths, clips, soft masks and group op
   the inner path; `overflow` clips to the inner path. The inner edge of one
   shape's stroke is no clip the scene has, so that clip is a masked group, and a blend or backdrop filter under it is refused.
 * **`url(#id)`.** `clip-path` and `mask-image` naming a `clipPath` or `mask` element of an inline SVG are built by the vector
-  library's effects lowering; the page's style sheets do not reach into that SVG. A `mask-border-source` naming a mask masks
+  library's effects lowering; the page's cascaded declarations reach into that SVG (section 21). A `mask-border-source` naming a mask masks
   nothing, as both pinned browsers do.
 * **Not built, and who owns it** (5.9.2). `url()` into another document, and a `clip-path` or mask that refers outside its own
   SVG; a blend or `backdrop-filter` inside an `overflow` clip along one `border-shape`. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
@@ -761,3 +761,31 @@ into the longhands); `stroke-linejoin` with `round` after `miter` or `arcs` unde
 `stroke-dash-corner` and `stroke-dash-justify` over a dash pattern; a stroke of an emboldened outline, and of an oblique one under
 a chain that does more than move; a stroke or image on a color glyph; a highlight that sets its own fill or stroke; `slice` of a
 broken element; an area whose element is scrolled or transformed apart from the text; a mark of a line with no box.
+
+## 21. SVG content, foreignObject and embedded documents
+
+`src/svgdoc.c` draws what is a document inside a box.
+
+**Inline `svg`.** An `svg` element of the SVG namespace in the page is lowered by vector from its markup node (the content
+table's `element_node`), at the size of its content box, and clipped to it unless its `overflow` is declared `visible`. The
+page's cascade reaches inside it: the painter gives vector, for each element, the computed values of the SVG properties as
+`!important` author declarations (vector's `host_style`), the inherited ones also for the outermost element so that they come
+from the page's ancestors. The element's own opacity, transform, filter, clip and mask are the box's and are taken off the
+outermost element, so that each applies once.
+
+**`foreignObject`.** Vector calls back with the element and its rectangle. The content table's `foreign` gives the options of a
+layout context whose styled tree is rooted at that element; the rectangle is the containing block
+(`glay_context_layout_embedded`), the viewport stays the page's, and the result is painted by a copy of the painter into a
+display list of its own. Lengths are truncated to layout's 1/64 px and saturated; only a saturated side is reported back as a
+clamp. The embedded root has no canvas, no viewport scrollbar and no group of its own: opacity, transform, clip and mask of the
+element are vector's. A `foreignObject` inside the content is drawn the same way, to a depth of 16.
+
+**`iframe`.** The content table's `frame` gives a laid out document for the content box's size; it is painted and clipped the
+same way.
+
+**SVG images.** A content picture may be an SVG document's bytes with its natural dimensions. It is lowered at the size it is
+drawn at (once per size), so it stays sharp; the root takes that size, and a root with a size and no `viewBox` is given one with
+`preserveAspectRatio="none"`, as both pinned browsers scale it. A border image of one is sliced at its natural size.
+
+**Refused.** `element()` and a URL with a fragment on an SVG image (slice 5.13.1); content the table does not supply, with the
+owner `host`; a document nested past the limit, `limit`; what vector refuses, with its own reason and the owner `vector`.

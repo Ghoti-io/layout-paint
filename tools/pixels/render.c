@@ -49,6 +49,7 @@
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/markup/css.h>
 #include <ghoti.io/markup/html.h>
+#include <ghoti.io/markup/xml.h>
 #include <ghoti.io/markup/tree.h>
 #include <ghoti.io/shape-cpu/shape-cpu.h>
 #include <ghoti.io/shape-scene/shape-scene.h>
@@ -172,6 +173,8 @@ static const GMARK_Tree_Node * content_element(void * user, const char * id, siz
 #include "render_view.h"
 
 #include "render_images.h"
+
+#include "render_nested.h"
 
 #include "render_options.h"
 
@@ -450,6 +453,8 @@ int main(int argc, char ** argv) {
   config.tree_version_user = markup;
   cenv = gmark_css_environment_default();
   cenv.device_pixel_ratio = dpr;
+  cenv.small_viewport.width = cenv.large_viewport.width = cenv.dynamic_viewport.width = atof(argv[4]);
+  cenv.small_viewport.height = cenv.large_viewport.height = cenv.dynamic_viewport.height = atof(argv[5]);
   if (g_ro.forced) {
     /* Forced colors mode (Color Adjust 1): the emulation palette of the theme, which markup's default palette gives. */
     cenv.forced_colors = g_ro.forced == 2 ? GMARK_CSS_FORCED_COLORS_DARK : GMARK_CSS_FORCED_COLORS_LIGHT;
@@ -515,6 +520,10 @@ int main(int argc, char ** argv) {
   co.mode = mode == GMARK_TREE_MODE_QUIRKS           ? GLAY_DOCUMENT_QUIRKS
       : mode == GMARK_TREE_MODE_LIMITED_QUIRKS ? GLAY_DOCUMENT_LIMITED_QUIRKS
                                                : GLAY_DOCUMENT_NO_QUIRKS;
+  g_rn.page = to;
+  g_rn.context = co;
+  g_rn_env = &env;
+  g_rf_template.config = config;
   if (glay_context_create(&co, &context, &error) != GLAY_OK) {
     die(case_path, error.message);
   }
@@ -572,6 +581,11 @@ int main(int argc, char ** argv) {
     content = g_ri_content;
     content.palette_values = &rp_palette_values;
     content.element = &content_element;
+    content.element_node = &rn_element_node;
+    content.foreign = &rn_foreign;
+    content.frame = &rn_frame;
+    rn_fonts(argv[2]);
+    content.svg_fonts = g_rn.fonts;
     content.user = markup;
     po.content = &content;
     po.target_space = g_target;
@@ -663,7 +677,10 @@ done:
   gshscene_list_destroy(list);
   glaypaint_report_destroy(report);
   glaypaint_painter_destroy(painter);
+  rn_free();
   gshscene_store_destroy(store);
+  gvec_fonts_free(g_rn.fonts);
+  gfnt_fontset_free(g_rn.set);
   glay_layout_result_unref(result);
   glay_context_destroy(context);
   glay_markup_tree_destroy(adapter);

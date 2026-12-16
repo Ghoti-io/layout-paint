@@ -48,6 +48,7 @@
 #include <ghoti.io/markup/css/css_registry.h>
 #include <ghoti.io/markup/tree.h>
 #include <ghoti.io/shape-scene/shape-scene.h>
+#include <ghoti.io/vector/fonts.h>
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -110,6 +111,16 @@ typedef struct GLAYPAINT_ContentImage {
    * version, as the fields of the options are: it is zero, `normal`, for a caller that does not read it.
    */
   int animation;
+  /**
+   * An SVG image: the document's bytes (XML, or gzip), instead of `raster`, valid until the content callback is called again or the
+   * painting ends. The painter loads it with the size it is drawn at as its viewport, lowers it and keeps a copy of nothing past
+   * the painting. It loads no resource outside the bytes, as an image does in a browser. Added after the first version: a caller
+   * that does not set it (it is zero) has a raster picture.
+   */
+  const void * svg;
+  size_t svg_length; ///< The bytes of `svg`.
+  /** The SVG image's natural dimensions in CSS px (CSS Images 3, 4.2; `svg`), each 0 for none; `natural_ratio` is width over height. */
+  double natural_width, natural_height, natural_ratio;
 } GLAYPAINT_ContentImage;
 
 /** @brief The `base-palette` of a `@font-palette-values` rule (CSS Fonts 4, 9.2). */
@@ -139,6 +150,18 @@ typedef struct GLAYPAINT_PaletteValues {
   const GLAYPAINT_PaletteOverride * overrides; ///< In the rule's order: where an index repeats, the last is used.
   size_t override_count;
 } GLAYPAINT_PaletteValues;
+
+/**
+ * @brief The layout of the document a nested browsing context (an `iframe`) shows, which the caller made (and lays out again when the
+ * frame's size changes), painted as a picture of its own in the frame's content box.
+ */
+typedef struct GLAYPAINT_Frame {
+  size_t size;                        ///< sizeof of this struct as the painter compiled it.
+  GLAY_Context * context;             ///< The context of the frame's document.
+  const GLAY_LayoutResult * result;   ///< Its layout at the frame's viewport (the content box, in CSS px).
+  const GLAY_Environment * environment; ///< The environment it was laid out in; its viewport is the frame's.
+  const GLAY_StyledTree * tree;       ///< The tree of the context.
+} GLAYPAINT_Frame;
 
 /**
  * @brief The content table: what the caller gives the painter to draw where layout only measured (CSS Images 3; the HTML
@@ -178,6 +201,22 @@ typedef struct GLAYPAINT_Content {
    * version, as the fields above are: NULL, or a `size` that stops short of it, names no element.
    */
   const GMARK_Tree_Node * (*element)(void * user, const char * id, size_t length);
+  /** The markup node of a styled-tree node, or NULL: what an inline `svg` element is drawn from. Added after the first version, as are the fields below. */
+  const GMARK_Tree_Node * (*element_node)(void * user, GLAY_Node node);
+  /** The fonts the text of SVG (inline and images) is drawn with; NULL: SVG text is refused. They outlive the painting. */
+  const GVEC_Fonts * svg_fonts;
+  /**
+   * The content of a `foreignObject`: the options of a layout context whose styled tree is rooted at `element`, the `foreignObject`
+   * (markup's adapter with its `root` option, over the page's styles), with the fonts and the rest the page's context has. The painter
+   * makes the context, lays it out in the element's rectangle (glay_context_layout_embedded()) and paints it. The tree must stay
+   * valid until the painting ends. `*found` false: the content is refused by name.
+   */
+  GLAYPAINT_Result (*foreign)(void * user, const GMARK_Tree_Node * element, GLAY_ContextOptions * out, bool * found);
+  /**
+   * The document an `iframe` element (`element`) shows in a content box of `width` by `height` CSS px, laid out by the caller.
+   * `*found` false: the frame shows nothing (a diagnostic of kind MISSING).
+   */
+  GLAYPAINT_Result (*frame)(void * user, GLAY_Node element, double width, double height, GLAYPAINT_Frame * out, bool * found);
 } GLAYPAINT_Content;
 
 /**

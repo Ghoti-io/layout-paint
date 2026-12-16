@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-background-size</title>
+<meta name="spec" content="css-backgrounds-3 §background-size">
+<meta name="assert" content="An SVG image drawn at another size than its own is drawn again at that size.">
+<meta name="pixel-image" content="both.svg 898aff32547d5d13c6dbdab3db478b85bce46db2ad3720ec648074abaac3b34e">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { position: absolute; left: 20px; top: 20px; width: 160px; height: 120px; background: url(/images/both.svg) 0 0 / 120px 60px no-repeat; }
+</style>
+<div class=a></div>

@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-img-no-viewbox-stretched</title>
+<meta name="spec" content="css-images-3 §the-object-fit">
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="An SVG image drawn at another ratio than its own.">
+<meta name="pixel-image" content="fixed.svg 73123623e6f42d271b041feabcc8b968f140f8f75fd36fec899a4d24ed4b082b">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+img { position: absolute; left: 20px; top: 20px; width: 80px; height: 100px; }
+</style>
+<img src="/images/fixed.svg" alt="">

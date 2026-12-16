@@ -49,6 +49,10 @@ typedef struct RiImage {
   int orientation;
   double resolution; ///< Image pixels per CSS px, from the file's pixel density; 0 for none.
   bool loaded;
+  /** An SVG image: its bytes and natural dimensions in CSS px (0: none), in place of the rasters above. */
+  char * svg;
+  size_t svg_length;
+  double natural_w, natural_h, ratio;
 } RiImage;
 
 static RiImage g_ri[RI_MAX];
@@ -110,10 +114,68 @@ static void ri_animation_frames(RiImage * ri) {
   }
 }
 
+static const char * ri_attribute(const GMARK_Tree_Node * e, const char * name, size_t * length);
+
+/** A length attribute of an SVG root that gives a natural size: a number or `px`, else 0 (a percentage gives none). */
+static double ri_svg_length(const GMARK_Tree_Node * e, const char * name) {
+  size_t length = 0;
+  const char * v = ri_attribute(e, name, &length);
+  char text[32], * end = NULL;
+  double d;
+  if (!v || !length || length >= sizeof text) {
+    return 0;
+  }
+  memcpy(text, v, length);
+  text[length] = '\0';
+  d = strtod(text, &end);
+  return d > 0 && (!*end || strcmp(end, "px") == 0) ? d : 0;
+}
+
+/** The natural dimensions of an `svg` element (SVG 2, 8.2; CSS Images 3, 4.2): its `width` and `height`, and the ratio of the two or
+    of `viewBox`. */
+static void ri_svg_natural(const GMARK_Tree_Node * e, double * w, double * h, double * ratio) {
+  size_t length = 0;
+  const char * v = ri_attribute(e, "viewBox", &length);
+  char text[128];
+  double x, y, vw, vh;
+  *w = ri_svg_length(e, "width");
+  *h = ri_svg_length(e, "height");
+  *ratio = *w > 0 && *h > 0 ? *w / *h : 0;
+  if (*ratio == 0 && v && length < sizeof text) {
+    memcpy(text, v, length);
+    text[length] = '\0';
+    for (char * c = text; *c; c++) {
+      *c = *c == ',' ? ' ' : *c;
+    }
+    if (sscanf(text, "%lf %lf %lf %lf", &x, &y, &vw, &vh) == 4 && vw > 0 && vh > 0) {
+      *ratio = vw / vh;
+    }
+  }
+}
+
+/** An SVG image of the corpus's files. */
+static bool ri_svg_load(RiImage * ri, const char * path) {
+  GMARK_XML_Parse_Options po = gmark_xml_parse_options_default();
+  GMARK_XML_Error error;
+  GMARK_Tree_Document * tree = NULL;
+  memset(&error, 0, sizeof error);
+  ri->svg = read_file(path, &ri->svg_length);
+  if (gmark_xml_parse(ri->svg, ri->svg_length, &po, &tree, &error) != GMARK_XML_OK) {
+    return false;
+  }
+  ri_svg_natural(gmark_tree_document_element(tree), &ri->natural_w, &ri->natural_h, &ri->ratio);
+  gmark_tree_document_free(tree);
+  return true;
+}
+
 /** The picture `/images/NAME` names, decoded once; NULL when it is not one of the corpus's files or fails to decode. */
 static RiImage * ri_find(const char * url, size_t length) {
   char name[96], path[4200];
   size_t n;
+  const char * hash = memchr(url, '#', length);
+  if (hash) {
+    length = (size_t)(hash - url); /* a fragment is not part of the file's name */
+  }
   if (length < 8 || memcmp(url, "/images/", 8) != 0 || length - 8 >= sizeof name || memchr(url + 8, '/', length - 8)) {
     return NULL;
   }
@@ -142,6 +204,10 @@ static RiImage * ri_find(const char * url, size_t length) {
       return NULL;
     }
     fclose(f);
+    if (n > 4 && strcmp(name + n - 4, ".svg") == 0) {
+      ri->loaded = ri_svg_load(ri, path);
+      return ri->loaded ? ri : NULL;
+    }
     data = read_file(path, &bytes);
     if (gimg_stream_create_memory(data, bytes, &stream) == GIMG_OK && gimg_doc_load(stream, NULL, &diag, &ri->doc) == GIMG_OK &&
         gimg_doc_item_count(ri->doc) >= 1 && gimg_item_decode(gimg_doc_item(ri->doc, 0), NULL, &ri->raster) == GIMG_OK && ri->raster) {
@@ -181,7 +247,29 @@ static const char * ri_attribute(const GMARK_Tree_Node * e, const char * name, s
   return a.value;
 }
 
+static void ri_describe_natural(double w, double h, double ratio, GLAY_Replaced * out) {
+  bool clamped = false;
+  out->has_natural_width = w > 0;
+  out->has_natural_height = h > 0;
+  out->has_natural_ratio = ratio > 0;
+  if (w > 0) {
+    out->natural_width = glay_unit_from_raw((int64_t)(w * 64), &clamped);
+  }
+  if (h > 0) {
+    out->natural_height = glay_unit_from_raw((int64_t)(h * 64), &clamped);
+  }
+  if (ratio > 0) {
+    out->ratio_width = w > 0 && h > 0 ? w : ratio;
+    out->ratio_height = w > 0 && h > 0 ? h : 1;
+  }
+  out->version = 1;
+}
+
 static void ri_describe(const RiImage * ri, GLAY_Replaced * out) {
+  if (ri->svg) {
+    ri_describe_natural(ri->natural_w, ri->natural_h, ri->ratio, out);
+    return;
+  }
   uint32_t w = gimg_raster_width(ri->raster), h = gimg_raster_height(ri->raster);
   bool clamped = false;
   out->has_natural_width = out->has_natural_height = out->has_natural_ratio = true;
@@ -207,12 +295,24 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
   (void)user;
   (void)error;
   *is_replaced = false;
-  /* An inline `svg` of no size only holds what `url(#id)` names: it is a replaced element with nothing to show, as its
-     children are not boxes of the page. */
-  if (local && strcmp(local, "svg") == 0 && (src = ri_attribute(element, "width", &length)) && length == 1 && *src == '0') {
+  if (local && strcmp(local, "svg") == 0 && gmark_tree_element_namespace(element) &&
+      strcmp(gmark_tree_element_namespace(element), "http://www.w3.org/2000/svg") == 0) {
+    double w = 0, h = 0, ratio = 0;
     *is_replaced = true;
-    out->has_natural_width = out->has_natural_height = true;
-    out->version = 1;
+    ri_svg_natural(element, &w, &h, &ratio);
+    /* One of no size only holds what `url(#id)` names: its natural size is 0 by 0. */
+    if ((src = ri_attribute(element, "width", &length)) && length == 1 && *src == '0') {
+      out->has_natural_width = out->has_natural_height = true;
+      out->version = 1;
+      return GLAY_OK;
+    }
+    ri_describe_natural(w, h, ratio, out);
+    return GLAY_OK;
+  }
+  if (local && strcmp(local, "iframe") == 0) {
+    *is_replaced = true;
+    ri_describe_natural(300, 150, 0, out);
+    out->has_natural_ratio = false;
     return GLAY_OK;
   }
   if (!local || strcmp(local, "img") != 0) {
@@ -264,6 +364,15 @@ static void ri_fill(const RiImage * ri, GLAYPAINT_ContentImage * out) {
   memset(out, 0, sizeof *out);
   out->size = sizeof *out;
   out->animation = animation;
+  if (ri->svg) {
+    out->svg = ri->svg;
+    out->svg_length = ri->svg_length;
+    out->natural_width = ri->natural_w;
+    out->natural_height = ri->natural_h;
+    out->natural_ratio = ri->ratio;
+    out->key = 1;
+    return;
+  }
   out->raster = animation == GLAYPAINT_ANIMATION_STOPPED ? ri->stopped : animation == GLAYPAINT_ANIMATION_PAUSED ? ri->paused :
       animation == GLAYPAINT_ANIMATION_RUNNING ? ri->running : ri->playing;
   out->orientation = ri->orientation;
@@ -296,7 +405,7 @@ static GLAYPAINT_Result ri_content_image(void * user, const char * url, size_t l
   return GLAYPAINT_OK;
 }
 
-static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL};
+static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL, NULL, NULL, NULL, NULL};
 
 static void ri_free(void) {
   for (size_t i = 0; i < g_ri_count; i++) {
@@ -305,5 +414,6 @@ static void ri_free(void) {
       gimg_raster_destroy(g_ri[i].extra[k]);
     }
     gimg_doc_destroy(g_ri[i].doc);
+    free(g_ri[i].svg);
   }
 }

@@ -37,7 +37,7 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
   reference       NAME: with an analytic oracle, the case whose recordings are this case's expected picture (a page of
                   the same picture built from features the browsers draw, the way a specification's own examples are
                   drawn: a border masked by boxes in the page's color). The case it names is an ordinary case.
-  pixel-image     "NAME.png SHA256": a picture of tools/pixels/images/ the case uses (repeatable); the file is checked against
+  pixel-image     "NAME.png SHA256" (or .svg): a picture of tools/pixels/images/ the case uses (repeatable); the file is checked against
                   the digest, so a picture cannot change under a recording
   top-layer       "modal ID" or "popover ID" (repeatable): the dialog or popover with that id is shown (showModal(),
                   showPopover()) before the picture is taken, so that it is in the top layer
@@ -88,7 +88,7 @@ DECLARATIONS = {
     "oracle": re.compile(r"^(both|chromium|firefox|analytic)( .+)?$"),
     "pixel-blank": re.compile(r"^yes$"),
     "reference": re.compile(r"^[a-z0-9][a-z0-9-]*$"),
-    "pixel-image": re.compile(r"^[a-z0-9][a-z0-9-]*\.png [0-9a-f]{64}$"),
+    "pixel-image": re.compile(r"^[a-z0-9][a-z0-9-]*\.(png|svg) [0-9a-f]{64}$"),
     "top-layer": re.compile(r"^(modal|popover) [A-Za-z][A-Za-z0-9_-]*$"),
     "scrollbar-thickness": re.compile(r"^[0-9]+(\.[0-9]+)? [0-9]+(\.[0-9]+)?$"),
     "scrollbar-buttons": re.compile(r"^yes$"),

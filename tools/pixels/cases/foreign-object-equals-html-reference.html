@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-equals-html-reference</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="assert" content="The content of a foreignObject is painted as the same subtree laid out in a box of the same rectangle is.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.box { position: absolute; left: 20px; top: 30px; width: 100px; height: 90px; overflow: hidden; }
+.a { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; background: #c00; } .r { position: relative; left: 30px; top: 10px; width: 50%; height: 30%; background: #080; } .t { opacity: 0.6; transform: translate(10px, 5px); width: 40px; height: 20px; background: #00c; }
+</style>
+<div class="box"><div class="r"></div><div class="t"></div><div class="a"></div></div>

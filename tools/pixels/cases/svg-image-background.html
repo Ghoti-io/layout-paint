@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-background</title>
+<meta name="spec" content="css-images-3 §default-sizing">
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="An SVG image as a background at its natural size, repeated.">
+<meta name="pixel-image" content="both.svg 898aff32547d5d13c6dbdab3db478b85bce46db2ad3720ec648074abaac3b34e">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { position: absolute; left: 20px; top: 20px; width: 110px; height: 70px; background: url(/images/both.svg); }
+</style>
+<div class=a></div>

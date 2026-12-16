@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-background-ratio</title>
+<meta name="spec" content="css-backgrounds-3 §background-size">
+<meta name="spec" content="css-images-3 §default-sizing">
+<meta name="assert" content="An image of a ratio and no size is contained in the positioning area.">
+<meta name="pixel-image" content="ratio.svg c2dae866b68854f7479f46eabbdd10e3ab5eb7f79271f193208fb949abecdb1c">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { position: absolute; left: 20px; top: 20px; width: 120px; height: 100px; background: url(/images/ratio.svg) no-repeat; }
+</style>
+<div class=a></div>

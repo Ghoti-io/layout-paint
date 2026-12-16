@@ -733,3 +733,11 @@ Recorded in the pinned Chromium; the pinned Firefox draws no `border-shape`.
 - `overflow` clips to the stroke's inner edge, or to the second shape.
 - Neither browser reads a `text-shadow` spread or `inset`; `text-shadow-spread` and `text-shadow-inset` are analytic.
 
+
+## 28. foreignObject, inline SVG and SVG images
+
+The cases `foreign-object-*`, `inline-svg-*`, `svg-image-*` and `iframe-basic`. Both browsers agree on every one except the
+background of the `foreignObject` element itself: Chromium paints it over the rectangle, Firefox paints nothing
+(`foreign-object-background`, followed to Chromium). Both browsers scale an SVG image that has a size and no `viewBox` to the
+box it is drawn in, each axis on its own (`svg-image-img-no-viewbox-stretched`), and slice an SVG border image at its natural
+size.
