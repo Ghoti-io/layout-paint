@@ -44,6 +44,10 @@
 
 #include "page.h"
 
+#include <ghoti.io/vector/codec.h>
+#include <ghoti.io/vector/lower.h>
+#include <ghoti.io/vector/stream.h>
+
 static GLAY_Unit css_px(const char * text) {
   char * end = NULL;
   long v = strtol(text, &end, 10);
@@ -92,6 +96,73 @@ static void write_pam(const char * path, const GIMG_Raster * raster) {
   }
 }
 
+/*
+ * A web-platform-tests page that is an SVG document: the document is the vector library's, so it is loaded and lowered as one, in a viewport
+ * of the view's size, with the files under the tests' root for its images.
+ */
+static int render_svg(const char * path, int width, int height, double dpr, const char * fonts_dir, const char * out) {
+  size_t length = 0;
+  char * text = read_file(path, &length);
+  char base[4096];
+  const char * slash = strrchr(path, '/');
+  GVEC_Stream * stream = NULL;
+  GVEC_Doc * doc = NULL;
+  GVEC_Diagnostics diagnostics;
+  GVEC_Load_Options load;
+  GVEC_Lower_Options lower;
+  GSHSCENE_Store * store = NULL;
+  GSHSCENE_List * list = NULL;
+  GIMG_Raster * raster = NULL;
+  Page page;
+  int status;
+  snprintf(base, sizeof base, "%.*s", slash ? (int)(slash - path) : 1, slash ? path : ".");
+  rn_fonts(fonts_dir);
+  gvec_diagnostics_init(&diagnostics, NULL);
+  memset(&load, 0, sizeof load);
+  load.viewport_width = width;
+  load.viewport_height = height;
+  if (gvec_stream_create_memory(text, length, &stream) != GVEC_OK || gvec_doc_load(stream, &load, &diagnostics, &doc) != GVEC_OK) {
+    die("the SVG document does not load", path);
+  }
+  if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK || gshscene_list_create(NULL, NULL, store, &list) != GSHSCENE_OK) {
+    die("the scene store", NULL);
+  }
+  memset(&lower, 0, sizeof lower);
+  lower.store = store;
+  lower.fonts = g_rn.fonts;
+  lower.image_root = g_wpt_root;
+  lower.image_base = base;
+  if (gvec_doc_lower_list(doc, &lower, list, &diagnostics) != GVEC_OK || gshscene_list_close(list) != GSHSCENE_OK) {
+    die("the SVG document does not lower", path);
+  }
+  status = 0;
+  for (size_t i = 0; i < diagnostics.count; i++) {
+    const GVEC_Diagnostic * d = &diagnostics.items[i];
+    if (d->code == GVEC_DIAG_LOWER_REFUSED) {
+      fprintf(stderr, "refused: %s (owner vector)\n", d->element);
+      status = EXIT_REFUSED;
+    }
+  }
+  memset(&page, 0, sizeof page);
+  if (!glay_unit_from_px((double)width, &page.vw, &(bool){false}) || !glay_unit_from_px((double)height, &page.vh, &(bool){false})) {
+    die("the view", path);
+  }
+  page.dpr = dpr;
+  if (!status && !(status = page_raster(&page, list, &raster))) {
+    on_white(raster);
+    write_pam(out, raster);
+  }
+  gimg_raster_destroy(raster);
+  gshscene_list_destroy(list);
+  gshscene_store_destroy(store);
+  gvec_doc_free(doc);
+  gvec_stream_destroy(stream);
+  gvec_diagnostics_destroy(&diagnostics);
+  rn_free();
+  free(text);
+  return status;
+}
+
 int main(int argc, char ** argv) {
   Page page;
   const char * case_path;
@@ -129,6 +200,11 @@ int main(int argc, char ** argv) {
   }
   load_fonts(argv[1], argv[2]);
   g_wpt_root = getenv("GLAYPAINT_WPT_ROOT"); /* the pictures and linked sheets of a web-platform-tests page (wpt.py) */
+  if (g_wpt_root && strlen(case_path) > 4 && strcmp(case_path + strlen(case_path) - 4, ".svg") == 0) {
+    status = render_svg(case_path, atoi(argv[4]), atoi(argv[5]), dpr, argv[2], argv[7]);
+    unload_fonts();
+    return status;
+  }
   html = read_file(case_path, &html_length);
   {
     /* page_close() puts the target back to sRGB, so the arguments' is read above it. */

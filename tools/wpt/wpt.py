@@ -85,8 +85,6 @@ def discover(root, paths):
 
 def not_runnable(path, text):
     """Why a page cannot be run here at all, or None."""
-    if path.endswith(".svg"):
-        return "svg-document"
     if "reftest-wait" in text or re.search(r"<(?:\w+:)?script\b", text, re.I):
         return "script"
     if re.search(r"-print\.|/print/", path):
