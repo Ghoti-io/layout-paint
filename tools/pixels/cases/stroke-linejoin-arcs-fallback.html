@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stroke-linejoin-arcs-fallback</title>
+<meta name="spec" content="fill-stroke-3 §stroke-linejoin">
+<meta name="assert" content="Arcs past the limit fall back to a bevel.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="stroke-linejoin-arcs-fallback-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; color: #fff; stroke-color: #000; stroke-width: 20px; stroke-linejoin: arcs; stroke-miterlimit: 1.2; }
+</style>
+<div class=t>X</div>

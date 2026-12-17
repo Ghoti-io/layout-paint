@@ -816,8 +816,15 @@ afresh between two of them; `justify` scales the dashes, the gaps or both so tha
 or each segment's space between corner dashes, taking the nearer of stretching and compressing where neither is named and the
 gaps where neither dashes nor gaps is (the text leaves that default open).
 
+**Line joins** (`stroke-linejoin`). The scene's joins are the round, the bevel, the miter, the clipped miter and the clipped
+arcs. `miter round`, `arcs round` and `arcs fallback` are a beveled stroke with each corner filled over it (`src/join.c`). A
+rounded corner is the largest circle that touches both stroke edges and the cut the miter limit makes: the text says "cropped as
+for bevel" with "a filled arc tangent to the truncated stroke edges", and this reading makes a limit of 1 the round join, as the
+text has it for an omitted first word. `arcs` follows the curvature of the two segments at the vertex, and is a miter where
+both are straight. A dashed stroke has a corner only where a dash passes through the vertex.
+
 **Refused, slice 5.12.1:** the `fill` and `stroke` shorthands (markup computes them as the SVG properties and does not expand them
-into the longhands); `stroke-linejoin` with `round` after `miter` or `arcs` under a limit above 1, and `arcs fallback`.
+into the longhands).
 
 ## 21. SVG content, foreignObject and embedded documents
 

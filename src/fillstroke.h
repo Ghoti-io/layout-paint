@@ -28,6 +28,7 @@
 #ifndef GHOTI_IO_GLAYPAINT_FILLSTROKE_H
 #define GHOTI_IO_GLAYPAINT_FILLSTROKE_H
 
+#include "join.h"
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "paintimg.h"
@@ -50,6 +51,7 @@ typedef struct GLAYPAINT_TextPaint {
   double legacy_rgba[4];      ///< `-webkit-text-stroke-color`.
   GSHSCENE_Stroke_Style stroke; ///< The stroke's geometry (join, cap, miter limit, alignment, dashes); the width is per layer.
   double * dashes;            ///< Owned: `stroke.dashes`.
+  GLAYPAINT_Corner corner;    ///< A join the scene has none of: `stroke.join` is then the bevel the corners are added to.
   double dash_corner;         ///< `stroke-dash-corner` in device px; below 0: none.
   unsigned dash_justify;      ///< GLAYPAINT_JUSTIFY_* of `stroke-dash-justify`; 0: none.
   size_t layers;              ///< How many stroke layers (0 is the top).

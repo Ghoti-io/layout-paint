@@ -249,3 +249,5 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 187-turned-backdrop-blur-unmasked	backdrop-filter-blur-turned	src/lower.c	r = round_rect_mask(c, &surface, &outer, map, &mask);	(void)round_rect_mask;
 188-corner-dash-of-no-length	stroke-dash-corner	src/fillstroke.c	p->dash_corner = c > 0 ? c : 0;	p->dash_corner = 0;
 189-justify-gaps-unscaled	stroke-dash-justify	src/fillstroke.c	fg = fmax(0, (each - dashes) / gaps);	fg = 1;
+190-miter-round-left-beveled	stroke-linejoin-miter-round	src/fillstroke.c	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK : !arcs ? GLAYPAINT_CORNER_NONE
+191-arcs-fallback-mitered	stroke-linejoin-arcs-fallback	src/join.c	if (kind == GLAYPAINT_CORNER_ARCS_FALLBACK) {	if (0) {

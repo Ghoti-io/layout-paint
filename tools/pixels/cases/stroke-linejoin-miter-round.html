@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stroke-linejoin-miter-round</title>
+<meta name="spec" content="fill-stroke-3 §stroke-linejoin">
+<meta name="assert" content="A miter past the limit is cut there and rounded to touch both edges and the cut.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="stroke-linejoin-miter-round-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; color: #fff; stroke-color: #000; stroke-width: 20px; stroke-linejoin: miter round; stroke-miterlimit: 1.2; }
+</style>
+<div class=t>X</div>

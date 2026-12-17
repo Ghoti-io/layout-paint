@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stroke-linejoin-arcs-fallback-ref</title>
+<meta name="spec" content="fill-stroke-3 §stroke-linejoin">
+<meta name="assert" content="The picture stroke-linejoin-arcs-fallback must draw.">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+div { position: absolute; }
+#o { left: 20px; top: 20px; width: 60px; height: 60px; background: #000; clip-path: polygon(10px 0, 50px 0, 60px 10px, 60px 50px, 50px 60px, 10px 60px, 0 50px, 0 10px); }
+#i { left: 40px; top: 40px; width: 20px; height: 20px; background: #fff; }
+</style>
+<div id=o></div><div id=i></div>

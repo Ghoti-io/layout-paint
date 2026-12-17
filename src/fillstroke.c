@@ -168,37 +168,31 @@ static double stroke_width_at(const GLAYPAINT_Text * t, const GMARK_CSS_Computed
   return w;
 }
 
-static GLAYPAINT_Result read_join(GLAYPAINT_Text * t, const GMARK_CSS_Value * v, GSHSCENE_Stroke_Style * s) {
+static void read_join(const GMARK_CSS_Value * v, GSHSCENE_Stroke_Style * s, GLAYPAINT_Corner * corner) {
   /* [ crop | arcs | miter ] || [ bevel | round | fallback ]: an omitted first part is `crop`, an omitted second `fallback`. */
   const bool arcs = has_word(v, "arcs"), miter = has_word(v, "miter"), bevel = has_word(v, "bevel"), round = has_word(v, "round");
   if (!arcs && !miter) {
     s->join = round ? GSHSCENE_STROKE_JOIN_ROUND : GSHSCENE_STROKE_JOIN_BEVEL;
   }
-  else if (round) {
-    if (s->miter_limit > 1.0) {
-      /* A corner cut at the limit and then rounded: the scene has no such join. */
-      return t->h.refuse(t->h.user, "stroke-linejoin", "5.12.1");
-    }
-    s->join = GSHSCENE_STROKE_JOIN_ROUND;
+  else if (round && !(s->miter_limit > 1.0)) {
+    s->join = GSHSCENE_STROKE_JOIN_ROUND; /* cut at a limit of 1 and rounded is the round join */
+  }
+  else if (round || (arcs && !bevel)) {
+    s->join = GSHSCENE_STROKE_JOIN_BEVEL;
+    *corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK : arcs ? GLAYPAINT_CORNER_ARCS_ROUND : GLAYPAINT_CORNER_MITER_ROUND;
   }
   else if (arcs) {
     s->join = GSHSCENE_STROKE_JOIN_ARCS;
-    if (!bevel) {
-      /* `arcs fallback` falls back to a bevel past the limit; the scene's arcs join is clipped there. */
-      return t->h.refuse(t->h.user, "stroke-linejoin", "5.12.1");
-    }
   }
   else {
     s->join = bevel ? GSHSCENE_STROKE_JOIN_MITER_CLIP : GSHSCENE_STROKE_JOIN_MITER;
   }
-  return GLAYPAINT_OK;
 }
 
 static GLAYPAINT_Result read_geometry(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, GLAYPAINT_TextPaint * p) {
   GSHSCENE_Stroke_Style * s = &p->stroke;
   const double zoom = gmark_css_computed_effective_zoom(style);
   const GMARK_CSS_Value * v;
-  GLAYPAINT_Result r;
   v = value_of(t, style, t->p.stroke_miterlimit);
   if (v && v->kind == GMARK_CSS_VAL_NUMBER) {
     s->miter_limit = v->number < 1.0 ? 1.0 : v->number > 65536.0 ? 65536.0 : v->number;
@@ -214,9 +208,7 @@ static GLAYPAINT_Result read_geometry(GLAYPAINT_Text * t, const GMARK_CSS_Comput
   }
   else {
     s->alignment = glaypaint__is_keyword(v, "outset") ? GSHSCENE_STROKE_ALIGN_OUTSIDE : GSHSCENE_STROKE_ALIGN_CENTER;
-    if ((r = read_join(t, value_of(t, style, t->p.stroke_linejoin), s)) != GLAYPAINT_OK) {
-      return r;
-    }
+    read_join(value_of(t, style, t->p.stroke_linejoin), s, &p->corner);
   }
   v = value_of(t, style, t->p.stroke_dasharray);
   if (v && !glaypaint__is_keyword(v, "none")) {
@@ -712,9 +704,90 @@ static GLAYPAINT_Result runs_pattern(DashRuns * r, const GLAYPAINT_TextPaint * p
   return res;
 }
 
+/** The unit tangent at an end of a segment (`last`: at its end), and the curvature there. */
+static void tangent(const GSHGEOM_Curve * curve, size_t n, bool last, double * tx, double * ty, double * k) {
+  GSHGEOM_Point q[4];
+  double len = 0;
+  size_t i;
+  for (size_t j = 0; j < n; j++) {
+    q[j] = curve->p[last ? n - 1 - j : j];
+  }
+  *tx = *ty = *k = 0;
+  for (i = 1; i < n && !(len = hypot(q[i].x - q[0].x, q[i].y - q[0].y)); i++) {
+  }
+  if (!(len > 0)) {
+    return;
+  }
+  *tx = (q[i].x - q[0].x) / len;
+  *ty = (q[i].y - q[0].y) / len;
+  if (i == 1 && n > 2) {
+    *k = (double)(n - 2) / (double)(n - 1) * ((q[1].x - q[0].x) * (q[2].y - q[1].y) - (q[1].y - q[0].y) * (q[2].x - q[1].x)) / (len * len * len);
+  }
+  if (last) {
+    *tx = -*tx; /* walked backward: the direction flips, and so does the sense of the turn */
+    *ty = -*ty;
+    *k = -*k;
+  }
+}
+
+/** Whether a dash passes through the point `at` of a subpath of length `total`: a corner is painted only there. */
+static bool passes(const DashRuns * runs, double at, double total) {
+  const double e = total * 1e-9;
+  for (size_t i = 0; i < runs->count; i++) {
+    const double a = runs->at[2 * i], b = runs->at[2 * i + 1];
+    if ((a < at - e && b > at + e) || (b > total + e && at + total > a + e && at + total < b - e)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The corners of a subpath the scene has no join for, filled over its beveled stroke, under the same map and in the same paint. */
+static GLAYPAINT_Result corners(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GSHSCENE_Stroke_Style * style,
+    const GLAYPAINT_Vertex * at, const double * where, size_t count, const DashRuns * runs, double total, const GSHGEOM_Map * m,
+    const GSHSCENE_Paint * paint) {
+  double points[2 * GLAYPAINT_CORNER_POINTS];
+  const double half = style->alignment == GSHSCENE_STROKE_ALIGN_OUTSIDE ? style->width : style->width / 2;
+  for (size_t v = 0; v < count; v++) {
+    GSHGEOM_Path * path = NULL;
+    const GSHSCENE_Resource * res = NULL;
+    GSHGEOM_Result g;
+    GLAYPAINT_Result r;
+    size_t n;
+    if (style->dash_count && !passes(runs, where[v], total)) {
+      continue;
+    }
+    if (!(n = glaypaint__corner(p->corner, &at[v], half, style->miter_limit, points))) {
+      continue;
+    }
+    g = gshgeom_path_create(NULL, NULL, 2, &path);
+    for (size_t i = 0; g == GSHGEOM_OK && i < n; i++) {
+      const GSHGEOM_Point q = {points[2 * i], points[2 * i + 1], 0};
+      g = i ? gshgeom_path_line_to(path, q) : gshgeom_path_move_to(path, q);
+    }
+    if (g == GSHGEOM_OK) {
+      g = gshgeom_path_close(path);
+    }
+    if (g != GSHGEOM_OK) {
+      gshgeom_path_destroy(path);
+      return g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+    }
+    r = scene(gshscene_store_intern_path(t->h.store, path, &res));
+    gshgeom_path_destroy(path);
+    if (r == GLAYPAINT_OK && (r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
+      r = scene(gshscene_list_fill(t->h.list, res, m, GSHGEOM_FILL_NONZERO, paint, 0, 0.0));
+    }
+    gshscene_resource_release(res);
+    if (r != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
 /** One subpath, `path`, whose segments have the lengths `seg`, stroked with its own dash array. */
 static GLAYPAINT_Result dash_subpath(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GSHSCENE_Stroke_Style * base, GSHGEOM_Path * path,
-    const double * seg, size_t segments, bool closed, const GSHGEOM_Map * m, const GSHSCENE_Paint * paint) {
+    const double * seg, const GLAYPAINT_Vertex * ends, size_t segments, bool closed, const GSHGEOM_Map * m, const GSHSCENE_Paint * paint) {
   const GLAYPAINT_Allocator * al = &t->h.painter->allocator;
   DashRuns runs = {al, NULL, 0, 0};
   GSHSCENE_Stroke_Style style = *base;
@@ -728,7 +801,10 @@ static GLAYPAINT_Result dash_subpath(GLAYPAINT_Text * t, const GLAYPAINT_TextPai
   if (!(total > 0)) {
     return GLAYPAINT_OK;
   }
-  if (p->dash_corner < 0) {
+  if (!style.dash_count) {
+    r = GLAYPAINT_OK;
+  }
+  else if (p->dash_corner < 0) {
     r = runs_pattern(&runs, p, 0, total);
   }
   else {
@@ -779,6 +855,43 @@ static GLAYPAINT_Result dash_subpath(GLAYPAINT_Text * t, const GLAYPAINT_TextPai
       r = scene(gshscene_list_stroke(t->h.list, res, sres, m, paint, 0, 0.0));
     }
   }
+  if (r == GLAYPAINT_OK && !style.dash_count) {
+    r = scene(gshscene_store_intern_path(t->h.store, path, &res));
+    if (r == GLAYPAINT_OK) {
+      r = scene(gshscene_store_intern_stroke_style(t->h.store, &style, &sres));
+    }
+    if (r == GLAYPAINT_OK && (r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
+      r = scene(gshscene_list_stroke(t->h.list, res, sres, m, paint, 0, 0.0));
+    }
+  }
+  if (r == GLAYPAINT_OK && p->corner != GLAYPAINT_CORNER_NONE) {
+    /* The vertices: each segment's end with the next one's start, the last with the first of a closed subpath. */
+    GLAYPAINT_Vertex * v = al->malloc_fn(al->ctx, segments * sizeof *v);
+    double * where = al->malloc_fn(al->ctx, segments * sizeof *where);
+    size_t count = 0;
+    if (!v || !where) {
+      r = GLAYPAINT_ERR_OOM;
+    }
+    for (size_t i = 0; r == GLAYPAINT_OK && i < segments; i++) {
+      if (i + 1 < segments || closed) {
+        const GLAYPAINT_Vertex * in = &ends[2 * i + 1], * out = &ends[2 * ((i + 1) % segments)];
+        double upto = 0;
+        for (size_t k = 0; k <= i; k++) {
+          upto += seg[k];
+        }
+        v[count] = *in;
+        v[count].out_x = out->out_x;
+        v[count].out_y = out->out_y;
+        v[count].out_k = out->out_k;
+        where[count++] = upto < total * (1 - 1e-9) ? upto : 0;
+      }
+    }
+    if (r == GLAYPAINT_OK) {
+      r = corners(t, p, &style, v, where, count, &runs, total, m, paint);
+    }
+    al->free_fn(al->ctx, v);
+    al->free_fn(al->ctx, where);
+  }
   gshscene_resource_release(res);
   gshscene_resource_release(sres);
   al->free_fn(al->ctx, array);
@@ -797,6 +910,7 @@ static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_Te
   GSHSCENE_Paint opaque = *paint;
   GSHGEOM_Path * src = NULL, * one = NULL;
   double * seg = NULL;
+  GLAYPAINT_Vertex * ends = NULL; /* two for each segment: its start, then its end */
   size_t segments = 0, elements;
   GLAYPAINT_Result r = sheared_path(run, &src);
   if (r != GLAYPAINT_OK) {
@@ -804,7 +918,9 @@ static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_Te
   }
   elements = gshgeom_path_element_count(src);
   opaque.rgba[3] = 1.0;
-  if (!(seg = al->malloc_fn(al->ctx, (elements + 1) * sizeof *seg))) {
+  seg = al->malloc_fn(al->ctx, (elements + 1) * sizeof *seg);
+  ends = al->malloc_fn(al->ctx, (elements + 1) * 2 * sizeof *ends);
+  if (!seg || !ends) {
     r = GLAYPAINT_ERR_OOM;
   }
   if (r == GLAYPAINT_OK) {
@@ -812,6 +928,7 @@ static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_Te
   }
   if (r != GLAYPAINT_OK) {
     al->free_fn(al->ctx, seg);
+    al->free_fn(al->ctx, ends);
     gshgeom_path_destroy(src);
     return r;
   }
@@ -839,7 +956,17 @@ static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_Te
                                          : gshgeom_path_quadratic_to(one, e.curve.p[1], e.curve.p[2]);
       }
       if (l > 0) {
-        seg[segments++] = l; /* a segment of no length has no corner of its own */
+        /* A segment of no length has no corner of its own. */
+        const size_t n = e.verb == GSHGEOM_VERB_CUBIC ? 4 : e.verb == GSHGEOM_VERB_QUADRATIC ? 3 : 2;
+        GLAYPAINT_Vertex * a = &ends[2 * segments], * b = &ends[2 * segments + 1];
+        memset(a, 0, 2 * sizeof *a);
+        a->x = e.curve.p[0].x;
+        a->y = e.curve.p[0].y;
+        b->x = e.curve.p[n - 1].x;
+        b->y = e.curve.p[n - 1].y;
+        tangent(&e.curve, n, false, &a->out_x, &a->out_y, &a->out_k);
+        tangent(&e.curve, n, true, &b->in_x, &b->in_y, &b->in_k);
+        seg[segments++] = l;
       }
     }
     if (g != GSHGEOM_OK) {
@@ -852,7 +979,7 @@ static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_Te
       end = gshgeom_path_element(src, i + 1, &next) == GSHGEOM_OK && next.verb == GSHGEOM_VERB_MOVE;
     }
     if (end && one) {
-      r = dash_subpath(t, p, style, one, seg, segments, closed, &m, &opaque);
+      r = dash_subpath(t, p, style, one, seg, ends, segments, closed, &m, &opaque);
       gshgeom_path_destroy(one);
       one = NULL;
     }
@@ -860,6 +987,11 @@ static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_Te
   gshgeom_path_destroy(one);
   gshgeom_path_destroy(src);
   al->free_fn(al->ctx, seg);
+  al->free_fn(al->ctx, ends);
+  if (r == GLAYPAINT_OK && p->corner != GLAYPAINT_CORNER_NONE && style->alignment == GSHSCENE_STROKE_ALIGN_OUTSIDE &&
+      (r = push(t, 1.0, GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
+    r = pop(t, fill_shapes(t, run, &opaque, false)); /* a corner of a hole turns into the glyph, which an outset stroke never covers */
+  }
   return pop(t, r);
 }
 
@@ -876,7 +1008,7 @@ static GLAYPAINT_Result stroke_outline(GLAYPAINT_Text * t, const GLAYPAINT_TextP
     gshscene_stroke_style_init(&style);
   }
   style.width = width;
-  if (style.dash_count && (p->dash_corner >= 0 || p->dash_justify)) {
+  if (!p->legacy_width && (p->corner != GLAYPAINT_CORNER_NONE || (style.dash_count && (p->dash_corner >= 0 || p->dash_justify)))) {
     return stroke_by_subpath(t, p, run, &style, paint);
   }
   if (run->oblique && (run->chain.a != 1 || run->chain.b != 0 || run->chain.c != 0 || run->chain.d != 1)) {
