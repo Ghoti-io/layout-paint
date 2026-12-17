@@ -851,9 +851,15 @@ same way.
 drawn at (once per size), so it stays sharp; the root takes that size, and a root with a size and no `viewBox` is given one with
 `preserveAspectRatio="none"`, as both pinned browsers scale it. A border image of one is sliced at its natural size.
 
-**Refused.** `element()` and a URL with a fragment on an SVG image (slice 5.13.1); content the table does not supply, with the
+**Refused.** content the table does not supply, with the
 owner `host`; a document nested past the limit, `limit`; what vector refuses, with its own reason and the owner `vector`.
 
 **URL fragments of SVG images.** The fragment of the URL an SVG image was fetched by (a view, an `svgView(...)` or a `:target`)
 goes to `GVEC_Load_Options::fragment`: from the URL for an image a style names, and from `GLAYPAINT_ContentImage::svg_fragment`
 for one the caller's content gives.
+
+**`element(#id)`** (CSS Images 4, and its `-moz-` spelling where markup reads it) paints the named element's subtree into a
+picture of its border box and draws that as an image. The painting is the lowering itself with everything outside the subtree
+left out and the ancestors' clips opened wide; the element's own transform and its ancestors' effects are not part of it. An id
+that names nothing rendered, and an element asked for inside its own painting, draws nothing.
+

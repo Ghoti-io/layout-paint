@@ -437,6 +437,20 @@ static GLAYPAINT_Result clip_pop(Ctx * c) {
   return from_scene(gshscene_list_clip_pop(c->list));
 }
 
+/** Whether `box` is not part of what is being painted: with `element()`, everything but the element and what is in it. */
+static bool outside(const Ctx * c, const GLAY_Box * box) {
+  const GLAYPAINT_Element * e = c->painter->element;
+  if (!e) {
+    return false;
+  }
+  for (; box; box = glay_box_parent(box)) {
+    if (box == e->box) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /** Pop what the clip node `id` pushed: a scene clip, or the masked group of a `border-shape` of one shape. */
 static GLAYPAINT_Result node_pop(Ctx * c, size_t id) {
   return c->clip_group && c->clip_group[id] ? glaypaint__group_pop(c->list) : clip_pop(c);
@@ -717,6 +731,12 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
         return GLAYPAINT_OK;
       }
     }
+  }
+  if (c->painter->element && outside(c, glay_fragment_box(n->fragment))) {
+    rr.r.x = rr.r.y = -1e6; /* an ancestor's clip is not part of the element: one that cuts nothing keeps the stack */
+    rr.r.w = rr.r.h = 2e6;
+    memset(rr.c, 0, sizeof rr.c);
+    rr.shaped = false;
   }
   if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
@@ -3140,7 +3160,7 @@ static GLAYPAINT_Result box_surface(Ctx * c, const GLAY_PaintItem * it, const GM
 static GLAYPAINT_Result clip_frame_begin(Ctx * c, const GLAY_PaintItem * it) {
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
   static const bool kinds[2] = {false, true};
-  if (!style || it->node >= c->node_count) {
+  if (!style || it->node >= c->node_count || outside(c, it->box)) {
     return GLAYPAINT_OK;
   }
   for (int k = 0; k < 2; k++) {
@@ -3203,7 +3223,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   }
   g = &c->groups[c->group_count++];
   memset(g, 0, sizeof *g);
-  if (!grouped || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {
+  if (!grouped || outside(c, it->box) || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {
     return GLAYPAINT_OK;
   }
   if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {
@@ -4164,6 +4184,24 @@ static GLAYPAINT_Result walk(Ctx * c) {
     if (it->box && (r = sweep(c, (const GMARK_CSS_Computed_Style *)glay_box_style(it->box))) != GLAYPAINT_OK) {
       return r;
     }
+    {
+      GLAYPAINT_Element * e = c->painter->element;
+      if (e && !e->found && it->box == e->box && it->node < c->node_count) {
+        const Rect b = device_border_box(c, it);
+        const Aff m = c->map[it->node];
+        e->found = true;
+        e->x = b.x;
+        e->y = b.y;
+        e->w = b.w;
+        e->h = b.h;
+        e->map[0] = m.a;
+        e->map[1] = m.b;
+        e->map[2] = m.c;
+        e->map[3] = m.d;
+        e->map[4] = m.e;
+        e->map[5] = m.f;
+      }
+    }
     switch (it->kind) {
       case GLAY_PAINT_CONTEXT_BEGIN:
         if ((r = frame_push(c)) == GLAYPAINT_OK && (r = clip_frame_begin(c, it)) == GLAYPAINT_OK) {
@@ -4193,16 +4231,16 @@ static GLAYPAINT_Result walk(Ctx * c) {
         }
         break;
       case GLAY_PAINT_CANVAS:
-        r = draw_canvas(c, it);
+        r = c->painter->element ? GLAYPAINT_OK : draw_canvas(c, it);
         break;
       case GLAY_PAINT_DECORATIONS:
-        r = draw_decorations(c, it);
+        r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);
         break;
       case GLAY_PAINT_CONTENT:
-        r = draw_content(c, it);
+        r = outside(c, it->box) ? GLAYPAINT_OK : draw_content(c, it);
         break;
       case GLAY_PAINT_TEXT:
-        r = text_line(c, it);
+        r = outside(c, it->box) ? GLAYPAINT_OK : text_line(c, it);
         break;
       case GLAY_PAINT_OUTLINES: {
         size_t from = c->frame_count ? c->frames[c->frame_count - 1] : 0;
@@ -4242,7 +4280,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
     }
     c->open_count--;
   }
-  return draw_viewport_scrollbars(c);
+  return c->painter->element ? GLAYPAINT_OK : draw_viewport_scrollbars(c);
 }
 
 GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_LayoutResult * result,
@@ -4253,6 +4291,9 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
   GLAY_Error gerror;
   memset(&c, 0, sizeof c);
   memset(&gerror, 0, sizeof gerror);
+  painter->context = context;
+  painter->result = result;
+  painter->environment = environment;
   c.painter = painter;
   c.context = context;
   c.result = result;

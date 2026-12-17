@@ -132,7 +132,8 @@ typedef enum GLAYPAINT_PictureKind {
   GLAYPAINT_PIC_GRADIENT, ///< A gradient function, sized when it is drawn.
   GLAYPAINT_PIC_COLOR,    ///< A flat color: `image(<color>)`.
   GLAYPAINT_PIC_CROSSFADE, ///< A weighted mix of images and colors: `cross-fade()` (crossfade.c).
-  GLAYPAINT_PIC_SVG        ///< An SVG image the caller gave, lowered at the size it is drawn at (svgdoc.c).
+  GLAYPAINT_PIC_SVG,       ///< An SVG image the caller gave, lowered at the size it is drawn at (svgdoc.c).
+  GLAYPAINT_PIC_ELEMENT    ///< `element()`: the element's painting, in `prep`, of `w` by `h` device px.
 } GLAYPAINT_PictureKind;
 
 typedef struct GLAYPAINT_GradientSpec GLAYPAINT_GradientSpec;

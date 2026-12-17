@@ -88,7 +88,20 @@ struct GLAYPAINT_Painter {
   bool embedded;                           ///< Painting the content of a `foreignObject` (svgdoc.c): no canvas of its own.
   const GLAY_Box * embedded_root;          ///< Then the root's box, whose effects the SVG element already applies.
   int nesting;                             ///< How many documents deep this painting is (`foreignObject`, `iframe`).
+  GLAY_Context * context;                  ///< The layout being painted, for `element()`; set by glaypaint__lower().
+  const GLAY_LayoutResult * result;
+  const GLAY_Environment * environment;
+  struct GLAYPAINT_Element * element;      ///< While painting one element as an image: that element; NULL otherwise.
 };
+
+/** An element being painted as an image (`element()`): the lowering draws its subtree alone, and says where it was. */
+typedef struct GLAYPAINT_Element {
+  const GLAY_Box * box;
+  const struct GLAYPAINT_Element * outer; ///< The element whose painting asked for this one: a chain that may not repeat.
+  bool found;                             ///< An item of the box was met; what follows holds its border box.
+  double x, y, w, h;                      ///< Device px, in the box's own plane.
+  double map[6];                          ///< From there to the target.
+} GLAYPAINT_Element;
 
 /** Free what image.c keeps in the painter (a no-op for a painter that never drew an image). */
 void glaypaint__images_free(GLAYPAINT_Painter * painter);

@@ -1131,6 +1131,105 @@ static GLAYPAINT_Result resolve_image_fn(const GLAYPAINT_Surface * s, const GMAR
   return GLAYPAINT_OK;
 }
 
+/** The box under `box` whose element has the id `id`, the first in tree order. */
+static const GLAY_Box * box_of_id(const GLAY_Box * box, const char * id, size_t length) {
+  for (; box; box = glay_box_next_sibling(box)) {
+    const GMARK_Tree_Node * node = glay_box_node(box);
+    const GLAY_Box * found;
+    GMARK_Tree_Attribute at;
+    if (node && gmark_tree_element_get_attribute(node, NULL, "id", &at) && at.value_length == length && !memcmp(at.value, id, length)) {
+      return box;
+    }
+    if ((found = box_of_id(glay_box_first_child(box), id, length))) {
+      return found;
+    }
+  }
+  return NULL;
+}
+
+/**
+ * `element(#id)` (CSS Images 4): the element of that id, painted as it is without its own transform and its ancestors' effects,
+ * at the size of its border box. An id that names nothing that is rendered, and an element asked for by its own painting, is an
+ * invalid image, which draws nothing.
+ */
+static GLAYPAINT_Result resolve_element(const GLAYPAINT_Surface * s, const GMARK_CSS_Value * v, GLAYPAINT_Picture * out) {
+  GLAYPAINT_Painter child = *s->painter;
+  GLAYPAINT_Element element;
+  const GMARK_CSS_Value * a = v->child_count ? &v->children[0] : NULL;
+  const GLAY_Fragment * root = child.result ? glay_layout_result_fragment(child.result) : NULL;
+  GSHSCENE_List * list = NULL, * placed = NULL;
+  const GSHSCENE_Resource * picture = NULL;
+  GLAYPAINT_Error error;
+  GLAYPAINT_Result r;
+  GSHSCENE_Result sr;
+  const char * id;
+  size_t length;
+  if (!a || !root || !a->text.data) {
+    return GLAYPAINT_OK;
+  }
+  id = a->text.data;
+  length = a->text.length;
+  if (length && *id == '#') {
+    id++;
+    length--;
+  }
+  memset(&element, 0, sizeof element);
+  element.box = box_of_id(glay_fragment_box(root), id, length);
+  element.outer = child.element;
+  for (const GLAYPAINT_Element * e = element.outer; e; e = e->outer) {
+    if (e->box == element.box) {
+      return GLAYPAINT_OK;
+    }
+  }
+  if (!element.box) {
+    return GLAYPAINT_OK;
+  }
+  if (child.nesting >= 8) {
+    return glaypaint_report_refuse(s->report, "element-nesting", "limit");
+  }
+  child.nesting++;
+  child.element = &element;
+  if (gshscene_list_create(NULL, NULL, s->store, &list) != GSHSCENE_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  memset(&error, 0, sizeof error);
+  r = glaypaint__lower(&child, child.context, child.result, child.environment, s->store, list, s->report, &error);
+  s->painter->images = child.images;
+  if (r == GLAYPAINT_OK && element.found && element.w > 0 && element.h > 0) {
+    /* What was drawn is where the element is on the page; the picture is in the element's own space, from its corner. */
+    const double * m = element.map;
+    const double det = m[0] * m[3] - m[1] * m[2];
+    if (det != 0) {
+      const GSHGEOM_Map back = glaypaint__aff_map((GLAYPAINT_Aff){m[3] / det, -m[1] / det, -m[2] / det, m[0] / det,
+          (m[2] * m[5] - m[3] * m[4]) / det - element.x, (m[1] * m[4] - m[0] * m[5]) / det - element.y});
+      if ((sr = gshscene_list_close(list)) == GSHSCENE_OK && (sr = gshscene_store_intern_picture(s->store, list, &picture)) == GSHSCENE_OK) {
+        sr = gshscene_list_create(NULL, NULL, s->store, &placed);
+      }
+      if (sr == GSHSCENE_OK && (sr = gshscene_list_instance(placed, picture, &back, 0, 0.0)) == GSHSCENE_OK &&
+          (sr = gshscene_list_close(placed)) == GSHSCENE_OK) {
+        sr = gshscene_store_intern_picture(s->store, placed, &out->prep);
+      }
+      if (sr != GSHSCENE_OK) {
+        r = sr == GSHSCENE_ERR_OOM ? GLAYPAINT_ERR_OOM : sr == GSHSCENE_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : GLAYPAINT_ERR_INTERNAL;
+      }
+      else {
+        out->kind = GLAYPAINT_PIC_ELEMENT;
+        out->has_w = out->has_h = out->has_ratio = true;
+        out->w = element.w;
+        out->h = element.h;
+        out->ratio = element.w / element.h;
+        out->unit = 1;
+        out->prep_w = element.w;
+        out->prep_h = element.h;
+      }
+    }
+  }
+  gshscene_resource_release(picture);
+  gshscene_list_destroy(placed);
+  gshscene_list_destroy(list);
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
     const GMARK_CSS_Value * v, GLAYPAINT_Picture * out) {
   GLAYPAINT_Result r;
@@ -1171,7 +1270,7 @@ GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const G
       return glaypaint__crossfade_resolve(s, style, zoom, v, out);
     }
     if (fn_is(v, "element") || fn_is(v, "-moz-element")) {
-      return glaypaint_report_refuse(s->report, "element()", "5.13.1");
+      return resolve_element(s, v, out);
     }
     if (fn_is(v, "paint")) {
       return glaypaint_report_refuse(s->report, "paint()", "9");
@@ -1316,7 +1415,7 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
   if (!(size_w > 0 && size_h > 0 && pic->unit > 0)) {
     return GLAYPAINT_OK;
   }
-  if (!pic->prep || pic->prep_w != size_w || pic->prep_h != size_h) {
+  if (pic->kind == GLAYPAINT_PIC_SVG && (!pic->prep || pic->prep_w != size_w || pic->prep_h != size_h)) {
     if (pic->prep) {
       gshscene_resource_release(pic->prep);
       pic->prep = NULL;
@@ -1346,7 +1445,9 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
       return GLAYPAINT_OK;
     }
   }
-  m = glaypaint__aff_map(glaypaint__aff_compose(fill_map, glaypaint__aff_compose(to_local, glaypaint__aff_scale(pic->unit, pic->unit))));
+  /* An SVG image is lowered at the size drawn; an element's painting is scaled to it. */
+  m = glaypaint__aff_map(glaypaint__aff_compose(fill_map, glaypaint__aff_compose(to_local, pic->kind == GLAYPAINT_PIC_SVG
+      ? glaypaint__aff_scale(pic->unit, pic->unit) : glaypaint__aff_scale(size_w / pic->w, size_h / pic->h))));
   if ((r = glaypaint__clip_round_rect(s, fill_map, &edge)) != GLAYPAINT_OK) {
     return r;
   }
@@ -1372,6 +1473,7 @@ GLAYPAINT_Result glaypaint__picture_draw(const GLAYPAINT_Surface * s, GLAYPAINT_
     case GLAYPAINT_PIC_GRADIENT:
       return draw_gradient(s, fill_map, pic, size_w, size_h, to_local, clip, NULL);
     case GLAYPAINT_PIC_SVG:
+    case GLAYPAINT_PIC_ELEMENT:
       return draw_svg(s, fill_map, pic, size_w, size_h, to_local, clip, window);
     case GLAYPAINT_PIC_CROSSFADE:
       return glaypaint__crossfade_draw(s, fill_map, pic, size_w, size_h, to_local, clip, window);

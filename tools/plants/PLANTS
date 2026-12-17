@@ -251,3 +251,4 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 189-justify-gaps-unscaled	stroke-dash-justify	src/fillstroke.c	fg = fmax(0, (each - dashes) / gaps);	fg = 1;
 190-miter-round-left-beveled	stroke-linejoin-miter-round	src/fillstroke.c	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK : !arcs ? GLAYPAINT_CORNER_NONE
 191-arcs-fallback-mitered	stroke-linejoin-arcs-fallback	src/join.c	if (kind == GLAYPAINT_CORNER_ARCS_FALLBACK) {	if (0) {
+192-element-image-draws-the-page	element-image	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);	r = draw_decorations(c, it);
