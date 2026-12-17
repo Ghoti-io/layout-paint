@@ -246,3 +246,4 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 184-fill-area-moves-with-the-text	fill-image-transformed-text	src/fillstroke.c	  if ((r = t->h.surface(t->h.user, at, &surface)) != GLAYPAINT_OK) {	  (void)at;\n  if ((r = t->h.surface(t->h.user, run->glyphs->node, &surface)) != GLAYPAINT_OK) {
 185-slice-area-is-the-fragment	fill-image-break-slice	src/fillstroke.c	      memcpy(rects.rect, rects.whole, sizeof rects.rect);	      (void)0;
 186-backdrop-outside-the-ancestor-clip	backdrop-filter-overflow-clip	src/lower.c	(r = activate(c, node)) != GLAYPAINT_OK	(r = activate(c, c->clip_parent[node])) != GLAYPAINT_OK
+187-turned-backdrop-blur-unmasked	backdrop-filter-blur-turned	src/lower.c	r = round_rect_mask(c, &surface, &outer, map, &mask);	(void)round_rect_mask;

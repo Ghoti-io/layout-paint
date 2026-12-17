@@ -448,17 +448,14 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
       spatial = true;
       if (backdrop) {
         /* A backdrop's blur takes the edge of the clipped, transformed border box as its edge, mirrored (Filter Effects 2, "Filtering and
-           Clipping"). Where the map turns the box off the axes, the edge is a quadrilateral the scene cannot mirror at. */
+           Clipping"). A box turned off the axes is filtered in a space of its own (backdrop_draw gives the identity there), so that its
+           border box is a rectangle to mirror at; one that is still turned here has no such space. */
         const GLAYPAINT_Aff * m = &s->map;
         double x0, y0, x1, y1;
-        if (!((m->b == 0 && m->c == 0) || (m->a == 0 && m->d == 0))) {
-          r = glaypaint_report_refuse(s->report, prop, "5.9.2");
-          goto done;
-        }
-        x0 = m->a * box->x + m->c * box->y + m->e;
-        y0 = m->b * box->x + m->d * box->y + m->f;
-        x1 = m->a * (box->x + box->w) + m->c * (box->y + box->h) + m->e;
-        y1 = m->b * (box->x + box->w) + m->d * (box->y + box->h) + m->f;
+        { double xs[4], ys[4]; x0 = y0 = 1e30; x1 = y1 = -1e30;
+          for (int i = 0; i < 4; i++) { double px = box->x + (i & 1 ? box->w : 0), py = box->y + (i & 2 ? box->h : 0);
+            xs[i] = m->a*px + m->c*py + m->e; ys[i] = m->b*px + m->d*py + m->f;
+            x0 = xs[i] < x0 ? xs[i] : x0; x1 = xs[i] > x1 ? xs[i] : x1; y0 = ys[i] < y0 ? ys[i] : y0; y1 = ys[i] > y1 ? ys[i] : y1; } }
         p->edge_mode = GSHSCENE_FILTER_EDGE_MIRROR;
         p->subregion_mask = 0xF;
         p->subregion[0] = x0 < x1 ? x0 : x1;

@@ -2962,6 +2962,32 @@ static GLAYPAINT_Result backdrop_clips_push(Ctx * c, size_t node, size_t * ids, 
   return r;
 }
 
+/** The alpha mask of the rounded rectangle `rr` through `map`: the clip of a result whose source the clip must not cut. */
+static GLAYPAINT_Result round_rect_mask(Ctx * c, const GLAYPAINT_Surface * s, const RRect * rr, Aff map, const GSHSCENE_Resource ** out) {
+  static const double white[4] = {1, 1, 1, 1};
+  GSHSCENE_List * list = NULL, * outer = c->list;
+  GSHGEOM_Path * path = NULL;
+  GLAYPAINT_Result r;
+  if (gshscene_list_create(NULL, NULL, c->store, &list) != GSHSCENE_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  if ((r = path_new(c, &path)) == GLAYPAINT_OK) {
+    if ((r = path_add_rrect(path, rr)) != GLAYPAINT_OK) {
+      gshgeom_path_destroy(path);
+    }
+    else {
+      c->list = list;
+      r = fill_path(c, path, GSHGEOM_FILL_NONZERO, white, map);
+      c->list = outer;
+    }
+  }
+  if (r != GLAYPAINT_OK) {
+    gshscene_list_destroy(list);
+    return r;
+  }
+  return glaypaint__alpha_mask(s, list, out);
+}
+
 /**
  * `backdrop-filter`: what is behind the element, inside its border edge, is processed by the filter before the element is drawn.
  * The scene's backdrop group takes the picture the page has painted so far in the group it is in, which is why this is drawn
@@ -2979,7 +3005,7 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
   const double none[4] = {0, 0, 0, 0};
   const GSHSCENE_Resource * mask = NULL;
   size_t * ids = NULL, pushed = 0, node;
-  bool masked, extra = false;
+  bool masked, turned, extra = false;
   GLAYPAINT_Result r, q;
   x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
   y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
@@ -3028,14 +3054,27 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
       r = refuse(c, "border-shape", "5.9.2"); /* two masked clips: a group takes one mask */
     }
   }
+  /* A clip cuts the backdrop before the filter reads it, which an upright box's mirrored edge never notices. A turned box's edge is
+     its bounds, so its own outline is a mask on the result instead. */
+  turned = !((map.b == 0 && map.c == 0) || (map.a == 0 && map.d == 0));
+  if (r == GLAYPAINT_OK && turned) {
+    if (mask) {
+      r = refuse(c, "border-shape", "5.9.2"); /* two masks: a group takes one */
+    }
+    else {
+      r = round_rect_mask(c, &surface, &outer, map, &mask);
+    }
+  }
   if (r == GLAYPAINT_OK && (r = count_item(c)) == GLAYPAINT_OK &&
-      (r = glaypaint__clip_round_rect(&surface, surface.map, &geometry.border)) == GLAYPAINT_OK) {
+      (turned || (r = glaypaint__clip_round_rect(&surface, surface.map, &geometry.border)) == GLAYPAINT_OK)) {
     r = glaypaint__filter_group_push(c->list, res, mask, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
     if (r == GLAYPAINT_OK) {
       r = glaypaint__group_pop(c->list);
     }
-    q = glaypaint__clip_pop(&surface);
-    r = r != GLAYPAINT_OK ? r : q;
+    if (!turned) {
+      q = glaypaint__clip_pop(&surface);
+      r = r != GLAYPAINT_OK ? r : q;
+    }
   }
   while (pushed) {
     q = node_pop(c, ids[--pushed]);
