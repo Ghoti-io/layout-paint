@@ -881,6 +881,8 @@ object-view-box-auto-size	6842722b70ef495b	5fb8ea6ebc7eff13
 object-view-box-contain	0deb74c478f234c2	c2aef371add55ebd
 object-view-box-cover	0f6ab7b232da84ca	206dfc0bc8e6404b
 object-view-box-empty	2d2d5289186dda86	05f9f116a2b8361d
+object-view-box-empty-natural	ad17d6eef6a962b3	5ae135fb44be0a93
+object-view-box-empty-natural-ref	ad17d6eef6a962b3	5ae135fb44be0a93
 object-view-box-empty-ref	2d2d5289186dda86	05f9f116a2b8361d
 object-view-box-inset-fill	2258233eadb7ee9e	5bb523ec5f09bd95
 object-view-box-none	995830fedbc4504b	5b6cd7a6cb06389d

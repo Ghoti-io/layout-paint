@@ -676,6 +676,7 @@ object-position-edge-offset	0	0	40000	0
 object-position-keywords	0	0	40000	0
 object-position-length	0	0	40000	0
 object-position-percent	0	0	40000	0
+object-view-box-empty-natural-ref	0	0	40000	0
 object-view-box-empty-ref	0	0	40000	0
 offset-anchor	11	15	40000	1
 offset-none	0	0	40000	0
