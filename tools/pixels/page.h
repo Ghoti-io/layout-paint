@@ -1,0 +1,754 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * The page the harnesses paint: from HTML through markup, the cascade and layout to the painter and shape-cpu. The renderer of the pixel
+ * gate, the tests of the whole stack and the fuzz target include this; nothing here is installed.
+ */
+
+#ifndef GHOTI_IO_GLAYPAINT_HARNESS_PAGE_H
+#define GHOTI_IO_GLAYPAINT_HARNESS_PAGE_H
+
+#include <ghoti.io/font/blob.h>
+#include <ghoti.io/font/face.h>
+#include <ghoti.io/image/image.h>
+#include <ghoti.io/layout-paint/layout-paint.h>
+#include <ghoti.io/layout/layout.h>
+#include <ghoti.io/layout/paint.h>
+#include <ghoti.io/markup/css.h>
+#include <ghoti.io/markup/html.h>
+#include <ghoti.io/markup/xml.h>
+#include <ghoti.io/markup/tree.h>
+#include <ghoti.io/shape-cpu/shape-cpu.h>
+#include <ghoti.io/shape-scene/shape-scene.h>
+#include <ghoti.io/shape-scene/sink.h>
+
+#include <errno.h>
+#include <setjmp.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+enum { EXIT_REFUSED = 3, MAX_FAMILIES = 24, MAX_LISTS = 16 };
+
+/* A harness that goes on after a page fails (the tests, the fuzz target) arms `g_die`; the renderer leaves it unarmed and exits. */
+static jmp_buf g_die;
+static bool g_die_armed;
+static bool g_die_quiet;
+
+static _Noreturn void die(const char * what, const char * why) {
+  if (!g_die_quiet) {
+    fprintf(stderr, "render: %s%s%s\n", what, why ? ": " : "", why ? why : "");
+  }
+  if (g_die_armed) {
+    longjmp(g_die, 1);
+  }
+  exit(2);
+}
+
+static void * xrealloc(void * p, size_t n) {
+  void * q = realloc(p, n ? n : 1);
+  if (!q) {
+    die("out of memory", NULL);
+  }
+  return q;
+}
+
+static char * read_file(const char * path, size_t * len) {
+  FILE * f = fopen(path, "rb");
+  char * data = NULL;
+  size_t n = 0, cap = 0;
+  if (!f) {
+    die(path, strerror(errno));
+  }
+  for (;;) {
+    size_t got;
+    if (n == cap) {
+      cap = cap ? cap * 2 : 4096;
+      data = (char *)xrealloc(data, cap);
+    }
+    got = fread(data + n, 1, cap - n, f);
+    n += got;
+    if (got == 0) {
+      break;
+    }
+  }
+  if (ferror(f)) {
+    die(path, "read error");
+  }
+  fclose(f);
+  *len = n;
+  return data;
+}
+
+/* ---- the fonts: the pinned families, by name ---- */
+/* ---- the top layer: what `<meta name="top-layer" content="modal ID">` (or `popover ID`) declares ---- */
+
+typedef struct TopEntry {
+  const GMARK_Tree_Node * node;
+  bool modal;
+} TopEntry;
+
+static TopEntry g_top[16];
+static size_t g_top_count;
+
+static const TopEntry * top_of(const GMARK_Tree_Node * n) {
+  for (size_t i = 0; i < g_top_count; i++) {
+    if (g_top[i].node == n) {
+      return &g_top[i];
+    }
+  }
+  return NULL;
+}
+
+/* An element of the top layer gets the `overlay: auto` of the user agent (CSS Positioned Layout 4). */
+static bool top_in_layer(void * user, GMARK_CSS_Element_Handle element) {
+  (void)user;
+  return top_of((const GMARK_Tree_Node *)element) != NULL;
+}
+
+/* The `:modal` and `:popover-open` states showModal() and showPopover() give. */
+static uint64_t top_state(void * user, const GMARK_Tree_Node * element) {
+  const TopEntry * t = top_of(element);
+  (void)user;
+  return !t ? 0 : t->modal ? GMARK_CSS_STATE_MODAL : GMARK_CSS_STATE_POPOVER_OPEN;
+}
+
+static const GMARK_Tree_Node * top_element(void * user, size_t index) {
+  (void)user;
+  return index < g_top_count ? g_top[index].node : NULL;
+}
+
+static GMARK_Tree_Node * next_in_document(GMARK_Tree_Node * n) {
+  GMARK_Tree_Node * next = gmark_tree_node_first_child(n);
+  while (!next && n) {
+    next = gmark_tree_node_next_sibling(n);
+    if (!next) {
+      n = gmark_tree_node_parent(n);
+    }
+  }
+  return next;
+}
+
+static GMARK_Tree_Node * element_by_id(GMARK_Tree_Document * markup, const char * id, size_t length) {
+  for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
+    GMARK_Tree_Attribute a;
+    if (gmark_tree_node_kind(n) == GMARK_TREE_KIND_ELEMENT && gmark_tree_element_get_attribute(n, NULL, "id", &a) &&
+        a.value_length == length && memcmp(a.value, id, length) == 0) {
+      return n;
+    }
+  }
+  return NULL;
+}
+
+/* The element a `url(#id)` of an effect names. */
+static const GMARK_Tree_Node * content_element(void * user, const char * id, size_t length) {
+  return element_by_id((GMARK_Tree_Document *)user, id, length);
+}
+
+/* The element `url`#`id` names in another document: an SVG file of the corpus's images, parsed once. */
+static const GMARK_Tree_Node * content_document_element(void * user, const char * url, size_t url_length, const char * id, size_t length) {
+  static GMARK_Tree_Document * other;
+  static char other_path[256];
+  char path[256];
+  (void)user;
+  if (url_length < 2 || url_length > 100 || memcmp(url, "/images/", 8) != 0) {
+    return NULL;
+  }
+  snprintf(path, sizeof path, "tools/pixels%.*s", (int)url_length, url);
+  if (!other || strcmp(path, other_path) != 0) {
+    size_t size = 0;
+    char * data = read_file(path, &size);
+    GMARK_XML_Error error;
+    memset(&error, 0, sizeof error);
+    if (gmark_xml_parse(data, size, NULL, &other, &error) != GMARK_XML_OK) {
+      die(path, "markup's XML parser refused it");
+    }
+    free(data);
+    strcpy(other_path, path);
+  }
+  return element_by_id(other, id, length);
+}
+
+#include "render_view.h"
+
+#include "render_images.h"
+
+#include "render_nested.h"
+
+#include "render_options.h"
+
+/* Shows what the case declares in the top layer, before any style is computed: a modal dialog gets the `open`
+   attribute showModal() sets; a popover needs none, its state is `:popover-open`. */
+static void read_top_layer(GMARK_Tree_Document * markup, const char * file) {
+  g_top_count = 0;
+  for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
+    GMARK_Tree_Attribute name, content;
+    const char * local;
+    char text[128], kind[16], id[64];
+    GMARK_Tree_Node * e;
+    if (gmark_tree_node_kind(n) != GMARK_TREE_KIND_ELEMENT) {
+      continue;
+    }
+    local = gmark_tree_element_local_name(n);
+    if (!local || strcmp(local, "meta") != 0 || !gmark_tree_element_get_attribute(n, NULL, "name", &name) ||
+        name.value_length != 9 || memcmp(name.value, "top-layer", 9) != 0 ||
+        !gmark_tree_element_get_attribute(n, NULL, "content", &content)) {
+      continue;
+    }
+    if (content.value_length >= sizeof text) {
+      die("a top-layer declaration is too long", file);
+    }
+    memcpy(text, content.value, content.value_length);
+    text[content.value_length] = '\0';
+    if (sscanf(text, "%15s %63s", kind, id) != 2 || (strcmp(kind, "modal") != 0 && strcmp(kind, "popover") != 0) ||
+        !(e = element_by_id(markup, id, strlen(id))) || g_top_count == sizeof g_top / sizeof g_top[0]) {
+      die("not a top-layer declaration", file);
+    }
+    g_top[g_top_count].node = e;
+    g_top[g_top_count].modal = strcmp(kind, "modal") == 0;
+    g_top_count++;
+    if (strcmp(kind, "modal") == 0 && gmark_tree_element_set_attribute(e, NULL, NULL, "open", "", 0) != GMARK_TREE_OK) {
+      die("could not open a dialog", file);
+    }
+  }
+}
+
+
+static struct {
+  char family[64];
+  GFNT_Blob * blob;
+  GFNT_Face * face;
+} g_fonts[MAX_FAMILIES];
+static size_t g_font_count;
+static const GFNT_Face ** g_lists[MAX_LISTS];
+static size_t g_list_count;
+
+static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_FontMatch * out, GLAY_Error * error) {
+  const GFNT_Face * found[MAX_FAMILIES];
+  size_t n = 0;
+  (void)user;
+  (void)error;
+  out->variations = NULL;
+  out->count = 0;
+  out->faces = NULL;
+  for (size_t i = 0; i < query->family_count; i++) {
+    for (size_t k = 0; k < g_font_count; k++) {
+      bool dup = false;
+      for (size_t m = 0; m < n; m++) {
+        dup = dup || found[m] == g_fonts[k].face;
+      }
+      if (!dup && n < MAX_FAMILIES && strcasecmp(query->families[i], g_fonts[k].family) == 0) {
+        found[n++] = g_fonts[k].face;
+      }
+    }
+  }
+  if (!n) {
+    return GLAY_OK;
+  }
+  for (size_t l = 0; l < g_list_count; l++) {
+    size_t m = 0;
+    while (m < n && g_lists[l][m] == found[m]) {
+      m++;
+    }
+    if (m == n && !g_lists[l][n]) {
+      out->faces = g_lists[l];
+      out->count = n;
+      return GLAY_OK;
+    }
+  }
+  if (g_list_count == MAX_LISTS) {
+    die("the fonts", "more lists of pinned families than render keeps");
+  }
+  g_lists[g_list_count] = (const GFNT_Face **)xrealloc(NULL, sizeof *found * (n + 1));
+  memcpy(g_lists[g_list_count], found, sizeof *found * n);
+  g_lists[g_list_count][n] = NULL;
+  out->faces = g_lists[g_list_count++];
+  out->count = n;
+  return GLAY_OK;
+}
+
+/* Load every font of the table (tab-separated: file, family, ...; `-` a style sheet, `#` a comment) from `dir`. */
+static void load_fonts(const char * table, const char * dir) {
+  FILE * f = fopen(table, "r");
+  char line[2048], path[4096];
+  if (!f) {
+    die(table, strerror(errno));
+  }
+  while (fgets(line, sizeof line, f)) {
+    char * file = line, * family, * end;
+    if (line[0] == '#' || line[0] == '\n') {
+      continue;
+    }
+    if (!(family = strchr(file, '\t')) || !(end = strchr(family + 1, '\t'))) {
+      die(table, "a row is not file, family, ... tab-separated");
+    }
+    *family++ = '\0';
+    *end = '\0';
+    if (strcmp(family, "-") == 0) {
+      continue;
+    }
+    if (g_font_count == MAX_FAMILIES || strlen(family) >= sizeof g_fonts[0].family) {
+      die(table, "more fonts, or a longer family name, than render keeps");
+    }
+    snprintf(path, sizeof path, "%s/%s", dir, file);
+    if (gfnt_blob_create_file(path, NULL, NULL, &g_fonts[g_font_count].blob, NULL) != GFNT_OK ||
+        gfnt_face_load(g_fonts[g_font_count].blob, 0, NULL, NULL, &g_fonts[g_font_count].face, NULL) != GFNT_OK) {
+      die(path, "cannot be loaded as a font (tools/fonts/fetch.sh puts it there)");
+    }
+    memcpy(g_fonts[g_font_count].family, family, strlen(family) + 1);
+    g_font_count++;
+  }
+  fclose(f);
+  if (!g_font_count) {
+    die(table, "no font");
+  }
+}
+
+/* Whether an element whose `content-visibility` is `auto` is relevant to the user: the cases put every such element
+   inside the viewport, as layout's own corpus does. */
+static bool on_screen(void * user, const void * element, int pseudo) {
+  (void)user;
+  (void)element;
+  (void)pseudo;
+  return true;
+}
+
+/* Layout's refusals are not the painter's: a page that layout refuses is not a page to paint. */
+static unsigned g_layout_refusals;
+
+static void layout_refused(void * user, const GLAY_Refusal * r) {
+  (void)user;
+  g_layout_refusals++;
+  if (!g_die_quiet) fprintf(stderr, "render: layout refuses %s (step %s)\n", r && r->feature ? r->feature : "(unnamed)", r && r->step ? r->step : "?");
+}
+
+static GLAY_Unit css_px(const char * text) {
+  char * end = NULL;
+  long v = strtol(text, &end, 10);
+  GLAY_Unit u;
+  bool clamped = false;
+  if (!end || *end || v <= 0 || v > 16384 || !glay_unit_from_px((double)v, &u, &clamped) || clamped) {
+    die("a viewport size is a positive whole number of CSS px", text);
+  }
+  return u;
+}
+
+/* The wider surface a case asks for (pixel-target): its pixels are numbers of that space, which is what the case's reference draws. */
+static int g_target = GLAYPAINT_TARGET_SRGB;
+
+#include "render_palette.h"
+#include "render_widget.h"
+
+/** One page, from its HTML to the layout the painter lowers. Every object the page owns is here or in the headers' globals, so that
+    page_close() frees it all, after a failure too. One page at a time: the headers above keep the page's state in globals. */
+typedef struct Page {
+  char * html;
+  size_t html_length;
+  GLAY_Unit vw, vh;
+  double dpr;
+  GLAY_Fonts fonts;
+  GMARK_Tree_Document * markup;
+  GMARK_HTML_Result hr;
+  GMARK_CSS_Markup_Adapter * css;
+  GMARK_CSS_Selector_Match_Options mo;
+  GMARK_CSSOM_Config config;
+  GMARK_CSS_Environment cenv;
+  GLAY_FontMetrics * metrics;
+  GMARK_CSSOM_Document * doc;
+  GMARK_CSSOM_Markup_Options bo;
+  GMARK_CSSOM_Markup_Binding * binding;
+  GMARK_CSS_Markup_Options shown;
+  GMARK_CSS_Element_Interface elements;
+  GMARK_CSS_Registry * registry;
+  GLAY_MarkupTreeOptions to;
+  GLAY_MarkupTree * adapter;
+  GLAY_ContextOptions co;
+  GLAY_Context * context;
+  GLAY_Environment env;
+  GLAY_ViewSource view;
+  GLAY_LayoutResult * result;
+  GLAY_Error error;
+  GMARK_Tree_Mode mode;
+  GLAYPAINT_Content content;
+} Page;
+
+/**
+ * Parses, styles and lays out `length` bytes of HTML, which the page takes (they are freed with it). `case_path` is where its pictures
+ * are found from, `browser` whose scrollbars it has. A `plain` page reads no case declarations: what a hostile input says in a `meta`
+ * is not the harness's to obey. die() when a stage refuses the input.
+ */
+static void page_open(Page * pg, char * html, size_t length, const char * case_path, int width, int height, double dpr,
+    const char * browser, bool plain) {
+  bool clamped_size = false;
+  memset(pg, 0, sizeof *pg);
+  pg->html = html;
+  pg->html_length = length;
+  pg->dpr = dpr;
+  (void)clamped_size;
+  if (width <= 0 || height <= 0 || !glay_unit_from_px((double)width, &pg->vw, &clamped_size) ||
+      !glay_unit_from_px((double)height, &pg->vh, &clamped_size)) {
+    die("a viewport size is a positive whole number of CSS px", NULL);
+  }
+  pg->fonts.size = sizeof pg->fonts;
+  pg->fonts.match = &match_pinned;
+
+  memset(&pg->hr, 0, sizeof pg->hr);
+  if (gmark_html_parse(pg->html, pg->html_length, NULL, &pg->markup, &pg->hr) != GMARK_HTML_OK) {
+    die(case_path, "markup's HTML parser refused it");
+  }
+  gmark_html_result_free(&pg->hr);
+  pg->mode = gmark_tree_document_mode(pg->markup);
+  if (plain) {
+    memset(&g_ro, 0, sizeof g_ro);
+  }
+  else {
+    ro_read(pg->markup, case_path);
+  }
+
+  memset(&pg->shown, 0, sizeof pg->shown);
+  if (!plain) {
+    read_top_layer(pg->markup, case_path);
+  }
+  pg->shown.state = top_state;
+  if (gmark_css_registry_new(NULL, &pg->registry) != GMARK_CSS_OK || gmark_css_markup_adapter_new(pg->markup, &pg->shown, &pg->css) != GMARK_CSS_OK) {
+    die(case_path, "the CSS adapter");
+  }
+  pg->mo = gmark_css_markup_match_options(pg->css);
+  pg->config = gmark_cssom_config_default();
+  pg->config.registry = pg->registry;
+  pg->elements = *gmark_css_markup_interface(pg->css);
+  pg->config.element_interface = &pg->elements;
+  pg->elements.top_layer = top_in_layer;
+  pg->config.match_options = &pg->mo;
+  pg->config.tree_version = &gmark_cssom_markup_tree_version;
+  pg->config.tree_version_user = pg->markup;
+  pg->cenv = gmark_css_environment_default();
+  pg->cenv.device_pixel_ratio = pg->dpr;
+  pg->cenv.small_viewport.width = pg->cenv.large_viewport.width = pg->cenv.dynamic_viewport.width = (double)(glay_unit_to_raw(pg->vw) / 64);
+  pg->cenv.small_viewport.height = pg->cenv.large_viewport.height = pg->cenv.dynamic_viewport.height = (double)(glay_unit_to_raw(pg->vh) / 64);
+  if (g_ro.forced) {
+    /* Forced colors mode (Color Adjust 1): the emulation palette of the theme, which markup's default palette gives. */
+    pg->cenv.forced_colors = g_ro.forced == 2 ? GMARK_CSS_FORCED_COLORS_DARK : GMARK_CSS_FORCED_COLORS_LIGHT;
+    pg->cenv.system_color_palette = true;
+  }
+  else if (g_ro.pref_dark) {
+    pg->cenv.color_scheme = GMARK_CSS_SCHEME_DARK;
+    pg->cenv.system_color_palette = true;
+  }
+  memset(&pg->error, 0, sizeof pg->error);
+  if (glay_font_metrics_create(&pg->fonts, NULL, &pg->metrics, &pg->error) != GLAY_OK ||
+      glay_font_metrics_environment(pg->metrics, &pg->cenv, &pg->error) != GLAY_OK) {
+    die(case_path, pg->error.message);
+  }
+  pg->config.environment = &pg->cenv;
+  if (gmark_cssom_document_new(&pg->config, &pg->doc) != GMARK_CSS_OK ||
+      gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
+      gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK ||
+      (pg->mode == GMARK_TREE_MODE_QUIRKS &&
+          gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_QUIRKS, NULL, NULL) != GMARK_CSS_OK) ||
+      gmark_cssom_document_register_html_presentational_hints(pg->doc, NULL, NULL) != GMARK_CSS_OK) {
+    die(case_path, "the CSSOM document or the user-agent sheet");
+  }
+  g_rp_doc = pg->doc;
+  if (g_ro.forced) {
+    /* The user agent's own style of an element (a link's color, a button's) for forced colors mode: a second document over the same tree
+       with the user agent sheets alone. */
+    GMARK_CSSOM_Markup_Binding * ua_binding = NULL;
+    GMARK_CSSOM_Markup_Options uo = gmark_cssom_markup_options_default();
+    uo.html = false; /* no author sheet: the user agent's own style */
+    uo.svg = false;
+    if (gmark_cssom_document_new(&pg->config, &g_ua_doc) != GMARK_CSS_OK ||
+        gmark_cssom_document_register_html_ua_sheet(g_ua_doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
+        gmark_cssom_document_register_html_ua_sheet(g_ua_doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK ||
+        gmark_cssom_markup_binding_new(g_ua_doc, gmark_cssom_document_scope(g_ua_doc), pg->markup, &uo, &ua_binding) != GMARK_CSS_OK ||
+        gmark_cssom_markup_sync(ua_binding, NULL) != GMARK_CSS_OK) {
+      die(case_path, "the user agent style document");
+    }
+  }
+  pg->bo = gmark_cssom_markup_options_default();
+  if (gmark_cssom_markup_binding_new(pg->doc, gmark_cssom_document_scope(pg->doc), pg->markup, &pg->bo, &pg->binding) != GMARK_CSS_OK ||
+      gmark_cssom_markup_sync(pg->binding, NULL) != GMARK_CSS_OK) {
+    die(case_path, "the CSSOM binding");
+  }
+  pg->to = glay_markup_tree_options_default();
+  pg->to.document = pg->doc;
+  pg->to.tree = pg->markup;
+  pg->to.registry = pg->registry;
+  ri_set_directory(case_path);
+  pg->to.replaced = &ri_replaced;
+  pg->to.image = &ri_image;
+  pg->to.top_layer = top_element;
+  if (glay_markup_tree_create(&pg->to, &pg->adapter, &pg->error) != GLAY_OK) {
+    die(case_path, pg->error.message);
+  }
+  pg->co = glay_context_options_default();
+  pg->co.tree = glay_markup_tree_interface(pg->adapter);
+  pg->co.registry = pg->registry;
+  pg->co.strict = false;
+  pg->co.refused = &layout_refused;
+  pg->co.fonts = &pg->fonts;
+  pg->co.font_metrics = pg->metrics;
+  pg->co.mode = pg->mode == GMARK_TREE_MODE_QUIRKS           ? GLAY_DOCUMENT_QUIRKS
+      : pg->mode == GMARK_TREE_MODE_LIMITED_QUIRKS ? GLAY_DOCUMENT_LIMITED_QUIRKS
+                                               : GLAY_DOCUMENT_NO_QUIRKS;
+  g_rn.page = pg->to;
+  g_rn.context = pg->co;
+  g_rn_env = &pg->env;
+  g_rf_template.config = pg->config;
+  if (glay_context_create(&pg->co, &pg->context, &pg->error) != GLAY_OK) {
+    die(case_path, pg->error.message);
+  }
+  memset(&pg->view, 0, sizeof pg->view);
+  pg->view.size = sizeof pg->view;
+  pg->view.relevant = on_screen;
+  pg->view.state = rv_state;
+  if (!plain) {
+    rv_read_scrolls(pg->markup, case_path);
+  }
+  memset(&pg->env, 0, sizeof pg->env);
+  pg->env.view = &pg->view;
+  pg->env.version = 1;
+  pg->env.viewport_width = pg->vw;
+  pg->env.viewport_height = pg->vh;
+  /* The platform's scrollbars of the browser the case is recorded in (an eighth argument; none by default, so a case
+     recorded in both browsers has no scrollbar that takes room). Both browsers' screenshots show none of the root's
+     (tools/pixels/PROBES.md section 1), so the cases leave the root without. */
+  {
+    double auto_px = 0, thin_px = 0;
+    bool clamped = false;
+    if (!rv_thickness(browser, &auto_px, &thin_px)) {
+      die("the browser a scrollbar's thickness is for is chromium, firefox or none", browser);
+    }
+    if (g_ro.thickness_set) {
+      auto_px = g_ro.auto_px;
+      thin_px = g_ro.thin_px;
+    }
+    pg->env.scrollbar_thickness = glay_unit_from_raw((int64_t)(auto_px * 64), &clamped);
+    pg->env.scrollbar_thin_thickness = glay_unit_from_raw((int64_t)(thin_px * 64), &clamped);
+  }
+  pg->env.device_pixel_ratio = pg->dpr;
+  if (glay_context_layout(pg->context, &pg->env, &pg->result, &pg->error) != GLAY_OK) {
+    die(case_path, pg->error.message ? pg->error.message : "layout failed");
+  }
+  g_rv_live = rv_resolve(pg->context, pg->result, case_path);
+  if (g_rv_live && g_rv_layout_after) {
+    /* The scroll positions are known in the flows of their containers now. A page laid out before it scrolled has the
+       painter shift what the scroll moves (the default of a case); one laid out again at the positions has layout judge
+       position-visibility there, and what the painter shifts is then nothing, for layout remembers the positions. */
+    glay_layout_result_unref(pg->result);
+    pg->result = NULL;
+    if (glay_context_layout(pg->context, &pg->env, &pg->result, &pg->error) != GLAY_OK) {
+      die(case_path, pg->error.message ? pg->error.message : "layout failed");
+    }
+  }
+  if (g_layout_refusals) {
+    die(case_path, "layout refused part of the page, which is not the painter's to paint around");
+  }
+}
+
+static void unload_fonts(void) {
+  for (size_t i = 0; i < g_font_count; i++) {
+    gfnt_face_free(g_fonts[i].face);
+    gfnt_blob_destroy(g_fonts[i].blob);
+  }
+  g_font_count = 0;
+}
+
+/** A painter for the page. `base` gives the limits, the allocator and `strict`; the rest is what the page declares. */
+static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * base, const char * fonts_dir, GLAYPAINT_Result * why) {
+  GLAYPAINT_Painter * painter = NULL;
+  GLAYPAINT_Error perror;
+  GLAYPAINT_Result r;
+  {
+    GLAYPAINT_Options po = glaypaint_options_default();
+    po.registry = pg->registry;
+    pg->content = g_ri_content;
+    pg->content.palette_values = &rp_palette_values;
+    pg->content.element = &content_element;
+    pg->content.element_node = &rn_element_node;
+    pg->content.document_element = &content_document_element;
+    pg->content.foreign = &rn_foreign;
+    pg->content.frame = &rn_frame;
+    if (!g_rn.fonts) {
+      rn_fonts(fonts_dir);
+    }
+    pg->content.svg_fonts = g_rn.fonts;
+    pg->content.user = pg->markup;
+    po.content = &pg->content;
+    po.target_space = g_target;
+    po.scrollbar_buttons = g_ro.buttons;
+    po.print_economy = g_ro.economy;
+    po.forced_backplate = g_ro.backplate;
+    if (g_ro.set_count) {
+      po.highlights = &g_ro.highlights;
+    }
+    po.platform = &g_platform;
+    if (g_ro.widget) {
+      po.widgets = &g_widgets;
+    }
+    po.tree = glay_markup_tree_interface(pg->adapter);
+    if (base) {
+      po.limits = base->limits;
+      po.allocator = base->allocator;
+      po.strict = base->strict;
+    }
+    r = glaypaint_painter_create(&po, &painter, &perror);
+  }
+  if (why) {
+    *why = r;
+  }
+  return painter;
+}
+
+/**
+ * The list in pixels: a raster of the viewport at the page's ratio, in the case's target space. Returns 0, or EXIT_REFUSED when the
+ * scene left a part out (each reason printed). die() when the render fails.
+ */
+static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out) {
+  GIMG_Raster * raster = NULL;
+  GIMG_Pixel_Format format = GIMG_PIXEL_RGBA8;
+  GSHSCENE_Sink * sink = NULL;
+  GSHSCENE_Report * srep = NULL;
+  GSHSCENE_Target target;
+  GSHSCENE_Render_Request request;
+  int status = 0;
+  {
+    uint32_t w = (uint32_t)(glay_unit_to_raw(pg->vw) / 64 * pg->dpr + 0.5), h = (uint32_t)(glay_unit_to_raw(pg->vh) / 64 * pg->dpr + 0.5);
+    if (gimg_raster_create(w, h, &format, GIMG_RASTER_OWNED, NULL, 0, &raster) != GIMG_OK ||
+        gshcpu_sink_create(NULL, NULL, NULL, &sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &srep) != GSHSCENE_OK) {
+      die("the render setup", NULL);
+    }
+    if (g_target != GLAYPAINT_TARGET_SRGB) {
+      GCOL_Color_Info info = *gimg_raster_color_info_const(raster);
+      info.transfer = GCOL_TRANSFER_SRGB;
+      if (!gcol_color_info_set_gamut(&info, g_target == GLAYPAINT_TARGET_DISPLAY_P3 ? GCOL_PRIMARIES_DISPLAY_P3 : GCOL_PRIMARIES_BT2020) ||
+          gimg_raster_set_color_info(raster, &info) != GIMG_OK) {
+        die("the render setup", "the target's space");
+      }
+    }
+    memset(&target, 0, sizeof target);
+    target.kind = GSHSCENE_TARGET_RASTER;
+    target.surface = raster;
+    /* The painter's list is in device pixels already: the target takes it as it is. */
+    if (gshgeom_map_identity(2, &target.map) != GSHGEOM_OK) {
+      die("the render setup", "the map");
+    }
+    memset(&request, 0, sizeof request);
+    request.list = list;
+    request.target = &target;
+    request.report = srep;
+    GSHSCENE_Result rendered = gshscene_sink_render(sink, &request);
+    if (rendered != GSHSCENE_OK) {
+      die("shape-cpu: the render failed", gshscene_result_string(rendered));
+    }
+    /* A sink that leaves something out says so in its report, and a picture with a part missing is never scored: what the scene
+       refused is reported, not dropped. */
+    {
+      GSHSCENE_Report_Summary sum;
+      if (gshscene_report_summary(srep, &sum) != GSHSCENE_OK) {
+        die("shape-cpu", "the report");
+      }
+      if (sum.by_class[GSHSCENE_ENTRY_REFUSED] > 0) {
+        for (size_t i = 0; i < gshscene_report_count(srep); i++) {
+          GSHSCENE_Report_Entry e;
+          if (gshscene_report_entry(srep, i, &e) == GSHSCENE_OK && e.entry_class == GSHSCENE_ENTRY_REFUSED) {
+            fprintf(stderr, "refused by the scene: %s\n", gshscene_reason_string(e.reason));
+          }
+        }
+        status = EXIT_REFUSED;
+        goto finished;
+      }
+    }
+  }
+finished:
+  gshscene_report_destroy(srep);
+  gshscene_sink_destroy(sink);
+  if (status) {
+    gimg_raster_destroy(raster);
+    raster = NULL;
+  }
+  *out = raster;
+  return status;
+}
+
+/**
+ * The determinism hashes of a painting: the content hash of the list (interned as a picture of the store) and an FNV-1a of the
+ * raster's rows. Both are the same on every host, byte order and word size alike. die() when the list cannot be interned.
+ */
+static void page_hashes(GSHSCENE_Store * store, const GSHSCENE_List * list, const GIMG_Raster * raster, uint64_t * of_list,
+    uint64_t * of_pixels) {
+  const GSHSCENE_Resource * picture = NULL;
+  uint64_t h = UINT64_C(0xcbf29ce484222325);
+  if (gshscene_store_intern_picture(store, list, &picture) != GSHSCENE_OK) {
+    die("the list's hash", "it cannot be interned");
+  }
+  *of_list = gshscene_resource_hash(picture);
+  gshscene_resource_release(picture);
+  for (uint32_t y = 0; y < gimg_raster_height(raster); y++) {
+    const uint8_t * row = (const uint8_t *)gimg_raster_pixels_const(raster) + (size_t)y * gimg_raster_stride_bytes(raster);
+    for (size_t x = 0; x < (size_t)gimg_raster_width(raster) * 4; x++) {
+      h = (h ^ row[x]) * UINT64_C(0x100000001b3);
+    }
+  }
+  *of_pixels = h;
+}
+
+/** Frees the page and what the headers kept for it. The fonts stay loaded. The painter, the store and the lists are the caller's and
+    are destroyed before this. */
+static void page_close(Page * pg) {
+  rn_free();
+  gvec_fonts_free(g_rn.fonts);
+  gfnt_fontset_free(g_rn.set);
+  memset(&g_rn, 0, sizeof g_rn);
+  g_rf_count = 0;
+  g_rn_env = NULL;
+  glay_layout_result_unref(pg->result);
+  glay_context_destroy(pg->context);
+  glay_markup_tree_destroy(pg->adapter);
+  gmark_cssom_markup_binding_free(pg->binding);
+  gmark_cssom_document_release(pg->doc);
+  glay_font_metrics_destroy(pg->metrics);
+  gmark_css_markup_adapter_free(pg->css);
+  gmark_css_registry_free(pg->registry);
+  gmark_tree_document_free(pg->markup);
+  free(pg->html);
+  ri_free();
+  g_ri_count = 0;
+  for (size_t i = 0; i < g_list_count; i++) {
+    free(g_lists[i]);
+  }
+  g_list_count = 0;
+  g_top_count = 0;
+  g_layout_refusals = 0;
+  g_rv_scroll_count = 0;
+  g_rv_live = false;
+  g_rv_layout_after = false;
+  g_rp_doc = NULL;
+  g_target = GLAYPAINT_TARGET_SRGB;
+  memset(pg, 0, sizeof *pg);
+}
+
+#endif

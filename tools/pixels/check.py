@@ -772,6 +772,7 @@ def command_score(args):
     pending = pixcase.read_pending(PENDING, cases)
     if args.no_pending and pending:
         problems.append("%d cases are still pending (%s)" % (len(pending), ", ".join(sorted(pending)[:4])))
+    hashes = {}
     with tempfile.TemporaryDirectory() as tmp:
         for name in names:
             if name not in cases:
@@ -783,6 +784,9 @@ def command_score(args):
                                    str(case["viewport"][0]), str(case["viewport"][1]), repr(case["dpr"]), out,
                                    scrollbar_engine(case), case["target"]],
                                   capture_output=True, text=True, timeout=300)
+            for line in done.stdout.splitlines():
+                if line.startswith("hashes "):
+                    hashes[name] = tuple(line.split()[1:3])
             if name in pending and done.returncode == 3:
                 owners = {l.split("(owner ")[-1].rstrip(")") for l in done.stderr.splitlines() if l.startswith("refused: ") for l in l[len("refused: "):].split("; ")}
                 if pending[name] in owners:
@@ -831,10 +835,67 @@ def command_score(args):
             lines.append("%s %s [%s]" % ("PASS   " if verdict else "FAIL   ", name, cls))
     for l in lines:
         print(l)
+    if args.write_goldens:
+        write_goldens(hashes)
+    elif args.goldens:
+        if args.cases:
+            raise Failure("--goldens holds every case: name none")
+        golden_selftest(hashes)
+        problems += golden_differences(read_goldens(), hashes)
     for p in problems:
         print("pixel-score: %s" % p, file=sys.stderr)
     print("pixel-score: %d cases: %d pass, %d fail, %d refused, %d error, %d pending" % (len(names), results["PASS"], results["FAIL"], results["REFUSED"], results["ERROR"], results["PENDING"]))
     return 0 if len(names) == results["PASS"] + results["PENDING"] and not problems else 1
+
+
+GOLDENS = os.path.join(HERE, "GOLDENS.tsv")
+GOLDENS_HEADER = ("# The determinism goldens: per case, the content hash of the painter's list and the hash of shape-cpu's pixels. The same\n"
+                  "# on every host; `check.py score --write-goldens` makes it, after a change that is meant to move them.\n"
+                  "# case\tlist\tpixels\n")
+
+
+def read_goldens():
+    rows = {}
+    with open(GOLDENS, encoding="utf-8") as handle:
+        for line in handle:
+            if line.startswith("#") or not line.strip():
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) != 3 or fields[0] in rows:
+                raise Failure("GOLDENS.tsv: not case, list, pixels, or a case twice: %r" % line)
+            rows[fields[0]] = (fields[1], fields[2])
+    return rows
+
+
+def write_goldens(hashes):
+    with open(GOLDENS, "w", encoding="utf-8") as handle:
+        handle.write(GOLDENS_HEADER + "".join("%s\t%s\t%s\n" % (n, h[0], h[1]) for n, h in sorted(hashes.items())))
+
+
+def golden_differences(golden, ours):
+    """Every way the two tables differ, as sentences: a moved list, moved pixels, a case on one side only."""
+    out = []
+    for name in sorted(set(golden) | set(ours)):
+        if name not in ours:
+            out.append("golden %s: the case was not rendered" % name)
+        elif name not in golden:
+            out.append("golden %s: no golden row (--write-goldens)" % name)
+        else:
+            for k, what in enumerate(("list", "pixels")):
+                if golden[name][k] != ours[name][k]:
+                    out.append("golden %s: the %s moved from %s to %s" % (name, what, golden[name][k], ours[name][k]))
+    return out
+
+
+def golden_selftest(ours):
+    """The comparison, seen to fail on each planted difference and to pass on its control."""
+    if not ours:
+        raise Failure("goldens: no case gave a hash")
+    name = sorted(ours)[0]
+    one = {name: ours[name]}
+    planted = [{name: ("0" * 16, one[name][1])}, {name: (one[name][0], "0" * 16)}, {}, dict(one, extra=("0", "0"))]
+    if golden_differences(one, one) or not all(golden_differences(p, one) for p in planted):
+        raise Failure("goldens: the comparison cannot tell a planted difference from the control")
 
 
 REFUSE = os.path.join(HERE, "refuse")
@@ -909,6 +970,8 @@ def main(argv):
             p.add_argument("--render", required=True)
             p.add_argument("--no-pending", action="store_true", help="the exit gate: a case still waiting on a slice fails")
             p.add_argument("cases", nargs="*")
+            p.add_argument("--goldens", action="store_true", help="also hold every case's list and pixel hashes to GOLDENS.tsv")
+            p.add_argument("--write-goldens", action="store_true", help="write GOLDENS.tsv from this run")
         if name == "measure":
             p.add_argument("--write", action="store_true")
     refusals = sub.add_parser("refusals")

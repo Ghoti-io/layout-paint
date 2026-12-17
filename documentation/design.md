@@ -169,7 +169,11 @@ WebDriver BiDi and photographs the viewport of each case twice; a case whose two
 recordings are committed under `tools/pixels/recorded/` with a manifest of hashes, and `make test` reads them: it never
 starts a browser.
 
-**Ours.** `tools/pixels/render.c` builds the same page through markup, layout, the painter and shape-cpu into a
+**Determinism.** The painter makes the same list and shape-cpu the same pixels on every host: `tools/pixels/GOLDENS.tsv` holds, per
+case, the content hash of the list (interned as a picture) and a hash of the raster, and `make test` fails on a hash that moved,
+a case with no row and a row with no case. `check.py score --write-goldens` rewrites the table after a change that is meant to move it.
+
+**Ours.** `tools/pixels/render.c` (with `page.h`, which the other whole-stack harnesses share) builds the same page through markup, layout, the painter and shape-cpu into a
 raster; `tools/pixels/compare.c` decodes recordings with the image library, the gate's only reader of PNG, and compares.
 
 **Classes.** A case's class is computed from the two recordings, never chosen: `EXACT` when the browsers are bit-identical
