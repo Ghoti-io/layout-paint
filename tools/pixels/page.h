@@ -287,6 +287,13 @@ static struct {
   GFNT_Face * face;
 } g_fonts[MAX_FAMILIES];
 static size_t g_font_count;
+/* A Japanese face of the fetched web-platform-tests checkout, listed after whatever a test names: a browser's system has a face
+   for these characters, and without one they are all one missing glyph of a fractional advance, which ruby columns and a run of
+   text place a fraction of a pixel apart. */
+static struct {
+  GFNT_Blob * blob;
+  GFNT_Face * face;
+} g_cjk;
 static const GFNT_Face ** g_lists[MAX_LISTS];
 static size_t g_list_count;
 
@@ -317,6 +324,9 @@ static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_
       }
     }
   }
+  if (g_wpt_root && g_cjk.face && n < MAX_FAMILIES) {
+    found[n++] = g_cjk.face;
+  }
   if (!n) {
     return GLAY_OK;
   }
@@ -343,6 +353,16 @@ static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_
 }
 
 /* Load every font of the table (tab-separated: file, family, ...; `-` a style sheet, `#` a comment) from `dir`. */
+/* The Japanese face of the checkout under `root`. A checkout without it is an error, so that a score is never taken without it. */
+static void load_cjk(const char * root) {
+  char path[4096];
+  snprintf(path, sizeof path, "%s/fonts/mplus-1p-regular.woff", root);
+  if (gfnt_blob_create_file(path, NULL, NULL, &g_cjk.blob, NULL) != GFNT_OK ||
+      gfnt_face_load(g_cjk.blob, 0, NULL, NULL, &g_cjk.face, NULL) != GFNT_OK) {
+    die(path, "cannot be loaded as a font (tools/wpt/fetch.sh puts it there)");
+  }
+}
+
 static void load_fonts(const char * table, const char * dir) {
   FILE * f = fopen(table, "r");
   char line[2048], path[4096];
@@ -630,6 +650,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
 }
 
 static void unload_fonts(void) {
+  gfnt_face_free(g_cjk.face);
+  gfnt_blob_destroy(g_cjk.blob);
   for (size_t i = 0; i < g_font_count; i++) {
     gfnt_face_free(g_fonts[i].face);
     gfnt_blob_destroy(g_fonts[i].blob);

@@ -200,6 +200,9 @@ int main(int argc, char ** argv) {
   }
   load_fonts(argv[1], argv[2]);
   g_wpt_root = getenv("GLAYPAINT_WPT_ROOT"); /* the pictures and linked sheets of a web-platform-tests page (wpt.py) */
+  if (g_wpt_root) {
+    load_cjk(g_wpt_root);
+  }
   if (g_wpt_root && strlen(case_path) > 4 && strcmp(case_path + strlen(case_path) - 4, ".svg") == 0) {
     status = render_svg(case_path, atoi(argv[4]), atoi(argv[5]), dpr, argv[2], argv[7]);
     unload_fonts();
