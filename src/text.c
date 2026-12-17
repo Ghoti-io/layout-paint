@@ -281,6 +281,18 @@ GLAYPAINT_Result glaypaint__text_path_new(GLAYPAINT_Text * t, GSHGEOM_Path ** ou
 }
 
 /** What every shape of a `background-clip: text` mask is drawn in. */
+/**
+ * Where a line begins on one axis, in px: the run's item is at the line's place plus `run`, rounded up to a layout unit
+ * (layout's paint list). The line's place is a whole number of units, so taking the rounded run from the item gives it
+ * back exactly, and the glyphs of a run keep the fraction of a unit they had inside the line: a box in the middle of a
+ * line does not move the text after it.
+ */
+static double line_start(GLAY_Unit item, double run) {
+  GLAY_Unit at;
+  bool clamped = false;
+  return glay_unit_from_measure(run, &at, &clamped) ? glay_unit_to_px(item) - glay_unit_to_px(at) : glay_unit_to_px(item) - run;
+}
+
 static const double mask_rgba[4] = {0.0, 0.0, 0.0, 1.0};
 
 static void paint_of(const GLAYPAINT_Painter * painter, const double rgba[4], GSHSCENE_Paint * paint) {
@@ -1396,8 +1408,8 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     t->line_box = item->box;
     t->line_fragment = item->fragment;
     if (first == 0 && !t->measure_on &&
-        (r = glaypaint__marks_line(t, item, &line, glay_unit_to_px(item->rect.x) - run.x - run.origin_x,
-             glay_unit_to_px(item->rect.y) - run.y - run.origin_y)) != GLAYPAINT_OK) {
+        (r = glaypaint__marks_line(t, item, &line, line_start(item->rect.x, run.x) - run.origin_x,
+             line_start(item->rect.y, run.y) - run.origin_y)) != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -1427,8 +1439,8 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   g.quarter_turns = run.quarter_turns;
   g.snap_baseline = !run.vertical && run.quarter_turns == 0;
   /* The glyphs are in the paragraph's coordinates: the fragment's place less the run's own is where they begin. */
-  g.x = glay_unit_to_px(item->rect.x) - run.x - run.origin_x + run.dx;
-  g.y = glay_unit_to_px(item->rect.y) - run.y - run.origin_y + run.dy;
+  g.x = line_start(item->rect.x, run.x) - run.origin_x + run.dx;
+  g.y = line_start(item->rect.y, run.y) - run.origin_y + run.dy;
   g.node = item->node;
   g.style = style;
   g.paint_style = style;

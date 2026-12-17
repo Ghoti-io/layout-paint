@@ -56,7 +56,7 @@ object-fit-contain-and-cover-swapped	object-fit-contain	src/layer.c	bool by_heig
 border-image-round-floors	border-image-round	src/borderimage.c	      double k = round_d(rl / t);	      double k = floor_d(rl / t);
 nearest-tie-goes-later	object-fit-fill	src/image.c	    m.e += 1.0 / 4096;\n    m.f += 1.0 / 4096;	    m.e -= 1.0 / 4096;\n    m.f -= 1.0 / 4096;
 corner-concave-centered-on-the-box	corner-shape-scoop	src/contour.c	const double * cc = K < 0 ? outer : center;	const double * cc = K < 0 ? center : outer;
-corner-inner-edge-ignores-the-border	corner-shape-border-double	src/contour.c	sx[i] * (cx[i] - ax[i]), sy[i] * (cy[i] - ay[i]), pts);	0 * sx[i] * (cx[i] - ax[i]), 0 * sy[i] * (cy[i] - ay[i]), pts);
+corner-inner-edge-ignores-the-border	corner-shape-border-double	src/contour.c	sx[i] * (cx[i] - ax[i]), sy[i] * (cy[i] - ay[i]), s.p[i]);	0 * sx[i] * (cx[i] - ax[i]), 0 * sy[i] * (cy[i] - ay[i]), s.p[i]);
 corner-opposite-scale-dropped	corner-shape-opposite	src/contour.c	return a < b ? a : b;	return 1 + 0 * (a < b ? a : b);
 corner-clip-edge-ignores-the-shape	corner-shape-overflow-bevel	src/clip.c	      memcpy(out->c, base, sizeof out->c);	memset(out->c, 0, sizeof out->c);
 corner-notch-and-square-swapped	corner-shape-notch	src/style.c	return a->text.data[0] == '-' ? -1e308 : 1e308;	return a->text.data[0] == '-' ? 1e308 : -1e308;
@@ -273,3 +273,4 @@ corner-radius-keyword-ignored	clip-path-corner-radius	src/clippath.c	if (kw[k] &
 empty-view-box-draws-nothing	object-view-box-empty	src/layer.c	return view[2] > 0 && view[3] > 0;	return view[2] > -1e9 && view[3] > -1e9;
 wedges-meet-at-outer-middle	border-triangle	src/lower.c	double center[2] = {in->x + in->w / 2, in->y + in->h / 2};	double center[2] = {o->x + o->w / 2, o->y + o->h / 2};
 corner-overlap-crosses	corner-shape-inner-overlap	src/contour.c	  if (meets) {\n    size_t start = 0;	  if (meets && h < 0) {\n    size_t start = 0;
+run-start-not-rounded	golden:text-run-split-position	src/text.c	  return glay_unit_from_measure(run, &at, &clamped) ?	  return glay_unit_from_measure(run, &at, &clamped) && run < -1e30 ?

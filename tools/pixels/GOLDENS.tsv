@@ -809,8 +809,8 @@ line-clamp-ellipsis	a342644ea8a073cd	ea825170b0d6f4a5
 list-marker-content-image	ef4dc11cde23b599	04614bf6e4cdb82f
 list-marker-counter-style	41f6744ba7b1dbd2	d9551948c4d77565
 list-marker-counters	2b56dd1c086235e2	a4cfd608b2846025
-list-marker-disc	c25018b3a299763b	c2ae7f56e7cc052c
-list-marker-disc-reference	5dfe2a4eb1aabf1f	2b4204e5a351c482
+list-marker-disc	706afe5016afd355	2d1c4578fb42bb3c
+list-marker-disc-reference	18d03ea92d86b2b1	c346b43f93ec9534
 list-marker-dpr2	2033059f285d1109	830bef6fbd7897a5
 list-marker-inside	d59052370ebd4f4c	e0c92021bcccb345
 list-marker-lato	ebcb04291cfa4a27	13679646e77eb3db
@@ -1164,10 +1164,10 @@ text-decoration-spelling-error	e135f57a72cfc070	eb924c47b5d4071f
 text-decoration-styles	8bb6f833137903ad	f2d7ff09d1643aaa
 text-decoration-thickness	816e70864fd2aea4	3461d810b328ce55
 text-decoration-vertical-dotted	650eda8a59c5e019	da75cb7fc61ab08d
-text-decoration-vertical-lato	90799d6302c48d20	4ee1574793004ea1
+text-decoration-vertical-lato	f1a303bc7f6741b6	26a92a37c8b947b5
 text-decoration-vertical-lines	9bc1b0e7ce40b7ec	1f96bd49ebf0bc25
 text-decoration-vertical-position	e2bf98bcb8e84cc8	3b64ef43a5ef53a5
-text-decoration-vertical-skip-ink	b04224fa287182be	4cb95f2686507bd5
+text-decoration-vertical-skip-ink	cef841f1f0a65c09	4cb95f2686507bd5
 text-decoration-vertical-styles	31780ce40a183c6b	f31dd1224241f365
 text-decoration-vertical-wavy	7637290faaac0660	e14e02ca1338dd79
 text-emphasis-marks	78f1b31ca7dad9c6	a3eff11bc78baebd
@@ -1178,6 +1178,7 @@ text-lato	74eb951c424dc6ec	fa06a5b555710549
 text-overflow-marks	47cb2c119070321b	52da682d9b78e6a9
 text-relative-offset	d201f0fe68ac5653	fbcb474943d5e30a
 text-rendering	e90701256704acdc	09cd32ead9f769a0
+text-run-split-position	e4498cfea0b91498	3b254b16649998e9
 text-shadow-blur	9594eb682a0b796c	e40d9a878a730e45
 text-shadow-blur-offset	44baa59a8989f21e	7d819f1b6db66a3e
 text-shadow-blur-skew	f96b9fde0e30fb4a	fa8a80144e978587

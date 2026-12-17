@@ -838,10 +838,11 @@ def command_score(args):
     if args.write_goldens:
         write_goldens(hashes)
     elif args.goldens:
-        if args.cases:
-            raise Failure("--goldens holds every case: name none")
         golden_selftest(hashes)
-        problems += golden_differences(read_goldens(), hashes)
+        golden = read_goldens()
+        if args.cases: # named cases are held to their own rows
+            golden = {n: v for n, v in golden.items() if n in names}
+        problems += golden_differences(golden, hashes)
     for p in problems:
         print("pixel-score: %s" % p, file=sys.stderr)
     print("pixel-score: %d cases: %d pass, %d fail, %d refused, %d error, %d pending" % (len(names), results["PASS"], results["FAIL"], results["REFUSED"], results["ERROR"], results["PENDING"]))

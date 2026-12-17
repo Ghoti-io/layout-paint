@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-run-split-position</title>
+<meta name="spec" content="css-text-3 §boundary-shaping">
+<meta name="assert" content="An inline box in the middle of a line, with nothing that changes how its text is drawn, does not move the glyphs after it: each run keeps its fraction of a layout unit.">
+<meta name="pixel-viewport" content="500 70">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { font: 32px/1.5 Lato; color: #000; }
+p { margin: 0; padding: 4px; }
+</style>
+<p>the quick <span>brown</span> <span>fox</span> sat</p>

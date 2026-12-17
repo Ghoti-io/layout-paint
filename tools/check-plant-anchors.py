@@ -78,7 +78,7 @@ def check(rows, read_source, case_exists):
         if name in names:
             problems.append("%s: the name is used twice" % where)
         names.add(name)
-        if not case_exists(case):
+        if not case_exists(case.removeprefix("golden:")):
             problems.append("%s: %s is not a case of the pixel corpus" % (where, case))
         text = read_source(source)
         if text is None:

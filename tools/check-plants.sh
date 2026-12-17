@@ -34,11 +34,14 @@ only=("$@")
 status=0
 seen=0
 
+# A case written "golden:NAME" is held to its row of GOLDENS.tsv too: for a defect smaller than what the pictures of a browser can
+# tell apart.
 score() { # dir case -> prints the verdict word of the pixel score of that case in that scratch copy
-  local dir="$1" case="$2"
+  local dir="$1" case="${2#golden:}" goldens=()
+  [[ "$2" == golden:* ]] && goldens=(--goldens)
   (cd "$dir" && LD_LIBRARY_PATH="$PREFIX/lib/ghoti.io:$PREFIX/lib:${LD_LIBRARY_PATH:-}" python3 -I tools/pixels/check.py score \
-      --compare build/linux/release/apps/tools/compare --render build/linux/release/apps/tools/render --fonts third_party/fonts "$case" 2>&1 \
-      | awk -v c="$case" '$2 == c {print $1; found = 1} END {if (!found) print "NONE"}')
+      --compare build/linux/release/apps/tools/compare --render build/linux/release/apps/tools/render --fonts third_party/fonts "${goldens[@]}" "$case" 2>&1 \
+      | awk -v c="$case" '$2 == c {v = $1} $1 == "pixel-score:" && $2 == "golden" {moved = 1} END {print v == "" ? "NONE" : moved ? "MOVED" : v}')
 }
 
 build() { # dir -> rebuilds the renderer and the comparator
