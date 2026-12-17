@@ -1145,6 +1145,8 @@ text-decoration-double	822cc90c39339d02	5ac5284267601265
 text-decoration-dpr2	28da22a41aae25c5	cc5d592f12932d85
 text-decoration-first-line	3b60dbca50452bdf	baf436bfd3676925
 text-decoration-inset	e7fd7594320e9417	9dc842da610b38cd
+text-decoration-inset-box	f362bf3425685e88	50a8724619a070b5
+text-decoration-inset-box-ref	6bf7dd18a940c910	50a8724619a070b5
 text-decoration-inset-forms	9ff4c92ac5dc2f3e	aa1b9065cbb6ff55
 text-decoration-inset-forms-ref	9ff4c92ac5dc2f3e	aa1b9065cbb6ff55
 text-decoration-lato-lines	9c6dc604a7414be3	231b8bcaebeda599

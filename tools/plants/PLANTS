@@ -71,7 +71,7 @@ emphasis-mark-in-text-color	text-emphasis-marks	src/marks.c	emphasis ? style_col
 overflow-mark-at-line-start	text-overflow-marks	src/marks.c	      dx = m->pos;	      dx = 0.0;
 hyphen-not-drawn	text-hyphen-marks	src/marks.c	    if (run.kind != GLAY_TEXT_RUN_HYPHEN && run.kind != GLAY_TEXT_RUN_TRUNCATION	    if (run.kind != GLAY_TEXT_RUN_TRUNCATION
 block-ellipsis-not-drawn	block-ellipsis-line-clamp	src/marks.c	 && run.kind != GLAY_TEXT_RUN_BLOCK_ELLIPSIS) {	 ) {
-inset-end-not-trimmed	text-decoration-inset	src/decor.c	  k1 = (run->run->level & 1u) ? hi - trim_s : hi - trim_e;	  k1 = hi;
+inset-end-not-trimmed	text-decoration-inset	src/decor.c	    k1 = rtl ? hi - trim_s : hi - trim_e;	    k1 = hi;
 inset-percent-of-the-fragment	text-decoration-inset-forms	src/decor.c	  base = (d->clone ? ext : f.total * dpr);	  base = ext * 0.5;
 spacers-not-skipped	text-decoration-skip-spaces	src/decor.c	    if (r == GLAYPAINT_OK && span_count && spaces) {	    if (r == GLAYPAINT_OK && span_count && spaces && 0) {
 skip-self-ignored	text-decoration-skip-self	src/decor.c	    skipped = skipped_kinds(t, run, td);	    skipped = 0;
@@ -274,3 +274,5 @@ empty-view-box-draws-nothing	object-view-box-empty	src/layer.c	return view[2] > 
 wedges-meet-at-outer-middle	border-triangle	src/lower.c	double center[2] = {in->x + in->w / 2, in->y + in->h / 2};	double center[2] = {o->x + o->w / 2, o->y + o->h / 2};
 corner-overlap-crosses	corner-shape-inner-overlap	src/contour.c	  if (meets) {\n    size_t start = 0;	  if (meets && h < 0) {\n    size_t start = 0;
 run-start-not-rounded	golden:text-run-split-position	src/text.c	  return glay_unit_from_measure(run, &at, &clamped) ?	  return glay_unit_from_measure(run, &at, &clamped) && run < -1e30 ?
+inset-percent-without-padding	text-decoration-inset-box	src/decor.c	      base += pad + edge;	      base += edge;
+inset-clamped-to-the-box	text-decoration-inset-box	src/decor.c	  trim_s = s >= 0 ? (last ? dmax_(s - before, 0) :	  trim_s = s >= 0 ? (last && s < -1e30 ? dmax_(s - before, 0) :

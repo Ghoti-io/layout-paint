@@ -138,7 +138,20 @@ GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAIN
   }
   t->h = *host;
   p = &t->p;
-  if (!find(t, &p->fill_color, "-webkit-text-fill-color") || !find(t, &p->font_weight, "font-weight") ||
+  {
+    static const char * const side[4] = {"top", "right", "bottom", "left"};
+    for (int k = 0; k < 4; k++) {
+      char padding[32], width[32], style[32];
+      snprintf(padding, sizeof padding, "padding-%s", side[k]);
+      snprintf(width, sizeof width, "border-%s-width", side[k]);
+      snprintf(style, sizeof style, "border-%s-style", side[k]);
+      if (!find(t, &p->padding[k], padding) || !find(t, &p->border_width[k], width) || !find(t, &p->border_style[k], style)) {
+        host->painter->allocator.free_fn(host->painter->allocator.ctx, t);
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+    }
+  }
+  if (!find(t, &p->direction, "direction") || !find(t, &p->fill_color, "-webkit-text-fill-color") || !find(t, &p->font_weight, "font-weight") ||
       !find(t, &p->font_style, "font-style") || !find(t, &p->font_size, "font-size") ||
       !find(t, &p->font_synthesis_weight, "font-synthesis-weight") ||
       !find(t, &p->font_synthesis_style, "font-synthesis-style") || !find(t, &p->decoration_line, "text-decoration-line") ||

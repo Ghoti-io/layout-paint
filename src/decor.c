@@ -737,6 +737,7 @@ static GLAYPAINT_Result spacer_cells(const GLAY_PaintItem * item, const GLAY_Lin
 typedef struct Face {
   double asc, desc;          ///< Rounded to whole device px.
   double size;               ///< Device px.
+  double em;                 ///< Device px of the computed font size: what a percentage is of.
   double post_position;      ///< Device px below the baseline of the face's underline position; valid with `has_post`.
   double post_thickness;     ///< Device px; valid with `has_post`.
   bool has_post;
@@ -747,7 +748,7 @@ static void face_of(const GLAY_TextRun * run, double dpr, double scale, Face * f
   const GFNT_Post * post = NULL;
   uint16_t upm = 0;
   memset(f, 0, sizeof *f);
-  f->size = run->run->size * dpr * scale;
+  f->size = f->em = run->run->size * dpr * scale;
   f->asc = rnd(run->run->ascent * dpr * scale);
   f->desc = rnd(run->run->descent * dpr * scale);
   f->typo_desc = run->run->descent * dpr * scale;
@@ -780,7 +781,7 @@ static void thickness_of(const Decor * d, const Face * f, double dpr, double * t
     *rows = floor(*t_f) < 1.0 ? 1.0 : floor(*t_f);
   }
   else {
-    *t_f = d->thick_percent ? d->thick_length * f->size : d->thick_length * dpr;
+    *t_f = d->thick_percent ? d->thick_length * f->em : d->thick_length * dpr;
     *rows = rnd(*t_f) < 1.0 ? 1.0 : rnd(*t_f);
   }
   if (*t_f > DECOR_FAR) {
@@ -834,13 +835,18 @@ static double clamp_to(double v, double lo, double hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+static double dmax_(double a, double b) {
+  return a > b ? a : b;
+}
+
 /**
  * `text-decoration-inset` (CSS Text Decoration 4): the start of the first fragment of the decorating box and the end of its last are moved
  * in by the amounts (out where they are negative); under `box-decoration-break: clone` each fragment is trimmed on its own, and percentages
  * are of the box's total inline size (slice) or the fragment's. An amount longer than a fragment goes on into the next.
  */
-static GLAYPAINT_Result apply_inset(const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td, const GLAY_TextRun * run,
+static GLAYPAINT_Result apply_inset(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td, const GLAY_TextRun * run,
     const TextGlyphs * g, const Frame * fr, const Decor * d, double dpr, double * spans, size_t * count) {
+  const double run_zoom = run->zoom;
   double lo, hi, ext, base, s, e, trim_s, trim_e, before, after, k0, k1;
   GLAY_TextBoxFragments f;
   bool first, last;
@@ -856,17 +862,35 @@ static GLAYPAINT_Result apply_inset(const GLAY_PaintItem * item, const GLAY_Line
     f.before = 0;
   }
   base = (d->clone ? ext : f.total * dpr);
+  if ((d->inset_start_pct || d->inset_end_pct) && td->style) {
+    /* The decorating box's size is its border box's: what layout measures is its content. */
+    const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)td->style;
+    for (int k = fr->vertical ? 0 : 1; k < 4; k += 2) {
+      double pad = 0, edge = 0;
+      (void)glaypaint__read_length(gmark_css_computed_root(style, t->p.padding[k]), run_zoom, dpr, 0.0, &pad);
+      if (!glaypaint__is_keyword(gmark_css_computed_root(style, t->p.border_style[k]), "none")) {
+        (void)glaypaint__read_length(gmark_css_computed_root(style, t->p.border_width[k]), run_zoom, dpr, 0.0, &edge);
+      }
+      base += pad + edge;
+    }
+  }
   s = d->inset_start_pct ? d->inset_start * base : d->inset_start * dpr;
   e = d->inset_end_pct ? d->inset_end * base : d->inset_end * dpr;
   before = f.before * dpr;
   after = f.total * dpr - before - ext;
   first = f.first;
   last = f.last;
-  trim_s = s >= 0 ? clamp_to(s - before, 0, ext) : (first ? s : 0);
-  trim_e = e >= 0 ? clamp_to(e - after, 0, ext) : (last ? e : 0);
+  /* An amount goes past the fragment only where a fragment follows to take the rest: the last one is trimmed by all of it, which
+     moves the start past the box's own end when the end is moved out further still. */
+  trim_s = s >= 0 ? (last ? dmax_(s - before, 0) : clamp_to(s - before, 0, ext)) : (first ? s : 0);
+  trim_e = e >= 0 ? (first ? dmax_(e - after, 0) : clamp_to(e - after, 0, ext)) : (last ? e : 0);
   /* The start is the right end in right-to-left text. */
-  k0 = (run->run->level & 1u) ? lo + trim_e : lo + trim_s;
-  k1 = (run->run->level & 1u) ? hi - trim_s : hi - trim_e;
+  {
+    /* The decorating box's own direction: a stretch of the other direction inside it does not turn its ends round. */
+    const bool rtl = td->style && glaypaint__is_keyword(gmark_css_computed_root((const GMARK_CSS_Computed_Style *)td->style, t->p.direction), "rtl");
+    k0 = rtl ? lo + trim_e : lo + trim_s;
+    k1 = rtl ? hi - trim_s : hi - trim_e;
+  }
   {
     size_t n = 0;
     for (size_t i = 0; i < *count; i++) {
@@ -912,7 +936,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
   }
   gap = ceil(t_f / 2.0) < 1.0 ? 1.0 : ceil(t_f / 2.0);
   if (kind == K_UNDER) {
-    double offset = d->offset_auto ? 0.0 : d->offset_length * (d->offset_percent ? f->size : dpr);
+    double offset = d->offset_auto ? 0.0 : d->offset_length * (d->offset_percent ? f->em : dpr);
     offset = offset > DECOR_FAR ? DECOR_FAR : offset < -DECOR_FAR ? -DECOR_FAR : offset;
     if (fr->typographic) {
       /* A column of a vertical typographic mode: the line stands off the edge of the em box, the em box being a square of the font size
@@ -1057,7 +1081,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     glayinline_decoration_layout_free(&lay);
     r = GLAYPAINT_OK;
     if (span_count && (d->inset_start != 0.0 || d->inset_end != 0.0)) {
-      r = apply_inset(item, line, td, run, g, fr, d, dpr, spans, &span_count);
+      r = apply_inset(t, item, line, td, run, g, fr, d, dpr, spans, &span_count);
     }
     if (r == GLAYPAINT_OK && span_count && spaces) {
       Gaps cells;
@@ -1328,6 +1352,9 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
     skipped = skipped_kinds(t, run, td);
     /* A line is the decorating box's: its thickness and position come from that box's font, over every run it covers. */
     face_of(run, t->h.dpr, own_size > 0 && size > 0 ? size / own_size : 1.0, &face);
+    if (size > 0) {
+      face.em = size * run->zoom * t->h.dpr; /* a percentage is of the computed size, not the one `font-size-adjust` uses */
+    }
     displacement_of(item, &line, td, &dx, &dy);
     /* The text's own stretch moves with it; only the line's place across is the decorating box's. */
     if (!fr.vertical) {

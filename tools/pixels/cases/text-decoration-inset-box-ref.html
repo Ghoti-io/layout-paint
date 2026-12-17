@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-inset-box-ref</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-inset">
+<meta name="assert" content="The picture text-decoration-inset-box must draw.">
+<meta name="pixel-viewport" content="420 120">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 20px/2 Ahem; color: #000; }
+div { position: absolute; left: 20px; }
+u { text-decoration: underline 2px #00f; text-underline-offset: 5px; }
+</style>
+<div style="top: 0; left: 60px">aaaaaaaa</div>
+<div style="top: 0; left: 120px; color: transparent"><u>aa</u></div>
+<div style="top: 60px">aaaa</div>
+<div style="top: 60px; left: 220px; color: transparent"><u>aaaaaaa</u></div>

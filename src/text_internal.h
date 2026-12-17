@@ -55,6 +55,7 @@ typedef struct TextProps {
   GMARK_CSS_Property_Id decoration_line, decoration_style, decoration_color, decoration_thickness, underline_offset,
       underline_position, decoration_skip_ink, decoration_skip_spaces, decoration_skip_box, decoration_skip_self,
       decoration_inset;
+  GMARK_CSS_Property_Id direction, padding[4], border_width[4], border_style[4]; ///< Top, right, bottom, left.
   GMARK_CSS_Property_Id emphasis_style, emphasis_color, emphasis_position, emphasis_skip;
   GMARK_CSS_Property_Id text_overflow, font_palette, text_rendering, writing_mode, display, break_decoration, position;
   GMARK_CSS_Property_Id text_color, fill_color_std, fill_image, fill_opacity, fill_origin, fill_position, fill_size, fill_repeat, fill_break;
