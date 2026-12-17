@@ -785,6 +785,8 @@ stroke-center-ref	0	0	10000	0
 stroke-clip-text-ref	0	0	10000	0
 stroke-clip-text-visible-ref	0	0	10000	0
 stroke-dash-cap-ref	0	0	10000	0
+stroke-dash-corner-ref	0	0	10000	0
+stroke-dash-justify-ref	0	0	10000	0
 stroke-dash-offset-ref	0	0	10000	0
 stroke-dash-ref	0	0	10000	0
 stroke-image-ref	0	0	10000	0
@@ -792,7 +794,9 @@ stroke-image-sized-ref	0	0	10000	0
 stroke-image-stroke-box-ref	0	0	10000	0
 stroke-inset-ref	0	0	10000	0
 stroke-layers-ref	0	0	10000	0
+stroke-linejoin-arcs-fallback-ref	0	0	10000	0
 stroke-linejoin-bevel-ref	0	0	10000	0
+stroke-linejoin-miter-round-ref	51	37	10000	1
 stroke-miterlimit-ref	0	0	10000	0
 stroke-oblique-scaled	173	242	31200	4
 stroke-opacity-ref	0	0	10000	0

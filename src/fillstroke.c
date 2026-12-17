@@ -33,6 +33,8 @@
 #include "fillstroke.h"
 #include "group.h"
 
+#include <ghoti.io/math/basic.h>
+#include <ghoti.io/math/elementary.h>
 #include <ghoti.io/shape-geometry/along.h>
 #include <ghoti.io/shape-geometry/curve.h>
 #include <ghoti.io/shape-geometry/path.h>
@@ -618,6 +620,14 @@ static GLAYPAINT_Result sheared_outlines(GLAYPAINT_Text * t, const GLAYPAINT_Pai
 
 /* ---- corner dashes and justified dashes ---------------------------------------------------------------------- */
 
+static double larger(double a, double b) {
+  return a > b ? a : b;
+}
+
+static double smaller(double a, double b) {
+  return a < b ? a : b;
+}
+
 /** The painted intervals of a subpath, ascending by start. */
 typedef struct DashRuns {
   const GLAYPAINT_Allocator * al;
@@ -666,7 +676,7 @@ static GLAYPAINT_Result runs_pattern(DashRuns * r, const GLAYPAINT_TextPaint * p
   }
   if (p->dash_justify) {
     /* A whole number of patterns: the count whose factor is nearest 1, stretching (1 to 2) or compressing (below 1). */
-    const double fit = length / period, down = floor(fit), up = ceil(fit);
+    const double fit = length / period, down = gmath_floor(fit), up = gmath_ceil(fit);
     const bool stretch = down >= 1 && ((p->dash_justify & GLAYPAINT_JUSTIFY_STRETCH) != 0 ||
         (!(p->dash_justify & GLAYPAINT_JUSTIFY_COMPRESS) && length / (down * period) - 1 <= 1 - length / (up * period)));
     const double times = stretch ? down : up;
@@ -678,10 +688,10 @@ static GLAYPAINT_Result runs_pattern(DashRuns * r, const GLAYPAINT_TextPaint * p
         fd = fg = each / period;
       }
       else if (d && dashes > 0) {
-        fd = fmax(0, (each - gaps) / dashes);
+        fd = larger(0, (each - gaps) / dashes);
       }
       else if (g && gaps > 0) {
-        fg = fmax(0, (each - dashes) / gaps);
+        fg = larger(0, (each - dashes) / gaps);
       }
       period = dashes * fd + gaps * fg;
     }
@@ -689,12 +699,12 @@ static GLAYPAINT_Result runs_pattern(DashRuns * r, const GLAYPAINT_TextPaint * p
   if (!(period > 0)) {
     return runs_add(r, from, from + length);
   }
-  phase = fmod(p->stroke.dash_offset, period);
+  phase = gmath_fmod(p->stroke.dash_offset, period);
   phase = phase < 0 ? phase + period : phase;
   for (at = -phase; res == GLAYPAINT_OK && at < length; i = (i + 1) % count) {
     const double len = p->dashes[i % n] * (i % 2 ? fg : fd);
     if (!(i % 2) && (at + len > 0 || (len <= 0 && at >= 0))) {
-      res = runs_add(r, from + fmax(at, 0), from + fmin(at + len, length));
+      res = runs_add(r, from + larger(at, 0), from + smaller(at + len, length));
     }
     at += len;
     if (++steps > GSHGEOM_STROKE_DASHES_MAX) {
@@ -713,7 +723,7 @@ static void tangent(const GSHGEOM_Curve * curve, size_t n, bool last, double * t
     q[j] = curve->p[last ? n - 1 - j : j];
   }
   *tx = *ty = *k = 0;
-  for (i = 1; i < n && !(len = hypot(q[i].x - q[0].x, q[i].y - q[0].y)); i++) {
+  for (i = 1; i < n && !(len = gmath_hypot(q[i].x - q[0].x, q[i].y - q[0].y)); i++) {
   }
   if (!(len > 0)) {
     return;
@@ -811,14 +821,14 @@ static GLAYPAINT_Result dash_subpath(GLAYPAINT_Text * t, const GLAYPAINT_TextPai
     /* A dash at every vertex (the ends of an open path inward of them), and the pattern afresh in what each segment has left. */
     for (size_t i = 0; r == GLAYPAINT_OK && i < segments; i++) {
       const bool first = !closed && !i, last = !closed && i + 1 == segments;
-      const double start = first ? fmin(p->dash_corner, seg[i]) : fmin(half, seg[i]);
-      const double end = seg[i] - (last ? fmin(p->dash_corner, seg[i]) : fmin(half, seg[i]));
+      const double start = first ? smaller(p->dash_corner, seg[i]) : smaller(half, seg[i]);
+      const double end = seg[i] - (last ? smaller(p->dash_corner, seg[i]) : smaller(half, seg[i]));
       r = runs_add(&runs, at, at + start);
       if (r == GLAYPAINT_OK && end > start) {
         r = runs_pattern(&runs, p, at + start, end - start);
       }
       if (r == GLAYPAINT_OK) {
-        r = runs_add(&runs, at + fmax(end, 0), at + seg[i]);
+        r = runs_add(&runs, at + larger(end, 0), at + seg[i]);
       }
       at += seg[i];
     }
@@ -841,7 +851,7 @@ static GLAYPAINT_Result dash_subpath(GLAYPAINT_Text * t, const GLAYPAINT_TextPai
     double period = 0;
     for (size_t i = 0; i < n; i++) {
       array[2 * i] = run[2 * i + 1] - run[2 * i];
-      array[2 * i + 1] = i + 1 < n ? run[2 * i + 2] - run[2 * i + 1] : fmax(0, total - run[2 * i + 1] + run[0] + wrap);
+      array[2 * i + 1] = i + 1 < n ? run[2 * i + 2] - run[2 * i + 1] : larger(0, total - run[2 * i + 1] + run[0] + wrap);
       period += array[2 * i] + array[2 * i + 1];
     }
     style.dashes = array;
@@ -948,7 +958,7 @@ static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_Te
     else if (g == GSHGEOM_OK && one) {
       closed = e.verb == GSHGEOM_VERB_CLOSE;
       if (e.verb == GSHGEOM_VERB_LINE || closed) {
-        l = hypot(e.curve.p[1].x - e.curve.p[0].x, e.curve.p[1].y - e.curve.p[0].y);
+        l = gmath_hypot(e.curve.p[1].x - e.curve.p[0].x, e.curve.p[1].y - e.curve.p[0].y);
         g = closed ? gshgeom_path_close(one) : gshgeom_path_line_to(one, e.curve.p[1]);
       }
       else if ((g = gshgeom_measured_curve_length(&e.curve, 1.0 / 256.0, &l)) == GSHGEOM_OK) {

@@ -26,6 +26,9 @@
 
 #include "join.h"
 
+#include <ghoti.io/math/basic.h>
+#include <ghoti.io/math/elementary.h>
+
 #include <math.h>
 
 /** The arc of one stroke edge: a circle about (x, y), or a line where `r` is 0. */
@@ -40,17 +43,17 @@ static double inside(const Edge * e, const GLAYPAINT_Vertex * v, double half, do
   if (!(e->r > 0)) {
     return half - ((x - v->x) * e->nx + (y - v->y) * e->ny);
   }
-  return e->side * (e->r - hypot(x - e->x, y - e->y));
+  return e->side * (e->r - gmath_hypot(x - e->x, y - e->y));
 }
 
 static Edge edge_of(const GLAYPAINT_Vertex * v, double half, double nx, double ny, double tx, double ty, double k) {
   Edge e = {0, 0, 0, nx, ny, 1};
-  if (fabs(k) * half > 1e-6) {
+  if (gmath_fabs(k) * half > 1e-6) {
     const double ax = v->x + half * nx, ay = v->y + half * ny;
     e.x = v->x - ty / k;
     e.y = v->y + tx / k;
-    e.r = hypot(ax - e.x, ay - e.y);
-    e.side = hypot(v->x - e.x, v->y - e.y) <= e.r ? 1 : -1;
+    e.r = gmath_hypot(ax - e.x, ay - e.y);
+    e.side = gmath_hypot(v->x - e.x, v->y - e.y) <= e.r ? 1 : -1;
     if (!(e.r > 1e-9)) {
       e.r = 0;
     }
@@ -60,13 +63,13 @@ static Edge edge_of(const GLAYPAINT_Vertex * v, double half, double nx, double n
 
 /** Points of the circle about (cx, cy) from (ax, ay) to (bx, by), the shorter way, after what `points` already holds. */
 static size_t arc(double * points, size_t n, double cx, double cy, double ax, double ay, double bx, double by) {
-  const double r = hypot(ax - cx, ay - cy), from = atan2(ay - cy, ax - cx);
-  double turn = atan2(by - cy, bx - cx) - from;
-  turn = remainder(turn, 6.283185307179586);
+  const double r = gmath_hypot(ax - cx, ay - cy), from = gmath_atan2(ay - cy, ax - cx);
+  double turn = gmath_atan2(by - cy, bx - cx) - from;
+  turn = gmath_remainder(turn, 6.283185307179586);
   for (int i = 0; i <= 32; i++) {
     const double a = from + turn * i / 32.0;
-    points[2 * n] = cx + r * cos(a);
-    points[2 * n + 1] = cy + r * sin(a);
+    points[2 * n] = cx + r * gmath_cos(a);
+    points[2 * n + 1] = cy + r * gmath_sin(a);
     n++;
   }
   return n;
@@ -77,13 +80,13 @@ static bool meet(const Edge * a, const Edge * b, const GLAYPAINT_Vertex * v, dou
   double px[2], py[2], best = HUGE_VAL;
   int count = 0;
   if (a->r > 0 && b->r > 0) {
-    const double dx = b->x - a->x, dy = b->y - a->y, d = hypot(dx, dy);
+    const double dx = b->x - a->x, dy = b->y - a->y, d = gmath_hypot(dx, dy);
     const double l = d > 0 ? (a->r * a->r - b->r * b->r + d * d) / (2 * d) : 0, h2 = a->r * a->r - l * l;
     if (!(d > 0) || h2 < 0) {
       return false;
     }
     for (int i = 0; i < 2; i++) {
-      const double h = (i ? -1 : 1) * sqrt(h2);
+      const double h = (i ? -1 : 1) * gmath_sqrt(h2);
       px[count] = a->x + (l * dx - h * dy) / d;
       py[count++] = a->y + (l * dy + h * dx) / d;
     }
@@ -96,13 +99,13 @@ static bool meet(const Edge * a, const Edge * b, const GLAYPAINT_Vertex * v, dou
       return false;
     }
     for (int i = 0; i < 2; i++) {
-      const double u = -p + (i ? -1 : 1) * sqrt(q);
+      const double u = -p + (i ? -1 : 1) * gmath_sqrt(q);
       px[count] = c->x + ox + u * tx;
       py[count++] = c->y + oy + u * ty;
     }
   }
   for (int i = 0; i < count; i++) {
-    const double d = hypot(px[i] - v->x, py[i] - v->y);
+    const double d = gmath_hypot(px[i] - v->x, py[i] - v->y);
     if ((px[i] - v->x) * bx + (py[i] - v->y) * by > 0 && d < best) {
       best = d;
       *x = px[i];
@@ -117,13 +120,13 @@ size_t glaypaint__corner(GLAYPAINT_Corner kind, const GLAYPAINT_Vertex * v, doub
   const double s = cross > 0 ? 1 : -1;
   const double oax = s * v->in_y, oay = -s * v->in_x, obx = s * v->out_y, oby = -s * v->out_x;
   const double ax = v->x + half * oax, ay = v->y + half * oay, bx_ = v->x + half * obx, by_ = v->y + half * oby;
-  const double len = hypot(oax + obx, oay + oby);
+  const double len = gmath_hypot(oax + obx, oay + oby);
   double bx, by, cosine, reach = limit * half, mx, my, tx, ty, c, cx, cy, r;
   Edge ea, eb;
   bool arcs, met = false, cut;
   double x = 0, y = 0;
   size_t n = 1;
-  if (!(half > 0) || (fabs(cross) < 1e-9 && dot > 0) || !(len > 1e-6)) {
+  if (!(half > 0) || (gmath_fabs(cross) < 1e-9 && dot > 0) || !(len > 1e-6)) {
     return 0; /* a smooth vertex, or a reversal, has no corner */
   }
   bx = (oax + obx) / len;
@@ -140,16 +143,16 @@ size_t glaypaint__corner(GLAYPAINT_Corner kind, const GLAYPAINT_Vertex * v, doub
   ty = by;
   if (arcs) {
     const double dx = x - v->x, dy = y - v->y, side = -dx * by + dy * bx;
-    double length = hypot(dx, dy);
-    if (fabs(side) > 1e-9 * half) {
+    double length = gmath_hypot(dx, dy);
+    if (gmath_fabs(side) > 1e-9 * half) {
       const double m = (dx * dx + dy * dy) / (2 * side), qx = v->x - m * by, qy = v->y + m * bx;
-      const double from = atan2(v->y - qy, v->x - qx), turn = remainder(atan2(y - qy, x - qx) - from, 6.283185307179586);
-      const double step = (turn < 0 ? -1 : 1) * reach / fabs(m);
-      length = fabs(turn * m);
-      mx = qx + fabs(m) * cos(from + step);
-      my = qy + fabs(m) * sin(from + step);
-      tx = -sin(from + step) * (turn < 0 ? -1 : 1);
-      ty = cos(from + step) * (turn < 0 ? -1 : 1);
+      const double from = gmath_atan2(v->y - qy, v->x - qx), turn = gmath_remainder(gmath_atan2(y - qy, x - qx) - from, 6.283185307179586);
+      const double step = (turn < 0 ? -1 : 1) * reach / gmath_fabs(m);
+      length = gmath_fabs(turn * m);
+      mx = qx + gmath_fabs(m) * gmath_cos(from + step);
+      my = qy + gmath_fabs(m) * gmath_sin(from + step);
+      tx = -gmath_sin(from + step) * (turn < 0 ? -1 : 1);
+      ty = gmath_cos(from + step) * (turn < 0 ? -1 : 1);
     }
     cut = length > reach;
   }
@@ -192,7 +195,7 @@ size_t glaypaint__corner(GLAYPAINT_Corner kind, const GLAYPAINT_Vertex * v, doub
     return 0;
   }
   /* The circle touching both edges and the cut: for straight edges it is in closed form, and that is the start for arcs. */
-  c = cosine < 1 - 1e-12 ? fmax(0, reach - half) / (1 - cosine) : 0;
+  c = cosine < 1 - 1e-12 ? ((reach - half) > 0 ? (reach - half) : 0) / (1 - cosine) : 0;
   r = half - c * cosine;
   if (!(r > 0)) {
     return 0;
@@ -222,7 +225,7 @@ size_t glaypaint__corner(GLAYPAINT_Corner kind, const GLAYPAINT_Vertex * v, doub
       }
       det = j[0][0] * (j[1][1] * j[2][2] - j[1][2] * j[2][1]) - j[0][1] * (j[1][0] * j[2][2] - j[1][2] * j[2][0]) +
           j[0][2] * (j[1][0] * j[2][1] - j[1][1] * j[2][0]);
-      if (!(fabs(det) > 1e-9)) {
+      if (!(gmath_fabs(det) > 1e-9)) {
         return 0;
       }
       for (int col = 0; col < 3; col++) {
@@ -238,7 +241,7 @@ size_t glaypaint__corner(GLAYPAINT_Corner kind, const GLAYPAINT_Vertex * v, doub
       for (int i = 0; i < 3; i++) {
         u[i] -= d[i];
       }
-      if (hypot(d[0], d[1]) < 1e-9 * half) {
+      if (gmath_hypot(d[0], d[1]) < 1e-9 * half) {
         break;
       }
     }
@@ -255,7 +258,7 @@ size_t glaypaint__corner(GLAYPAINT_Corner kind, const GLAYPAINT_Vertex * v, doub
     const Edge * e[2] = {&ea, &eb};
     for (int i = 0; i < 2; i++) {
       if (e[i]->r > 0) {
-        const double d = hypot(cx - e[i]->x, cy - e[i]->y);
+        const double d = gmath_hypot(cx - e[i]->x, cy - e[i]->y);
         t[i][0] = e[i]->x + (cx - e[i]->x) * e[i]->r / d;
         t[i][1] = e[i]->y + (cy - e[i]->y) * e[i]->r / d;
       }
@@ -274,10 +277,10 @@ size_t glaypaint__corner(GLAYPAINT_Corner kind, const GLAYPAINT_Vertex * v, doub
     }
     /* A third of the way at a time, so that a turn of half a circle keeps to the outer side. */
     {
-      const double from = atan2(t[0][1] - cy, t[0][0] - cx), turn = remainder(atan2(t[1][1] - cy, t[1][0] - cx) - from, 6.283185307179586);
+      const double from = gmath_atan2(t[0][1] - cy, t[0][0] - cx), turn = gmath_remainder(gmath_atan2(t[1][1] - cy, t[1][0] - cx) - from, 6.283185307179586);
       for (int i = 0; i <= 16; i++) {
-        points[2 * n] = cx + r * cos(from + turn * i / 16.0);
-        points[2 * n + 1] = cy + r * sin(from + turn * i / 16.0);
+        points[2 * n] = cx + r * gmath_cos(from + turn * i / 16.0);
+        points[2 * n + 1] = cy + r * gmath_sin(from + turn * i / 16.0);
         n++;
       }
     }

@@ -11,7 +11,7 @@ clip-visible-parts-swapped	border-clip-physical	src/partial.c	if (i % 2 == 0 && 
 limit-entire-side-corner-dropped	border-limit-left	src/partial.c	    reach = ex1;\n    if (has && far_end) {	    reach = far_end ? ex1 : 0;\n    if (has && far_end) {
 radius-clip-on-border-edge	clip-overflow-hidden-radius	src/clip.c	      out->c[k].rx = glaypaint__adjusted_radius(coverage, base[k].rx, ox);\n      out->c[k].ry = glaypaint__adjusted_radius(coverage, base[k].ry, oy);	      out->c[k].rx = base[k].rx;\n      out->c[k].ry = base[k].ry;\n      (void)coverage;\n      (void)ox;\n      (void)oy;
 background-clip-ignored	bg-clip-padding-box	src/lower.c	            ins[k] = bw[k];	            ins[k] = 0;
-outline-in-borders-phase	outline-over-later-sibling	src/lower.c	        r = draw_decorations(c, it);\n        break;	        r = draw_decorations(c, it);\n        if (r == GLAYPAINT_OK && c->outline_count > 0) {\n          r = draw_outline(c, &c->outlines[--c->outline_count]);\n        }\n        break;
+outline-in-borders-phase	outline-over-later-sibling	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);\n        break;	        r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);\n        if (r == GLAYPAINT_OK && c->outline_count > 0) {\n          r = draw_outline(c, &c->outlines[--c->outline_count]);\n        }\n        break;
 visibility-hides-descendants	visibility-hidden-child-visible	src/lower.c	  if (!is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  zoom =	  {\n    static int hidden_seen;\n    if (!is_visible(c, style)) {\n      hidden_seen = 1;\n    }\n    if (hidden_seen) {\n      return GLAYPAINT_OK;\n    }\n  }\n  zoom =
 snapping-skipped	box-offset-half	src/lower.c	  x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);\n  y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);\n  x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);\n  y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK) {	  x0 = unit_px(it->rect.x) * c->dpr;\n  y0 = unit_px(it->rect.y) * c->dpr;\n  x1 = (unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr;\n  y1 = (unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr;\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK) {
 dpr-applied-twice	box-dpr-2	src/lower.c	? environment->device_pixel_ratio : 1.0;	? environment->device_pixel_ratio * environment->device_pixel_ratio : 1.0;
@@ -76,7 +76,7 @@ inset-percent-of-the-fragment	text-decoration-inset-forms	src/decor.c	  base = (
 spacers-not-skipped	text-decoration-skip-spaces	src/decor.c	    if (r == GLAYPAINT_OK && span_count && spaces) {	    if (r == GLAYPAINT_OK && span_count && spaces && 0) {
 skip-self-ignored	text-decoration-skip-self	src/decor.c	    skipped = skipped_kinds(t, run, td);	    skipped = 0;
 spelling-wave-too-thin	text-decoration-spelling-error	src/decor.c	d->spelling || d->grammar ? 0.73 * t_f :	d->spelling || d->grammar ? 0.50 * t_f :
-viewport-scrollbars-not-drawn	scrollbar-root-both-track	src/lower.c	  return draw_viewport_scrollbars(c);	  return GLAYPAINT_OK;
+viewport-scrollbars-not-drawn	scrollbar-root-both-track	src/lower.c	return c->painter->element ? GLAYPAINT_OK : draw_viewport_scrollbars(c);	  return GLAYPAINT_OK;
 viewport-start-gutter-ignored	scrollbar-root-gutter-both-edges	src/lower.c	glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));	0, 0);
 scrollbar-button-inside-the-track	scrollbar-buttons-both	src/scrollbar.c	avail = (b->hi - b->lo) - 2 * b->button - 2 * inset	avail = (b->hi - b->lo) - 2 * inset
 scrollbar-button-arrow-missing	scrollbar-buttons-block	src/scrollbar.c	    triangle(out, count, x, y, rgba);	    if (end == 0) triangle(out, count, x, y, rgba);
@@ -123,7 +123,7 @@ drop-shadow-before-blur	filter-drop-shadow-order	src/filter.c	const GMARK_CSS_Va
 grayscale-matrix-amount-for-remainder	filter-grayscale	src/filter.c	const double m[20] = {0.2126 + 0.7874 * q,	const double m[20] = {0.2126 + 0.7874 * a,
 invert-table-swapped	filter-invert	src/filter.c	w[0] = a;\n      w[1] = 1.0 - a;	w[0] = 1.0 - a;\n      w[1] = a;
 backdrop-filter-on-own-picture	backdrop-filter-invert	src/shadow.c	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_BACKDROP : GSHSCENE_FILTER_MODE_OWN;	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_OWN : GSHSCENE_FILTER_MODE_OWN;
-backdrop-opacity-dropped	backdrop-filter-opacity	src/lower.c	r = glaypaint__filter_group_push(c->list, res, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);	r = glaypaint__filter_group_push(c->list, res, true, opacity * 0 + 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+backdrop-opacity-dropped	backdrop-filter-opacity	src/lower.c	(c->list, res, mask, true, opacity, (unsigned)	(c->list, res, mask, true, opacity * 0 + 1.0, (unsigned)
 transform-composed-inside-out	transform-nested-scale	src/lower.c	    c->map[i] = aff_compose(c->map[p], t);	    c->map[i] = aff_compose(t, c->map[p]);
 transform-translation-in-css-pixels	transform-dpr2	src/transform.c	  out[12] *= dpr;\n  out[13] *= dpr;	  out[12] *= 1;\n  out[13] *= 1;
 backface-read-from-the-front	backface-hidden-rotatey	src/lower.c	return glaypaint__matrix_back_faces(n->matrix.m);	return !glaypaint__matrix_back_faces(n->matrix.m);
@@ -211,7 +211,7 @@ border-shape-shadow-from-the-center-line	border-shape-box-shadow	src/bordershape
 border-shape-overflow-to-the-center-line	border-shape-overflow-rect	src/bordershape.c	rules[0], -width / 2, white)	rules[0], 0 * width, white)
 shadow-offset-in-the-page-axes	box-shadow-rotated-parent	src/shadow.c	GLAYPAINT_RoundRect shape = outer_shape(&g->border, sh);	GLAYPAINT_Shadow turned = *sh;\n  turned.dx = s->map.a * sh->dx + s->map.b * sh->dy;\n  turned.dy = s->map.c * sh->dx + s->map.d * sh->dy;\n  GLAYPAINT_RoundRect shape = outer_shape(&g->border, &turned);
 foreign-object-origin-as-the-roots	foreign-object-boxes	src/svgdoc.c	if (clamped[1]) result->y = values[1];	result->x = 0;\n  result->y = 0;\n  if (clamped[1]) result->y = values[1];
-foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (!grouped || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {	if (!grouped) {
+foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (!grouped || outside(c, it->box) || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {	if (!grouped || outside(c, it->box)) {
 inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_specified	clip = false && !(gmark_css_computed_specified
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
 svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	"preserveAspectRatio", "none", 4);	"preserveAspectRatio", "meet", 4);
@@ -248,7 +248,7 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 186-backdrop-outside-the-ancestor-clip	backdrop-filter-overflow-clip	src/lower.c	(r = activate(c, node)) != GLAYPAINT_OK	(r = activate(c, c->clip_parent[node])) != GLAYPAINT_OK
 187-turned-backdrop-blur-unmasked	backdrop-filter-blur-turned	src/lower.c	r = round_rect_mask(c, &surface, &outer, map, &mask);	(void)round_rect_mask;
 188-corner-dash-of-no-length	stroke-dash-corner	src/fillstroke.c	p->dash_corner = c > 0 ? c : 0;	p->dash_corner = 0;
-189-justify-gaps-unscaled	stroke-dash-justify	src/fillstroke.c	fg = fmax(0, (each - dashes) / gaps);	fg = 1;
+189-justify-gaps-unscaled	stroke-dash-justify	src/fillstroke.c	fg = larger(0, (each - dashes) / gaps);	fg = 1;
 190-miter-round-left-beveled	stroke-linejoin-miter-round	src/fillstroke.c	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK : !arcs ? GLAYPAINT_CORNER_NONE
 191-arcs-fallback-mitered	stroke-linejoin-arcs-fallback	src/join.c	if (kind == GLAYPAINT_CORNER_ARCS_FALLBACK) {	if (0) {
 192-element-image-draws-the-page	element-image	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);	r = draw_decorations(c, it);
