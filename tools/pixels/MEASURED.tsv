@@ -742,6 +742,7 @@ radius-logical	60	233	40000	1
 radius-overlap-scaling	54	307	40000	2
 radius-per-corner	73	266	40000	2
 radius-percent	69	224	40000	2
+radius-slice-cut-corners	79	438	44000	8
 radius-style-transition	121	1071	40000	8
 radius-uniform	58	224	40000	1
 radius-webkit-aliases	60	287	40000	1

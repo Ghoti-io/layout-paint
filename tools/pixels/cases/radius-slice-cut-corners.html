@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>radius-slice-cut-corners</title>
+<meta name="spec" content="css-backgrounds-3 §corner-overlap">
+<meta name="assert" content="A piece of an inline box broken over two lines has no corners at its cut side, so those radii take no room: the corners it does have keep the full radius although twice the radius is wider than the piece.">
+<meta name="pixel-viewport" content="200 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { margin: 10px; font: 40px/100px Ahem; }
+span { border: 20px solid #222; border-radius: 40px; }
+i { display: inline-block; width: 20px; }
+</style>
+<div><span><i></i><br><i></i></span></div>

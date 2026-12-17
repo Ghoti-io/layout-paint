@@ -251,6 +251,7 @@ typedef struct Ctx {
   /* Styles already checked for what is not drawn. */
   const void ** checked;
   size_t checked_count, checked_cap;
+  unsigned square_corners;  ///< The corners (a bit each) a sliced piece does not have, while its radii are read.
 } Ctx;
 
 static GLAYPAINT_Result plane_for(Ctx * c, size_t node, const GLAY_PaintItem * it, size_t * id);
@@ -953,8 +954,8 @@ static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * st
     if (!h || !glaypaint__read_length(h, zoom, c->dpr, border.w, &rx) || !glaypaint__read_length(w, zoom, c->dpr, border.h, &ry)) {
       return GLAYPAINT_ERR_INTERNAL;
     }
-    out->c[k].rx = dmax(0, rx);
-    out->c[k].ry = dmax(0, ry);
+    out->c[k].rx = c->square_corners >> k & 1 ? 0 : dmax(0, rx);
+    out->c[k].ry = c->square_corners >> k & 1 ? 0 : dmax(0, ry);
     out->k[k] = glaypaint__read_corner_shape(gmark_css_computed_root(style, c->painter->props.corner_shape[k]));
     out->shaped = out->shaped || out->k[k] != 1;
     out->ax[k] = k == GLAYPAINT_TL || k == GLAYPAINT_BL ? border.x : border.x + border.w;
@@ -2313,8 +2314,15 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           GMARK_CSS_Side b = corner == GLAYPAINT_TL || corner == GLAYPAINT_BL ? GMARK_CSS_SIDE_LEFT : GMARK_CSS_SIDE_RIGHT;
           bool square = (cut_start && (a == start || b == start)) || (cut_end && (a == end || b == end));
           if (square) {
-            outer.c[corner].rx = outer.c[corner].ry = 0;
+            c->square_corners |= 1u << corner;
           }
+        }
+        /* The radii again with the cut corners square before the overlapping curves are scaled down: a corner this piece does not
+           have takes no room from one it has. */
+        r = style_radii(c, style, outer.r, &outer);
+        c->square_corners = 0;
+        if (r != GLAYPAINT_OK) {
+          return r;
         }
       }
     }
