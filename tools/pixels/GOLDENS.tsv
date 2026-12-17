@@ -16,6 +16,7 @@ backdrop-filter-blur-skewed	2532ca5bea971c37	80842173482b7ee9
 backdrop-filter-blur-turned	c5adc27f305c8807	ac00699027c36cdb
 backdrop-filter-border	2a99d161038edc38	f54b91fce02ed205
 backdrop-filter-brightness	1dc8d2cdfd1cef33	3e81d072d6f90a15
+backdrop-filter-default-canvas	7ec4c393e206f1bb	3a3edc4ed5998e25
 backdrop-filter-dpr2	512d018a9a501016	a046d646f32fba25
 backdrop-filter-grayscale	00b160d95eb2ac42	be29b05a4459ef65
 backdrop-filter-hue-rotate	38dcdb95750dc05d	bc280c124eab0585
@@ -111,8 +112,10 @@ background-repeat-logical-physical	6b167995f0ab4fc5	db5d6b44ff94d98f
 background-repeat-mixed	3d14520cc90a6eaf	5bec55d25f4f0399
 background-repeat-none-offset	2f22ce0cb2c5b7c6	923dc346568f82a5
 background-repeat-offset-position	96cd1ebef0be978a	cab34a91f8d37125
+background-repeat-one-texel	2b020d9e198c404e	397b430cb136df95
 background-repeat-round-both	a26e152b3bda63f0	d008fd4f48e94ef5
 background-repeat-round-width	61bcf08e8fe4507c	35cf8f85aba0badd
+background-repeat-space-border	4d4846c25dcb2598	81c4e0c566ea12dd
 background-repeat-space-fits	935bdaee39503138	a9c018d3171b38a5
 background-repeat-space-one	7fad2259aee2c9ef	ef522ff875b19da5
 background-repeat-x-only	6b167995f0ab4fc5	db5d6b44ff94d98f
@@ -228,6 +231,7 @@ border-logical-vertical	f728543d9c3408f1	2f0d0c37e876eb75
 border-longhands	2d059c654551d0f3	3f678a20058f7351
 border-none-hidden	3749e5e0577382c3	346d1a4744e33025
 border-outset	5df4ce2ef991c20e	be09a1b378d2f725
+border-radius-inner-longer-than-box	e7d9aacc7eee97d8	6269cdadd564ed2a
 border-ridge	917f9487f255f8a2	1bde35decad5f095
 border-shape-box-shadow	7cde1a111d637453	8af3478206c41f60
 border-shape-fill	e8f959b320259104	198356c0baca9a29
@@ -296,6 +300,7 @@ box-shadow-zoom	8512e2fb7070fd7d	622d2f0b84093095
 box-solid	2c5c3c2d68fb98e1	5805a0776a4fa8a5
 canvas-alpha-over-white	8497ce87188cb072	81023bc20ad35225
 canvas-body-propagates	f3c6d2ebbee775dc	2aee0fd6eb9a0155
+canvas-image-empty-root	7ac8fa4f3b64c12c	8dde61f4c24b7a25
 canvas-root-color	ed673e8e1cd523ae	5d4531f219d468a5
 canvas-root-keeps-body	c93aa79455344bfa	893859461a00cd15
 clip-abspos-inside-cb	d29057c405c28585	3f85bc846437ef65
@@ -549,6 +554,7 @@ gamut-p3-red-ref	7394ecefda794a63	19c2996990bc6ea5
 gamut-srgb-over	179870c627f8e80e	aa564eb824116aa5
 gamut-srgb-over-ref	179870c627f8e80e	aa564eb824116aa5
 gradient-alpha-oklab	49f69c56bae1f649	2cefeceed0edcc65
+gradient-conic-calc-stop	38d61e6533da307f	37368315c5a7563d
 gradient-conic-oklch	ac7908dd85f79684	8374f5b9c6655966
 gradient-default-oklab	1ea69983d441b24e	a322386568faf61d
 gradient-exact-canvas-root	66559e657e903530	1c70e06ee15d8f25
@@ -572,6 +578,7 @@ gradient-in-oklch-shorter	ee74df90b44320b5	ce2642741c5ec125
 gradient-in-srgb-linear	69262606f1a4428e	b144b527b5693a05
 gradient-in-xyz	b483afb0c8cfaf9e	8e6c2b9fcc452e85
 gradient-legacy-srgb	5d355d767f7bae98	27249aff8ce86825
+gradient-radial-infinite-radius	2bcbb82b150a732b	f1146cb815f1c025
 gradient-radial-lab	ff0a33de3bf58b41	4dd7b2f4cbdf64d5
 gradient-repeating-oklch	fd19133a7d1e366f	924ab8b4d5aafc85
 gradient-smooth-bg-size-percent	1e6f299b0f4c6c87	3feb75464b7ae665

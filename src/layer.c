@@ -358,11 +358,20 @@ static bool axis_tiles(int mode, double area0, double alen, double t, double p, 
     double fit = floor_d(alen / t + 1e-9);
     if (fit >= 2) {
       double gap = (alen - fit * t) / (fit - 1);
+      /* The first and last images touch the positioning area's edges; the pattern goes on over the rest of what is painted
+         (the border, under `background-clip: border-box`), as `repeat`'s does. */
+      double step = t + gap, k0 = floor_d((c0 - area0) / step);
       if (fit > (double)TILES_MAX) {
         return false;
       }
-      for (long i = 0; i < (long)fit; i++) {
-        double x = area0 + (double)i * (t + gap);
+      for (double k = k0; area0 + k * step < c1; k += 1.0) {
+        double x = area0 + k * step;
+        if (x + t <= c0) {
+          continue;
+        }
+        if (n == TILES_MAX) {
+          return false;
+        }
         out[n].a = glaypaint__snap(x);
         out[n].b = glaypaint__snap(x + t);
         out[n].x = x;
@@ -512,7 +521,8 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     }
     th = nh;
   }
-  if (!(tw > 0 && th > 0) || !(aw > 0 && ah > 0)) {
+  /* A root of no height still has its picture, at its own size, repeated over the canvas. */
+  if (!(tw > 0 && th > 0) || (!(aw > 0 && ah > 0) && !g->canvas)) {
     goto done;
   }
 
@@ -607,6 +617,14 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_LIMIT, 0, "a background has more tiles than a layer may draw");
       r = GLAYPAINT_OK;
       goto done;
+    }
+    /* One texel repeated both ways is one color: drawn once over the run of tiles, whose edges are whole pixels that abut,
+       where a tile each would pass the painter's limit on items. */
+    if (pic.kind == GLAYPAINT_PIC_RASTER && pic.iw == 1 && pic.ih == 1 && rep_x == REPEAT_REPEAT && rep_y == REPEAT_REPEAT &&
+        xn > 0 && yn > 0) {
+      xs[0].b = xs[xn - 1].b;
+      ys[0].b = ys[yn - 1].b;
+      xn = yn = 1;
     }
     for (size_t j = 0; j < yn; j++) {
       for (size_t i = 0; i < xn; i++) {

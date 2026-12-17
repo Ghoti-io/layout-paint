@@ -10,6 +10,7 @@ anchor-scroll-shift-into-view	0	0	40000	0
 appearance-none-draws-own-ref	0	0	30000	0
 appearance-webkit-alias-ref	0	0	30000	0
 appearance-widget-painter-ref	0	0	30000	0
+backdrop-filter-default-canvas	255	6400	40000	-
 backface-hidden-2d	0	0	40000	0
 backface-hidden-opacity	31	1760	40000	27
 backface-hidden-parent-turned	0	0	40000	0
@@ -73,8 +74,10 @@ background-repeat-logical-physical	0	0	40000	0
 background-repeat-mixed	0	0	40000	0
 background-repeat-none-offset	0	0	40000	0
 background-repeat-offset-position	0	0	40000	0
+background-repeat-one-texel	0	0	480000	0
 background-repeat-round-both	255	86	40000	5
 background-repeat-round-width	255	20	40000	6
+background-repeat-space-border	255	1440	40000	12
 background-repeat-space-fits	255	288	40000	-
 background-repeat-space-one	0	0	40000	0
 background-repeat-x-only	0	0	40000	0
@@ -165,6 +168,7 @@ border-logical-vertical	4	39	40000	1
 border-longhands	63	28	40000	3
 border-none-hidden	0	0	40000	0
 border-outset	85	2816	40000	39
+border-radius-inner-longer-than-box	255	503	40000	2
 border-ridge	85	2816	40000	39
 border-solid	0	0	40000	0
 border-uniform-fast	0	0	40000	0
@@ -221,6 +225,7 @@ box-shadow-zoom	0	0	12000	0
 box-solid	0	0	40000	0
 canvas-alpha-over-white	1	40000	40000	0
 canvas-body-propagates	0	0	40000	0
+canvas-image-empty-root	0	0	40000	0
 canvas-root-color	0	0	40000	0
 canvas-root-keeps-body	0	0	40000	0
 clip-abspos-inside-cb	0	0	40000	0
@@ -410,6 +415,7 @@ gamut-oklch-hot-ref	0	0	20000	0
 gamut-p3-red-ref	0	0	20000	0
 gamut-srgb-over-ref	0	0	20000	0
 gradient-alpha-oklab	1	5625	20000	2
+gradient-conic-calc-stop	255	12800	40000	-
 gradient-conic-oklch	7	12280	20000	1
 gradient-default-oklab	1	12800	20000	-
 gradient-exact-canvas-root	0	0	6400	0
@@ -432,6 +438,7 @@ gradient-in-oklch-shorter	1	12228	20000	1
 gradient-in-srgb-linear	2	9877	20000	6
 gradient-in-xyz	5	6103	20000	19
 gradient-legacy-srgb	1	12401	20000	11
+gradient-radial-infinite-radius	255	160	40000	0
 gradient-radial-lab	1	10405	20000	1
 gradient-repeating-oklch	109	20000	20000	-
 gradient-smooth-bg-size-percent	1	1840	40000	0

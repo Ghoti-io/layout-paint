@@ -562,7 +562,8 @@ blends with it.
 both pinned browsers draw the element as it is there, and neither blends it with a white page (`PROBES.md` 13). That holds for the
 canvas too: the root's background layers, when `background-blend-mode` asks, are an isolated group of the canvas's color and
 layers, and a layer over no color is the layer as it is, over a translucent color it is mixed by the general formula for a backdrop
-that is not opaque. The painter fills no page of its own.
+that is not opaque. The painter fills no page of its own, with one exception: both browsers give a backdrop filter the white of
+their window to read, so a page with a `backdrop-filter` and no `mix-blend-mode` has its default canvas drawn.
 
 **Clips and groups.** A scene clip in force when a group begins applies to the group's result, and one pushed inside is popped
 before the group ends. The painter's clip chain is lazy (a node's chain is pushed when something is drawn in it), so a box whose
@@ -893,3 +894,33 @@ picture of its border box and draws that as an image. The painting is the loweri
 left out and the ancestors' clips opened wide; the element's own transform and its ancestors' effects are not part of it. An id
 that names nothing rendered, and an element asked for inside its own painting, draws nothing.
 
+
+## 22. Web platform reftests
+
+`tools/wpt/fetch.sh` fetches the directories of `tools/wpt/DIRS` from web-platform-tests at the commit of `tools/wpt/COMMIT`
+(the files are not tracked), and `make wpt-score` renders every reftest and its reference through this library at 800 by 600
+and compares the two, with the test's own `fuzzy` allowance. The score has no threshold and is not a gate. It compares the
+painter with itself over two ways of writing one picture: a pass is not a comparison with a browser.
+
+Measured 2026-12-16 at commit `569958747e678ad0f7b5e8452c7ae3097e714bbe`: **2175 of 3826 reftests pass (56.8%)**, 35 of
+them with both pictures blank.
+
+| count | result | cause |
+| --- | --- | --- |
+| 561 | not run | the test or its reference needs script |
+| 365 | refused by layout | floats (214), `display: table` and `inline-table` (87), flex (41), columns and others |
+| 116 | not run | the test is an SVG document |
+| 50 | refused by the painter | vector images referenced from outside the document (19), `image-set()` with `type()` and some background positions (12), filter graphs and SVG content (19) |
+| 511 | differ | see below |
+| 8 | error | scene resource limits on very large tiled or dashed pictures (5), a blur past the painter's limit (1), a `foreignObject` in an SVG image (2) |
+| 5 | not run | the reference is missing |
+
+The differences, by cause, from a sample of each directory:
+
+- **The test harness** (`tools/pixels`): declarative shadow DOM is not built (every `css-shadow` test), only the Lato and Ahem
+  faces are loaded (text emphasis and decoration tests whose reference is ruby or other scripts), and some references use HTML
+  the harness does not supply (`srcset`, `content: image-set()`, a PNG's late `eXIf`).
+- **The CSS parser** accepts some declarations that are invalid (`none` in a `box-shadow` list).
+- **SVG content** drawn by the vector library: masks, clip paths under `zoom`, filters on hidden elements.
+- **Not built in the painter:** `::first-line` styles on the boxes of a line (`currentcolor` there).
+- **Edges:** anti-aliasing and rounding of a pixel or a level along transformed, rounded and blended edges.

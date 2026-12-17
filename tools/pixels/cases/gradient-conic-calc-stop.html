@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-conic-calc-stop</title>
+<meta name="spec" content="css-images-4 §conic-gradient-syntax">
+<meta name="assert" content="a conic stop position that is a calculation of an angle and a percentage takes the percentage of one turn.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; top: 20px; width: 80px; height: 80px; }
+</style>
+<div class=b style="left: 10px; background: conic-gradient(lime calc(90deg + 0%), blue 0)"></div>
+<div class=b style="left: 110px; background: conic-gradient(lime calc(45deg + 25%), blue 0)"></div>
+<div class=b style="left: 10px; top: 120px; height: 20px; background: #0ff"></div>

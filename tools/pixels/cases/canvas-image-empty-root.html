@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>canvas-image-empty-root</title>
+<meta name="spec" content="css-backgrounds-3 §root-background">
+<meta name="assert" content="the root's background picture is repeated over the canvas when the root has no height.">
+<meta name="pixel-viewport" content="200 200">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<style>
+html { background: url(/images/tile-4x4.png); image-rendering: pixelated; }
+body { margin: 0; }
+</style>

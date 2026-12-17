@@ -255,3 +255,10 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 193-second-border-shape-mask-dropped	backdrop-filter-two-border-shapes	src/lower.c	r = mask_both(c, surface, bounds, mask, taken);	(void)surface; (void)bounds; (void)mask_both; gshscene_resource_release(taken);
 194-skewed-backdrop-url-in-page-space	backdrop-filter-url-skewed	src/lower.c	place.c *= unit;	place.c *= 0;
 195-feimage-slots-not-renumbered	backdrop-filter-two-image-urls	src/filter.c	p->slot += slot_base;	p->slot += slot_base * 0;
+space-pattern-over-border	background-repeat-space-border	src/layer.c	k0 = floor_d((c0 - area0) / step);	k0 = 0;
+conic-calc-stop-refused	gradient-conic-calc-stop	src/gradient.c	if (v->math) {\n      /* An <angle-percentage>	if (0) {\n      /* An <angle-percentage>
+inner-curve-uncut	border-radius-inner-longer-than-box	src/lower.c	for (int end = 0; end < 2; end++) {\n      double out	for (int end = 0; end < 0; end++) {\n      double out
+infinite-stop-kept	gradient-radial-infinite-radius	src/gradient.c	r[i].pos = r[i].pos > 1.0e9 ? 1.0e9 :	r[i].pos = r[i].pos > 1.0e9 ? r[i].pos :
+one-texel-tiled	background-repeat-one-texel	src/layer.c	xn = yn = 1;	yn = 0;
+backdrop-canvas-left-out	backdrop-filter-default-canvas	src/lower.c	|| backdrop_reads_canvas(c));	|| (0 && backdrop_reads_canvas(c)));
+empty-root-picture-dropped	canvas-image-empty-root	src/layer.c	&& !g->canvas)) {	)) {

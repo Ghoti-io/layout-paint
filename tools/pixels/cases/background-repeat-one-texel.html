@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-repeat-one-texel</title>
+<meta name="spec" content="css-backgrounds-3 §background-repeat">
+<meta name="assert" content="a one by one image repeated over a large box fills it, however many tiles that is.">
+<meta name="pixel-viewport" content="800 600">
+<meta name="pixel-image" content="dot-1x1.png 725b05b136cf45fcb902e4ddac1b23cf23a25041c462197aab1d1e48974e9ee9">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 10px; width: 700px; height: 500px; border: 5px solid transparent; background-image: url(/images/dot-1x1.png); }
+</style>
+<div class=b></div>

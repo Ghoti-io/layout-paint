@@ -28,6 +28,8 @@
 #ifndef GHOTI_IO_GLAYPAINT_HARNESS_PAGE_H
 #define GHOTI_IO_GLAYPAINT_HARNESS_PAGE_H
 
+#include <ctype.h>
+#include <unistd.h>
 #include <ghoti.io/font/blob.h>
 #include <ghoti.io/font/face.h>
 #include <ghoti.io/image/image.h>
@@ -192,6 +194,48 @@ static const GMARK_Tree_Node * content_document_element(void * user, const char 
   return element_by_id(other, id, length);
 }
 
+/** The root of a web-platform-tests checkout when the page is one of its tests, and the page's directory; NULL for the corpus. */
+static const char * g_wpt_root;
+static char g_wpt_dir[4096];
+
+/** The file a URL of a test names: `/x` under the checkout's root, `x` beside the page. False for a URL with a scheme. */
+static bool wpt_path(const char * url, size_t length, char * out, size_t size) {
+  const char * end = url + length;
+  for (const char * p = url; p < end; p++) {
+    if (*p == ':') {
+      return false;
+    }
+    if (*p == '?' || *p == '#') {
+      end = p;
+    }
+  }
+  length = (size_t)(end - url);
+  return length && length < size && snprintf(out, size, "%s/%.*s", url[0] == '/' ? g_wpt_root : g_wpt_dir, (int)length, url) < (int)size;
+}
+
+/** The text of a `<link rel=stylesheet>` of a test. The sheet copies it before the next call. */
+static GMARK_CSS_Status wpt_link(void * user, const GMARK_CSSOM_Link_Request * request, GMARK_CSSOM_Link_Text * text,
+    GMARK_CSSOM_Link_Outcome * outcome) {
+  static char * data;
+  char path[4200];
+  size_t length = 0;
+  FILE * f;
+  (void)user;
+  *outcome = GMARK_CSSOM_LINK_FAILED;
+  if (request->alternate || request->disabled || !wpt_path(request->href, request->href_length, path, sizeof path) ||
+      !(f = fopen(path, "rb"))) {
+    return GMARK_CSS_OK;
+  }
+  fclose(f);
+  free(data);
+  data = read_file(path, &length);
+  text->text = data;
+  text->length = length;
+  text->origin_clean = true;
+  *outcome = GMARK_CSSOM_LINK_LOADED;
+  return GMARK_CSS_OK;
+}
+
 #include "render_view.h"
 
 #include "render_images.h"
@@ -261,6 +305,14 @@ static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_
         dup = dup || found[m] == g_fonts[k].face;
       }
       if (!dup && n < MAX_FAMILIES && strcasecmp(query->families[i], g_fonts[k].family) == 0) {
+        found[n++] = g_fonts[k].face;
+      }
+    }
+  }
+  if (!n && g_wpt_root) {
+    /* A test names fonts a browser's system would have: the pinned Lato stands for them, in the test and its reference alike. */
+    for (size_t k = 0; k < g_font_count && !n; k++) {
+      if (strcmp(g_fonts[k].family, "Lato") == 0) {
         found[n++] = g_fonts[k].face;
       }
     }
@@ -404,6 +456,17 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->fonts.size = sizeof pg->fonts;
   pg->fonts.match = &match_pinned;
 
+  if (g_wpt_root) {
+    const char * dot = strrchr(case_path, '.');
+    /* An XHTML test hides its style sheet in a CDATA section, which the HTML parser would give to the sheet. */
+    for (char * at = dot && (strcmp(dot, ".xht") == 0 || strcmp(dot, ".xhtml") == 0) ? pg->html : NULL;
+        at && (at = strstr(at, "<![CDATA[")); ) {
+      memset(at, ' ', 9);
+      if ((at = strstr(at, "]]>"))) {
+        memset(at, ' ', 3);
+      }
+    }
+  }
   memset(&pg->hr, 0, sizeof pg->hr);
   {
     const GMARK_HTML_Status status = gmark_html_parse(pg->html, pg->html_length, NULL, &pg->markup, &pg->hr);
@@ -481,6 +544,11 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     }
   }
   pg->bo = gmark_cssom_markup_options_default();
+  if (g_wpt_root) {
+    const char * slash = strrchr(case_path, '/');
+    snprintf(g_wpt_dir, sizeof g_wpt_dir, "%.*s", slash ? (int)(slash - case_path) : 1, slash ? case_path : ".");
+    pg->bo.link = wpt_link;
+  }
   if (gmark_cssom_markup_binding_new(pg->doc, gmark_cssom_document_scope(pg->doc), pg->markup, &pg->bo, &pg->binding) != GMARK_CSS_OK ||
       gmark_cssom_markup_sync(pg->binding, NULL) != GMARK_CSS_OK) {
     die(case_path, "the CSSOM binding");

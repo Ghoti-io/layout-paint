@@ -194,7 +194,7 @@ static bool pos_ok(const GLAYPAINT_Tok * t, GradKind kind) {
   }
   if (kind == GK_CONIC) {
     double d;
-    return t->v->kind == GMARK_CSS_VAL_PERCENTAGE || glaypaint__read_angle_degrees(t->v, &d);
+    return t->v->kind == GMARK_CSS_VAL_PERCENTAGE || (t->v->flags & GMARK_CSS_VFLAG_MATH) || glaypaint__read_angle_degrees(t->v, &d);
   }
   return is_lp_tok(t);
 }
@@ -631,6 +631,18 @@ static bool stop_pos(const GLAYPAINT_GradientSpec * g, const GMARK_CSS_Value * v
       *out = d / 360.0;
       return true;
     }
+    if (v->math) {
+      /* An <angle-percentage>: a percentage is of one turn (CSS Images 4, "Conic Gradients"). */
+      GMARK_CSS_Math_Env env;
+      bool resolved = false;
+      memset(&env, 0, sizeof env);
+      env.has_percent_basis = true;
+      env.percent_basis = 360.0;
+      if (gmark_css_math_resolve(v->math, &env, NULL, &d, &resolved) == GMARK_CSS_OK && resolved && d > -1e9 && d < 1e9) {
+        *out = d / 360.0;
+        return true;
+      }
+    }
     return false;
   }
   return glaypaint__read_length(v, g->zoom, g->dpr, basis, out);
@@ -937,6 +949,13 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
           ry = 0.01;
         }
       }
+      /* A radius or a center may be any length (`calc(infinity * 1px)`): past any picture's size it looks as at this one, and
+         the map is kept invertible. */
+      /* Written so that a NaN takes the small radius and the origin. */
+      rx = !(rx > 0) ? 0.01 : rx > 1.0e6 ? 1.0e6 : rx;
+      ry = !(ry > 0) ? 0.01 : ry > 1.0e6 ? 1.0e6 : ry;
+      cx = !(cx > -1.0e9) ? -1.0e9 : cx > 1.0e9 ? 1.0e9 : cx;
+      cy = !(cy > -1.0e9) ? -1.0e9 : cy > 1.0e9 ? 1.0e9 : cy;
       L = rx;
       den = rx;
       sg.kind = GSHSCENE_GRADIENT_RADIAL;
@@ -983,6 +1002,8 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
         rr = glaypaint_report_refuse(s->report, "gradient-stop-position", "5.4.2");
         goto done;
       }
+      /* An infinite or enormous position (`calc(infinity * 1px)`) is taken as a very large one, and NaN as zero. */
+      r[i].pos = r[i].pos > 1.0e9 ? 1.0e9 : r[i].pos >= -1.0e9 ? r[i].pos : r[i].pos < 0 ? -1.0e9 : 0;
       r[i].has_pos = true;
     }
   }

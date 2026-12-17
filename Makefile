@@ -869,6 +869,17 @@ fuzz-replay: $(APP_DIR)/fuzz-replay/fuzz_paint$(EXE_EXTENSION) $(APP_DIR)/fuzz-r
 
 .PHONY: fuzz fuzz-replay
 
+# The web-platform-tests reftests of the painting directories: a published score without a threshold, so not a test gate. The
+# tests are fetched first (tools/wpt/fetch.sh).
+WPT_ROOT ?= third_party/wpt
+WPT_RESULTS = $(BUILD_DIR)/wpt-results.tsv
+
+wpt-score: $(PIXEL_RENDER) check-fonts ## Score the painter on the web-platform-tests reftests (tools/wpt/fetch.sh first)
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -B tools/wpt/wpt.py --render $(PIXEL_RENDER) --fonts $(FONTS_DIR) \
+		--root $(WPT_ROOT) --out $(WPT_RESULTS)
+
+.PHONY: wpt-score
+
 .PHONY: force-flags
 
 $(FLAGS_STAMP): force-flags

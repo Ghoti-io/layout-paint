@@ -230,3 +230,4 @@ backdrop-filter-two-border-shapes	text	TEXTINK	PROBES.md §30	css-borders-4 §bo
 backdrop-filter-url-skewed	text	TEXTINK	PROBES.md §30	filter-effects-2 §backdrop-filter-operation: the backdrop is read into the box's skewed space and back, both bilinearly, which softens the edges by a pixel
 backdrop-filter-two-border-shapes-reference	chromium	TEXTINK	PROBES.md §21	css-borders-4 §border-shape-syntax: the curves are anti-aliased by the scene a few levels from Chromium's
 backdrop-filter-url-skewed-reference	chromium	TEXTINK	PROBES.md §30	css-transforms-1 §transform-rendering: the slanted edges of the reference are anti-aliased by the scene a few levels from Chromium's
+gradient-conic-calc-stop	chromium	EXACT	-	css-images-4 §conic-gradient-syntax: a stop position is an <angle-percentage>, so a calculation may mix the two; Firefox rejects it

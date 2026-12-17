@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-default-canvas</title>
+<meta name="spec" content="filter-effects-2 §backdrop-filter-operation">
+<meta name="assert" content="a backdrop filter over a page that gives no background reads the white of the window.">
+<style>
+.a { position: absolute; left: 20px; top: 20px; width: 80px; height: 80px; background: green; }
+.b { position: absolute; left: 60px; top: 60px; width: 80px; height: 80px; backdrop-filter: invert(1); }
+</style>
+<div class=a></div>
+<div class=b></div>

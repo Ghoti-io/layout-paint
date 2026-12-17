@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-radial-infinite-radius</title>
+<meta name="spec" content="css-values-4 §calc-ieee">
+<meta name="assert" content="an infinite radius is drawn as a very large one: the box is the first color.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; top: 20px; width: 80px; height: 80px; }
+</style>
+<div style="left: 10px; background: radial-gradient(circle calc(infinity * 1px), green, red)"></div>
+<div style="left: 110px; background: radial-gradient(calc(infinity * 1px) calc(infinity * 1px) at 50% 50%, green, red)"></div>
+<div style="left: 10px; top: 110px; background: radial-gradient(circle at 0% calc(infinity * 1px), lime calc(infinity * 1px), red 0)"></div>
+<div style="left: 110px; top: 110px; background: linear-gradient(lime calc(infinity * 1px), red 0)"></div>

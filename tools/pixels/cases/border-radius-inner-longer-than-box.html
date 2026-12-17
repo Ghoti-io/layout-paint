@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-radius-inner-longer-than-box</title>
+<meta name="spec" content="css-backgrounds-3 §corner-shaping">
+<meta name="assert" content="an inner curve longer than the padding box is cut by it, for the overflow clip and the background.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.a { position: absolute; top: 0; left: 10px; width: 100px; height: 60px; border: 16px solid green; border-top-right-radius: 50px 100px; overflow: hidden; }
+.a div { width: 100px; height: 60px; background: blue; }
+.b { position: absolute; top: 98px; left: 10px; width: 100px; height: 60px; border: 16px solid transparent; border-radius: 0 0 0 100px / 0 0 0 100px; background: blue padding-box; }
+</style>
+<div class=a><div></div></div>
+<div class=b></div>

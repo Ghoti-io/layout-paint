@@ -39,7 +39,7 @@
 #define RI_MAX 32
 
 typedef struct RiImage {
-  char name[96];
+  char name[512];
   GIMG_Doc * doc;
   GIMG_Raster * raster;
   /** What `image-animation: stopped` shows (the cover frame, else the first frame) and what the others show (ri_animation_frames). All are `raster` for a picture that is not animated. */
@@ -168,19 +168,88 @@ static bool ri_svg_load(RiImage * ri, const char * path) {
   return true;
 }
 
+/**
+ * A test's `data:` URL written to a file of the temporary directory, named after its bytes' hash, so that it is read as any other
+ * picture is. False for a URL with no comma or a file that cannot be written.
+ */
+static bool ri_data_file(const char * url, size_t length, char * name, size_t name_size, char * path, size_t path_size) {
+  const char * comma = memchr(url, ',', length), * end = url + length;
+  uint64_t hash = UINT64_C(0xcbf29ce484222325);
+  bool base64;
+  bool svg;
+  unsigned bits = 0, held = 0;
+  char part[4900];
+  FILE * f;
+  if (!comma) {
+    return false;
+  }
+  for (size_t i = 0; i < length; i++) {
+    hash = (hash ^ (unsigned char)url[i]) * UINT64_C(0x100000001b3);
+  }
+  base64 = comma - url >= 7 && memcmp(comma - 7, ";base64", 7) == 0;
+  svg = length > 18 && memcmp(url, "data:image/svg+xml", 18) == 0;
+  snprintf(name, name_size, "data:%016llx", (unsigned long long)hash);
+  snprintf(path, path_size, "/tmp/wpt-data-%016llx%s", (unsigned long long)hash, svg ? ".svg" : "");
+  snprintf(part, sizeof part, "%s.%ld", path, (long)getpid());
+  if (!(f = fopen(part, "wb"))) {
+    return false;
+  }
+  for (const char * p = comma + 1; p < end; p++) {
+    unsigned c = (unsigned char)*p;
+    if (c == '%' && end - p > 2 && isxdigit((unsigned char)p[1]) && isxdigit((unsigned char)p[2])) {
+      const char hex[3] = {p[1], p[2], 0};
+      c = (unsigned)strtoul(hex, NULL, 16);
+      p += 2;
+    }
+    if (!base64) {
+      fputc((int)c, f);
+      continue;
+    }
+    {
+      const int v = c >= 'A' && c <= 'Z' ? (int)c - 'A' : c >= 'a' && c <= 'z' ? (int)c - 'a' + 26
+          : c >= '0' && c <= '9' ? (int)c - '0' + 52 : c == '+' ? 62 : c == '/' ? 63 : -1;
+      if (v >= 0) {
+        held = (held << 6) | (unsigned)v;
+        if ((bits += 6) >= 8) {
+          bits -= 8;
+          fputc((int)((held >> bits) & 0xff), f);
+        }
+      }
+    }
+  }
+  return fclose(f) == 0 && rename(part, path) == 0;
+}
+
 /** The picture `/images/NAME` names, decoded once; NULL when it is not one of the corpus's files or fails to decode. */
 static RiImage * ri_find(const char * url, size_t length) {
-  char name[96], path[4200];
+  char name[512], path[4800];
   size_t n;
-  const char * hash = memchr(url, '#', length);
+  const bool data_url = g_wpt_root && length > 5 && memcmp(url, "data:", 5) == 0;
+  const char * hash = data_url ? NULL : memchr(url, '#', length);
   if (hash) {
     length = (size_t)(hash - url); /* a fragment is not part of the file's name */
   }
-  if (length < 8 || memcmp(url, "/images/", 8) != 0 || length - 8 >= sizeof name || memchr(url + 8, '/', length - 8)) {
+  if (data_url) {
+    if (!ri_data_file(url, length, name, sizeof name, path, sizeof path)) {
+      return NULL;
+    }
+    n = strlen(name);
+  }
+  else if (g_wpt_root) {
+    /* A test's pictures are named by their whole URL. */
+    if (length >= sizeof name || !wpt_path(url, length, path, sizeof path)) {
+      return NULL;
+    }
+    n = length;
+    memcpy(name, url, n);
+  }
+  else if (length < 8 || memcmp(url, "/images/", 8) != 0 || length - 8 >= 96 || memchr(url + 8, '/', length - 8)) {
     return NULL;
   }
-  n = length - 8;
-  memcpy(name, url + 8, n);
+  else {
+    n = length - 8;
+    memcpy(name, url + 8, n);
+  }
   name[n] = '\0';
   for (size_t i = 0; i < g_ri_count; i++) {
     if (strcmp(g_ri[i].name, name) == 0) {
@@ -199,12 +268,14 @@ static RiImage * ri_find(const char * url, size_t length) {
     GIMG_Diagnostics diag = GIMG_DIAGNOSTICS_INIT;
     memset(ri, 0, sizeof *ri);
     memcpy(ri->name, name, n + 1);
-    snprintf(path, sizeof path, "%s/%s", g_ri_dir, name);
+    if (!g_wpt_root) {
+      snprintf(path, sizeof path, "%s/%s", g_ri_dir, name);
+    }
     if (!(f = fopen(path, "rb"))) {
       return NULL;
     }
     fclose(f);
-    if (n > 4 && strcmp(name + n - 4, ".svg") == 0) {
+    if (strlen(path) > 4 && strcmp(path + strlen(path) - 4, ".svg") == 0) {
       ri->loaded = ri_svg_load(ri, path);
       return ri->loaded ? ri : NULL;
     }

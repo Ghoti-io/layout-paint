@@ -55,6 +55,26 @@ static GLAY_Unit css_px(const char * text) {
   return u;
 }
 
+/** The picture as a browser's window shows it: what the painter leaves clear is the white page, put under the finished picture. */
+static void on_white(GIMG_Raster * raster) {
+  const uint32_t w = gimg_raster_width(raster), h = gimg_raster_height(raster);
+  const size_t stride = gimg_raster_stride_bytes(raster);
+  uint8_t * p = gimg_raster_pixels(raster);
+  const bool premultiplied = gimg_raster_format(raster)->alpha_form == GIMG_ALPHA_PREMULTIPLIED;
+  for (uint32_t y = 0; y < h; y++) {
+    for (uint32_t x = 0; x < w; x++) {
+      uint8_t * q = p + y * stride + x * 4;
+      const unsigned a = q[3];
+      for (int c = 0; c < 3; c++) {
+        const unsigned v = premultiplied ? q[c] : (q[c] * a + 127) / 255;
+        const unsigned over = v + 255 - a;
+        q[c] = (uint8_t)(over > 255 ? 255 : over);
+      }
+      q[3] = 255;
+    }
+  }
+}
+
 static void write_pam(const char * path, const GIMG_Raster * raster) {
   FILE * f = fopen(path, "wb");
   uint32_t w = gimg_raster_width(raster), h = gimg_raster_height(raster);
@@ -108,6 +128,7 @@ int main(int argc, char ** argv) {
     die("the device pixel ratio is a positive number up to 16", argv[6]);
   }
   load_fonts(argv[1], argv[2]);
+  g_wpt_root = getenv("GLAYPAINT_WPT_ROOT"); /* the pictures and linked sheets of a web-platform-tests page (wpt.py) */
   html = read_file(case_path, &html_length);
   {
     /* page_close() puts the target back to sRGB, so the arguments' is read above it. */
@@ -138,6 +159,9 @@ int main(int argc, char ** argv) {
     uint64_t of_list, of_pixels;
     page_hashes(store, list, raster, &of_list, &of_pixels);
     printf("hashes %016llx %016llx\n", (unsigned long long)of_list, (unsigned long long)of_pixels);
+    if (g_wpt_root) {
+      on_white(raster);
+    }
     write_pam(argv[7], raster);
   }
 

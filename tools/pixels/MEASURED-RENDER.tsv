@@ -6,6 +6,7 @@ alpha-rounding-sweep	ENVELOPE	1	9216	20000
 backdrop-filter-blur	FILTER	4	440	9600
 backdrop-filter-border	ENVELOPE	1	1200	9600
 backdrop-filter-brightness	ENVELOPE	0	0	9600
+backdrop-filter-default-canvas	ENVELOPE	0	0	40000
 backdrop-filter-dpr2	ENVELOPE	0	0	35200
 backdrop-filter-grayscale	ENVELOPE	0	0	9600
 backdrop-filter-hue-rotate	ENVELOPE	0	0	9600
@@ -30,6 +31,7 @@ background-image-alpha	FILTER	3	5280	40000
 background-image-dpr2	FILTER	1	45	160000
 background-image-zoom	FILTER	11	31	40000
 background-origin-content-percent	ENVELOPE	1	1280	40000
+background-repeat-space-border	ENVELOPE	0	0	40000
 background-repeat-space-fits	ENVELOPE	0	0	40000
 background-repeat-space-one	ENVELOPE	0	0	40000
 background-size-enlarge-bilinear	FILTER	1	758	40000

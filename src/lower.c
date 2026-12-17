@@ -354,6 +354,69 @@ static RRect rrect_inset(const RRect * o, const double ins[4]) {
   return i;
 }
 
+/** The blossom of the cubic `p` at `(a, b, c)`: its point at `t` is `(t, t, t)`, and a part of it is given by four of these. */
+static GSHGEOM_Point cubic_blossom(const GSHGEOM_Point p[4], double a, double b, double c) {
+  const double at[3] = {a, b, c};
+  GSHGEOM_Point q[4];
+  memcpy(q, p, sizeof q);
+  for (int level = 0; level < 3; level++) {
+    for (int i = 0; i < 3 - level; i++) {
+      q[i].x += (q[i + 1].x - q[i].x) * at[level];
+      q[i].y += (q[i + 1].y - q[i].y) * at[level];
+    }
+  }
+  return q[0];
+}
+
+/**
+ * A rounded rectangle one of whose curves is longer than the box (the inner edge of a border whose outer radius is larger than
+ * the padding box: CSS Backgrounds 3, "Corner Shaping", takes the inner radius as the outer one less the border width): each
+ * curve is the part of its quarter ellipse that lies in the rectangle, as both browsers draw it. Only one corner of a side can
+ * be that long (its neighbor on the side is then square), so the parts do not cross.
+ */
+static GSHGEOM_Result path_add_cut_rrect(GSHGEOM_Path * path, double x, double y, double w, double h, const GSHGEOM_Corner c[4]) {
+  const double corner[4][2] = {{x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}};
+  GSHGEOM_Result g = GSHGEOM_OK;
+  for (int k = 0; k < 4 && g == GSHGEOM_OK; k++) {
+    const double sx = k == 0 || k == 3 ? 1.0 : -1.0, sy = k < 2 ? 1.0 : -1.0, kappa = 0.55228474983079339;
+    GSHGEOM_Point p[4], on_side = {corner[k][0], corner[k][1] + sy * c[k].ry, 0}, on_end = {corner[k][0] + sx * c[k].rx, corner[k][1], 0}, start;
+    double t0 = 0.0, t1 = 1.0;
+    p[0] = k % 2 == 0 ? on_side : on_end;
+    p[3] = k % 2 == 0 ? on_end : on_side;
+    for (int end = 0; end < 2; end++) {
+      const GSHGEOM_Point from = p[end ? 3 : 0];
+      const GSHGEOM_Point control = {from.x + kappa * (corner[k][0] - from.x), from.y + kappa * (corner[k][1] - from.y), 0};
+      p[end ? 2 : 1] = control;
+    }
+    /* The curve runs from one side of the rectangle to the next, each coordinate one way: the parts beyond the far sides are
+       at its ends. */
+    for (int end = 0; end < 2; end++) {
+      double out = end ? 1.0 : 0.0, in = 0.5;
+      const GSHGEOM_Point at = p[end ? 3 : 0];
+      if (at.x >= x && at.x <= x + w && at.y >= y && at.y <= y + h) {
+        continue;
+      }
+      for (int i = 0; i < 60; i++) {
+        const double mid = (out + in) / 2;
+        const GSHGEOM_Point m = cubic_blossom(p, mid, mid, mid);
+        if (m.x >= x && m.x <= x + w && m.y >= y && m.y <= y + h) {
+          in = mid;
+        }
+        else {
+          out = mid;
+        }
+      }
+      *(end ? &t1 : &t0) = in;
+    }
+    start = cubic_blossom(p, t0, t0, t0);
+    g = k == 0 ? gshgeom_path_move_to(path, start) : gshgeom_path_line_to(path, start);
+    if (g == GSHGEOM_OK && c[k].rx > 0 && t1 > t0) {
+      g = gshgeom_path_cubic_to(path, cubic_blossom(p, t0, t0, t1), cubic_blossom(p, t0, t1, t1), cubic_blossom(p, t1, t1, t1));
+    }
+  }
+  return g == GSHGEOM_OK ? gshgeom_path_close(path) : g;
+}
+
 /**
  * Add the rounded rectangle to `path`. Radii the shape waist refuses (two curves that overlap by a rounding error after
  * the scaling of CSS Backgrounds 3, 5.5) are taken in by one part in 2^40, which no pixel shows.
@@ -378,6 +441,9 @@ static GLAYPAINT_Result path_add_rrect(GSHGEOM_Path * path, const RRect * rr) {
   }
   else if (c[0].rx == 0 && c[1].rx == 0 && c[2].rx == 0 && c[3].rx == 0) {
     g = gshgeom_path_add_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, 0, 0);
+  }
+  else if (gshgeom_rounded_rect_check(rr->r.w, rr->r.h, c) != GSHGEOM_OK) {
+    g = path_add_cut_rrect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c);
   }
   else {
     g = gshgeom_path_add_rounded_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, 0, 0);
@@ -2683,6 +2749,34 @@ static GLAYPAINT_Result canvas_color(Ctx * c, const GLAY_PaintItem * it, double 
  * `Canvas` of the root's used color scheme (Color Adjust 1, 2.3: "the canvas background... the UA's default is Canvas"), which is white
  * in the light scheme.
  */
+/**
+ * Whether a backdrop filter of the page reads the default canvas. Both browsers filter the white of their window there, which the
+ * painter otherwise leaves to the sink; a page that also blends keeps it left out, since neither browser blends with it.
+ */
+static bool backdrop_reads_canvas(const Ctx * c) {
+  const GMARK_CSS_Property_Id backdrop = gmark_css_registry_find_property(c->painter->registry, "backdrop-filter", 15);
+  const GMARK_CSS_Property_Id blend = gmark_css_registry_find_property(c->painter->registry, "mix-blend-mode", 14);
+  bool reads = false;
+  for (size_t i = 0, n = glay_paint_list_count(c->plist); i < n; i++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+    bool initial = true;
+    if (!style) {
+      continue;
+    }
+    if (blend && gmark_css_computed_is_initial_status(style, blend, &initial) == GMARK_CSS_OK && !initial &&
+        !glaypaint__is_keyword(gmark_css_computed_root(style, blend), "normal")) {
+      return false;
+    }
+    initial = true;
+    if (backdrop && gmark_css_computed_is_initial_status(style, backdrop, &initial) == GMARK_CSS_OK && !initial &&
+        !glaypaint__is_keyword(gmark_css_computed_root(style, backdrop), "none")) {
+      reads = true;
+    }
+  }
+  return reads;
+}
+
 static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double rgba[4], bool * have, bool * fallback) {
   GLAYPAINT_Result r = canvas_color(c, it, rgba, have);
   *fallback = false;
@@ -2699,7 +2793,7 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
     double raw[4] = {rgba[0] * 255.0, rgba[1] * 255.0, rgba[2] * 255.0, rgba[3]};
     glaypaint__quantize_color(raw, rgba);
     /* A white canvas is the page the scene is composited on: it is left to the sink, so that a blend with nothing behind it stays so. */
-    *have = rgba[3] > 0 && !(rgba[0] == 1 && rgba[1] == 1 && rgba[2] == 1 && rgba[3] == 1);
+    *have = rgba[3] > 0 && (!(rgba[0] == 1 && rgba[1] == 1 && rgba[2] == 1 && rgba[3] == 1) || backdrop_reads_canvas(c));
     *fallback = *have;
   }
   return GLAYPAINT_OK;
