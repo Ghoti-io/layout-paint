@@ -622,6 +622,7 @@ the target, so what lies outside it is not seen by a blur that reaches in.
 begins and clipped to the border edge (rounded as it is), so that the picture the page has painted so far is what the filter
 processes; the weight of the filtered backdrop against the plain one is the element's opacity. A blur of a backdrop takes the
 border box as its input and mirrors it at the edges (the scene's mirrored edge mode), as Filter Effects 2 has it.
+Under a map that turns or skews the box the edges mirrored at are the bounds of the turned box, as Chromium has it, and the result is cut to the box by a mask, so that the filter reads what is beside the outline.
 
 **`url()` in a filter** names a `filter` element of an inline SVG, and the vector library's effects lowering builds it
 (`src/effects.c`). A reference to nothing that is a filter makes the whole list do nothing (Filter Effects 1), where one pinned
