@@ -197,7 +197,7 @@ url-clip-not-pushed	clip-path-url	src/clippath.c	i < effect.clip_count && r	i < 
 url-effect-box-at-the-origin	clip-path-url	src/effects.c	glaypaint__aff_translate(box->x, box->y)	glaypaint__aff_translate(0 * box->x, 0 * box->y)
 url-mask-mode-not-asked	mask-image-url	src/mask.c	(uint32_t)GSHSCENE_MASK_ALPHA : 0	0 * (uint32_t)GSHSCENE_MASK_ALPHA : 0
 backdrop-blur-edge-not-mirrored	backdrop-filter-blur	src/filter.c	p->edge_mode = GSHSCENE_FILTER_EDGE_MIRROR;	p->edge_mode = GSHSCENE_FILTER_EDGE_DUPLICATE;
-skewed-blur-in-the-group-space	filter-blur-skew	src/filter.c	r = flush(s, prim, &used, uneven && spatial, chain, prop);\n  if	r = flush(s, prim, &used, false && uneven && spatial, chain, prop);\n  if
+skewed-blur-in-the-group-space	filter-blur-skew	src/filter.c	r = flush(s, prim, &used, uneven && spatial, chain);\n  if	r = flush(s, prim, &used, false && uneven && spatial, chain);\n  if
 skewed-box-shadow-blur-in-the-group-space	box-shadow-blur-skew	src/shadow.c	*skew = true;	*skew = false;
 skewed-text-shadow-blur-in-the-group-space	text-shadow-blur-skew	src/text.c	b->skew = true;	b->skew = false;
 sliced-shadow-not-cut	box-shadow-slice	src/shadow.c	g->cut[GLAYPAINT_RIGHT] ?	false ?
@@ -246,9 +246,12 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 184-fill-area-moves-with-the-text	fill-image-transformed-text	src/fillstroke.c	  if ((r = t->h.surface(t->h.user, at, &surface)) != GLAYPAINT_OK) {	  (void)at;\n  if ((r = t->h.surface(t->h.user, run->glyphs->node, &surface)) != GLAYPAINT_OK) {
 185-slice-area-is-the-fragment	fill-image-break-slice	src/fillstroke.c	      memcpy(rects.rect, rects.whole, sizeof rects.rect);	      (void)0;
 186-backdrop-outside-the-ancestor-clip	backdrop-filter-overflow-clip	src/lower.c	(r = activate(c, node)) != GLAYPAINT_OK	(r = activate(c, c->clip_parent[node])) != GLAYPAINT_OK
-187-turned-backdrop-blur-unmasked	backdrop-filter-blur-turned	src/lower.c	r = round_rect_mask(c, &surface, &outer, map, &mask);	(void)round_rect_mask;
+187-turned-backdrop-blur-unmasked	backdrop-filter-blur-turned	src/lower.c	mask = outline;	gshscene_resource_release(outline);
 188-corner-dash-of-no-length	stroke-dash-corner	src/fillstroke.c	p->dash_corner = c > 0 ? c : 0;	p->dash_corner = 0;
 189-justify-gaps-unscaled	stroke-dash-justify	src/fillstroke.c	fg = larger(0, (each - dashes) / gaps);	fg = 1;
 190-miter-round-left-beveled	stroke-linejoin-miter-round	src/fillstroke.c	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK : !arcs ? GLAYPAINT_CORNER_NONE
 191-arcs-fallback-mitered	stroke-linejoin-arcs-fallback	src/join.c	if (kind == GLAYPAINT_CORNER_ARCS_FALLBACK) {	if (0) {
 192-element-image-draws-the-page	element-image	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);	r = draw_decorations(c, it);
+193-second-border-shape-mask-dropped	backdrop-filter-two-border-shapes	src/lower.c	r = mask_both(c, surface, bounds, mask, taken);	(void)surface; (void)bounds; (void)mask_both; gshscene_resource_release(taken);
+194-skewed-backdrop-url-in-page-space	backdrop-filter-url-skewed	src/lower.c	place.c *= unit;	place.c *= 0;
+195-feimage-slots-not-renumbered	backdrop-filter-two-image-urls	src/filter.c	p->slot += slot_base;	p->slot += slot_base * 0;

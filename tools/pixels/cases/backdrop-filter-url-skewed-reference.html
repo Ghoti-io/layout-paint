@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-url-skewed-reference</title>
+<meta name="spec" content="filter-effects-2 §backdrop-filter-operation">
+<meta name="assert" content="The expected picture, drawn without the filter.">
+<meta name="pixel-viewport" content="130 80">
+<meta name="oracle" content="chromium an analytic reference">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.p { position: absolute; left: 10px; top: 10px; width: 100px; height: 60px; background: linear-gradient(90deg, #d04020 0 25%, #20a040 25% 50%, #2060d0 50% 75%, #f0d020 75%); }
+.f { position: absolute; left: 30px; top: 20px; width: 60px; height: 40px; }
+.g { position: absolute; left: 35px; top: 25px; width: 30px; height: 12px; background: #000; transform-origin: 25px 15px; transform: skewX(30deg); }
+</style>
+<div class=p></div><div class=g></div>

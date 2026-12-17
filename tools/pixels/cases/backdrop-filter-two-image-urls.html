@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-two-image-urls</title>
+<meta name="spec" content="filter-effects-2 §backdrop-filter-operation">
+<meta name="assert" content="A list of two url() filters that each draw an feImage element draws both.">
+<meta name="pixel-viewport" content="120 80">
+<meta name="oracle" content="analytic Chromium draws no feImage of an element in a backdrop filter">
+<meta name="reference" content="backdrop-filter-two-image-urls-reference">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.p { position: absolute; left: 10px; top: 10px; width: 100px; height: 60px; background: linear-gradient(90deg, #d04020 0 25%, #20a040 25% 50%, #2060d0 50% 75%, #f0d020 75%); }
+.f { position: absolute; left: 30px; top: 20px; width: 60px; height: 40px; }
+.f { backdrop-filter: url(#a) url(#b); }
+</style>
+<div class=p></div><div class=f></div>
+<svg width=0 height=0 style="position:absolute"><defs><rect id=r x="5" y="5" width="20" height="12" fill="#000"/><rect id=s x="30" y="20" width="20" height="12" fill="#808"/></defs><filter id=a color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feImage href="#r" result="i"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="i"/></feMerge></filter><filter id=b color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feImage href="#s" result="i"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="i"/></feMerge></filter></svg>

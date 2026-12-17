@@ -15,6 +15,7 @@ backdrop-filter-list-url	FILTER	4	1360	9600
 backdrop-filter-opacity	ENVELOPE	1	2400	9600
 backdrop-filter-overflow-clip	ENVELOPE	0	0	12000
 backdrop-filter-translucent-bg	ENVELOPE	1	1200	9600
+backdrop-filter-two-image-urls-reference	ENVELOPE	0	0	9600
 backdrop-filter-url	ENVELOPE	0	0	9600
 background-attachment-local-clip-border	ENVELOPE	0	0	40000
 background-attachment-local-clip-content	ENVELOPE	0	0	40000

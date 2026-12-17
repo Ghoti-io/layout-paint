@@ -776,3 +776,8 @@ through). Our blend differs from Firefox's by one 8-bit level on some pixels.
 `backdrop-filter-blur-turned` and `-skewed`. Chromium filters in the page's space, mirrors at the bounds of the turned box and cuts the result by the box; it
 reads what is beside the outline (a clip that cut the source first would fade the ends, up to 186 levels). Firefox 158 leaves the
 backdrop unfiltered. The filtered inside agrees; 35 edge pixels differ by up to 57 levels, so the case is held to TEXTINK.
+
+`backdrop-filter-turned-in-border-shape` and `-two-border-shapes`: the masks of every clip above the box, and a turned box's outline, are composed into one.
+Chromium does not cut the backdrop by the inner of two border shapes, so that case is held to its own reference. A skewed box, and a `url()` graph that needs
+the box's own space, are read into that space and back (`-url-skewed`); two `feImage` graphs in one list are joined (`-two-image-urls`). Chromium draws
+neither, so both have analytic references.

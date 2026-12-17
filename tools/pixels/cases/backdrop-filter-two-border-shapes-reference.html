@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-two-border-shapes-reference</title>
+<meta name="spec" content="css-borders-4 §border-shape">
+<meta name="assert" content="The expected picture, drawn without the filter.">
+<meta name="pixel-viewport" content="120 100">
+<meta name="oracle" content="chromium Firefox has no border-shape">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.o { position: absolute; left: 10px; top: 10px; width: 90px; height: 70px; border: 5px solid #d04020; border-shape: circle(50%); overflow: hidden; background: #111; }
+.i { position: relative; left: 20px; top: 5px; width: 70px; height: 50px; border: 4px solid #2060d0; border-shape: ellipse(45% 50%); overflow: hidden; background: #f0d020; }
+.k { position: relative; left: -10px; top: -10px; width: 90px; height: 70px; background: #0f2fdf; }
+</style>
+<div class=o><div class=i><div class=k></div></div></div>

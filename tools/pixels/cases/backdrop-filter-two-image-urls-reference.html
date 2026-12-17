@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-two-image-urls-reference</title>
+<meta name="spec" content="filter-effects-2 §backdrop-filter-operation">
+<meta name="assert" content="The expected picture, drawn without the filter.">
+<meta name="pixel-viewport" content="120 80">
+<meta name="oracle" content="chromium an analytic reference">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.p { position: absolute; left: 10px; top: 10px; width: 100px; height: 60px; background: linear-gradient(90deg, #d04020 0 25%, #20a040 25% 50%, #2060d0 50% 75%, #f0d020 75%); }
+.f { position: absolute; left: 30px; top: 20px; width: 60px; height: 40px; }
+.g { position: absolute; width: 20px; height: 12px; }
+</style>
+<div class=p></div><div class=g style="left:35px;top:25px;background:#000"></div><div class=g style="left:60px;top:40px;background:#808"></div>

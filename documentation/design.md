@@ -622,7 +622,12 @@ the target, so what lies outside it is not seen by a blur that reaches in.
 begins and clipped to the border edge (rounded as it is), so that the picture the page has painted so far is what the filter
 processes; the weight of the filtered backdrop against the plain one is the element's opacity. A blur of a backdrop takes the
 border box as its input and mirrors it at the edges (the scene's mirrored edge mode), as Filter Effects 2 has it.
-Under a map that turns or skews the box the edges mirrored at are the bounds of the turned box, as Chromium has it, and the result is cut to the box by a mask, so that the filter reads what is beside the outline. A map that spreads the two axes unevenly after turning is blurred along the page's axes by the spread it gives each, the slant between them left out.
+Under a map that only turns the box the edges mirrored at are the bounds of the turned box, as Chromium has it, and the result
+is cut to the box by a mask, so that the filter reads what is beside the outline. A skewed box, and a `url()` graph that needs the box's own
+space, are read into that space: the backdrop group is in a picture whose unit is the box's CSS pixel, instanced through the box's
+map, and the sink takes the turn and the slant out before it filters. A map that scales the two axes unevenly without turning is
+blurred along the page's axes by the spread it gives each, which is exact there. A list with several `url()` references is one
+scene filter, the graphs chained and their `feImage` pictures joined.
 
 **`url()` in a filter** names a `filter` element of an inline SVG, and the vector library's effects lowering builds it
 (`src/effects.c`). A reference to nothing that is a filter makes the whole list do nothing (Filter Effects 1), where one pinned
@@ -636,8 +641,8 @@ reference the caller cannot follow names nothing.
 An effect's SVG that references elements of another `svg` of the page is lowered as a copy holding those elements, styled as
 their originals are.
 
-**Refused**, by name (owner 5.9.2): a backdrop blur under a map that turns the box off the axes, and a backdrop list with a
-`url()` under a skew.
+**The step limit.** A filter list is at most 8 steps (a run of functions is one step, each `url()` one more); a longer list is
+`GLAYPAINT_ERR_LIMIT` (section 10).
 
 **Spread of stroked and color text.** A shadow's spread (or an inner shadow's erosion) of stroked text widens (narrows) the stroke
 and the outlines with round corners; of color glyphs, and of a dashed stroke, it dilates (erodes) the silhouette as a whole, whose
@@ -715,11 +720,12 @@ All three are built from the shape waist's paths, clips, soft masks and group op
   solid whatever its style, in the color and width of the first side that has one (block-start, inline-start, block-end,
   inline-end). A box shadow is cast by the outer path (the stroke's outer edge, for one shape) and an inner one by what is outside
   the inner path; `overflow` clips to the inner path. The inner edge of one
-  shape's stroke is no clip the scene has, so that clip is a masked group. A blend under it sees the page; a backdrop filter under it is refused.
+  shape's stroke is no clip the scene has, so that clip is a masked group. A blend under it sees the page, and so does a backdrop filter.
 * **`url(#id)`.** `clip-path` and `mask-image` naming a `clipPath` or `mask` element of an inline SVG are built by the vector
   library's effects lowering; the page's cascaded declarations reach into that SVG (section 21). A `mask-border-source` naming a mask masks
   nothing, as both pinned browsers do.
-* **Not built, and who owns it** (5.9.2). A `backdrop-filter` under two nested one-shape `border-shape` `overflow` clips (a scene group takes one mask). Under one, the filter is drawn at the page's level with the clip's mask on its own group, so that it reads what is behind the element. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
+* **A backdrop under such clips.** The filter is drawn at the page's level, so that it reads what is behind the element, with the
+  masks of every such clip above the box, and a turned box's outline, composed into one mask on its own group. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
   `mask-clip-text` case records.
 
 ## 19. Color scheme, forced colors, highlights and widgets

@@ -2948,13 +2948,60 @@ static bool under_masked_overflow(const Ctx * c, size_t node) {
 }
 
 /**
+ * One mask that is `*mask` and `other` together, the product of their alphas: a picture of an opaque rectangle under `*mask`, in a
+ * group under `other`, both in device space. Both references are consumed, and `*mask` is the answer.
+ */
+static GLAYPAINT_Result mask_both(Ctx * c, const GLAYPAINT_Surface * s, const Rect * bounds, const GSHSCENE_Resource ** mask,
+    const GSHSCENE_Resource * other) {
+  static const double white[4] = {1, 1, 1, 1};
+  GSHSCENE_List * list = NULL, * outer = c->list;
+  GSHGEOM_Path * path = NULL;
+  const GSHSCENE_Resource * first = *mask;
+  RRect rr;
+  GLAYPAINT_GroupEffect e;
+  GLAYPAINT_Result r;
+  *mask = NULL;
+  memset(&rr, 0, sizeof rr);
+  rr.r = *bounds;
+  memset(&e, 0, sizeof e);
+  e.opacity = 1.0;
+  e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
+  if (gshscene_list_create(NULL, NULL, c->store, &list) != GSHSCENE_OK) {
+    r = GLAYPAINT_ERR_OOM;
+  }
+  else if ((r = glaypaint__group_push_full(list, &e, NULL, other)) == GLAYPAINT_OK &&
+      (r = glaypaint__group_push_full(list, &e, NULL, first)) == GLAYPAINT_OK && (r = path_new(c, &path)) == GLAYPAINT_OK) {
+    if ((r = path_add_rrect(path, &rr)) != GLAYPAINT_OK) {
+      gshgeom_path_destroy(path);
+    }
+    else {
+      c->list = list;
+      r = fill_path(c, path, GSHGEOM_FILL_NONZERO, white, aff_identity());
+      c->list = outer;
+    }
+    if (r == GLAYPAINT_OK && (r = glaypaint__group_pop(list)) == GLAYPAINT_OK) {
+      r = glaypaint__group_pop(list);
+    }
+  }
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__alpha_mask(s, list, mask);
+  }
+  else {
+    gshscene_list_destroy(list);
+  }
+  gshscene_resource_release(first);
+  gshscene_resource_release(other);
+  return r;
+}
+
+/**
  * The clips of a backdrop filter under a masked overflow clip. Inside the masked group the scene reads no backdrop (the group is not
  * the page), so the filter is drawn at the page's level, with what the group has drawn so far already composited, and the clip's
  * mask goes on the backdrop's own group: `*mask`. The other clips are pushed as ever, `ids[0 .. *pushed)`. A group takes one mask,
- * so a second masked clip above the same box is left to the caller to refuse (`*extra`).
+ * so the masks of several such clips are composed into one (mask_both) over `bounds`, the device rectangle of the box.
  */
-static GLAYPAINT_Result backdrop_clips_push(Ctx * c, size_t node, size_t * ids, size_t * pushed, const GSHSCENE_Resource ** mask,
-    bool * extra) {
+static GLAYPAINT_Result backdrop_clips_push(Ctx * c, size_t node, const GLAYPAINT_Surface * surface, const Rect * bounds,
+    size_t * ids, size_t * pushed, const GSHSCENE_Resource ** mask) {
   size_t pending = 0;
   GLAYPAINT_Result r = GLAYPAINT_OK;
   for (size_t b = c->is_clip[node] ? node : c->clip_parent[node]; b; b = c->clip_parent[b]) {
@@ -2972,8 +3019,7 @@ static GLAYPAINT_Result backdrop_clips_push(Ctx * c, size_t node, size_t * ids, 
       }
     }
     else if (*mask) {
-      *extra = true;
-      gshscene_resource_release(taken);
+      r = mask_both(c, surface, bounds, mask, taken);
     }
     else {
       *mask = taken;
@@ -3009,6 +3055,51 @@ static GLAYPAINT_Result round_rect_mask(Ctx * c, const GLAYPAINT_Surface * s, co
 }
 
 /**
+ * An empty backdrop group in a picture, instanced through `place`: the filter's space is the picture's. The mask is in device space,
+ * so it is placed into the picture's through the inverse.
+ */
+static GLAYPAINT_Result backdrop_in_box(Ctx * c, const GSHSCENE_Resource * filter, const GSHSCENE_Resource * mask, double opacity, Aff place) {
+  GSHSCENE_List * list = NULL;
+  const GSHSCENE_Resource * pic = NULL;
+  GSHSCENE_Group g;
+  GSHGEOM_Map m = aff_to_map(place);
+  Aff back;
+  GSHSCENE_Result s;
+  if (!aff_inverse(place, &back)) {
+    return GLAYPAINT_OK; /* a box of no area in the plane filters nothing */
+  }
+  memset(&g, 0, sizeof g);
+  g.opacity = opacity;
+  g.composite = (uint32_t)GSHSCENE_COMPOSITE_SRC_OVER;
+  g.isolation = GSHSCENE_ISOLATION_ISOLATED;
+  g.filter = filter;
+  g.filter_mode = GSHSCENE_FILTER_MODE_BACKDROP;
+  g.soft_mask = mask;
+  if (mask) {
+    g.soft_mask_map = aff_to_map(back);
+  }
+  if (gshscene_list_create(NULL, NULL, c->store, &list) != GSHSCENE_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  s = gshscene_list_group_push(list, &g, 0, 0.0);
+  if (s == GSHSCENE_OK) {
+    s = gshscene_list_group_pop(list);
+  }
+  if (s == GSHSCENE_OK) {
+    s = gshscene_list_close(list);
+  }
+  if (s == GSHSCENE_OK) {
+    s = gshscene_store_intern_picture(c->store, list, &pic);
+  }
+  if (s == GSHSCENE_OK) {
+    s = gshscene_list_instance(c->list, pic, &m, 0, 0.0);
+  }
+  gshscene_resource_release(pic);
+  gshscene_list_destroy(list);
+  return s == GSHSCENE_OK ? GLAYPAINT_OK : s == GSHSCENE_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : s == GSHSCENE_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+}
+
+/**
  * `backdrop-filter`: what is behind the element, inside its border edge, is processed by the filter before the element is drawn.
  * The scene's backdrop group takes the picture the page has painted so far in the group it is in, which is why this is drawn
  * before the element's own group begins, and under the clips of its ancestors only. The element's opacity weighs the filtered
@@ -3025,7 +3116,9 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
   const double none[4] = {0, 0, 0, 0};
   const GSHSCENE_Resource * mask = NULL;
   size_t * ids = NULL, pushed = 0, node;
-  bool masked, turned, extra = false;
+  bool masked, turned, own = false;
+  Aff place = aff_identity();
+  Rect bounds;
   GLAYPAINT_Result r, q;
   x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
   y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
@@ -3055,6 +3148,39 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
     if ((r = glaypaint__filter_read(&surface, style, zoom, true, &geometry.border.r, &chain)) != GLAYPAINT_OK) {
       return r;
     }
+    for (size_t k = 0; k < chain.count; k++) {
+      own = own || chain.step[k].skew;
+    }
+    /* A skewed box, and a `url()` that needs the box's own space, are filtered there (Filter Effects 2); a box only turned is
+       filtered along the page's axes, mirrored at its bounds, as Chromium does (`backdrop-filter-blur-turned`): the backdrop group is drawn in a picture whose space is the box's in CSS pixels, instanced through the box's map, and the sink takes
+       the map's turn and slant out before it filters. */
+    turned = !((map.b == 0 && map.c == 0) || (map.a == 0 && map.d == 0));
+    {
+      double kx, ky;
+      own = chain.count && !chain.hides && (own || (turned && !glaypaint__map_scales(&surface.map, &kx, &ky)));
+    }
+    if (own) {
+      GLAYPAINT_Surface local = surface;
+      const double unit = c->dpr * zoom;
+      if (!(unit > 0)) {
+        glaypaint__filter_chain_release(&chain);
+        return GLAYPAINT_OK;
+      }
+      place = aff_compose(map, aff_translate(geometry.border.r.x, geometry.border.r.y));
+      place.a *= unit;
+      place.b *= unit;
+      place.c *= unit;
+      place.d *= unit;
+      /* The surface of that space: the box's border corner at its origin, a CSS pixel to the unit. */
+      local.map.a = local.map.d = 1 / unit;
+      local.map.b = local.map.c = 0;
+      local.map.e = -geometry.border.r.x / unit;
+      local.map.f = -geometry.border.r.y / unit;
+      glaypaint__filter_chain_release(&chain);
+      if ((r = glaypaint__filter_read(&local, style, zoom, true, &geometry.border.r, &chain)) != GLAYPAINT_OK) {
+        return r;
+      }
+    }
     if (chain.count && !chain.hides) {
       res = chain.step[0].filter;
       chain.count = 0; /* the reference is `res`'s now */
@@ -3064,32 +3190,51 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
       return GLAYPAINT_OK;
     }
   }
+  {
+    double x0m = 1e30, y0m = 1e30, x1m = -1e30, y1m = -1e30;
+    for (int k = 0; k < 4; k++) {
+      const double px = border.x + (k & 1 ? border.w : 0), py = border.y + (k & 2 ? border.h : 0);
+      const double qx = map.a * px + map.c * py + map.e, qy = map.b * px + map.d * py + map.f;
+      x0m = dmin(x0m, qx);
+      y0m = dmin(y0m, qy);
+      x1m = dmax(x1m, qx);
+      y1m = dmax(y1m, qy);
+    }
+    bounds.x = x0m - 2;
+    bounds.y = y0m - 2;
+    bounds.w = x1m - x0m + 4;
+    bounds.h = y1m - y0m + 4;
+  }
   if (masked) {
     if (!(ids = c->painter->allocator.malloc_fn(c->painter->allocator.ctx, (c->node_count * 2 + 1) * sizeof *ids))) {
       gshscene_resource_release(res);
       return GLAYPAINT_ERR_OOM;
     }
-    r = backdrop_clips_push(c, node, ids, &pushed, &mask, &extra);
-    if (r == GLAYPAINT_OK && extra) {
-      r = refuse(c, "border-shape", "5.9.2"); /* two masked clips: a group takes one mask */
-    }
+    r = backdrop_clips_push(c, node, &surface, &bounds, ids, &pushed, &mask);
   }
   /* A clip cuts the backdrop before the filter reads it, which an upright box's mirrored edge never notices. A turned box's edge is
-     its bounds, so its own outline is a mask on the result instead. */
-  turned = !((map.b == 0 && map.c == 0) || (map.a == 0 && map.d == 0));
+     not one a clip can have there, so its own outline is a mask on the result instead. */
   if (r == GLAYPAINT_OK && turned) {
-    if (mask) {
-      r = refuse(c, "border-shape", "5.9.2"); /* two masks: a group takes one */
-    }
-    else {
-      r = round_rect_mask(c, &surface, &outer, map, &mask);
+    const GSHSCENE_Resource * outline = NULL;
+    if ((r = round_rect_mask(c, &surface, &outer, map, &outline)) == GLAYPAINT_OK) {
+      if (mask) {
+        r = mask_both(c, &surface, &bounds, &mask, outline);
+      }
+      else {
+        mask = outline;
+      }
     }
   }
   if (r == GLAYPAINT_OK && (r = count_item(c)) == GLAYPAINT_OK &&
       (turned || (r = glaypaint__clip_round_rect(&surface, surface.map, &geometry.border)) == GLAYPAINT_OK)) {
-    r = glaypaint__filter_group_push(c->list, res, mask, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
-    if (r == GLAYPAINT_OK) {
-      r = glaypaint__group_pop(c->list);
+    if (own) {
+      r = backdrop_in_box(c, res, mask, opacity, place);
+    }
+    else {
+      r = glaypaint__filter_group_push(c->list, res, mask, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+      if (r == GLAYPAINT_OK) {
+        r = glaypaint__group_pop(c->list);
+      }
     }
     if (!turned) {
       q = glaypaint__clip_pop(&surface);

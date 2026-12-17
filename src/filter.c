@@ -154,7 +154,7 @@ void glaypaint__filter_chain_release(GLAYPAINT_FilterChain * chain) {
 
 /** The run of functions gathered so far, interned as one filter and appended to the chain. */
 static GLAYPAINT_Result flush(const GLAYPAINT_Surface * s, const GSHSCENE_Filter_Primitive * prim, size_t * used, bool skew,
-    GLAYPAINT_FilterChain * chain, const char * prop) {
+    GLAYPAINT_FilterChain * chain) {
   GSHSCENE_Filter filter;
   GLAYPAINT_FilterStep * step;
   GLAYPAINT_Result r;
@@ -162,7 +162,7 @@ static GLAYPAINT_Result flush(const GLAYPAINT_Surface * s, const GSHSCENE_Filter
     return GLAYPAINT_OK;
   }
   if (chain->count == GLAYPAINT_FILTER_STEPS) {
-    return glaypaint_report_refuse(s->report, prop, "5.9.2");
+    return GLAYPAINT_ERR_LIMIT; /* GLAYPAINT_FILTER_STEPS, a limit of AL-12 */
   }
   memset(&filter, 0, sizeof filter);
   filter.region_mode = GSHSCENE_FILTER_REGION_AUTO;
@@ -246,17 +246,62 @@ GLAYPAINT_Result glaypaint__filtered_instance(const GLAYPAINT_Surface * s, GSHSC
 }
 
 /**
+ * The one picture of the joined filter: the only one there is, or a new one holding the slots of every step's picture in order, which
+ * the steps' `feImage` primitives are renumbered into. `*owned` is what the caller releases.
+ */
+static GLAYPAINT_Result join_pictures(const GLAYPAINT_Surface * s, const GSHSCENE_Filter * step, size_t count,
+    const GSHSCENE_Resource ** out, const GSHSCENE_Resource ** owned) {
+  GSHSCENE_List * list = NULL;
+  size_t pictures = 0;
+  GSHSCENE_Result sr = GSHSCENE_OK;
+  *out = *owned = NULL;
+  for (size_t k = 0; k < count; k++) {
+    if (step[k].picture) {
+      *out = step[k].picture;
+      pictures++;
+    }
+  }
+  if (pictures < 2) {
+    return GLAYPAINT_OK;
+  }
+  *out = NULL;
+  if ((sr = gshscene_list_create(NULL, NULL, s->store, &list)) != GSHSCENE_OK) {
+    return from_scene(sr);
+  }
+  for (size_t k = 0; sr == GSHSCENE_OK && k < count; k++) {
+    const GSHSCENE_List * slots = step[k].picture ? gshscene_resource_picture(step[k].picture) : NULL;
+    for (size_t i = 0; sr == GSHSCENE_OK && slots && i < gshscene_list_count(slots); i++) {
+      const GSHSCENE_Item * it = NULL;
+      if ((sr = gshscene_list_item(slots, i, &it)) == GSHSCENE_OK) {
+        sr = gshscene_list_instance(list, it->resource, &it->map, it->layer, it->depth);
+      }
+    }
+  }
+  if (sr == GSHSCENE_OK) {
+    sr = gshscene_list_close(list);
+  }
+  if (sr == GSHSCENE_OK) {
+    sr = gshscene_store_intern_picture(s->store, list, owned);
+  }
+  gshscene_list_destroy(list);
+  *out = *owned;
+  return from_scene(sr);
+}
+
+/**
  * A backdrop's filters as one: a group of the scene reads the backdrop once, so the steps of a list that holds `url()`
  * references are joined into one graph, each step's source being the step before it (Filter Effects 1, "filter": "the output
  * of each function is the input of the next").
  */
-static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain * chain, const char * prop) {
+static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain * chain) {
   GSHSCENE_Filter step[GLAYPAINT_FILTER_STEPS], joined;
   const GCU_Allocator * al = &s->painter->allocator;
   const GSHSCENE_Resource * out = NULL;
   GSHSCENE_Filter_Primitive * prim = NULL;
   GSHSCENE_Filter_Input * inputs = NULL;
   size_t n = 0, ni = 0, used = 0, at = 0;
+  uint32_t slot_base = 0;
+  const GSHSCENE_Resource * owned = NULL;
   GLAYPAINT_Result r = GLAYPAINT_OK;
   memset(&joined, 0, sizeof joined);
   for (size_t k = 0; k < chain->count; k++) {
@@ -267,13 +312,12 @@ static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain
     for (size_t i = 0; i < step[k].primitive_count; i++) {
       ni += step[k].primitives[i].input_count;
     }
-    if (step[k].picture && joined.picture) {
-      return glaypaint_report_refuse(s->report, prop, "5.9.2"); /* a filter has one picture of `feImage` elements */
-    }
-    joined.picture = step[k].picture ? step[k].picture : joined.picture;
   }
   if (n > GSHSCENE_FILTER_MAX_PRIMITIVES) {
     return GLAYPAINT_ERR_LIMIT;
+  }
+  if ((r = join_pictures(s, step, chain->count, &joined.picture, &owned)) != GLAYPAINT_OK) {
+    return r;
   }
   prim = al->calloc_fn(al->ctx, n, sizeof *prim);
   inputs = al->calloc_fn(al->ctx, ni + chain->count, sizeof *inputs);
@@ -307,6 +351,9 @@ static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain
     for (size_t i = 0; i < f->primitive_count; i++) {
       GSHSCENE_Filter_Primitive * p = &prim[used];
       *p = f->primitives[i];
+      if (p->kind == GSHSCENE_FILTER_IMAGE && p->use_picture) {
+        p->slot += slot_base;
+      }
       if (p->color_space == GSHSCENE_FILTER_SPACE_INHERIT) {
         p->color_space = f->color_space;
       }
@@ -332,6 +379,9 @@ static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain
       }
       used++;
     }
+    if (f->picture) {
+      slot_base += (uint32_t)gshscene_list_count(gshscene_resource_picture(f->picture));
+    }
   }
   if (r == GLAYPAINT_OK) {
     joined.region_mode = GSHSCENE_FILTER_REGION_AUTO;
@@ -342,6 +392,7 @@ static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain
   }
   al->free_fn(al->ctx, prim);
   al->free_fn(al->ctx, inputs);
+  gshscene_resource_release(owned);
   if (r == GLAYPAINT_OK) {
     glaypaint__filter_chain_release(chain);
     chain->step[0].filter = out;
@@ -370,8 +421,8 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
   }
   uneven = !glaypaint__map_scales(&s->map, &kx, &ky);
   if (uneven && backdrop) {
-    /* The backdrop is the page's and cannot be drawn into the box's own space: it is filtered along the page's axes, by the spread the
-       map gives each of them. The slant between the two is left out, a Gaussian along the axes having none. */
+    /* A box scaled unevenly and not turned (a turned one is read again in the box's own space): the functions are filtered along the
+       page's axes, by the spread the map gives each of them, which is exact there. */
     kx = glaypaint__sqrt(s->map.a * s->map.a + s->map.c * s->map.c);
     ky = glaypaint__sqrt(s->map.b * s->map.b + s->map.d * s->map.d);
     uneven = false;
@@ -394,7 +445,7 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     if (glaypaint__is_url(f)) {
       GVEC_Effect effect;
       GLAYPAINT_Aff local;
-      if ((r = flush(s, prim, &used, uneven && spatial, chain, prop)) != GLAYPAINT_OK) {
+      if ((r = flush(s, prim, &used, uneven && spatial, chain)) != GLAYPAINT_OK) {
         goto done;
       }
       spatial = false;
@@ -413,7 +464,9 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
       }
       else if (effect.state == GVEC_EFFECT_APPLY && effect.filter) {
         if (chain->count == GLAYPAINT_FILTER_STEPS) {
-          r = glaypaint_report_refuse(s->report, prop, "5.9.2");
+          r = GLAYPAINT_ERR_LIMIT;
+          gvec_effect_release(&effect);
+          goto done;
         }
         else {
           GLAYPAINT_FilterStep * step = &chain->step[chain->count++];
@@ -455,8 +508,8 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
       spatial = true;
       if (backdrop) {
         /* A backdrop's blur takes the edge of the clipped, transformed border box as its edge, mirrored (Filter Effects 2, "Filtering and
-           Clipping"). A box turned off the axes is filtered in a space of its own (backdrop_draw gives the identity there), so that its
-           border box is a rectangle to mirror at; one that is still turned here has no such space. */
+           Clipping"). A box turned off the axes is read from a space of its own (backdrop_draw), where its
+           border box is a rectangle to mirror at. */
         const GLAYPAINT_Aff * m = &s->map;
         double x0, y0, x1, y1;
         { double xs[4], ys[4]; x0 = y0 = 1e30; x1 = y1 = -1e30;
@@ -568,17 +621,15 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     }
     used++;
   }
-  r = flush(s, prim, &used, uneven && spatial, chain, prop);
+  r = flush(s, prim, &used, uneven && spatial, chain);
   if (r == GLAYPAINT_OK && backdrop) {
     bool skew = false;
     for (size_t k = 0; k < chain->count; k++) {
       skew = skew || chain->step[k].skew;
     }
-    if (skew) {
-      r = glaypaint_report_refuse(s->report, prop, "5.9.2"); /* the backdrop cannot be read into a picture of the box */
-    }
-    else if (chain->count > 1) {
-      r = merge(s, chain, prop);
+    /* A step in the box's own space is read again by the caller, from a surface in that space. */
+    if (!skew && chain->count > 1) {
+      r = merge(s, chain);
     }
   }
 done:
