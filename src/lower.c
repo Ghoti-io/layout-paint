@@ -4491,6 +4491,48 @@ done:
   return r;
 }
 
+/* Whether a box with no transform of its own, in a 3D rendering context, is turned over with the context: its accumulated
+   matrix is that of the transforms from its chain up to the context's root (CSS Transforms 2, "backface-visibility"). */
+static bool turned_with_its_context(const Ctx * c, const GLAY_PaintItem * it) {
+  double m[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+  for (size_t i = it->node; i != 0;) {
+    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, i);
+    if (n->kind == GLAY_PAINT_NODE_TRANSFORM) {
+      glaypaint__matrix_multiply(m, n->matrix.m, m);
+      if (n->fragment && glay_fragment_box(n->fragment) == it->rendering_context) {
+        break;
+      }
+    }
+    i = n->parent;
+  }
+  return glaypaint__matrix_back_faces(m);
+}
+
+/* Whether the box that begins with `it` has a transformation of its own that cannot be inverted: it and its content are not
+   displayed (CSS Transforms 1, "The Transform Rendering Model"). scale3d() flattening one axis is one. */
+static bool singular_transform(const Ctx * c, const GLAY_PaintItem * it) {
+  const GLAY_PaintNode * n = glay_paint_list_node(c->plist, it->node);
+  double det = 0;
+  if (!n || n->kind != GLAY_PAINT_NODE_TRANSFORM || !n->fragment || glay_fragment_box(n->fragment) != it->box) {
+    return false;
+  }
+  for (int i = 0; i < 4; i++) {
+    double sub[9];
+    int k = 0;
+    for (int col = 1; col < 4; col++) {
+      for (int row = 0; row < 4; row++) {
+        if (row != i) {
+          sub[k++] = n->matrix.m[4 * col + row];
+        }
+      }
+    }
+    det += (i % 2 ? -1.0 : 1.0) * n->matrix.m[i] *
+        (sub[0] * (sub[4] * sub[8] - sub[7] * sub[5]) - sub[3] * (sub[1] * sub[8] - sub[7] * sub[2]) +
+            sub[6] * (sub[1] * sub[5] - sub[4] * sub[2]));
+  }
+  return det > -1e-12 && det < 1e-12;
+}
+
 /**
  * Whether the stacking context or container that begins with `it` is hidden by `backface-visibility: hidden` (CSS Transforms 2,
  * "backface-visibility-property"): its own transformation turns its back to the viewer. A box is judged by its own matrix, relative to
@@ -4505,6 +4547,10 @@ static bool back_hidden(const Ctx * c, const GLAY_PaintItem * it) {
     return false;
   }
   n = glay_paint_list_node(c->plist, it->node);
+  if (it->rendering_context && it->rendering_context != it->box &&
+      !(n && n->kind == GLAY_PAINT_NODE_TRANSFORM && n->fragment && glay_fragment_box(n->fragment) == it->box)) {
+    return turned_with_its_context(c, it);
+  }
   if (!n || n->kind != GLAY_PAINT_NODE_TRANSFORM || !n->flattens || !n->fragment || glay_fragment_box(n->fragment) != it->box) {
     return false;
   }
@@ -4539,7 +4585,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
       }
       continue;
     }
-    if ((it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) && back_hidden(c, it)) {
+    if ((it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) && (back_hidden(c, it) || singular_transform(c, it))) {
       hidden = 1;
       continue;
     }

@@ -127,7 +127,7 @@ backdrop-opacity-dropped	backdrop-filter-opacity	src/lower.c	(c->list, res, mask
 transform-composed-inside-out	transform-nested-scale	src/lower.c	    c->map[i] = aff_compose(c->map[p], t);	    c->map[i] = aff_compose(t, c->map[p]);
 transform-translation-in-css-pixels	transform-dpr2	src/transform.c	  out[12] *= dpr;\n  out[13] *= dpr;	  out[12] *= 1;\n  out[13] *= 1;
 backface-read-from-the-front	backface-hidden-rotatey	src/lower.c	return glaypaint__matrix_back_faces(n->matrix.m);	return !glaypaint__matrix_back_faces(n->matrix.m);
-backface-subtree-drawn	backface-hidden-subtree	src/lower.c	it->kind == GLAY_PAINT_CONTAINER_BEGIN) && back_hidden(c, it)) {	it->kind == GLAY_PAINT_CONTAINER_BEGIN) && 0 && back_hidden(c, it)) {
+backface-subtree-drawn	backface-hidden-subtree	src/lower.c	it->kind == GLAY_PAINT_CONTAINER_BEGIN) && (back_hidden(c, it) || singular_transform(c, it))) {	it->kind == GLAY_PAINT_CONTAINER_BEGIN) && 0 && back_hidden(c, it)) {
 backface-mirror-is-a-back	backface-hidden-2d	src/transform.c	return cofactor * det < 0;	return cofactor * det < 0 || det < 0;
 canvas-turned-with-the-root	transform-root-canvas-image	src/lower.c	surface_make(c, canvas ? cmap : map, &surface);	surface_make(c, map, &surface);
 text-baseline-snapped-before-the-move	transform-text-fraction	src/text.c	chain.d == 1 ? chain.f : 0.0;	chain.d == 1 ? 0.0 : 0.0;
@@ -282,3 +282,6 @@ inset-radii-of-reference-box	clip-path-inset-round-zero-box	src/clippath.c	scale
 svg-mask-geometry-dropped	svg-page-mask-and-translate	src/svgdoc.c	"mask-type", "mask-repeat", "mask-position", "mask-size",	"mask-type",
 svg-translate-dropped	svg-page-mask-and-translate	src/svgdoc.c	"translate", "rotate", "scale"};	"rotate", "scale"};
 filter-reads-through-the-clip	filter-source-outside-clip	src/lower.c	if (r == GLAYPAINT_OK && chain.count && !capture	if (r == GLAYPAINT_OK && 0 && chain.count && !capture
+turned-untransformed-child-shown	transform-3d-hidden-and-singular	src/lower.c	return turned_with_its_context(c, it);	return false;
+singular-transform-shown	transform-3d-hidden-and-singular	src/lower.c	return det > -1e-12 && det < 1e-12;	return false && det < 1e-12;
+dots-restart-at-each-run	text-decoration-dotted-across-runs	src/decor.c	if (lo < x0 - 0.5 || hi > x1 + 0.5) {	if (false) {

@@ -1149,6 +1149,8 @@ text-combine-squeezed	cb2f7e21c6d2a617	c093dbac5d9b87e5
 text-decoration-color-alpha	b6bb2b8918cd52cc	472d0ac16bcd4265
 text-decoration-combine-upright	8da071e618efacb2	1b4038edc458f6e5
 text-decoration-combine-upright-ref	d61633387e074697	1b4038edc458f6e5
+text-decoration-dotted-across-runs	b358dc42c9ad3d19	cd2131a7578a3641
+text-decoration-dotted-across-runs-ref	d04ad641d37c8356	cd2131a7578a3641
 text-decoration-double	822cc90c39339d02	5ac5284267601265
 text-decoration-dpr2	28da22a41aae25c5	cc5d592f12932d85
 text-decoration-first-line	3b60dbca50452bdf	baf436bfd3676925
@@ -1239,6 +1241,8 @@ transform-3d-depth-order	51f4e74f93af88bc	7c78c5ca34ee23f7
 transform-3d-flat	33c99bf3c8e0b4b1	a683b45949e9fa59
 transform-3d-flat-ancestor-overflow	fe0b8acd03f7f024	80a321ea53d9021e
 transform-3d-flat-nested	047e9656bcdb3330	87374c723701a186
+transform-3d-hidden-and-singular	13b44cbb86581145	2e106b48bfdc9665
+transform-3d-hidden-and-singular-ref	d172eb2b757d9011	2e106b48bfdc9665
 transform-3d-individual	82ffe766e83fe015	ef0d1ff989e89a01
 transform-3d-intersect-cross	06bdb63853889891	cb9f903533b0ab20
 transform-3d-intersect-cross-reverse	23af838643162a0e	cb9f903533b0ab20
@@ -1247,6 +1251,8 @@ transform-3d-intersect-three	6a618a815dcb3e3e	ef8b6afb7d4b4387
 transform-3d-matrix3d	02a21a60888e798e	4b23daa577a98df5
 transform-3d-nested-context	a140f540aad8e15a	4be6508b0c23d033
 transform-3d-orthographic-order	4f730e5d94dbaa94	77d71e083e40c3df
+transform-3d-split-inline	ab2a4fead7063aa7	e5c76e4cb9ba7465
+transform-3d-split-inline-ref	ab2a4fead7063aa7	e5c76e4cb9ba7465
 transform-3d-text	a8cd71fc054df736	40be063361ec3d4f
 transform-3d-untransformed-root	99e2c206f5751091	65b7893fb67d26a2
 transform-3d-untransformed-root-nested	f111ee946d2a2731	2da5d9f53a90df00
@@ -1296,8 +1302,8 @@ transform-rotate-quarter	307b53151e4c14a7	e84119adf148a8d5
 transform-rotate-units	85909f194ce85f39	57ccbf03bb31ca25
 transform-scale	2a896aee4c8f29f9	b08d2eb0ae9033e5
 transform-scroll-container	bd93f61c41a0ff0d	0abcf58d6bdff46f
-transform-singular	01f02e06c79fddd9	892d75051eec9325
-transform-singular-descendant	9c7579b13bb29cbb	4a493a7e23c6d6c5
+transform-singular	e662ce1ad96ccadd	892d75051eec9325
+transform-singular-descendant	ae122328eec3e96a	4a493a7e23c6d6c5
 transform-skew	38b1ed9e5c1c7273	f54313f8e006e9a9
 transform-snapped-box	6888b19f17c9009d	ef6102c6052a1695
 transform-snapped-box-ref	f398a992c3c6e717	ef6102c6052a1695

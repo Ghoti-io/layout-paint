@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-dotted-across-runs reference</title>
+<meta name="spec" content="css-text-decor-4 §line-decoration">
+<meta name="assert" content="The lines without the inline box.">
+<meta name="oracle" content="chromium Firefox draws the dots of a dotted line at its own spacing">
+<meta name="pixel-viewport" content="160 90">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { margin: 10px; font: 20px/30px Ahem; color: transparent; text-underline-offset: 8px; text-decoration: underline dotted #c00; text-decoration-thickness: 6px; }
+</style>
+<div>XXXXXXX</div>
+<div style="text-decoration-style: dashed">XXXXXXX</div>

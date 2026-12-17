@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-dotted-across-runs</title>
+<meta name="spec" content="css-text-decor-4 §line-decoration">
+<meta name="assert" content="A dotted underline is one line of its decorating box: an inline box inside it does not restart the dots.">
+<meta name="oracle" content="analytic the same line over text with no inline box in it; the pinned Chromium restarts it at the box">
+<meta name="reference" content="text-decoration-dotted-across-runs-ref">
+<meta name="pixel-viewport" content="160 90">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { margin: 10px; font: 20px/30px Ahem; color: transparent; text-underline-offset: 8px; text-decoration: underline dotted #c00; text-decoration-thickness: 6px; }
+</style>
+<div>XX<span>XXX</span>XX</div>
+<div style="text-decoration-style: dashed">XX<span>XXX</span>XX</div>

@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-hidden-and-singular</title>
+<meta name="spec" content="css-transforms-2 §backface-visibility-property">
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A box with no transform of its own, turned over with its 3D rendering context, is hidden by its own backface-visibility; a box whose transform cannot be inverted is not displayed.">
+<meta name="oracle" content="analytic the parent's color alone, and nothing where the matrix is singular">
+<meta name="reference" content="transform-3d-hidden-and-singular-ref">
+<meta name="pixel-viewport" content="100 100">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; }
+</style>
+<div style="left: -20px; top: -20px; width: 140px; height: 140px; background: #080; transform: rotateX(180deg); transform-style: preserve-3d"><div style="left: 40px; top: 40px; width: 60px; height: 60px; backface-visibility: hidden; background: #c00"></div></div>
+<div style="left: 20px; top: 20px; width: 60px; height: 60px; background: #c00; transform: scale3d(1, 1, 0)"></div>
+<div style="left: 0; top: 0; width: 10px; height: 10px; background: #00c"></div>

@@ -261,8 +261,10 @@ static GSHGEOM_Result add_disc(GSHGEOM_Path * path, const Frame * f, double u, d
   return gshgeom_path_close(path);
 }
 
-/** One whole-row line over [u0, u1) in device px, its top row `row` and `rows` tall, in the style, into `path`. */
-static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0, double u1, double row, double rows, DecorStyle style) {
+/** One whole-row line over [u0, u1) in device px, its top row `row` and `rows` tall, in the style, into `path`: of its dots or dashes,
+    those whose middle is in [w0, w1), so that a line drawn a run at a time is the one line of its decorating box. */
+static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0, double u1, double w0, double w1, double row, double rows,
+    DecorStyle style) {
   double len = u1 - u0;
   double dash, gap;
   long n;
@@ -273,6 +275,9 @@ static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0
     /* Square dots, as wide as the line is thick, with as much between, from the start; the last may be cut. */
     for (double u = u0; u < u1; u += 2 * rows) {
       double e = u + rows > u1 ? u1 : u + rows;
+      if ((u + e) / 2 < w0 || (u + e) / 2 >= w1) {
+        continue;
+      }
       GSHGEOM_Result r = fr_rect(path, f, u, row, e - u, rows);
       if (r != GSHGEOM_OK) {
         return r;
@@ -295,6 +300,10 @@ static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0
   gap = (len - (double)n * dash) / (double)(n - 1);
   for (long i = 0; i < n; i++) {
     double u = u0 + (double)i * (dash + gap);
+    const double middle = u + (style == DECOR_DOTTED ? rows : dash) / 2.0;
+    if (middle < w0 || middle >= w1) {
+      continue;
+    }
     GSHGEOM_Result r = style == DECOR_DOTTED ? add_disc(path, f, u, row, rows) : fr_rect(path, f, u, row, dash, rows);
     if (r != GSHGEOM_OK) {
       return r;
@@ -1150,7 +1159,23 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
             }
             break;
           case DECOR_DOTTED:
-          case DECOR_DASHED: s = add_dashes(path, fr, x0, x1, top, rows, d->style); break;
+          case DECOR_DASHED: {
+            double a0 = x0, a1 = x1, w0 = -HUGE_VAL, w1 = HUGE_VAL, lo = 0, hi = 0;
+            /* An unbroken stretch that other runs of the decorating box continue is its part of the one line. */
+            if (span_count == 1 && d->inset_start == 0.0 && d->inset_end == 0.0) {
+              if ((r = decorated_extent(item, line, td, g, fr, dpr, &lo, &hi)) != GLAYPAINT_OK) {
+                break;
+              }
+              if (lo < x0 - 0.5 || hi > x1 + 0.5) {
+                w0 = lo < x0 - 0.5 ? x0 : w0;
+                w1 = hi > x1 + 0.5 ? x1 : w1;
+                a0 = lo < x0 ? lo : x0;
+                a1 = hi > x1 ? hi : x1;
+              }
+            }
+            s = add_dashes(path, fr, a0, a1, w0, w1, top, rows, d->style);
+            break;
+          }
           case DECOR_WAVY: break;
         }
         if (s != GSHGEOM_OK) {

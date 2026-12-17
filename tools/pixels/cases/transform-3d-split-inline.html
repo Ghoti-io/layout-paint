@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-split-inline</title>
+<meta name="spec" content="css-transforms-2 §transform-style-property">
+<meta name="spec" content="css-transforms-2 §perspective-property">
+<meta name="assert" content="A block inside an inline box is that box's child: it gets neither the 3D rendering context nor the perspective of the block around the inline box.">
+<meta name="oracle" content="analytic the block is flattened, then drawn without perspective">
+<meta name="reference" content="transform-3d-split-inline-ref">
+<meta name="pixel-viewport" content="240 100">
+<style>
+html, body { margin: 0; background: #fff; font: 10px/10px Ahem; }
+.o { position: absolute; top: 20px; width: 60px; height: 60px; }
+span { display: inline; }
+.o div { width: 60px; height: 60px; }
+</style>
+<div class=o style="left: 20px; transform-style: preserve-3d; transform: rotateX(90deg)"><span><div style="transform: rotateX(-90deg); background: #c00"></div></span></div>
+<div class=o style="left: 120px; perspective: 100px"><span><div style="transform: translateZ(-100px); background: #080"></div></span></div>
