@@ -369,7 +369,14 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     return GLAYPAINT_OK;
   }
   uneven = !glaypaint__map_scales(&s->map, &kx, &ky);
-  if (uneven) {
+  if (uneven && backdrop) {
+    /* The backdrop is the page's and cannot be drawn into the box's own space: it is filtered along the page's axes, by the spread the
+       map gives each of them. The slant between the two is left out, a Gaussian along the axes having none. */
+    kx = glaypaint__sqrt(s->map.a * s->map.a + s->map.c * s->map.c);
+    ky = glaypaint__sqrt(s->map.b * s->map.b + s->map.d * s->map.d);
+    uneven = false;
+  }
+  else if (uneven) {
     kx = ky = 1; /* a spatial step is then in the box's own space */
   }
   n = list->kind == GMARK_CSS_VAL_LIST ? list->child_count : 1;

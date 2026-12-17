@@ -773,6 +773,6 @@ through). Our blend differs from Firefox's by one 8-bit level on some pixels.
 
 ## 30. A blurred backdrop under a turned box
 
-`backdrop-filter-blur-turned`. Chromium filters in the page's space, mirrors at the bounds of the turned box and cuts the result by the box; it
+`backdrop-filter-blur-turned` and `-skewed`. Chromium filters in the page's space, mirrors at the bounds of the turned box and cuts the result by the box; it
 reads what is beside the outline (a clip that cut the source first would fade the ends, up to 186 levels). Firefox 158 leaves the
 backdrop unfiltered. The filtered inside agrees; 35 edge pixels differ by up to 57 levels, so the case is held to TEXTINK.
