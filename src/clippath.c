@@ -267,7 +267,7 @@ static GLAYPAINT_Result shape_inset(Env * e, GSHGEOM_Path * path, bool * empty) 
     return GLAYPAINT_OK;
   }
   if (round) {
-    scale_corners(w, h, c);
+    scale_corners(x1 - x0, y1 - y0, c);
     if (c[0].rx || c[1].rx || c[2].rx || c[3].rx) {
       if (gshgeom_rounded_rect_check(x1 - x0, y1 - y0, c) != GSHGEOM_OK) {
         scale_corners(x1 - x0, y1 - y0, c);

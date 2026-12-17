@@ -165,6 +165,7 @@ typedef struct Group {
   unsigned pops;               ///< Scene groups to pop.
   GSHSCENE_List * outer;       ///< With `chain`: the list to draw the filtered content into.
   GLAYPAINT_FilterChain * chain; ///< The steps the captured content goes through, or NULL.
+  size_t floor;                ///< `clip_floor` as it was before this context.
 } Group;
 
 typedef struct Ctx {
@@ -203,6 +204,7 @@ typedef struct Ctx {
   size_t * open;          ///< The clip nodes currently pushed in the scene list, outermost first.
   size_t open_count;
   size_t * pending;       ///< Scratch for activate(): the clips to push.
+  size_t clip_floor;      ///< How many open clips are around the innermost filtered group: they stay open until it ends.
 
   /* The groups: where each one's pending outlines begin. */
   Outline * outlines;
@@ -604,12 +606,48 @@ static void chain_inherit(Ctx * c, size_t i, size_t p) {
   memcpy(c->raw4[i], c->raw4[p], sizeof c->raw4[i]);
 }
 
+/**
+ * A transformed box is drawn with its border box snapped to device pixels, as every box is, so its transform turns about the
+ * snapped box: `m` (column-major, in device pixels) is moved by the distance the box's corner is snapped, M' = T(d) M T(-d).
+ */
+static void matrix_about_snapped(double m[16], double dx, double dy) {
+  for (int row = 0; row < 4; row++) {
+    m[12 + row] -= dx * m[row] + dy * m[4 + row];
+  }
+  for (int col = 0; col < 4; col++) {
+    m[col * 4] += dx * m[col * 4 + 3];
+    m[col * 4 + 1] += dy * m[col * 4 + 3];
+  }
+}
+
+/**
+ * Whether `under` times `m` puts a corner of the box (`x`, `y`, `w`, `h` in device pixels) at or behind the eye: such a box is cut
+ * where it crosses the eye plane, and a fraction of a pixel there is a large part of the picture, so its matrix is left as layout gave it.
+ */
+static bool reaches_the_eye(const double under[16], const double m[16], double x, double y, double w, double h) {
+  double both[16];
+  glaypaint__matrix_multiply(both, under, m);
+  for (int k = 0; k < 4; k++) {
+    if (both[3] * (x + (k & 1) * w) + both[7] * (y + (k >> 1) * h) + both[15] < 1.0 / 16.0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Node `i`, which has taken its parent `p`'s chain, adds the matrix of the transform node `n` (in CSS pixels) inside it. */
 static void chain_transform(Ctx * c, size_t i, size_t p, const GLAY_PaintNode * n) {
   double raw[16], flat[16], a[6];
   bool affine;
   glaypaint__matrix_device(raw, n->matrix.m, c->dpr, false);
   glaypaint__matrix_device(flat, n->matrix.m, c->dpr, n->flattens);
+  {
+    const double x = unit_px(n->rect.x) * c->dpr, y = unit_px(n->rect.y) * c->dpr;
+    if (!reaches_the_eye(c->raw4[p], raw, x, y, unit_px(n->rect.width) * c->dpr, unit_px(n->rect.height) * c->dpr)) {
+      matrix_about_snapped(raw, glaypaint__snap(x) - x, glaypaint__snap(y) - y);
+      matrix_about_snapped(flat, glaypaint__snap(x) - x, glaypaint__snap(y) - y);
+    }
+  }
   affine = glaypaint__matrix_plane_affine(flat, a);
   if (n->flattens) {
     /* The depth of what is under it is dropped here: the chain above is a flat one, and this is where a rendering context ends. */
@@ -834,13 +872,13 @@ static GLAYPAINT_Result activate(Ctx * c, size_t node) {
     b = c->clip_parent[b];
     db--;
   }
-  while (da > db) {
+  while (da > db && da > c->clip_floor) {
     if ((r = node_clip_pop(c)) != GLAYPAINT_OK) {
       return r;
     }
     c->open_count = --da;
   }
-  while (da > 0 && c->open[da - 1] != b) {
+  while (da > c->clip_floor && c->open[da - 1] != b) {
     if ((r = node_clip_pop(c)) != GLAYPAINT_OK) {
       return r;
     }
@@ -3076,7 +3114,7 @@ static GLAYPAINT_Result frame_push(Ctx * c) {
    ancestors' clips). */
 static GLAYPAINT_Result clips_close(Ctx * c) {
   GLAYPAINT_Result r;
-  while (c->open_count) {
+  while (c->open_count > c->clip_floor) {
     if ((r = node_clip_pop(c)) != GLAYPAINT_OK) {
       return r;
     }
@@ -3533,6 +3571,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   }
   g = &c->groups[c->group_count++];
   memset(g, 0, sizeof *g);
+  g->floor = c->clip_floor;
   if (!grouped || outside(c, it->box) || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {
     return GLAYPAINT_OK;
   }
@@ -3563,7 +3602,20 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
       return r;
     }
   }
-  if ((r = clips_close(c)) == GLAYPAINT_OK && (r = count_item(c)) == GLAYPAINT_OK) {
+  r = clips_close(c);
+  /* The ancestors' clips cut what a filter makes, not what it reads (Filter Effects 1, "FilterProperty"): they are opened
+     around the group and held there. The box's own overflow clip is inside it. */
+  if (r == GLAYPAINT_OK && chain.count && !capture && !c->mask_lock) {
+    size_t node = it->node;
+    const GLAY_PaintNode * n = c->is_clip[node] ? glay_paint_list_node(c->plist, node) : NULL;
+    if (n && glay_fragment_box(n->fragment) == it->box) {
+      node = c->clip_parent[node];
+    }
+    if (!under_masked_overflow(c, node) && (r = activate(c, node)) == GLAYPAINT_OK) {
+      c->clip_floor = c->open_count;
+    }
+  }
+  if (r == GLAYPAINT_OK && (r = count_item(c)) == GLAYPAINT_OK) {
     /* One step that needs no picture is the context's own group; more, or a picture, are groups inside it, the first step innermost. */
     const bool folded = !capture && chain.count == 1;
     r = glaypaint__group_push_full(c->list, &e, folded ? chain.step[0].filter : NULL, mask);
@@ -3668,6 +3720,7 @@ static GLAYPAINT_Result group_end(Ctx * c) {
     return GLAYPAINT_OK;
   }
   r = clips_close(c);
+  c->clip_floor = g->floor;
   if (r == GLAYPAINT_OK && g->chain) {
     r = group_capture_end(c, g);
   }

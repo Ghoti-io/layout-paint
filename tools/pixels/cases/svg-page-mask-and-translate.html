@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-page-mask-and-translate</title>
+<meta name="spec" content="css-masking-1 §the-mask; css-transforms-2 §individual-transforms">
+<meta name="assert" content="The page's style sheet positions and sizes a mask image on an element of an inline svg and moves another by the translate property.">
+<meta name="oracle" content="analytic the masked and the moved rectangles are smaller and moved rectangles">
+<meta name="reference" content="svg-page-mask-and-translate-ref">
+<meta name="pixel-viewport" content="220 100">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; top: 10px; }
+.m { mask-image: linear-gradient(#000, #000); mask-repeat: no-repeat; mask-size: 30px 20px; mask-position: 10px 15px; }
+.t { translate: 20px 10px; }
+</style>
+<svg style="left: 10px" width="80" height="80"><rect class="m" width="80" height="80" fill="#080"/></svg>
+<svg style="left: 110px" width="80" height="80"><rect class="t" width="40" height="40" fill="#080"/></svg>

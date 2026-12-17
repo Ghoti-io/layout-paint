@@ -245,6 +245,7 @@ clip-path-ellipse	70	792	49400	14
 clip-path-filter-opacity	46	2977	26000	18
 clip-path-geometry-box	223	405	49400	23
 clip-path-inset	60	311	49400	3
+clip-path-inset-round-zero-box-ref	44	80	14000	1
 clip-path-invalid	0	0	20000	0
 clip-path-margin-box	42	318	26000	1
 clip-path-margin-box-used	223	525	26400	15
@@ -367,6 +368,7 @@ filter-saturate	0	0	12800	0
 filter-saturate-zero	0	0	12800	0
 filter-sepia	1	4000	12800	3
 filter-sepia-half	1	3200	12800	2
+filter-source-outside-clip-ref	0	0	20000	0
 filter-stacking-context	0	0	13000	0
 filter-taint-displacement-ref	0	0	40000	0
 filter-url	2	3056	16800	10
@@ -835,6 +837,7 @@ svg-image-img	0	0	40000	0
 svg-image-img-no-viewbox	0	0	40000	0
 svg-image-img-no-viewbox-stretched	0	0	40000	0
 svg-image-img-viewbox-meet	0	0	40000	0
+svg-page-mask-and-translate-ref	0	0	22000	0
 text-ahem	0	0	40000	0
 text-baseline-dpr2	0	0	106400	0
 text-color	0	0	40000	0
@@ -979,6 +982,7 @@ transform-scroll-container	89	642	40000	6
 transform-singular	0	0	40000	0
 transform-singular-descendant	0	0	40000	0
 transform-skew	11	32	40000	1
+transform-snapped-box-ref	0	0	16000	0
 transform-text-ahem	204	622	40000	10
 transform-text-decoration	170	438	40000	4
 transform-text-fraction	1	40	40000	1

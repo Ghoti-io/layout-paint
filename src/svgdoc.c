@@ -76,7 +76,8 @@ static const char * const svg_properties[] = {
     "opacity", "display", "transform", "transform-origin", "transform-box", "clip-path", "mask-image", "mask-mode", "filter",
     "flood-color", "flood-opacity", "lighting-color", "stop-color", "stop-opacity", "vector-effect", "dominant-baseline",
     "alignment-baseline", "baseline-shift", "text-decoration-line", "unicode-bidi", "overflow-x", "overflow-y", "mix-blend-mode",
-    "isolation", "x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "mask-type"};
+    "isolation", "x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "mask-type", "mask-repeat", "mask-position", "mask-size",
+    "mask-clip", "mask-origin", "mask-composite", "translate", "rotate", "scale"};
 
 static bool text_add(GLAYPAINT_SvgHost * h, const char * bytes, size_t length) {
   const GLAYPAINT_Allocator * a = &h->surface.painter->allocator;

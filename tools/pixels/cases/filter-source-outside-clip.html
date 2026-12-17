@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-source-outside-clip</title>
+<meta name="spec" content="filter-effects-1 §blurEquivalent">
+<meta name="assert" content="An ancestor's overflow clip cuts what a filter makes and not what it reads: the shadow of content outside the clip is drawn inside it.">
+<meta name="oracle" content="analytic the shadow is a square inside the clip">
+<meta name="reference" content="filter-source-outside-clip-ref">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; background: #fff; }
+.c { position: absolute; left: 20px; top: 20px; width: 60px; height: 60px; overflow: hidden; }
+.f { filter: drop-shadow(-105px 0 0 #080); }
+.s { position: relative; left: 105px; width: 40px; height: 40px; background: #c00; }
+</style>
+<div class="c"><div class="f"><div class="s"></div></div></div>

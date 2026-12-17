@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-snapped-box</title>
+<meta name="spec" content="css-transforms-1 §transform-origin-property">
+<meta name="assert" content="A box at a fractional position turned half way about its own center covers the pixels the unturned box does: its transform turns about the snapped box.">
+<meta name="oracle" content="analytic a half turn about the center paints the same square">
+<meta name="reference" content="transform-snapped-box-ref">
+<meta name="pixel-viewport" content="160 100">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; top: 20.4px; width: 50px; height: 50px; }
+</style>
+<div style="left: 20px; background: #c00"></div>
+<div style="left: 20px; background: #080; transform: rotate(180deg)"></div>

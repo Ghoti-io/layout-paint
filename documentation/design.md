@@ -716,6 +716,8 @@ it maps is dropped. The painter composes the nodes and draws; it does not read t
   browsers apply; the text's own steps give the sign of the third diagonal entry and its note says that is not sufficient. A
   mirror (`scaleX(-1)`) is not a back; a matrix that cannot be inverted has none. A child is judged by its own matrix, in the plane its
   parent flattens it into. A box in a 3D rendering context is judged when its plane is placed (section 5): the box's own `backface-visibility`, not its parent's.
+A transformed box turns about its border box as it is drawn, snapped to device pixels, except where it reaches the eye plane.
+
 ## 18. Clip paths, masks and border shapes
 
 `clip-path` and `clip` (`src/clippath.c`), `mask-*` and `-webkit-mask-*` (`src/mask.c`) and `border-shape` (`src/bordershape.c`).
@@ -906,17 +908,17 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. The score has no threshold and is not a gate. It compares the
 painter with itself over two ways of writing one picture: a pass is not a comparison with a browser.
 
-Measured 2026-12-17 at commit `569958747e678ad0f7b5e8452c7ae3097e714bbe`: **2361 of 3826 reftests pass (61.7%)**: 2265 of the 3710
+Measured 2026-12-17 at commit `569958747e678ad0f7b5e8452c7ae3097e714bbe`: **2416 of 3826 reftests pass (63.1%)**: 2320 of the 3710
 that are not SVG documents, and **96 of the 116 SVG documents** (drawn by the vector library at the same viewport).
 
 | count | result | cause |
 | --- | --- | --- |
 | 569 | not run | the test or its reference needs script |
 | 365 | refused by layout | floats, `display: table` and `inline-table`, flex, columns and others |
-| 41 | refused by the painter | references outside the document and `feImage` files (the vector library reads none here), `fill` and `stroke` shorthands (the CSS parser), some SVG content and reference boxes |
-| 435 | differ | see below |
+| 15 | refused by the painter | `fill` and `stroke` shorthands (the CSS parser), some SVG content and reference boxes, `feImage` of an element |
+| 405 | differ | see below |
 | 6 | error | scene resource limits, among them an SVG background with a 2147483647 wide viewBox and outlines round a border shape |
-| 5 | not run | the reference is missing |
+| 6 | not run | the reference is missing |
 
 The differences and errors, sorted by test name and by what a sample of each group showed (about three in five were
 looked at; the rest are placed with their group):
@@ -925,7 +927,7 @@ looked at; the rest are placed with their group):
 | --- | --- |
 | 89 | text emphasis and ruby references: an emphasis mark is snapped to a device pixel where ruby text is not (the pinned Chromium does so) |
 | 35 | the test harness builds no declarative shadow DOM |
-| 56 | two-dimensional and three-dimensional transforms: perspective, coplanar order, anti-aliasing |
+| about 25 | three-dimensional transforms: perspective, coplanar order, anti-aliasing |
 | about 30 | text decorations: `skip-spaces`, decorating boxes, `text-decoration-inset` edges |
 | 30 | CSS animations and transitions, which are not built |
 | 25 | corner shapes and border shapes: outlines, shadows, inner corners |

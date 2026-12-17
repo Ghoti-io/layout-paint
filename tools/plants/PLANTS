@@ -277,3 +277,8 @@ run-start-not-rounded	golden:text-run-split-position	src/text.c	  return glay_un
 inset-percent-without-padding	text-decoration-inset-box	src/decor.c	      base += pad + edge;	      base += edge;
 inset-clamped-to-the-box	text-decoration-inset-box	src/decor.c	  trim_s = s >= 0 ? (last ? dmax_(s - before, 0) :	  trim_s = s >= 0 ? (last && s < -1e30 ? dmax_(s - before, 0) :
 resources-never-resolved	svg-external-resources	src/svgdoc.c	    lower->resolver = resolve_resource;	    lower->resolver = NULL;
+transform-unsnapped-box	transform-snapped-box	src/lower.c	if (!reaches_the_eye(	if (false && !reaches_the_eye(
+inset-radii-of-reference-box	clip-path-inset-round-zero-box	src/clippath.c	scale_corners(x1 - x0, y1 - y0, c);\n    if (c[0].rx	scale_corners(w, h, c);\n    if (c[0].rx
+svg-mask-geometry-dropped	svg-page-mask-and-translate	src/svgdoc.c	"mask-type", "mask-repeat", "mask-position", "mask-size",	"mask-type",
+svg-translate-dropped	svg-page-mask-and-translate	src/svgdoc.c	"translate", "rotate", "scale"};	"rotate", "scale"};
+filter-reads-through-the-clip	filter-source-outside-clip	src/lower.c	if (r == GLAYPAINT_OK && chain.count && !capture	if (r == GLAYPAINT_OK && 0 && chain.count && !capture
