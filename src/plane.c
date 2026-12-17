@@ -206,6 +206,7 @@ static bool task_push(Sorter * s, bool emit, size_t * idx, size_t n) {
     return true;
   }
   if (!(t = grow(s->a, s->tasks, &s->task_cap, s->task_count + 1, sizeof *s->tasks))) {
+    s->a->free_fn(s->a->ctx, idx); /* taken either way */
     return false;
   }
   s->tasks = t;

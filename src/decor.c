@@ -54,6 +54,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+/** The thickest a line is drawn and the farthest it is offset, in device pixels: past this the geometry has no use for more. */
+#define DECOR_FAR 1048576.0
+
 typedef enum DecorStyle { DECOR_SOLID, DECOR_DOUBLE, DECOR_DOTTED, DECOR_DASHED, DECOR_WAVY } DecorStyle;
 
 typedef enum DecorPosition { POS_AUTO, POS_FROM_FONT, POS_UNDER } DecorPosition;
@@ -304,7 +307,8 @@ static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0
 static GSHGEOM_Result add_wave(GSHGEOM_Path * path, const Frame * f, double u0, double u1, double phase_u0, double center, double amplitude,
     double period) {
   GSHGEOM_Result r;
-  double step = 0.5;
+  /* Half a pixel, and coarser only for a line so long that half a pixel is more points than any screen shows. */
+  double step = (u1 - u0) / (1 << 17) > 0.5 ? (u1 - u0) / (1 << 17) : 0.5;
   bool first = true;
   for (double u = u0;; u += step) {
     double uu = u > u1 ? u1 : u;
@@ -779,6 +783,9 @@ static void thickness_of(const Decor * d, const Face * f, double dpr, double * t
     *t_f = d->thick_percent ? d->thick_length * f->size : d->thick_length * dpr;
     *rows = rnd(*t_f) < 1.0 ? 1.0 : rnd(*t_f);
   }
+  if (*t_f > DECOR_FAR) {
+    *t_f = *rows = DECOR_FAR;
+  }
 }
 
 /** What a decoration of one decorating box covers on this line, in device px of the frame's u: from its first run's start to its last run's end. */
@@ -906,6 +913,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
   gap = ceil(t_f / 2.0) < 1.0 ? 1.0 : ceil(t_f / 2.0);
   if (kind == K_UNDER) {
     double offset = d->offset_auto ? 0.0 : d->offset_length * (d->offset_percent ? f->size : dpr);
+    offset = offset > DECOR_FAR ? DECOR_FAR : offset < -DECOR_FAR ? -DECOR_FAR : offset;
     if (fr->typographic) {
       /* A column of a vertical typographic mode: the line stands off the edge of the em box, the em box being a square of the font size
          about the central baseline, which is half the difference of the rounded ascent and descent from the alphabetic one (CSS Text
@@ -949,12 +957,15 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
       top -= 1.0;
     }
   }
+  if (!isfinite(top - baseline) || !isfinite(rows)) {
+    return GLAYPAINT_OK; /* a face of no size has no place for a line */
+  }
   memset(&lay, 0, sizeof lay);
   memset(&err, 0, sizeof err);
   gr = glay_text_decoration_layout(item->fragment, run->run->start, run->run->end, layout_kind, (top - baseline) / dpr, rows / dpr,
       GLAYINLINE_DECORATION_SKIP_INK_NONE, &lay, &err);
   if (gr != GLAY_OK) {
-    return gr == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+    return gr == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : gr == GLAY_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : GLAYPAINT_ERR_INTERNAL;
   }
   /* The stretches of the line, in device px: layout's, less where the line stays clear of ink. */
   {
@@ -980,7 +991,9 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
           gaps.a[k * 2 + 1] = fr->s > 0 ? floor(gaps.a[k * 2 + 1] + 0.5) : ceil(gaps.a[k * 2 + 1] - 0.5);
         }
       }
-      qsort(gaps.a, gaps.count, 2 * sizeof(double), cmp_gap);
+      if (gaps.count) {
+        qsort(gaps.a, gaps.count, 2 * sizeof(double), cmp_gap); /* no gaps is no array */
+      }
     }
     /* Each gap can cut one more piece out of a segment. */
     span_cap = lay.segment_count + gaps.count + run->run->glyph_count + 2;

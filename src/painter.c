@@ -24,6 +24,7 @@
  * The painter object and the entry point.
  */
 
+#include "bounds.h"
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "internal.h"
@@ -182,6 +183,11 @@ GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * con
     gshscene_list_destroy(made);
     glaypaint_report_destroy(noted);
     return fail(error, GLAYPAINT_ERR_INTERNAL, NULL, "the scene refused to close the list");
+  }
+  if ((r = glaypaint__bounds_check(&painter->allocator, made, &painter->limits)) != GLAYPAINT_OK) {
+    gshscene_list_destroy(made);
+    glaypaint_report_destroy(noted);
+    return fail(error, r, NULL, r == GLAYPAINT_ERR_LIMIT ? "the painting is past a limit" : "the list could not be checked");
   }
   *list = made;
   if (report) {

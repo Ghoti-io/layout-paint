@@ -206,6 +206,7 @@ typedef struct Ctx {
   size_t * frames;
   size_t fflag_cap;
   unsigned char * fflags; ///< Per open frame: which scene clips of its own it holds (FRAME_CLIP_PATH, FRAME_CLIP), clippath.c.
+  uint64_t clip_paths;    ///< The open frames that hold a `clip-path`, bounded by `max_mask_depth`.
   size_t frame_count, frame_cap;
 
   /* Boxes that are drawn in more than one piece. */
@@ -3320,9 +3321,15 @@ static GLAYPAINT_Result clip_frame_begin(Ctx * c, const GLAY_PaintItem * it) {
         (r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__clip_path_push(&surface, &geometry, kinds[k], &pushed)) != GLAYPAINT_OK) {
       return r;
     }
+    if (pushed && !k && ++c->clip_paths > c->painter->limits.max_mask_depth) {
+      r = GLAYPAINT_ERR_LIMIT;
+    }
     if (pushed) {
       /* `clip-path` can be several clips: how many past the first is kept above the two flags. */
       c->fflags[c->frame_count - 1] |= k ? FRAME_CLIP : (unsigned char)(FRAME_CLIP_PATH | ((pushed - 1) << 2));
+    }
+    if (r != GLAYPAINT_OK) {
+      return r;
     }
   }
   return GLAYPAINT_OK;
@@ -3334,6 +3341,7 @@ static GLAYPAINT_Result clip_frame_end(Ctx * c, unsigned flags) {
   for (unsigned bit = FRAME_CLIP; bit; bit = bit == FRAME_CLIP ? FRAME_CLIP_PATH : 0) {
     if (flags & bit) {
       unsigned n = bit == FRAME_CLIP_PATH ? 1 + (flags >> 2) : 1;
+      c->clip_paths -= bit == FRAME_CLIP_PATH;
       for (unsigned i = 0; i < n; i++) {
         if ((r = clips_close(c)) != GLAYPAINT_OK || (r = clip_pop(c)) != GLAYPAINT_OK) {
           return r;
@@ -3502,7 +3510,16 @@ static GLAYPAINT_Result group_end(Ctx * c) {
   if (!g->pops) {
     return GLAYPAINT_OK;
   }
-  if ((r = clips_close(c)) != GLAYPAINT_OK || (g->chain && (r = group_capture_end(c, g)) != GLAYPAINT_OK)) {
+  r = clips_close(c);
+  if (r == GLAYPAINT_OK && g->chain) {
+    r = group_capture_end(c, g);
+  }
+  if (r != GLAYPAINT_OK) {
+    if (g->chain && c->list != g->outer) {
+      gshscene_list_destroy(c->list); /* the content that was not captured */
+      list_set(c, g->outer);
+    }
+    group_drop(c, g);
     return r;
   }
   group_drop(c, g);
@@ -4244,10 +4261,14 @@ done:
   for (size_t k = 0; k < kept; k++) {
     gshscene_resource_release(pl[k].picture);
   }
+  /* The list being drawn into is never one of those destroyed here. */
+  if (c->planes[c->cur].done) {
+    plane_enter(c, 0);
+  }
   /* A plane that was complete but not seen still holds its list. */
   for (size_t k = 0; k < n && sel; k++) {
     Plane * p = &c->planes[sel[k]];
-    if (p->list) {
+    if (sel[k] && p->list) { /* 0 where the selection was not reached: plane 0 is the caller's */
       gshscene_list_destroy(p->list);
       p->list = NULL;
     }
@@ -4459,7 +4480,13 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     }
   }
   c.plist = plist;
-  r = chain_make(&c);
+  {
+    /* The image properties are looked up once per painter: here, where running out of memory is an answer, and not first by a
+       later question that could only say "none". */
+    const char * missing = NULL;
+    r = glaypaint__image_props((GLAYPAINT_Painter *)painter, &missing) || missing ? GLAYPAINT_OK : GLAYPAINT_ERR_OOM;
+  }
+  r = r == GLAYPAINT_OK ? chain_make(&c) : r;
   if (r == GLAYPAINT_OK) {
     r = pieces_make(&c);
   }
@@ -4509,6 +4536,15 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
   }
   {
     const GLAYPAINT_Allocator * a = &painter->allocator;
+    /* A capture left open by a failure is unwound first: the list it draws into may be a plane's, which is destroyed below. */
+    while (c.group_count) {
+      Group * g = &c.groups[--c.group_count];
+      if (g->chain) {
+        gshscene_list_destroy(c.list);
+        list_set(&c, g->outer);
+        group_drop(&c, g);
+      }
+    }
     a->free_fn(a->ctx, c.map);
     a->free_fn(a->ctx, c.plane_of);
     a->free_fn(a->ctx, c.node_plane);
@@ -4521,13 +4557,13 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
       }
       a->free_fn(a->ctx, c.planes[i].open);
     }
+    a->free_fn(a->ctx, c.planes ? c.planes[0].open : c.open); /* plane 0 holds the root's, so before the planes go */
     a->free_fn(a->ctx, c.planes);
     a->free_fn(a->ctx, c.virtuals);
     a->free_fn(a->ctx, c.clip_parent);
     a->free_fn(a->ctx, c.clip_depth);
     a->free_fn(a->ctx, c.is_clip);
     a->free_fn(a->ctx, c.clip_group);
-    a->free_fn(a->ctx, c.planes ? c.planes[0].open : c.open);
     a->free_fn(a->ctx, c.pending);
     a->free_fn(a->ctx, c.shift_x);
     a->free_fn(a->ctx, c.shift_y);
@@ -4537,14 +4573,6 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.pieces);
     glaypaint__partial_free(painter, &c.partial_data);
     a->free_fn(a->ctx, c.checked);
-    while (c.group_count) {
-      Group * g = &c.groups[--c.group_count];
-      if (g->chain) {
-        gshscene_list_destroy(c.list);
-        c.list = g->outer;
-        group_drop(&c, g);
-      }
-    }
     a->free_fn(a->ctx, c.groups);
     glaypaint__effects_free(c.effects);
     glaypaint__group_plan_free(painter, &c.plan);

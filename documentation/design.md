@@ -158,6 +158,26 @@ picture and image bytes, glyph runs and the planes of a 3D context. A field of 0
 hard maximum is `GLAYPAINT_ERR_INVALID`, naming the field. The walker is iterative on an explicit stack, so depth is a
 limit and not a stack overflow.
 
+How each is held:
+
+| field | where | past it |
+| --- | --- | --- |
+| `max_depth`, `max_items` | the walk, as each frame or item is made | `GLAYPAINT_ERR_LIMIT` |
+| `max_mask_depth` | the walk (clip paths) and the finished list (masks) | `GLAYPAINT_ERR_LIMIT` |
+| `max_groups`, `max_glyph_runs`, `max_filter_depth`, `max_picture_bytes` | the finished list with the pictures it draws | `GLAYPAINT_ERR_LIMIT`, no list |
+| `max_image_bytes` | the caller's raster, before anything is copied from it | `GLAYPAINT_ERR_LIMIT` |
+| `max_planes` | the sort of a 3D context | a note; the last planes are drawn whole |
+| the step limit of a filter list (section 16) | reading the list | `GLAYPAINT_ERR_LIMIT` |
+
+Those checked over the finished list count what was made, so the walk that made it is bounded by `max_items` and `max_depth`.
+Clip paths and masks are each counted against `max_mask_depth` and not against each other. `make check-page` holds every
+field and the step limit at its bound, fails the painter's allocations in turn, and repaints changed pages.
+
+**Hostile input.** `tests/fuzz/fuzz_paint.c` takes an HTML page through style, layout, painting under small limits and
+rendering; a painting that fails with anything but a limit, a refusal or out of memory, or that differs from a second one, is a
+finding. `make fuzz` runs it (clang), and `make fuzz-replay`, part of `make test`, replays the committed seeds in an ordinary
+build after seeing a planted replay fail.
+
 ## 11. The pixel gate
 
 The corpus is `tools/pixels/cases/<name>.html`, one page per case, written from a section of a pinned specification

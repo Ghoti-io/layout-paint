@@ -115,11 +115,16 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   g_rf_count++;
   memset(&hr, 0, sizeof hr);
   memset(&error, 0, sizeof error);
-  if (gmark_html_parse(source.value, source.value_length, NULL, &g_rf[i].markup, &hr) != GMARK_HTML_OK ||
-      gmark_css_markup_adapter_new(g_rf[i].markup, NULL, &g_rf[i].css) != GMARK_CSS_OK) {
+  {
+    const GMARK_HTML_Status status = gmark_html_parse(source.value, source.value_length, NULL, &g_rf[i].markup, &hr);
+    gmark_html_result_free(&hr);
+    if (status != GMARK_HTML_OK) {
+      die("a srcdoc cannot be read", NULL);
+    }
+  }
+  if (gmark_css_markup_adapter_new(g_rf[i].markup, NULL, &g_rf[i].css) != GMARK_CSS_OK) {
     die("a srcdoc cannot be read", NULL);
   }
-  gmark_html_result_free(&hr);
   mo = gmark_css_markup_match_options(g_rf[i].css);
   elements = *gmark_css_markup_interface(g_rf[i].css);
   config.element_interface = &elements;

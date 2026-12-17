@@ -593,13 +593,16 @@ GLAYPAINT_Result glaypaint__clip_pop(const GLAYPAINT_Surface * s) {
 /* Pictures                                                                                                           */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-static double read_resolution(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_ContentImage * c) {
+/* Both take `oom` to say that memory ran out, which is not the same as the value being the default one. */
+static double read_resolution(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_ContentImage * c,
+    bool * oom) {
   const GLAYPAINT_ImageProps * P = s->painter->images;
   GLAYPAINT_Tok * toks = NULL;
   size_t n = 0;
   double fixed = 1, own = c ? c->resolution : 0;
   bool from_image = false, have_fixed = false;
   if (glaypaint__toks_make(s->painter, gmark_css_computed_root(style, P->image_resolution), &toks, &n) != GLAYPAINT_OK) {
+    *oom = true;
     return 1;
   }
   for (size_t i = 0; i < n; i++) {
@@ -635,7 +638,8 @@ static int read_rendering(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_
   return 0;
 }
 
-static int read_orientation(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_ContentImage * c) {
+static int read_orientation(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_ContentImage * c,
+    bool * oom) {
   const GMARK_CSS_Value * v = gmark_css_computed_root(style, s->painter->images->image_orientation);
   int o = c->orientation >= 1 && c->orientation <= 8 ? c->orientation : 1;
   if (glaypaint__is_keyword(v, "none")) {
@@ -651,6 +655,7 @@ static int read_orientation(const GLAYPAINT_Surface * s, const GMARK_CSS_Compute
     double deg = 0;
     bool flip = false;
     if (glaypaint__toks_make(s->painter, v, &toks, &n) != GLAYPAINT_OK) {
+      *oom = true;
       return o;
     }
     for (size_t i = 0; i < n; i++) {
@@ -769,6 +774,10 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
   double res;
   GLAYPAINT_Result r;
   memset(out, 0, sizeof *out);
+  /* The caller's decoded pixels are bounded before anything is copied from them. */
+  if (raster && (uint64_t)gimg_raster_stride_bytes(raster) * gimg_raster_height(raster) > s->painter->limits.max_image_bytes) {
+    return GLAYPAINT_ERR_LIMIT;
+  }
   if (content->size >= offsetof(GLAYPAINT_ContentImage, natural_ratio) + sizeof content->natural_ratio && content->svg) {
     const GLAYPAINT_Allocator * a = &s->painter->allocator;
     out->svg = a->malloc_fn(a->ctx, content->svg_length ? content->svg_length : 1);
@@ -861,9 +870,15 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
   out->kind = GLAYPAINT_PIC_RASTER;
   out->iw = gimg_raster_width(raster);
   out->ih = gimg_raster_height(raster);
-  out->orientation = read_orientation(s, style, content);
+  {
+    bool oom = false;
+    out->orientation = read_orientation(s, style, content, &oom);
+    res = read_resolution(s, style, content, &oom);
+    if (oom) {
+      return GLAYPAINT_ERR_OOM;
+    }
+  }
   out->rendering = read_rendering(s, style);
-  res = read_resolution(s, style, content);
   {
     double w = (double)out->iw, h = (double)out->ih;
     if (out->orientation >= 5) {

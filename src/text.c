@@ -494,6 +494,9 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
   const size_t node = g->node;
   double embolden = 0, width;
   bool filled;
+  if (!(size > 0) || !isfinite(size)) {
+    return GLAYPAINT_OK; /* text of no size (`font-size: 0`, an initial letter of it) has no ink */
+  }
   memset(&run, 0, sizeof run);
   run.source = GSHSCENE_GLYPHS_FROM_FONT;
   run.face = face->resource;

@@ -1,0 +1,373 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * The whole-stack properties of the painter, on real pages:
+ *
+ * - determinism: a page painted twice, in two stores, gives one list;
+ * - repaint: a page changed and laid out again, painted by the same painter into the same store, gives the list a page built
+ *   changed from the start gives, and not the list of before;
+ * - limits: each field of GLAYPAINT_Limits, and the step limit of a filter list, holds at its bound: the smallest value a page
+ *   passes with succeeds and one less is GLAYPAINT_ERR_LIMIT;
+ * - allocation failure: the painter's allocations failed in turn (all of the first 400, then every 97th) are each GLAYPAINT_ERR_OOM, and nothing is left allocated.
+ *
+ *   pagecheck FONTS FONTS_DIR
+ *
+ * Run from the library's root (a page's pictures are those of the pixel corpus).
+ */
+
+#include "page.h"
+
+#include <stddef.h>
+
+static const char * g_fonts_dir;
+static unsigned g_checks, g_failures;
+
+#define CHECK(c, ...)                                                                                                  \
+  do {                                                                                                                 \
+    g_checks++;                                                                                                        \
+    if (!(c)) {                                                                                                        \
+      g_failures++;                                                                                                    \
+      fprintf(stderr, "pagecheck: line %d: ", __LINE__);                                                               \
+      fprintf(stderr, __VA_ARGS__);                                                                                    \
+      fputc('\n', stderr);                                                                                             \
+    }                                                                                                                  \
+  } while (0)
+
+#define HEAD "<!doctype html><style>html,body{margin:0;background:#fff;font:10px Ahem}div{width:60px;height:40px;background:#3a7}</style>"
+
+static void open_html(Page * pg, const char * html) {
+  size_t n = strlen(html);
+  char * copy = xrealloc(NULL, n + 1);
+  memcpy(copy, html, n + 1);
+  page_open(pg, copy, n, "tools/pixels/cases/pagecheck.html", 120, 100, 1.0, "none", true);
+}
+
+/** Paints the open page with `painter`, a failure being the answer. */
+static GLAYPAINT_Result paint(Page * pg, GLAYPAINT_Painter * painter, GSHSCENE_Store * store, GSHSCENE_List ** list) {
+  GLAYPAINT_Report * report = NULL;
+  GLAYPAINT_Error error;
+  GLAYPAINT_Result r;
+  memset(&error, 0, sizeof error);
+  *list = NULL;
+  r = glaypaint_paint(painter, pg->context, pg->result, &pg->env, store, list, &report, &error);
+  if (r == GLAYPAINT_OK && glaypaint_report_refusal_count(report)) {
+    r = GLAYPAINT_ERR_UNSUPPORTED;
+  }
+  /* Past `max_planes` the painting is made, with a note that says so (the one limit that does not fail). */
+  for (size_t i = 0; r == GLAYPAINT_OK && i < glaypaint_report_diagnostic_count(report); i++) {
+    if (glaypaint_report_diagnostic(report, i)->kind == GLAYPAINT_DIAGNOSTIC_LIMIT) {
+      r = GLAYPAINT_ERR_LIMIT;
+    }
+  }
+  glaypaint_report_destroy(report);
+  return r;
+}
+
+/** One painting of `html` with these limits, in a store of its own. */
+static GLAYPAINT_Result paint_once(const char * html, const GLAYPAINT_Limits * limits, const GLAYPAINT_Allocator * al, uint64_t * hash) {
+  Page pg;
+  GLAYPAINT_Options base = glaypaint_options_default();
+  GLAYPAINT_Painter * painter;
+  GSHSCENE_Store * store = NULL;
+  GSHSCENE_List * list = NULL;
+  GLAYPAINT_Result r = GLAYPAINT_ERR_INTERNAL;
+  if (limits) {
+    base.limits = *limits;
+  }
+  base.allocator = al;
+  open_html(&pg, html);
+  if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK) {
+    die("the scene store", NULL);
+  }
+  painter = page_painter(&pg, &base, g_fonts_dir, &r);
+  if (painter) {
+    r = paint(&pg, painter, store, &list);
+    if (hash && r == GLAYPAINT_OK) {
+      *hash = gshscene_list_hash(list);
+    }
+  }
+  gshscene_list_destroy(list);
+  glaypaint_painter_destroy(painter);
+  gshscene_store_destroy(store);
+  page_close(&pg);
+  return r;
+}
+
+/* ---- determinism and repaint ---- */
+
+typedef struct Change {
+  const char * name;
+  const char * body;          /**< With `%s` where the style of the element `m` goes. */
+  const char * before, * after;
+} Change;
+
+static const Change CHANGES[] = {
+    {"background", "<div id=m style=\"%s\"></div><div></div>", "background:#d00", "background:#00d"},
+    {"opacity", "<div id=m style=\"%s\">text</div>", "opacity:1", "opacity:.5"},
+    {"transform", "<div id=m style=\"%s\"></div>", "transform:none", "transform:translate(7px,3px) rotate(10deg)"},
+    {"filter", "<div id=m style=\"%s\"><div></div></div>", "", "filter:blur(2px) invert(1)"},
+    {"clip", "<div id=m style=\"%s\"><div style=\"width:90px\"></div></div>", "overflow:visible", "overflow:hidden;border-radius:12px"},
+    {"structure", "<div id=m style=\"%s\">one</div><div>two</div>", "display:block", "display:none"},
+    {"backdrop", "<div></div><div id=m style=\"%s\"></div>", "margin-top:-20px;background:transparent",
+        "margin-top:-20px;background:transparent;backdrop-filter:blur(3px)"},
+};
+
+static void page_of(char * out, size_t size, const Change * c, const char * style) {
+  char body[512];
+  snprintf(body, sizeof body, c->body, style);
+  snprintf(out, size, HEAD "%s", body);
+}
+
+static void determinism_and_repaint(void) {
+  for (size_t i = 0; i < sizeof CHANGES / sizeof CHANGES[0]; i++) {
+    const Change * c = &CHANGES[i];
+    char before[1024], after[1024];
+    Page pg;
+    GSHSCENE_Store * store = NULL;
+    GLAYPAINT_Painter * painter = NULL;
+    GSHSCENE_List * a = NULL, * b = NULL, * fresh = NULL;
+    GIMG_Raster * rb = NULL, * rf = NULL;
+    uint64_t one = 1, two = 2, list_b, pixels_b, list_f, pixels_f;
+    GMARK_Tree_Node * m;
+    GLAY_Change change;
+    page_of(before, sizeof before, c, c->before);
+    page_of(after, sizeof after, c, c->after);
+    CHECK(paint_once(before, NULL, NULL, &one) == GLAYPAINT_OK && paint_once(before, NULL, NULL, &two) == GLAYPAINT_OK && one == two,
+        "%s: two paintings differ", c->name);
+    open_html(&pg, before);
+    if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK || !(painter = page_painter(&pg, NULL, g_fonts_dir, NULL))) {
+      die("the repaint setup", c->name);
+    }
+    CHECK(paint(&pg, painter, store, &a) == GLAYPAINT_OK, "%s: the first painting", c->name);
+    m = element_by_id(pg.markup, "m", 1);
+    change.node = m;
+    change.reasons = GLAY_CHANGE_STYLE;
+    if (!m || gmark_tree_element_set_attribute(m, NULL, NULL, "style", c->after, strlen(c->after)) != GMARK_TREE_OK ||
+        gmark_cssom_markup_sync(pg.binding, NULL) != GMARK_CSS_OK || glay_context_changed(pg.context, &change, 1, NULL) != GLAY_OK) {
+      die("the change", c->name);
+    }
+    glay_layout_result_unref(pg.result);
+    pg.result = NULL;
+    pg.env.version++;
+    if (glay_context_layout(pg.context, &pg.env, &pg.result, &pg.error) != GLAY_OK) {
+      die("the layout after the change", c->name);
+    }
+    CHECK(paint(&pg, painter, store, &b) == GLAYPAINT_OK, "%s: the repaint", c->name);
+    if (b) {
+      CHECK(page_raster(&pg, b, &rb) == 0, "%s: the repaint's pixels", c->name);
+    }
+    if (b && rb) {
+      page_hashes(store, b, rb, &list_b, &pixels_b);
+    }
+    glaypaint_painter_destroy(painter);
+    page_close(&pg);
+    /* From scratch, into the same store: equal content is one handle there, so the lists compare item for item. */
+    open_html(&pg, after);
+    if (!(painter = page_painter(&pg, NULL, g_fonts_dir, NULL))) {
+      die("the scratch painter", c->name);
+    }
+    CHECK(paint(&pg, painter, store, &fresh) == GLAYPAINT_OK, "%s: the painting from scratch", c->name);
+    if (fresh && b && rb) {
+      CHECK(page_raster(&pg, fresh, &rf) == 0, "%s: the scratch pixels", c->name);
+      page_hashes(store, fresh, rf, &list_f, &pixels_f);
+      CHECK(gshscene_list_equal(b, fresh), "%s: the repaint is not the painting from scratch", c->name);
+      CHECK(pixels_b == pixels_f && list_b == list_f, "%s: the repaint's pixels or hash differ from scratch", c->name);
+      CHECK(!gshscene_list_equal(a, fresh), "%s: the change did not change the list, so it shows nothing", c->name);
+    }
+    gimg_raster_destroy(rb);
+    gimg_raster_destroy(rf);
+    gshscene_list_destroy(a);
+    gshscene_list_destroy(b);
+    gshscene_list_destroy(fresh);
+    glaypaint_painter_destroy(painter);
+    gshscene_store_destroy(store);
+    page_close(&pg);
+  }
+}
+
+/* ---- limits ---- */
+
+typedef struct Bound {
+  const char * field;
+  size_t offset;
+  const char * html;
+  uint64_t expect; /**< The smallest value that passes, where the page fixes it; 0 where it depends on the painter. */
+} Bound;
+
+#define AT(f) #f, offsetof(GLAYPAINT_Limits, f)
+
+static const Bound BOUNDS[] = {
+    {AT(max_depth), HEAD "<div style=\"position:relative;z-index:1\"><div style=\"position:relative;z-index:1\"><div></div></div></div>", 0},
+    {AT(max_items), HEAD "<div></div><div></div><div></div>", 0},
+    {AT(max_groups), HEAD "<div style=\"opacity:.5\"></div><div style=\"opacity:.5\"></div><div style=\"opacity:.5\"></div>", 3},
+    {AT(max_filter_depth),
+        HEAD "<div style=\"filter:invert(1)\"><div style=\"filter:invert(1)\"><div style=\"filter:invert(1)\"></div></div></div>", 3},
+    {AT(max_mask_depth),
+        HEAD "<div style=\"mask-image:linear-gradient(#000,#0000)\"><div style=\"mask-image:linear-gradient(#000,#0000)\"></div></div>", 2},
+    {AT(max_mask_depth),
+        HEAD "<div style=\"clip-path:circle(50%)\"><div style=\"clip-path:circle(40%)\"><div style=\"clip-path:circle(30%)\"></div></div></div>", 3},
+    {AT(max_picture_bytes), HEAD "<div style=\"mask-image:linear-gradient(#000,#0000)\"></div>", 0},
+    {AT(max_image_bytes), HEAD "<img src=\"/images/alpha-8x8.png\" width=40 height=40>", 0},
+    {AT(max_glyph_runs), HEAD "<div style=\"font:10px Ahem\">a<br>b<br>c</div>", 3},
+    {AT(max_planes),
+        HEAD "<div style=\"transform-style:preserve-3d\"><div style=\"transform:rotateY(40deg)\"></div>"
+             "<div style=\"margin-top:-40px;transform:rotateY(-40deg);background:#d40\"></div></div>",
+        0},
+};
+
+static GLAYPAINT_Result bounded(const Bound * b, uint64_t value) {
+  GLAYPAINT_Limits limits;
+  memset(&limits, 0, sizeof limits);
+  memcpy((char *)&limits + b->offset, &value, sizeof value);
+  return paint_once(b->html, &limits, NULL, NULL);
+}
+
+static void limits_hold(void) {
+  bool seen[16] = {false};
+  for (size_t i = 0; i < sizeof BOUNDS / sizeof BOUNDS[0]; i++) {
+    const Bound * b = &BOUNDS[i];
+    uint64_t low = 1, high = UINT64_C(1) << 26; /* every page here passes far below this, and it is under each hard maximum */
+    GLAYPAINT_Result top = bounded(b, b->offset == offsetof(GLAYPAINT_Limits, max_depth) ? high : UINT64_C(1) << 12);
+    if (b->offset != offsetof(GLAYPAINT_Limits, max_picture_bytes) && b->offset != offsetof(GLAYPAINT_Limits, max_image_bytes)) {
+      high = UINT64_C(1) << 12;
+    }
+    else {
+      top = bounded(b, high);
+    }
+    CHECK(top == GLAYPAINT_OK, "%s: the page does not pass with room to spare (%d)", b->field, (int)top);
+    while (low < high) {
+      uint64_t mid = low + (high - low) / 2;
+      if (bounded(b, mid) == GLAYPAINT_OK) {
+        high = mid;
+      }
+      else {
+        low = mid + 1;
+      }
+    }
+    CHECK(low > 1, "%s: a value of 1 passes, so the page shows no bound", b->field);
+    CHECK(low <= 1 || bounded(b, low - 1) == GLAYPAINT_ERR_LIMIT, "%s: %llu - 1 is not GLAYPAINT_ERR_LIMIT", b->field, (unsigned long long)low);
+    CHECK(!b->expect || low == b->expect, "%s: the smallest value is %llu and the page makes %llu", b->field, (unsigned long long)low,
+        (unsigned long long)b->expect);
+    for (unsigned f = 0; f < glaypaint_limits_field_count() && f < 16; f++) {
+      const char * name = NULL;
+      if (glaypaint_limits_field_info(f, &name, NULL, NULL) && strcmp(name, b->field) == 0) {
+        seen[f] = true;
+      }
+    }
+  }
+  for (unsigned f = 0; f < glaypaint_limits_field_count(); f++) {
+    CHECK(f < 16 && seen[f], "limit %u has no page", f);
+  }
+  /* The step limit of a filter list: eight `url()` references are eight steps, a ninth is past it. */
+  {
+    char html[2048];
+    for (int n = 8; n <= 9; n++) {
+      int at = snprintf(html, sizeof html, HEAD "<svg width=0 height=0><filter id=f><feOffset dx=\"1\"/></filter></svg><div style=\"filter:");
+      for (int k = 0; k < n; k++) {
+        at += snprintf(html + at, sizeof html - (size_t)at, " url(#f)");
+      }
+      snprintf(html + at, sizeof html - (size_t)at, "\"></div>");
+      CHECK(paint_once(html, NULL, NULL, NULL) == (n == 8 ? GLAYPAINT_OK : GLAYPAINT_ERR_LIMIT), "%d filter steps", n);
+    }
+  }
+}
+
+/* ---- allocation failure ---- */
+
+typedef struct Failing {
+  uint64_t made, fail_at;
+  int64_t live;
+} Failing;
+
+static void * fail_malloc(void * ctx, size_t n) {
+  Failing * f = ctx;
+  void * p = ++f->made == f->fail_at ? NULL : malloc(n ? n : 1);
+  f->live += p != NULL;
+  return p;
+}
+
+static void * fail_calloc(void * ctx, size_t n, size_t size) {
+  Failing * f = ctx;
+  void * p = ++f->made == f->fail_at ? NULL : calloc(n ? n : 1, size ? size : 1);
+  f->live += p != NULL;
+  return p;
+}
+
+static void * fail_realloc(void * ctx, void * old, size_t n) {
+  Failing * f = ctx;
+  void * p = ++f->made == f->fail_at ? NULL : realloc(old, n ? n : 1);
+  f->live += p != NULL && !old;
+  return p;
+}
+
+static void fail_free(void * ctx, void * p) {
+  Failing * f = ctx;
+  f->live -= p != NULL;
+  free(p);
+}
+
+/** Pages that between them reach the painter's allocating parts. */
+static const char * const ALLOCATING[] = {
+    HEAD "<div style=\"border:4px dashed #000;border-radius:9px;box-shadow:2px 2px 3px #000\">text</div>",
+    HEAD "<div style=\"filter:blur(1px) url(#f);mask-image:linear-gradient(#000,#0000);opacity:.5\"></div>"
+         "<svg width=0 height=0><filter id=f><feOffset dx=\"1\"/></filter></svg>",
+    HEAD "<div style=\"transform-style:preserve-3d\"><div style=\"transform:rotateY(40deg)\"></div></div><img src=\"/images/alpha-8x8.png\">",
+    HEAD "<div style=\"overflow:hidden;backdrop-filter:blur(2px);transform:skewX(9deg);background:linear-gradient(#f00,#00f)\">"
+         "<div style=\"clip-path:circle(40%);text-shadow:1px 1px 2px;text-decoration:underline wavy\">abc</div></div>",
+};
+
+static void allocation_failure(void) {
+  for (size_t i = 0; i < sizeof ALLOCATING / sizeof ALLOCATING[0]; i++) {
+    GLAYPAINT_Result r = GLAYPAINT_ERR_OOM;
+    uint64_t at = 0;
+    while (r != GLAYPAINT_OK && at < 1000000) {
+      Failing f = {0, 0, 0};
+      GLAYPAINT_Allocator al = {&f, fail_malloc, fail_calloc, fail_realloc, fail_free};
+      at += at < 400 ? 1 : 97; /* every one of the first, then a sample of the rest of a long painting */
+      f.fail_at = at;
+      r = paint_once(ALLOCATING[i], NULL, &al, NULL);
+      CHECK(f.live == 0, "page %zu, allocation %llu failed: %lld left allocated", i, (unsigned long long)at, (long long)f.live);
+      CHECK(f.made >= f.fail_at ? r == GLAYPAINT_ERR_OOM : r == GLAYPAINT_OK, "page %zu, allocation %llu: result %d after %llu allocations",
+          i, (unsigned long long)at, (int)r, (unsigned long long)f.made);
+      if (g_failures > 20) {
+        return;
+      }
+    }
+    CHECK(at > 10, "page %zu: only %llu allocations, the failing allocator is not the painter's", i, (unsigned long long)at);
+  }
+}
+
+int main(int argc, char ** argv) {
+  if (argc != 3) {
+    fprintf(stderr, "usage: pagecheck FONTS FONTS_DIR\n");
+    return 2;
+  }
+  g_fonts_dir = argv[2];
+  load_fonts(argv[1], argv[2]);
+  determinism_and_repaint();
+  limits_hold();
+  allocation_failure();
+  unload_fonts();
+  fprintf(stdout, "pagecheck: %u checks, %u failed\n", g_checks, g_failures);
+  return g_failures ? 1 : 0;
+}

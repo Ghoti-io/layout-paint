@@ -1,0 +1,1 @@
+<!doctype html><style>div{width:40px;height:30px;background:#3a7}</style><iframe srcdoc="<iframe srcdoc=&quot;<div style=filter:blur(2px)>x</div>&quot;></iframe>"></iframe><svg><foreignObject width=50 height=50><div>y</div></foreignObject></svg>

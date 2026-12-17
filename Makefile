@@ -221,7 +221,7 @@ TESTFLAGS := `PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs --cfla
 #
 # coverage clears this: --coverage links the gcov runtime, whose mangle_path
 # check-symbols is right to reject in a shipping library.
-TEST_GATES ?= check-symbols check-aliasing check-stamps check-fp-contract check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-refusals pixel-score check-plant-anchors examples check-sanitizer-build
+TEST_GATES ?= check-symbols check-aliasing check-stamps check-fp-contract check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-refusals pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
 
 VALGRIND_FLAGS := --leak-check=full --show-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=1
 
@@ -446,6 +446,17 @@ $(PIXEL_RENDER): tools/pixels/render.c tools/pixels/page.h $(wildcard tools/pixe
 	@if [ -n "$(pixel_pc_missing)" ]; then printf '%s was not found by pkg-config. The pixel gate links image and shape-cpu; build and install them into the prefix (install.sh in the suite repository builds every library in order).\n' "$(pixel_pc_missing)" >&2; exit 1; fi
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(INCLUDE) $(pixel_cflags) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(pixel_libs)
+
+PAGE_CHECK := $(APP_DIR)/tools/pagecheck$(EXE_EXTENSION)
+PAGE_HEADERS := tools/pixels/page.h $(wildcard tools/pixels/render_*.h)
+
+$(PAGE_CHECK): tools/pixels/pagecheck.c $(PAGE_HEADERS) $(APP_DIR)/$(STATIC_TARGET) $(FLAGS_STAMP) | $(APP_DIR)/$(TARGET) $(LIBVER_GEN)
+	@if [ -n "$(pixel_pc_missing)" ]; then printf '%s was not found by pkg-config. The page checks link image and shape-cpu; build and install them into the prefix.\n' "$(pixel_pc_missing)" >&2; exit 1; fi
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(INCLUDE) $(pixel_cflags) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(pixel_libs)
+
+check-page: $(PAGE_CHECK) check-fonts ## Check determinism, repaint, the limits and allocation failure on whole pages
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" $(PAGE_CHECK) tools/fonts/FONTS $(FONTS_DIR)
 
 LEDGER_DUMP := $(APP_DIR)/tools/ledger-dump$(EXE_EXTENSION)
 
@@ -799,11 +810,70 @@ help: ## Display this help
 # directories they name have already been assigned.
 ####################################################################
 
+####################################################################
+# Fuzzing (libFuzzer) and the committed seeds' replay
+####################################################################
+#
+# The fuzz build compiles the library again with -fsanitize=fuzzer-no-link: libFuzzer steers by the coverage it sees, and a
+# harness linked against an uninstrumented library sees none of the painter's branches. -w: the fuzz tree is not a warning gate.
+FUZZ_CC ?= clang
+FUZZ_SAN := -fsanitize=address,$(UBSAN_CHECKS) -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1 -fstrict-aliasing -ffp-contract=off
+FUZZ_DIR = $(BUILD_DIR)/fuzz
+FUZZ_OBJECTS := $(patsubst src/%.c,$(BUILD_DIR)/fuzz/objects/%.o,$(SOURCES))
+FUZZ_CORPUS := tests/fuzz/corpus/paint
+# A smoke run by default; for a campaign: make fuzz FUZZ_TIME=3600
+FUZZ_TIME ?= 60
+
+$(BUILD_DIR)/fuzz/objects/%.o: src/%.c $(FLAGS_STAMP) | $(LIBVER_GEN)
+	@mkdir -p $(@D)
+	@$(FUZZ_CC) $(FUZZ_SAN) -fsanitize=fuzzer-no-link -std=c17 -w $(INCLUDE) -c $< -o $@ -MMD -MP -MF $(@:.o=.d)
+
+-include $(FUZZ_OBJECTS:.o=.d)
+
+$(BUILD_DIR)/fuzz/apps/fuzz_paint: tests/fuzz/fuzz_paint.c $(PAGE_HEADERS) $(FUZZ_OBJECTS) $(FLAGS_STAMP)
+	@command -v $(FUZZ_CC) >/dev/null || { echo "fuzzing requires $(FUZZ_CC); install clang or set FUZZ_CC"; exit 1; }
+	@mkdir -p $(@D)
+	$(FUZZ_CC) $(FUZZ_SAN) -fsanitize=fuzzer -std=c17 -D_GNU_SOURCE -w $(INCLUDE) $(pixel_cflags) -o $@ $< $(FUZZ_OBJECTS) $(LDFLAGS) $(DEP_LIBS) $(pixel_libs) -lm
+
+# What the fuzzer finds stays in the build directory's corpus, from which an input worth keeping is committed as a seed.
+fuzz: $(BUILD_DIR)/fuzz/apps/fuzz_paint check-fonts ## Run the painter's fuzzer for $(FUZZ_TIME) seconds (requires clang)
+	@mkdir -p $(FUZZ_DIR)/corpus
+	@GLAYPAINT_FUZZ_FONTS_DIR=$(FONTS_DIR) LD_LIBRARY_PATH="$(TEST_LD_PATH)" $(FUZZ_DIR)/apps/fuzz_paint $(FUZZ_DIR)/corpus $(FUZZ_CORPUS) \
+		-max_total_time=$(FUZZ_TIME) -timeout=60 -rss_limit_mb=4096 -print_final_stats=1 -artifact_prefix=$(FUZZ_DIR)/
+
+# Every committed seed, fed once in an ordinary build: a seed is a test, and needs no clang. The gate is seen to fail first: the
+# replay built with GLAYPAINT_REPLAY_PLANT aborts after its first input.
+FUZZ_REPLAY_DIR = $(APP_DIR)/fuzz-replay
+FUZZ_REPLAY_DEPS = tests/fuzz/fuzz_paint.c tests/fuzz/replay_main.c $(PAGE_HEADERS) $(APP_DIR)/$(STATIC_TARGET) $(FLAGS_STAMP)
+FUZZ_REPLAY_BUILD = $(CC) $(CFLAGS) $(INCLUDE) $(pixel_cflags) -o $@ tests/fuzz/fuzz_paint.c tests/fuzz/replay_main.c $(LDFLAGS) $(SELF_LIBRARY) $(pixel_libs)
+
+$(APP_DIR)/fuzz-replay/fuzz_paint$(EXE_EXTENSION): $(FUZZ_REPLAY_DEPS) | $(APP_DIR)/$(TARGET) $(LIBVER_GEN)
+	@mkdir -p $(@D)
+	$(FUZZ_REPLAY_BUILD)
+
+$(APP_DIR)/fuzz-replay/planted$(EXE_EXTENSION): $(FUZZ_REPLAY_DEPS) | $(APP_DIR)/$(TARGET) $(LIBVER_GEN)
+	@mkdir -p $(@D)
+	$(FUZZ_REPLAY_BUILD) -DGLAYPAINT_REPLAY_PLANT
+
+fuzz-replay: $(APP_DIR)/fuzz-replay/fuzz_paint$(EXE_EXTENSION) $(APP_DIR)/fuzz-replay/planted$(EXE_EXTENSION) check-fonts ## Replay the fuzzer's committed seeds
+	@bad=$$(find tests/fuzz/corpus -type f -name 'seed*'); \
+	if [ -n "$$bad" ]; then printf 'fuzz-replay: FAIL: named so that .gitignore may hide them: %s\n' "$$bad" >&2; exit 1; fi; \
+	seeds=$$(ls $(FUZZ_CORPUS)/*.seed 2>/dev/null); \
+	if [ -z "$$seeds" ]; then printf 'fuzz-replay: FAIL: there are no committed seeds\n' >&2; exit 1; fi; \
+	if GLAYPAINT_FUZZ_FONTS_DIR=$(FONTS_DIR) LD_LIBRARY_PATH="$(TEST_LD_PATH)" $(FUZZ_REPLAY_DIR)/planted$(EXE_EXTENSION) $$seeds > $(BUILD_DIR)/fuzz-replay.log 2>&1; then \
+		printf 'fuzz-replay: FAIL: the planted replay exited 0; this gate cannot see a crash\n' >&2; exit 1; fi; \
+	if ! GLAYPAINT_FUZZ_FONTS_DIR=$(FONTS_DIR) LD_LIBRARY_PATH="$(TEST_LD_PATH)" $(FUZZ_REPLAY_DIR)/fuzz_paint$(EXE_EXTENSION) $$seeds > $(BUILD_DIR)/fuzz-replay.log 2>&1; then \
+		printf 'fuzz-replay: FAIL: crashed on %s\n' "$$(grep '^replay: ' $(BUILD_DIR)/fuzz-replay.log | tail -1 | cut -c9-)" >&2; \
+		tail -20 $(BUILD_DIR)/fuzz-replay.log >&2; exit 1; fi; \
+	printf 'fuzz-replay: %d committed seeds replayed without a crash; the planted replay was seen to fail\n' $$(echo "$$seeds" | wc -l)
+
+.PHONY: fuzz fuzz-replay
+
 .PHONY: force-flags
 
 $(FLAGS_STAMP): force-flags
 	@mkdir -p $(@D)
-	@printf '%s\n' '$(CC) $(CXX) $(LIB_CFLAGS) $(CFLAGS) $(CXXFLAGS) $(LDFLAGS) $(INCLUDE) $(SELF_LIBRARY) $(DEP_LIBS) $(AS_NEEDED) $(TESTFLAGS) $(TEST_LDFLAGS) $(OS_SPECIFIC_LIBRARY_NAME_FLAG) $(pixel_cflags) $(pixel_libs)' > $@.new
+	@printf '%s\n' '$(CC) $(CXX) $(LIB_CFLAGS) $(CFLAGS) $(CXXFLAGS) $(LDFLAGS) $(INCLUDE) $(SELF_LIBRARY) $(DEP_LIBS) $(AS_NEEDED) $(TESTFLAGS) $(TEST_LDFLAGS) $(OS_SPECIFIC_LIBRARY_NAME_FLAG) $(pixel_cflags) $(pixel_libs) $(FUZZ_CC) $(FUZZ_SAN)' > $@.new
 	@cmp -s $@.new $@ 2>/dev/null && rm -f $@.new || mv -f $@.new $@
 
 $(ASAN_FLAGS_STAMP): force-flags

@@ -345,17 +345,6 @@ static void layout_refused(void * user, const GLAY_Refusal * r) {
   if (!g_die_quiet) fprintf(stderr, "render: layout refuses %s (step %s)\n", r && r->feature ? r->feature : "(unnamed)", r && r->step ? r->step : "?");
 }
 
-static GLAY_Unit css_px(const char * text) {
-  char * end = NULL;
-  long v = strtol(text, &end, 10);
-  GLAY_Unit u;
-  bool clamped = false;
-  if (!end || *end || v <= 0 || v > 16384 || !glay_unit_from_px((double)v, &u, &clamped) || clamped) {
-    die("a viewport size is a positive whole number of CSS px", text);
-  }
-  return u;
-}
-
 /* The wider surface a case asks for (pixel-target): its pixels are numbers of that space, which is what the case's reference draws. */
 static int g_target = GLAYPAINT_TARGET_SRGB;
 
@@ -416,10 +405,13 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->fonts.match = &match_pinned;
 
   memset(&pg->hr, 0, sizeof pg->hr);
-  if (gmark_html_parse(pg->html, pg->html_length, NULL, &pg->markup, &pg->hr) != GMARK_HTML_OK) {
-    die(case_path, "markup's HTML parser refused it");
+  {
+    const GMARK_HTML_Status status = gmark_html_parse(pg->html, pg->html_length, NULL, &pg->markup, &pg->hr);
+    gmark_html_result_free(&pg->hr); /* a refusal keeps errors too */
+    if (status != GMARK_HTML_OK) {
+      die(case_path, "markup's HTML parser refused it");
+    }
   }
-  gmark_html_result_free(&pg->hr);
   pg->mode = gmark_tree_document_mode(pg->markup);
   if (plain) {
     memset(&g_ro, 0, sizeof g_ro);

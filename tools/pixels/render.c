@@ -44,6 +44,17 @@
 
 #include "page.h"
 
+static GLAY_Unit css_px(const char * text) {
+  char * end = NULL;
+  long v = strtol(text, &end, 10);
+  GLAY_Unit u;
+  bool clamped = false;
+  if (!end || *end || v <= 0 || v > 16384 || !glay_unit_from_px((double)v, &u, &clamped) || clamped) {
+    die("a viewport size is a positive whole number of CSS px", text);
+  }
+  return u;
+}
+
 static void write_pam(const char * path, const GIMG_Raster * raster) {
   FILE * f = fopen(path, "wb");
   uint32_t w = gimg_raster_width(raster), h = gimg_raster_height(raster);
