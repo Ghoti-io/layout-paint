@@ -304,13 +304,16 @@ fill-break-clone-ref	0	0	10000	0
 fill-color-legacy-wins-ref	0	0	10000	0
 fill-color-ref	0	0	10000	0
 fill-image-border-box-ref	0	0	10000	0
+fill-image-break-slice-ref	0	0	24000	0
 fill-image-content-box-ref	0	0	10000	0
 fill-image-fill-box-ref	0	0	10000	0
 fill-image-initial-block-ref	0	0	10000	0
 fill-image-layers-ref	0	0	10000	0
+fill-image-marks-ref	0	0	24000	0
 fill-image-match-parent-ref	0	0	10000	0
 fill-image-positioned-ref	0	0	10000	0
 fill-image-tiled-ref	0	0	10000	0
+fill-image-transformed-text-ref	0	0	24000	0
 fill-opacity-ref	0	0	10000	0
 fill-rule-text-ref	0	0	10000	0
 fill-shape-rendering-text-ref	0	0	10000	0
@@ -582,6 +585,7 @@ image-animation-running-reference	0	0	40000	0
 image-animation-stopped-cover-reference	0	0	40000	0
 image-animation-stopped-first-frame-reference	0	0	40000	0
 image-chrm-p3	0	0	20000	0
+image-cmyk-jpeg	0	0	4800	0
 image-gama-linear	2	3072	20000	4
 image-icc-background	0	0	20000	0
 image-icc-p3	0	0	20000	0
@@ -880,6 +884,7 @@ text-stroke-scaled	232	20	10000	2
 text-stroke-shadow-ref	0	0	10000	0
 text-stroke-translucent	128	43	10000	6
 text-stroke-transparent-fill	232	20	10000	8
+text-vertical-upright-short-glyph	0	0	40000	0
 text-visibility	0	0	40000	0
 top-layer-modal-backdrop	0	0	40000	0
 top-layer-order	0	0	40000	0
@@ -959,6 +964,7 @@ transform-translate	0	0	40000	0
 transform-translate-fraction	127	360	40000	1
 transform-translate-percent	0	0	40000	0
 transform-webkit	10	13	40000	1
+url-effect-reaching-outside	0	0	20000	0
 url-external-clip-path	0	0	14000	0
 url-external-filter	0	0	14000	0
 url-external-mask	0	0	14000	0

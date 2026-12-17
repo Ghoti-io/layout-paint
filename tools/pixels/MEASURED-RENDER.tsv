@@ -11,6 +11,7 @@ backdrop-filter-grayscale	ENVELOPE	0	0	9600
 backdrop-filter-hue-rotate	ENVELOPE	0	0	9600
 backdrop-filter-invert	ENVELOPE	0	0	9600
 backdrop-filter-list-order	ENVELOPE	0	0	9600
+backdrop-filter-list-url	FILTER	4	1360	9600
 backdrop-filter-opacity	ENVELOPE	1	2400	9600
 backdrop-filter-translucent-bg	ENVELOPE	1	1200	9600
 backdrop-filter-url	ENVELOPE	0	0	9600
@@ -144,6 +145,7 @@ group-opacity-root	ENVELOPE	1	40000	40000
 group-opacity-text	ENVELOPE	1	4000	40000
 group-opacity-twice-not	ENVELOPE	1	26200	40000
 highlight-replaced-selection	ENVELOPE	1	973	30000
+image-cmyk-jpeg	ENVELOPE	1	200	4800
 image-rendering-bilinear-enlarge	FILTER	21	375	40000
 inline-svg-effects-once	ENVELOPE	1	2400	40000
 list-style-image-gradient-reference	ENVELOPE	0	0	40000
