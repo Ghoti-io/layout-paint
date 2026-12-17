@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>first-line-box</title>
+<meta name="oracle" content="analytic a picture drawn two ways">
+<meta name="reference" content="first-line-box-ref">
+<meta name="spec" content="css-pseudo-4 §first-line-styling">
+<meta name="assert" content="A box on the first formatted line takes currentcolor from the ::first-line in its background, border and outline.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { margin: 20px; font: 20px/40px Ahem; color: blue; width: 160px; }
+div::first-line { color: green; }
+span { background-color: currentcolor; border: 3px solid currentcolor; outline: 3px solid currentcolor; outline-offset: 2px; color: inherit; }
+</style>
+<div><span>XX</span></div>

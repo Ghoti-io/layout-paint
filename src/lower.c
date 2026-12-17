@@ -125,6 +125,7 @@ typedef struct Outline {
   const GLAY_Box * box;
   GLAY_PhysicalRect rect;
   size_t node;
+  const GMARK_CSS_Computed_Style * style; /* the box's, or on a first line a ::first-line styles its style there */
 } Outline;
 
 typedef struct Piece {
@@ -210,6 +211,8 @@ typedef struct Ctx {
   size_t frame_count, frame_cap;
 
   /* Boxes that are drawn in more than one piece. */
+  const GLAY_Fragment ** first_line; /* the fragments on a ::first-line's line whose boxes have a style there */
+  size_t first_line_count, first_line_cap;
   Piece * pieces;
   GLAYPAINT_Partial partial_data;    ///< What `partial` points at, released when the next box is drawn.
   const GLAYPAINT_Partial * partial; ///< The stretches of each border side that are drawn (border-limit, border-clip); NULL when the whole border is.
@@ -2114,9 +2117,37 @@ static bool economy_drops(const Ctx * c, const GMARK_CSS_Computed_Style * style)
   return c->painter->print_economy && !glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.print_color_adjust), "exact");
 }
 
+/* Keep the fragments under `f`, a line a ::first-line styles, whose boxes have a style of their own there. */
+static GLAYPAINT_Result first_line_under(Ctx * c, const GLAY_Fragment * f) {
+  for (size_t i = 0; i < glay_fragment_child_count(f); i++) {
+    const GLAY_Fragment * child = glay_fragment_child(f, i);
+    GLAYPAINT_Result r;
+    if (glay_box_first_line_style(glay_fragment_box(child))) {
+      if (!(c->first_line = grow(c, c->first_line, &c->first_line_cap, c->first_line_count + 1, sizeof *c->first_line))) {
+        return GLAYPAINT_ERR_OOM;
+      }
+      c->first_line[c->first_line_count++] = child;
+    }
+    if ((r = first_line_under(c, child)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+/* The style the fragment `it` is drawn in: its box's, or on a first line a ::first-line styles the box's style there. */
+static const GMARK_CSS_Computed_Style * item_style(const Ctx * c, const GLAY_PaintItem * it) {
+  for (size_t i = 0; i < c->first_line_count; i++) {
+    if (c->first_line[i] == it->fragment) {
+      return (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(it->box);
+    }
+  }
+  return it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+}
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
-  const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
+  const GMARK_CSS_Computed_Style * style = item_style(c, it);
   const GLAYPAINT_Props * P = &c->painter->props;
   GLAYPAINT_Result r;
   Aff map, cmap = {1, 0, 0, 1, 0, 0};
@@ -2520,6 +2551,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     }
     o = &c->outlines[c->outline_count++];
     o->box = box;
+    o->style = style;
     o->rect = it->rect;
     o->node = it->node;
   }
@@ -2605,7 +2637,7 @@ static GLAYPAINT_Result draw_focus_ring(Ctx * c, const Outline * o, const GMARK_
 }
 
 static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
-  const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(o->box);
+  const GMARK_CSS_Computed_Style * style = o->style;
   const GLAYPAINT_Props * P = &c->painter->props;
   double zoom, width, offset, rgba[4];
   GLAYPAINT_Result r;
@@ -4406,6 +4438,14 @@ static GLAYPAINT_Result walk(Ctx * c) {
   GLAYPAINT_Result r;
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    GLAY_LineText line;
+    if (it->kind == GLAY_PAINT_TEXT && glay_fragment_line_text(it->fragment, &line) && line.first_line &&
+        (r = first_line_under(c, it->fragment)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  for (size_t i = 0; i < n; i++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
     if (hidden) {
       if (it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) {
         hidden++;
@@ -4662,6 +4702,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.shift_x);
     a->free_fn(a->ctx, c.shift_y);
     a->free_fn(a->ctx, c.outlines);
+    a->free_fn(a->ctx, (void *)c.first_line);
     a->free_fn(a->ctx, c.frames);
     a->free_fn(a->ctx, c.fflags);
     a->free_fn(a->ctx, c.pieces);

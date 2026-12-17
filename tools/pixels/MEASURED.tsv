@@ -368,6 +368,7 @@ filter-url	2	3056	16800	10
 filter-url-missing-reference	0	0	14000	0
 filter-url-transform	4	7688	33600	4
 filter-webkit-prefix	1	4000	12800	6
+first-line-box-ref	0	0	40000	0
 font-palette-clip-text	1	1869	10800	1
 font-palette-dpr2	0	0	79200	0
 font-palette-inherit	0	0	24000	0

@@ -264,3 +264,4 @@ backdrop-canvas-left-out	backdrop-filter-default-canvas	src/lower.c	|| backdrop_
 empty-root-picture-dropped	canvas-image-empty-root	src/layer.c	&& !g->canvas)) {	)) {
 position-negative-space-unknown	background-position-min-max	src/image.c	if (isnan(basis) &&	if (!(basis >= 0) &&
 image-set-type-ignored	image-set-type	src/image.c	&& !typed_out) {	&& !(typed_out && 0)) {
+first-line-box-in-own-style	first-line-box	src/lower.c	return (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(it->box);	break;
