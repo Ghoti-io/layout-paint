@@ -290,3 +290,5 @@ empty-border-shape-unclipped	border-shape-empty-clips	src/bordershape.c	/* A sha
 border-area-without-text	background-clip-border-area-text	src/lower.c	return r == GLAYPAINT_OK ? border_mask(user) : r;	return r;
 filter-reach-unused	filter-sees-past-the-viewport	tools/pixels/page.h	if (found) {	if (false) {
 border-shape-spread-rounded	golden:border-shape-shadow-spread-corners	src/bordershape.c	style.join = GSHSCENE_STROKE_JOIN_MITER;	style.join = GSHSCENE_STROKE_JOIN_ROUND;
+contained-root-hands-body-canvas	body-background-contained-html	src/lower.c	  if (!c->canvas_style && c->painter->tree && !contained(c, style)) {	  if (!c->canvas_style && c->painter->tree) {
+contained-body-reaches-canvas	body-background-contained-body	src/lower.c	      if (!ks || contained(c, ks)) {	      if (!ks) {

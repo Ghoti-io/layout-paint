@@ -2797,6 +2797,13 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
 /* The canvas and what is not drawn                                                                                   */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
+/** Whether any containment is asked of the element of `style`: on the root or on body it keeps body's background off the canvas
+    (CSS Containment 2, "Containment": propagation from body is disabled when the html or the body element has any). */
+static bool contained(const Ctx * c, const GMARK_CSS_Computed_Style * style) {
+  const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(c->painter->registry, "contain", 7);
+  return id && !glaypaint__is_keyword(gmark_css_computed_root(style, id), "none");
+}
+
 static GLAYPAINT_Result canvas_color(Ctx * c, const GLAY_PaintItem * it, double rgba[4], bool * have) {
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
   GLAYPAINT_Result r;
@@ -2820,7 +2827,7 @@ static GLAYPAINT_Result canvas_color(Ctx * c, const GLAY_PaintItem * it, double 
   }
   /* A root with no background at all (a transparent color and no image) hands the canvas to its body (CSS Backgrounds 3,
      2.11.2), an HTML document only. */
-  if (!c->canvas_style && c->painter->tree) {
+  if (!c->canvas_style && c->painter->tree && !contained(c, style)) {
     const GLAY_StyledTree * t = c->painter->tree;
     for (const GLAY_Box * k = glay_box_first_child(it->box); k; k = glay_box_next_sibling(k)) {
       GLAY_Node node = glay_box_node(k);
@@ -2831,7 +2838,7 @@ static GLAYPAINT_Result canvas_color(Ctx * c, const GLAY_PaintItem * it, double 
         continue;
       }
       ks = (const GMARK_CSS_Computed_Style *)glay_box_style(k);
-      if (!ks) {
+      if (!ks || contained(c, ks)) {
         break;
       }
       c->body = k;

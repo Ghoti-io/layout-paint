@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>body-background-contained-html</title>
+<meta name="spec" content="css-contain-2 §containment-types">
+<meta name="assert" content="With containment on the html element, body's background does not become the canvas's: it paints body's own box.">
+<meta name="pixel-viewport" content="100 100">
+<style>
+html { contain: paint; }
+html { margin: 0; }
+body { margin: 8px; height: 40px; background: green; }
+</style>

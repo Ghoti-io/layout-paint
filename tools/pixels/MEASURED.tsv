@@ -107,6 +107,8 @@ bg-clip-webkit-alias	0	0	40000	0
 bg-color-alpha	0	0	40000	0
 bg-color-radius-clip	55	208	40000	1
 block-ellipsis-line-clamp-ref	0	0	39000	0
+body-background-contained-body	0	0	10000	0
+body-background-contained-html	0	0	10000	0
 border-alpha	0	0	40000	0
 border-clip-leading-zero-ref	0	0	40000	0
 border-clip-logical-ref	0	0	40000	0

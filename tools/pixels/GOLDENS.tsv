@@ -155,6 +155,8 @@ bg-color-alpha	4b44eb767ccaccd1	a3e5dc28490828c5
 bg-color-radius-clip	4d26e4196ee3d662	0d2f7549b8596561
 block-ellipsis-line-clamp	9d575756758bee9d	1a7814e7caf0cf45
 block-ellipsis-line-clamp-ref	8da03c7a143a9b2b	1a7814e7caf0cf45
+body-background-contained-body	276ab0c74718b87b	a2d4299df7200b25
+body-background-contained-html	b6ce12b30540a0d4	a2d4299df7200b25
 border-alpha	48965b826017eb88	8dcfb1cce59b91e5
 border-clip-leading-zero	992c7001c96e1b11	78276b1ec3f09565
 border-clip-leading-zero-ref	cc3c5ce7b355143e	78276b1ec3f09565
