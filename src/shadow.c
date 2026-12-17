@@ -296,14 +296,15 @@ GLAYPAINT_Result glaypaint__blur_filter(GSHSCENE_Store * store, double sx, doubl
   return from_scene(gshscene_store_intern_filter(store, &f, out));
 }
 
-GLAYPAINT_Result glaypaint__filter_group_push(GSHSCENE_List * list, const GSHSCENE_Resource * filter, bool backdrop, double opacity,
-    unsigned composite) {
+GLAYPAINT_Result glaypaint__filter_group_push(GSHSCENE_List * list, const GSHSCENE_Resource * filter,
+    const GSHSCENE_Resource * mask, bool backdrop, double opacity, unsigned composite) {
   GSHSCENE_Group g;
   memset(&g, 0, sizeof g);
   g.opacity = opacity;
   g.composite = composite;
   g.isolation = GSHSCENE_ISOLATION_ISOLATED;
   g.filter = filter;
+  g.soft_mask = mask; /* the placement map stays zero-filled: the mask's space is the items' */
   g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_BACKDROP : GSHSCENE_FILTER_MODE_OWN;
   return from_scene(gshscene_list_group_push(list, &g, 0, 0.0));
 }
@@ -517,7 +518,7 @@ static GLAYPAINT_Result cast(const GLAYPAINT_Surface * s, GSHGEOM_Path * path, G
     }
     return glaypaint__filtered_instance(s, content, &step);
   }
-  if ((r = count(s)) != GLAYPAINT_OK || (r = glaypaint__filter_group_push(s->list, filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+  if ((r = count(s)) != GLAYPAINT_OK || (r = glaypaint__filter_group_push(s->list, filter, NULL, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
     gshgeom_path_destroy(path);
     return r;
   }

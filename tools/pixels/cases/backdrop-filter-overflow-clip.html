@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-overflow-clip</title>
+<meta name="spec" content="filter-effects-2 §backdrop-filter">
+<meta name="assert" content="The filtered backdrop of a box is clipped by the overflow clip of its parent.">
+<meta name="pixel-viewport" content="120 100">
+<style>
+html, body { margin: 0; padding: 0; background: #6b6; }
+.b { position: absolute; left: 20px; top: 20px; width: 50px; height: 40px; overflow: hidden; }
+.k { width: 90px; height: 70px; backdrop-filter: invert(1); }
+</style>
+<div class=b><div class=k></div></div>

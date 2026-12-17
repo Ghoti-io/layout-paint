@@ -718,7 +718,7 @@ All three are built from the shape waist's paths, clips, soft masks and group op
 * **`url(#id)`.** `clip-path` and `mask-image` naming a `clipPath` or `mask` element of an inline SVG are built by the vector
   library's effects lowering; the page's cascaded declarations reach into that SVG (section 21). A `mask-border-source` naming a mask masks
   nothing, as both pinned browsers do.
-* **Not built, and who owns it** (5.9.2). A `backdrop-filter` inside an `overflow` clip along one `border-shape`. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
+* **Not built, and who owns it** (5.9.2). A `backdrop-filter` under two nested one-shape `border-shape` `overflow` clips (a scene group takes one mask). Under one, the filter is drawn at the page's level with the clip's mask on its own group, so that it reads what is behind the element. `mask-clip` has no `text` keyword in CSS Masking 1; the declaration is invalid and markup drops it, which is what the
   `mask-clip-text` case records.
 
 ## 19. Color scheme, forced colors, highlights and widgets

@@ -202,7 +202,7 @@ static GLAYPAINT_Result instance(const GLAYPAINT_Surface * s, GSHSCENE_List * li
 static GLAYPAINT_Result filtered(const GLAYPAINT_Surface * s, GSHSCENE_List * list, const GSHSCENE_Resource * filter,
     const GSHSCENE_Resource * picture, GLAYPAINT_Aff map) {
   GLAYPAINT_Result r = s->count(s->ctx), q;
-  if (r != GLAYPAINT_OK || (r = glaypaint__filter_group_push(list, filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+  if (r != GLAYPAINT_OK || (r = glaypaint__filter_group_push(list, filter, NULL, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
     return r;
   }
   r = instance(s, list, picture, map);

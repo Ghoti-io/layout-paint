@@ -447,7 +447,7 @@ static GLAYPAINT_Result morph_push(GLAYPAINT_Text * t, double radius, bool erode
     return r;
   }
   if ((r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
-    r = glaypaint__filter_group_push(t->h.list, res, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+    r = glaypaint__filter_group_push(t->h.list, res, NULL, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
   }
   gshscene_resource_release(res);
   return r;
@@ -1115,7 +1115,7 @@ static GLAYPAINT_Result shadow_blur_begin(GLAYPAINT_Text * t, size_t node, doubl
     return GLAYPAINT_OK;
   }
   if ((r = t->h.count_item(t->h.user)) == GLAYPAINT_OK &&
-      (r = glaypaint__filter_group_push(t->h.list, b->filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) == GLAYPAINT_OK) {
+      (r = glaypaint__filter_group_push(t->h.list, b->filter, NULL, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) == GLAYPAINT_OK) {
     b->grouped = true;
   }
   return r;

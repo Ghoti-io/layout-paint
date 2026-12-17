@@ -913,7 +913,7 @@ static GLAYPAINT_Result tinted(GLAYPAINT_Text * t, const GSHSCENE_Resource * pic
   if ((r = from_scene(gshscene_store_intern_filter(t->h.store, &filter, &res))) != GLAYPAINT_OK) {
     return r;
   }
-  r = glaypaint__filter_group_push(t->h.list, res, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+  r = glaypaint__filter_group_push(t->h.list, res, NULL, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
   if (r == GLAYPAINT_OK) {
     GSHSCENE_Result sr = gshscene_list_instance(t->h.list, picture, map, 0, 0.0), q = gshscene_list_group_pop(t->h.list);
     r = from_scene(sr != GSHSCENE_OK ? sr : q);

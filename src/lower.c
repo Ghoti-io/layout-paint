@@ -191,6 +191,7 @@ typedef struct Ctx {
   size_t max_clip_depth;
   double * shift_x, * shift_y; ///< Per node, what a scroll, sticky or anchor node shifts its content by, in CSS px (scroll.c).
   bool * clip_group;        ///< Per node, its clip is a masked group, not a scene clip (`border-shape`).
+  const GSHSCENE_Resource ** take_mask; /**< While set, a masked overflow clip hands its mask here and pushes nothing. */
   size_t * clip_parent;   ///< Per node, the nearest ancestor node (not itself) that is a clip.
   size_t * clip_depth;    ///< Per node, how many clips are in its chain, itself included.
   bool * is_clip;
@@ -697,6 +698,10 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
       memcpy(geometry.bw_full, shape.inset, sizeof geometry.bw_full);
       if ((r = glaypaint__border_shape_overflow(&surface, &geometry, &count, &mask)) != GLAYPAINT_OK) {
         return r;
+      }
+      if (mask && c->take_mask) {
+        *c->take_mask = mask; /* the caller's now (backdrop_clips_push) */
+        return GLAYPAINT_OK;
       }
       if (mask) {
         GLAYPAINT_GroupEffect e;
@@ -2903,6 +2908,61 @@ static GLAYPAINT_Result clips_close(Ctx * c) {
 }
 
 /**
+ * Whether what `node` draws is under the overflow clip of a `border-shape` of one shape, which is a masked group. A group
+ * that blends is pushed outside it and sees the page; a backdrop filter is read outside it too, with the mask on its own group
+ * (backdrop_clips_push).
+ */
+static bool under_masked_overflow(const Ctx * c, size_t node) {
+  if (node >= c->node_count) {
+    return false;
+  }
+  for (size_t b = c->is_clip[node] ? node : c->clip_parent[node]; b; b = c->clip_parent[b]) {
+    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, b);
+    const GLAY_Box * box = n ? glay_fragment_box(n->fragment) : NULL;
+    const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
+    if (style && box != c->root_box && glaypaint__border_shape_masks(c->painter, style)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The clips of a backdrop filter under a masked overflow clip. Inside the masked group the scene reads no backdrop (the group is not
+ * the page), so the filter is drawn at the page's level, with what the group has drawn so far already composited, and the clip's
+ * mask goes on the backdrop's own group: `*mask`. The other clips are pushed as ever, `ids[0 .. *pushed)`. A group takes one mask,
+ * so a second masked clip above the same box is left to the caller to refuse (`*extra`).
+ */
+static GLAYPAINT_Result backdrop_clips_push(Ctx * c, size_t node, size_t * ids, size_t * pushed, const GSHSCENE_Resource ** mask,
+    bool * extra) {
+  size_t pending = 0;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  for (size_t b = c->is_clip[node] ? node : c->clip_parent[node]; b; b = c->clip_parent[b]) {
+    c->pending[pending++] = b;
+  }
+  while (r == GLAYPAINT_OK && pending) {
+    const size_t n = c->pending[--pending];
+    const GSHSCENE_Resource * taken = NULL;
+    c->take_mask = &taken;
+    r = clip_node_push(c, n);
+    c->take_mask = NULL;
+    if (!taken) {
+      if (r == GLAYPAINT_OK) {
+        ids[(*pushed)++] = n;
+      }
+    }
+    else if (*mask) {
+      *extra = true;
+      gshscene_resource_release(taken);
+    }
+    else {
+      *mask = taken;
+    }
+  }
+  return r;
+}
+
+/**
  * `backdrop-filter`: what is behind the element, inside its border edge, is processed by the filter before the element is drawn.
  * The scene's backdrop group takes the picture the page has painted so far in the group it is in, which is why this is drawn
  * before the element's own group begins, and under the clips of its ancestors only. The element's opacity weighs the filtered
@@ -2917,6 +2977,9 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
   double zoom = gmark_css_computed_effective_zoom(style), x0, y0, x1, y1;
   Aff map = c->map[it->node];
   const double none[4] = {0, 0, 0, 0};
+  const GSHSCENE_Resource * mask = NULL;
+  size_t * ids = NULL, pushed = 0, node;
+  bool masked, extra = false;
   GLAYPAINT_Result r, q;
   x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
   y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
@@ -2926,7 +2989,17 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
   border.y = y0;
   border.w = dmax(0, x1 - x0);
   border.h = dmax(0, y1 - y0);
-  if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK || (r = activate(c, c->clip_parent[it->node])) != GLAYPAINT_OK) {
+  /* The clips of the ancestors: the item's node, unless it is the box's own overflow clip, which clips only what is inside. */
+  node = it->node;
+  if (c->is_clip[node]) {
+    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, node);
+    if (n && glay_fragment_box(n->fragment) == it->box) {
+      node = c->clip_parent[node];
+    }
+  }
+  masked = !c->mask_lock && under_masked_overflow(c, node);
+  if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK ||
+      (!masked && (r = activate(c, node)) != GLAYPAINT_OK)) {
     return r;
   }
   surface_make(c, map, &surface);
@@ -2945,17 +3018,33 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
       return GLAYPAINT_OK;
     }
   }
-  if ((r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__clip_round_rect(&surface, surface.map, &geometry.border)) != GLAYPAINT_OK) {
-    gshscene_resource_release(res);
-    return r;
+  if (masked) {
+    if (!(ids = c->painter->allocator.malloc_fn(c->painter->allocator.ctx, (c->node_count * 2 + 1) * sizeof *ids))) {
+      gshscene_resource_release(res);
+      return GLAYPAINT_ERR_OOM;
+    }
+    r = backdrop_clips_push(c, node, ids, &pushed, &mask, &extra);
+    if (r == GLAYPAINT_OK && extra) {
+      r = refuse(c, "border-shape", "5.9.2"); /* two masked clips: a group takes one mask */
+    }
   }
-  r = glaypaint__filter_group_push(c->list, res, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
-  if (r == GLAYPAINT_OK) {
-    r = glaypaint__group_pop(c->list);
+  if (r == GLAYPAINT_OK && (r = count_item(c)) == GLAYPAINT_OK &&
+      (r = glaypaint__clip_round_rect(&surface, surface.map, &geometry.border)) == GLAYPAINT_OK) {
+    r = glaypaint__filter_group_push(c->list, res, mask, true, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+    if (r == GLAYPAINT_OK) {
+      r = glaypaint__group_pop(c->list);
+    }
+    q = glaypaint__clip_pop(&surface);
+    r = r != GLAYPAINT_OK ? r : q;
   }
-  q = glaypaint__clip_pop(&surface);
+  while (pushed) {
+    q = node_pop(c, ids[--pushed]);
+    r = r != GLAYPAINT_OK ? r : q;
+  }
+  c->painter->allocator.free_fn(c->painter->allocator.ctx, ids);
+  gshscene_resource_release(mask);
   gshscene_resource_release(res);
-  return r != GLAYPAINT_OK ? r : q;
+  return r;
 }
 
 enum { FRAME_CLIP_PATH = 1, FRAME_CLIP = 2 };
@@ -3060,26 +3149,6 @@ static void list_set(Ctx * c, GSHSCENE_List * list) {
   glaypaint__text_set_list(c->text, list);
 }
 
-/**
- * Whether what `node` draws is under the overflow clip of a `border-shape` of one shape, which is a masked group. A group
- * that blends is pushed outside it and sees the page; a backdrop filter is read inside it, where it would see the group and not the
- * page, and the scene's sink reads no backdrop in a group that is not isolated, so it is refused.
- */
-static bool under_masked_overflow(const Ctx * c, size_t node) {
-  if (node >= c->node_count) {
-    return false;
-  }
-  for (size_t b = c->is_clip[node] ? node : c->clip_parent[node]; b; b = c->clip_parent[b]) {
-    const GLAY_PaintNode * n = glay_paint_list_node(c->plist, b);
-    const GLAY_Box * box = n ? glay_fragment_box(n->fragment) : NULL;
-    const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
-    if (style && box != c->root_box && glaypaint__border_shape_masks(c->painter, style)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 /** A stacking context begins: a scene group when the plan says so (group.c), else only a place in the stack of contexts. */
 static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t index) {
   GLAYPAINT_GroupEffect e;
@@ -3099,9 +3168,6 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
     return GLAYPAINT_OK;
   }
   if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {
-    return r;
-  }
-  if (e.backdrop && under_masked_overflow(c, it->node) && (r = refuse(c, "border-shape", "5.9.2")) != GLAYPAINT_OK) {
     return r;
   }
   if (e.backdrop && (r = backdrop_draw(c, it, style, e.opacity)) != GLAYPAINT_OK) {
@@ -3137,7 +3203,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
     }
     for (size_t k = chain.count; r == GLAYPAINT_OK && !folded && !capture && k-- > 0;) {
       if ((r = count_item(c)) == GLAYPAINT_OK &&
-          (r = glaypaint__filter_group_push(c->list, chain.step[k].filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) == GLAYPAINT_OK) {
+          (r = glaypaint__filter_group_push(c->list, chain.step[k].filter, NULL, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) == GLAYPAINT_OK) {
         g->pops++;
       }
     }

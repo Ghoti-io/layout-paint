@@ -492,7 +492,7 @@ static GLAYPAINT_Result shadow_one(const GLAYPAINT_Surface * s, const GSHGEOM_Pa
       own.list = content;
     }
     else if (r == GLAYPAINT_OK && (r = s->count(s->ctx)) == GLAYPAINT_OK) {
-      r = glaypaint__filter_group_push(s->list, filter, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
+      r = glaypaint__filter_group_push(s->list, filter, NULL, false, 1.0, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER);
     }
   }
   if (r == GLAYPAINT_OK) {

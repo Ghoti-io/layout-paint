@@ -81,7 +81,7 @@ GLAYPAINT_Result glaypaint__box_shadows_draw(const GLAYPAINT_Surface * s, const 
 GLAYPAINT_Result glaypaint__blur_filter(GSHSCENE_Store * store, double sx, double sy, const GSHSCENE_Resource ** out);
 
 /** Begin an isolated group whose picture `filter` processes at its end (and, with `backdrop`, whose backdrop it processes instead). */
-GLAYPAINT_Result glaypaint__filter_group_push(GSHSCENE_List * list, const GSHSCENE_Resource * filter, bool backdrop, double opacity,
+GLAYPAINT_Result glaypaint__filter_group_push(GSHSCENE_List * list, const GSHSCENE_Resource * filter, const GSHSCENE_Resource * mask, bool backdrop, double opacity,
     unsigned composite);
 
 /** The scale that a chain map `m` gives a length in the group's space, per axis; false when the map turns or shears unevenly. */
