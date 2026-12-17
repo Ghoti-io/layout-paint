@@ -238,6 +238,7 @@ clip-legacy-rect	0	0	49400	0
 clip-nested	0	0	40000	0
 clip-overflow-hidden-radius	55	211	40000	2
 clip-path-circle	70	696	49400	6
+clip-path-corner-radius-ref	0	0	40000	0
 clip-path-descendants	59	196	28600	8
 clip-path-ellipse	70	792	49400	14
 clip-path-filter-opacity	46	2977	26000	18

@@ -289,7 +289,7 @@ static bool read_radial(Env * e, double cx, double cy, bool ellipse, double * rx
   /* A percentage radius of a circle is of the direction-agnostic size, sqrt(w * w + h * h) / sqrt(2) (CSS Shapes 1, circle()). */
   const double diag = glaypaint__sqrt((w * w + h * h) / 2);
   double v[2] = {0, 0};
-  bool kw[2] = {false, false}, far[2] = {false, false};
+  bool kw[2] = {false, false}, far[2] = {false, false}, corner[2] = {false, false};
   size_t n = 0, want = ellipse ? 2 : 1;
   while (n < want) {
     if (eat(e, "closest-side")) {
@@ -297,6 +297,12 @@ static bool read_radial(Env * e, double cx, double cy, bool ellipse, double * rx
     }
     else if (eat(e, "farthest-side")) {
       kw[n] = far[n] = true;
+    }
+    else if (eat(e, "closest-corner")) {
+      kw[n] = corner[n] = true;
+    }
+    else if (eat(e, "farthest-corner")) {
+      kw[n] = far[n] = corner[n] = true;
     }
     else if (next_is_lp(e) && read_lp(e, ellipse ? (n == 0 ? w : h) : diag, &v[n])) {
       /* a length-percentage */
@@ -318,6 +324,22 @@ static bool read_radial(Env * e, double cx, double cy, bool ellipse, double * rx
   }
   else {
     *rx = *ry = kw[0] ? (far[0] ? dmax(dmax(l, r), dmax(t, b)) : dmin(dmin(l, r), dmin(t, b))) : v[0];
+  }
+  /* A corner keyword is the distance to that corner, for an ellipse on either axis (as both pinned browsers have it). */
+  for (int k = 0; k < 2; k++) {
+    if (kw[k] && corner[k]) {
+      const double dx = far[k] ? dmax(l, r) : dmin(l, r), dy = far[k] ? dmax(t, b) : dmin(t, b);
+      const double to = glaypaint__sqrt(dx * dx + dy * dy);
+      if (k == 0) {
+        *rx = to;
+        if (!ellipse) {
+          *ry = to;
+        }
+      }
+      else {
+        *ry = to;
+      }
+    }
   }
   return true;
 }

@@ -269,3 +269,4 @@ huge-blur-unclamped	backdrop-filter-blur-huge	src/filter.c	p->sx = sd * kx < GLA
 taint-not-along-list	filter-taint-displacement	src/filter.c	tainted = tainted || current;	tainted = tainted && current;
 outline-ignores-border-shape	border-shape-outline	src/lower.c	if (o->shaped) {	if (0) {
 border-shape-none-side-uncolored	border-shape-outline	src/lower.c	if (sides[side].style == BS_NONE) {\n        /* No side	if (0) {\n        /* No side
+corner-radius-keyword-ignored	clip-path-corner-radius	src/clippath.c	if (kw[k] && corner[k]) {	if (0) {
