@@ -319,6 +319,19 @@ done:
 /* Lowering an SVG document                                                                                           */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
+/** Vector's resolver: the caller's `resource` callback. */
+static GVEC_Resource_Status resolve_resource(void * user, const GVEC_Resource_Request * request, GVEC_Resource_Reply * reply) {
+  GLAYPAINT_SvgHost * h = user;
+  const GLAYPAINT_Content * content = h->surface.painter->content;
+  bool found = false;
+  GLAYPAINT_Result r = content->resource(content->user, request->url, strlen(request->url), &reply->bytes, &reply->size, &found);
+  if (r != GLAYPAINT_OK) {
+    h->status = r;
+    return r == GLAYPAINT_ERR_OOM ? GVEC_RESOURCE_OOM : GVEC_RESOURCE_FAILED;
+  }
+  return found ? GVEC_RESOURCE_OK : GVEC_RESOURCE_NOT_FOUND;
+}
+
 void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower,
     bool styled) {
   const GLAYPAINT_Content * content = s->painter->content;
@@ -328,6 +341,10 @@ void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * 
   lower->fonts = content && content->size >= offsetof(GLAYPAINT_Content, svg_fonts) + sizeof content->svg_fonts ? content->svg_fonts : NULL;
   lower->foreign = foreign_object;
   lower->foreign_user = host;
+  if (content && content->size >= offsetof(GLAYPAINT_Content, resource) + sizeof content->resource && content->resource) {
+    lower->resolver = resolve_resource;
+    lower->resolver_user = host;
+  }
   if (styled) {
     load->host_style = host_style;
     load->host_user = host;
@@ -439,6 +456,7 @@ GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_C
   load.fragment = fragment;
   memset(&lower, 0, sizeof lower);
   glaypaint__svg_options(&host, s, &load, &lower, false);
+  lower.resolver = NULL; /* an image loads no resource */
   gvec_diagnostics_init(&diagnostics, NULL);
   /* The root of an image takes the size it is drawn at, whatever its own `width` and `height` say, and one with a size and no
      `viewBox` scales its content to it, as both pinned browsers do: the tree is given those attributes before it is read. Bytes that

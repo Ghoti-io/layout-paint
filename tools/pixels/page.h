@@ -649,7 +649,7 @@ static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * bas
     pg->content.palette_values = &rp_palette_values;
     pg->content.element = &content_element;
     pg->content.element_node = &rn_element_node;
-    pg->content.document_element = &content_document_element;
+    pg->content.document_element = &ri_document_element;
     pg->content.foreign = &rn_foreign;
     pg->content.frame = &rn_frame;
     if (!g_rn.fonts) {

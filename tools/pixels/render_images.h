@@ -486,9 +486,91 @@ static GLAYPAINT_Result ri_content_image(void * user, const char * url, size_t l
   return GLAYPAINT_OK;
 }
 
-static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
+/** The bytes of the files and `data:` URLs the page's effects and inline `svg` elements name, each read once. */
+enum { RI_RESOURCES = 64 };
+static struct {
+  char * url;
+  char * bytes;
+  size_t size;
+  GMARK_Tree_Document * tree; /**< Parsed when an element of it was asked for. */
+} g_ri_resources[RI_RESOURCES];
+static size_t g_ri_resource_count;
+
+static size_t ri_resource_at(const char * url, size_t length) {
+  char name[512], path[4800];
+  FILE * f;
+  for (size_t i = 0; i < g_ri_resource_count; i++) {
+    if (strlen(g_ri_resources[i].url) == length && memcmp(g_ri_resources[i].url, url, length) == 0) {
+      return i;
+    }
+  }
+  if (length > 5 && memcmp(url, "data:", 5) == 0) {
+    if (!ri_data_file(url, length, name, sizeof name, path, sizeof path)) {
+      return RI_RESOURCES;
+    }
+  }
+  else if (g_wpt_root) {
+    if (!wpt_path(url, length, path, sizeof path)) {
+      return RI_RESOURCES;
+    }
+  }
+  else if (length < 9 || memcmp(url, "/images/", 8) != 0 || length > 100) {
+    return RI_RESOURCES;
+  }
+  else {
+    snprintf(path, sizeof path, "%s/%.*s", g_ri_dir, (int)(length - 8), url + 8);
+  }
+  if (g_ri_resource_count == RI_RESOURCES || !(f = fopen(path, "rb"))) {
+    return RI_RESOURCES;
+  }
+  fclose(f);
+  if (!(g_ri_resources[g_ri_resource_count].url = calloc(1, length + 1))) {
+    return RI_RESOURCES;
+  }
+  memcpy(g_ri_resources[g_ri_resource_count].url, url, length);
+  g_ri_resources[g_ri_resource_count].bytes = read_file(path, &g_ri_resources[g_ri_resource_count].size);
+  return g_ri_resource_count++;
+}
+
+static GLAYPAINT_Result ri_resource(void * user, const char * url, size_t length, const void ** bytes, size_t * size, bool * found) {
+  const size_t i = ri_resource_at(url, length);
+  (void)user;
+  *found = i < RI_RESOURCES;
+  if (*found) {
+    *bytes = g_ri_resources[i].bytes;
+    *size = g_ri_resources[i].size;
+  }
+  return GLAYPAINT_OK;
+}
+
+/** `url`#`id` in a test's own file or `data:` URL; the corpus's `/images/` documents are content_document_element's. */
+static const GMARK_Tree_Node * ri_document_element(void * user, const char * url, size_t url_length, const char * id, size_t length) {
+  size_t i;
+  if (!g_wpt_root && !(url_length > 5 && memcmp(url, "data:", 5) == 0)) {
+    return content_document_element(user, url, url_length, id, length);
+  }
+  if ((i = ri_resource_at(url, url_length)) == RI_RESOURCES) {
+    return NULL;
+  }
+  if (!g_ri_resources[i].tree) {
+    GMARK_XML_Error error;
+    memset(&error, 0, sizeof error);
+    if (gmark_xml_parse(g_ri_resources[i].bytes, g_ri_resources[i].size, NULL, &g_ri_resources[i].tree, &error) != GMARK_XML_OK) {
+      g_ri_resources[i].tree = NULL;
+      return NULL;
+    }
+  }
+  return element_by_id(g_ri_resources[i].tree, id, length);
+}
+
+static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &ri_resource};
 
 static void ri_free(void) {
+  for (size_t i = 0; i < g_ri_resource_count; i++) {
+    free(g_ri_resources[i].url);
+    free(g_ri_resources[i].bytes);
+    gmark_tree_document_free(g_ri_resources[i].tree);
+  }
   for (size_t i = 0; i < g_ri_count; i++) {
     gimg_raster_destroy(g_ri[i].raster);
     for (size_t k = 0; k < g_ri[i].extra_count; k++) {

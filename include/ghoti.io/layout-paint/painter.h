@@ -230,6 +230,15 @@ typedef struct GLAYPAINT_Content {
    * names nothing.
    */
   const GMARK_Tree_Node * (*document_element)(void * user, const char * url, size_t url_length, const char * id, size_t id_length);
+  /**
+   * The bytes of the resource `url` names (`url_length` bytes, without its fragment), relative to the page's own address: what an
+   * inline `svg` element, or an element of one that a box's effect refers to, names outside the document (an `image` or `feImage`
+   * file, a mask image, another document's `clipPath`, `filter` or `use` target). `data:` URLs are read by the painter and are not
+   * asked. Set `*bytes` and `*size`, which stay the caller's and unchanged until the next call or the end of the painting, and
+   * `*found` true; or leave `*found` false for nothing there. A NULL callback refuses every such reference. An SVG image never
+   * asks: an image loads no resource.
+   */
+  GLAYPAINT_Result (*resource)(void * user, const char * url, size_t url_length, const void ** bytes, size_t * size, bool * found);
 } GLAYPAINT_Content;
 
 /**

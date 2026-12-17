@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-external-resources</title>
+<meta name="spec" content="css-masking-1 §the-clip-path; filter-effects-1 §feImageElement">
+<meta name="assert" content="An inline svg element's reference to a clipPath of another document, and its image element naming a file, are drawn through the caller's resource callback.">
+<meta name="oracle" content="analytic the clipped square and the picture are a smaller square and the same rectangles">
+<meta name="reference" content="svg-external-resources-ref">
+<meta name="pixel-viewport" content="220 120">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; top: 10px; }
+</style>
+<svg style="left: 10px" width="100" height="100"><rect width="100" height="100" fill="#080" clip-path="url(/images/defs.svg#c)"/></svg>
+<svg style="left: 120px" width="40" height="20"><image href="/images/fixed.svg" width="40" height="20"/></svg>

@@ -663,6 +663,10 @@ browser skips the one function and the other draws nothing at all.
 document. A `mask-image` of another document is a mask element where its fragment is a `mask` there, and otherwise an image. A
 reference the caller cannot follow names nothing.
 
+What SVG in the page names outside its own document (an image or `feImage` file, a `clipPath` or `use` target of another document) is
+asked of `GLAYPAINT_Content::resource`, which gives the bytes; without the callback the reference is refused. An SVG used as an image
+asks for nothing.
+
 An effect's SVG that references elements of another `svg` of the page is lowered as a copy holding those elements, styled as
 their originals are.
 
