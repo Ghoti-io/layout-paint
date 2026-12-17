@@ -902,15 +902,15 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. The score has no threshold and is not a gate. It compares the
 painter with itself over two ways of writing one picture: a pass is not a comparison with a browser.
 
-Measured 2026-12-16 at commit `569958747e678ad0f7b5e8452c7ae3097e714bbe`: **2223 of 3826 reftests pass (58.1%)** outside
-the SVG documents, and **96 of the 116 SVG documents** (drawn by the vector library at the same viewport), 2319 in all.
+Measured 2026-12-17 at commit `569958747e678ad0f7b5e8452c7ae3097e714bbe`: **2361 of 3826 reftests pass (61.7%)**: 2265 of the 3710
+that are not SVG documents, and **96 of the 116 SVG documents** (drawn by the vector library at the same viewport).
 
 | count | result | cause |
 | --- | --- | --- |
 | 569 | not run | the test or its reference needs script |
 | 365 | refused by layout | floats, `display: table` and `inline-table`, flex, columns and others |
 | 41 | refused by the painter | references outside the document and `feImage` files (the vector library reads none here), `fill` and `stroke` shorthands (the CSS parser), some SVG content and reference boxes |
-| 477 | differ | see below |
+| 435 | differ | see below |
 | 6 | error | scene resource limits, among them an SVG background with a 2147483647 wide viewBox and outlines round a border shape |
 | 5 | not run | the reference is missing |
 
@@ -919,12 +919,12 @@ looked at; the rest are placed with their group):
 
 | count | cause |
 | --- | --- |
-| 108 | text emphasis and ruby references; only the Lato and Ahem faces are loaded |
+| 89 | text emphasis and ruby references: an emphasis mark is snapped to a device pixel where ruby text is not (the pinned Chromium does so) |
 | 35 | the test harness builds no declarative shadow DOM |
 | 56 | two-dimensional and three-dimensional transforms: perspective, coplanar order, anti-aliasing |
-| 49 | text decorations: `text-decoration-inset`, `skip-spaces`, decorating boxes |
+| about 30 | text decorations: `skip-spaces`, decorating boxes, `text-decoration-inset` edges |
 | 30 | CSS animations and transitions, which are not built |
-| 35 | corner shapes and border shapes: outlines, shadows, inner corners |
+| 25 | corner shapes and border shapes: outlines, shadows, inner corners |
 | 30 | filters: regions, hidden elements, invalid primitives, culled drop shadows, `filter()` images |
 | 134 | smaller groups: color conversion, images, masking and clipping, backgrounds, pages that need a server |
 

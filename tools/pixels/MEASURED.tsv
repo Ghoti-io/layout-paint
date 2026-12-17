@@ -844,6 +844,7 @@ text-decoration-double	255	720	28000	-
 text-decoration-dpr2	255	4160	57600	-
 text-decoration-first-line	255	240	28000	-
 text-decoration-inset	255	110	26000	-
+text-decoration-inset-box-ref	0	0	50400	0
 text-decoration-inset-forms-ref	0	0	26000	0
 text-decoration-lato-lines	255	3550	40000	-
 text-decoration-lines	255	1875	40000	-
@@ -874,6 +875,7 @@ text-lato	44	608	40000	23
 text-overflow-marks	221	929	27000	-
 text-relative-offset	0	0	40000	0
 text-rendering	221	1892	33800	63
+text-run-split-position	255	2368	35000	28
 text-shadow-blur	12	2092	11700	22
 text-shadow-blur-offset	44	1605	11700	9
 text-shadow-blur-skew-reference	5	6054	67200	1
