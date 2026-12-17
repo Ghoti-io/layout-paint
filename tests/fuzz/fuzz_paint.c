@@ -95,6 +95,7 @@ int LLVMFuzzerTestOneInput(const uint8_t * data, size_t size) {
     }
   }
   g_die_armed = false;
+  page_raster_release();
   gimg_raster_destroy(raster);
   gshscene_list_destroy(list);
   gshscene_list_destroy(again);

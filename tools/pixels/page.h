@@ -705,15 +705,26 @@ static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * bas
   return painter;
 }
 
+/* What page_raster holds while it renders: file-scope, so that a die() that longjmps out of it leaves them to be released. */
+static GIMG_Raster * g_page_raster;
+static GSHSCENE_Sink * g_page_sink;
+static GSHSCENE_Report * g_page_report;
+
+static void page_raster_release(void) {
+  gimg_raster_destroy(g_page_raster);
+  gshscene_report_destroy(g_page_report);
+  gshscene_sink_destroy(g_page_sink);
+  g_page_raster = NULL;
+  g_page_report = NULL;
+  g_page_sink = NULL;
+}
+
 /**
  * The list in pixels: a raster of the viewport at the page's ratio, in the case's target space. Returns 0, or EXIT_REFUSED when the
  * scene left a part out (each reason printed). die() when the render fails.
  */
 static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out) {
-  GIMG_Raster * raster = NULL;
   GIMG_Pixel_Format format = GIMG_PIXEL_RGBA8;
-  GSHSCENE_Sink * sink = NULL;
-  GSHSCENE_Report * srep = NULL;
   GSHSCENE_Target target;
   GSHSCENE_Render_Request request;
   int status = 0;
@@ -734,21 +745,21 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
       width = w + left + (reach.x1 <= (int64_t)w ? 0 : (uint32_t)(reach.x1 - w > bound ? bound : reach.x1 - w));
       height = h + top + (reach.y1 <= (int64_t)h ? 0 : (uint32_t)(reach.y1 - h > bound ? bound : reach.y1 - h));
     }
-    if (gimg_raster_create(width, height, &format, GIMG_RASTER_OWNED, NULL, 0, &raster) != GIMG_OK ||
-        gshcpu_sink_create(NULL, NULL, NULL, &sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &srep) != GSHSCENE_OK) {
+    if (gimg_raster_create(width, height, &format, GIMG_RASTER_OWNED, NULL, 0, &g_page_raster) != GIMG_OK ||
+        gshcpu_sink_create(NULL, NULL, NULL, &g_page_sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &g_page_report) != GSHSCENE_OK) {
       die("the render setup", NULL);
     }
     if (g_target != GLAYPAINT_TARGET_SRGB) {
-      GCOL_Color_Info info = *gimg_raster_color_info_const(raster);
+      GCOL_Color_Info info = *gimg_raster_color_info_const(g_page_raster);
       info.transfer = GCOL_TRANSFER_SRGB;
       if (!gcol_color_info_set_gamut(&info, g_target == GLAYPAINT_TARGET_DISPLAY_P3 ? GCOL_PRIMARIES_DISPLAY_P3 : GCOL_PRIMARIES_BT2020) ||
-          gimg_raster_set_color_info(raster, &info) != GIMG_OK) {
+          gimg_raster_set_color_info(g_page_raster, &info) != GIMG_OK) {
         die("the render setup", "the target's space");
       }
     }
     memset(&target, 0, sizeof target);
     target.kind = GSHSCENE_TARGET_RASTER;
-    target.surface = raster;
+    target.surface = g_page_raster;
     /* The painter's list is in device pixels already: the target takes it as it is. */
     if (gshgeom_map_identity(2, &target.map) != GSHGEOM_OK ||
         ((left || top) && gshgeom_map_translate(2, left, top, 0, &target.map) != GSHGEOM_OK)) {
@@ -757,8 +768,8 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
     memset(&request, 0, sizeof request);
     request.list = list;
     request.target = &target;
-    request.report = srep;
-    GSHSCENE_Result rendered = gshscene_sink_render(sink, &request);
+    request.report = g_page_report;
+    GSHSCENE_Result rendered = gshscene_sink_render(g_page_sink, &request);
     if (rendered != GSHSCENE_OK) {
       die("shape-cpu: the render failed", gshscene_result_string(rendered));
     }
@@ -766,13 +777,13 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
        refused is reported, not dropped. */
     {
       GSHSCENE_Report_Summary sum;
-      if (gshscene_report_summary(srep, &sum) != GSHSCENE_OK) {
+      if (gshscene_report_summary(g_page_report, &sum) != GSHSCENE_OK) {
         die("shape-cpu", "the report");
       }
       if (sum.by_class[GSHSCENE_ENTRY_REFUSED] > 0) {
-        for (size_t i = 0; i < gshscene_report_count(srep); i++) {
+        for (size_t i = 0; i < gshscene_report_count(g_page_report); i++) {
           GSHSCENE_Report_Entry e;
-          if (gshscene_report_entry(srep, i, &e) == GSHSCENE_OK && e.entry_class == GSHSCENE_ENTRY_REFUSED) {
+          if (gshscene_report_entry(g_page_report, i, &e) == GSHSCENE_OK && e.entry_class == GSHSCENE_ENTRY_REFUSED) {
             fprintf(stderr, "refused by the scene: %s\n", gshscene_reason_string(e.reason));
           }
         }
@@ -783,25 +794,23 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
     if (width != w || height != h) {
       GIMG_Raster * kept = NULL;
       if (gimg_raster_create(w, h, &format, GIMG_RASTER_OWNED, NULL, 0, &kept) != GIMG_OK ||
-          gimg_raster_set_color_info(kept, gimg_raster_color_info_const(raster)) != GIMG_OK) {
+          gimg_raster_set_color_info(kept, gimg_raster_color_info_const(g_page_raster)) != GIMG_OK) {
         die("the render setup", "the viewport's raster");
       }
       for (uint32_t y = 0; y < h; y++) {
         memcpy((uint8_t *)gimg_raster_pixels(kept) + (size_t)y * gimg_raster_stride_bytes(kept),
-            (const uint8_t *)gimg_raster_pixels(raster) + (size_t)(y + top) * gimg_raster_stride_bytes(raster) + (size_t)left * 4, (size_t)w * 4);
+            (const uint8_t *)gimg_raster_pixels(g_page_raster) + (size_t)(y + top) * gimg_raster_stride_bytes(g_page_raster) + (size_t)left * 4, (size_t)w * 4);
       }
-      gimg_raster_destroy(raster);
-      raster = kept;
+      gimg_raster_destroy(g_page_raster);
+      g_page_raster = kept;
     }
   }
 finished:
-  gshscene_report_destroy(srep);
-  gshscene_sink_destroy(sink);
-  if (status) {
-    gimg_raster_destroy(raster);
-    raster = NULL;
+  *out = status ? NULL : g_page_raster;
+  if (!status) {
+    g_page_raster = NULL;
   }
-  *out = raster;
+  page_raster_release();
   return status;
 }
 

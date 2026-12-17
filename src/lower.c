@@ -149,6 +149,7 @@ typedef struct Plane {
   GSHSCENE_List * list;
   size_t * open;          ///< The clip nodes open in the list, outermost first, while the list is not the one being drawn into.
   size_t open_count;
+  size_t floor;           ///< The list's `clip_floor`, kept as `open` is: a floor counts the clips of one list.
   double bb[4];           ///< The extent of what the plane draws, in the plane's own device pixels: x0, y0, x1, y1.
   bool have_bb, unbounded, done;
 } Plane;
@@ -1321,9 +1322,10 @@ static GLAYPAINT_Result stroke_squares(Ctx * c, Aff map, double x0, double y0, d
   }
   for (double k = 0; k * period <= length - plan.dash + 1.0e-9; k++) {
     double s = gmath_floor((horizontal ? x0 : y0) + k * period);
-    if (gshgeom_path_add_rect(path, horizontal ? s : x0, horizontal ? y0 : s, horizontal ? w : w, w, 0, 0) != GSHGEOM_OK) {
+    GSHGEOM_Result g = gshgeom_path_add_rect(path, horizontal ? s : x0, horizontal ? y0 : s, horizontal ? w : w, w, 0, 0);
+    if (g != GSHGEOM_OK) {
       gshgeom_path_destroy(path);
-      return GLAYPAINT_ERR_INTERNAL;
+      return from_geom(g); /* a line longer than the path's limit holds dots for */
     }
   }
   return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, map);
@@ -1352,25 +1354,26 @@ static GLAYPAINT_Result add_side_shapes(GSHGEOM_Path * path, const RRect * outer
   }
   plan = glaypaint__dash_plan(dotted, w, dotted && !glaypaint__dash_square(dotted, w) ? len - w : len, false);
   if (plan.solid) {
-    return gshgeom_path_add_rect(path, band_x, band_y, horizontal ? len : w, horizontal ? w : len, 0, 0) == GSHGEOM_OK
-        ? GLAYPAINT_OK : GLAYPAINT_ERR_INTERNAL;
+    return from_geom(gshgeom_path_add_rect(path, band_x, band_y, horizontal ? len : w, horizontal ? w : len, 0, 0));
   }
   period = plan.dash + plan.gap;
   if (dotted && !plan.square) {
     for (double k = 0; k * period <= len - w + 1.0e-9; k++) {
       double at = k * period + w / 2;
-      if (gshgeom_path_add_ellipse(path, horizontal ? x + at : band_x + w / 2, horizontal ? band_y + w / 2 : y + at, w / 2, w / 2,
-              0, 0) != GSHGEOM_OK) {
-        return GLAYPAINT_ERR_INTERNAL;
+      GSHGEOM_Result g = gshgeom_path_add_ellipse(path, horizontal ? x + at : band_x + w / 2, horizontal ? band_y + w / 2 : y + at,
+          w / 2, w / 2, 0, 0);
+      if (g != GSHGEOM_OK) {
+        return from_geom(g);
       }
     }
     return GLAYPAINT_OK;
   }
   for (double k = 0; k * period <= len - plan.dash + 1.0e-9; k++) {
     double at = plan.square ? gmath_floor((horizontal ? x : y) + k * period) - (horizontal ? x : y) : k * period;
-    if (gshgeom_path_add_rect(path, horizontal ? x + at : band_x, horizontal ? band_y : y + at, horizontal ? plan.dash : w,
-            horizontal ? w : plan.dash, 0, 0) != GSHGEOM_OK) {
-      return GLAYPAINT_ERR_INTERNAL;
+    GSHGEOM_Result g = gshgeom_path_add_rect(path, horizontal ? x + at : band_x, horizontal ? band_y : y + at,
+        horizontal ? plan.dash : w, horizontal ? w : plan.dash, 0, 0);
+    if (g != GSHGEOM_OK) {
+      return from_geom(g);
     }
   }
   return GLAYPAINT_OK;
@@ -1444,9 +1447,10 @@ static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const 
       gshgeom_path_destroy(probe);
       return r;
     }
-    if (gshgeom_measured_create(NULL, NULL, probe, 0, &measured) != GSHGEOM_OK) {
+    GSHGEOM_Result g = gshgeom_measured_create(NULL, NULL, probe, 0, &measured);
+    if (g != GSHGEOM_OK) {
       gshgeom_path_destroy(probe);
-      return GLAYPAINT_ERR_INTERNAL;
+      return from_geom(g);
     }
     length = gshgeom_measured_length(measured);
     gshgeom_measured_destroy(measured);
@@ -4061,8 +4065,10 @@ static void plane_enter(Ctx * c, size_t id) {
   n = &c->planes[id];
   o->open = c->open;
   o->open_count = c->open_count;
+  o->floor = c->clip_floor;
   c->open = n->open;
   c->open_count = n->open_count;
+  c->clip_floor = n->floor;
   c->list = n->list;
   c->cur = id;
   glaypaint__text_set_list(c->text, c->list);
