@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-flat-chain-places-context</title>
+<meta name="spec" content="css-transforms-2 §three-d-transform-functions">
+<meta name="assert" content="A depth that a flat parent drops stays dropped for what is placed through it: a 3D context inside is drawn where its flattened ancestors are.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html { scrollbar-width: none; }
+.p { position: absolute; left: 20px; top: 20px; width: 160px; height: 90px; background: #ddbb22; transform: rotateY(40deg); transform-origin: 0 0; }
+.c { position: absolute; left: 10px; top: 10px; width: 120px; height: 70px; background: #cc3333; transform: translateZ(20000px); }
+.r { position: absolute; left: 10px; top: 10px; width: 80px; height: 50px; transform-style: preserve-3d; }
+.k { width: 80px; height: 50px; background: #3355cc; transform: rotateX(30deg) translateZ(5px); }
+</style>
+<div class=p><div class=c><div class=r><div class=k></div></div></div></div>

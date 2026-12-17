@@ -933,6 +933,7 @@ transform-3d-cube-visible	61	553	40000	4
 transform-3d-depth-order	41	444	40000	1
 transform-3d-flat	59	98	40000	16
 transform-3d-flat-ancestor-overflow	45	74	40000	2
+transform-3d-flat-chain-places-context	56	350	40000	1
 transform-3d-flat-nested	118	158	40000	47
 transform-3d-hidden-and-singular-ref	0	0	10000	0
 transform-3d-individual	103	165	40000	1

@@ -131,7 +131,7 @@ backface-subtree-drawn	backface-hidden-subtree	src/lower.c	it->kind == GLAY_PAIN
 backface-mirror-is-a-back	backface-hidden-2d	src/transform.c	return cofactor * det < 0;	return cofactor * det < 0 || det < 0;
 canvas-turned-with-the-root	transform-root-canvas-image	src/lower.c	surface_make(c, canvas ? cmap : map, &surface);	surface_make(c, map, &surface);
 text-baseline-snapped-before-the-move	transform-text-fraction	src/text.c	chain.d == 1 ? chain.f : 0.0;	chain.d == 1 ? 0.0 : 0.0;
-flat-parent-keeps-its-depth	transform-3d-flat-nested	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && dpr < 0) {\n    out[2]
+flat-parent-keeps-its-depth	golden:transform-3d-flat-chain-places-context	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && dpr < 0) {\n    out[2]
 fixed-background-kept-under-a-transform	transform-background-fixed	src/layer.c	if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {	if (attach == ATTACH_FIXED && !g->transformed && !g->canvas) {
 marker-not-drawn	list-marker-types	src/text.c	  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(	  if (run.kind == GLAY_TEXT_RUN_MARKER) {\n    return GLAYPAINT_OK;\n  }\n  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(
 clip-text-mask-skipped	background-clip-text	src/layer.c	      r = mask(s->ctx);\n	      r = GLAYPAINT_OK;\n
