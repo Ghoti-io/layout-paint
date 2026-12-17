@@ -265,3 +265,4 @@ empty-root-picture-dropped	canvas-image-empty-root	src/layer.c	&& !g->canvas)) {
 position-negative-space-unknown	background-position-min-max	src/image.c	if (isnan(basis) &&	if (!(basis >= 0) &&
 image-set-type-ignored	image-set-type	src/image.c	&& !typed_out) {	&& !(typed_out && 0)) {
 first-line-box-in-own-style	first-line-box	src/lower.c	return (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(it->box);	break;
+huge-blur-unclamped	backdrop-filter-blur-huge	src/filter.c	p->sx = sd * kx < GLAYPAINT_BLUR_MAX ? sd * kx : GLAYPAINT_BLUR_MAX;	p->sx = sd * kx;

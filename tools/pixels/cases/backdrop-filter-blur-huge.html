@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-blur-huge</title>
+<meta name="oracle" content="analytic a picture drawn two ways">
+<meta name="reference" content="backdrop-filter-blur-huge-ref">
+<meta name="spec" content="filter-effects-1 §blurEquivalent">
+<meta name="assert" content="A blur far larger than the box is held at the largest deviation, not refused.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.a, .b, .o { position: absolute; top: 0; width: 100px; height: 100px; }
+.a { left: 0; background: #f00; } .b { left: 100px; background: #0f0; }
+.o { left: 0; width: 200px; backdrop-filter: blur(100000px); }
+</style>
+<div class=a></div><div class=b></div><div class=o></div>

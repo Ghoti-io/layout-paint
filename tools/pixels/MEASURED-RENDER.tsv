@@ -4,6 +4,7 @@
 # case	class	max	differ	total
 alpha-rounding-sweep	ENVELOPE	1	9216	20000
 backdrop-filter-blur	FILTER	4	440	9600
+backdrop-filter-blur-huge-ref	ENVELOPE	1	3300	40000
 backdrop-filter-border	ENVELOPE	1	1200	9600
 backdrop-filter-brightness	ENVELOPE	0	0	9600
 backdrop-filter-default-canvas	ENVELOPE	0	0	40000

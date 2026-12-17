@@ -58,6 +58,9 @@ static double clamp(double v, double lo, double hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+/** The largest blur deviation in device pixels: Skia's, so Chromium's. */
+#define GLAYPAINT_BLUR_MAX 532.0
+
 /** The number a function's argument is: a number, or a percentage (which the computed value has already made a number), else `fallback`. */
 static double amount_of(const GMARK_CSS_Value * f, double fallback) {
   const GMARK_CSS_Value * a = f->child_count ? &f->children[0] : NULL;
@@ -502,8 +505,9 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
         continue; /* a blur of nothing is the identity */
       }
       p->kind = GSHSCENE_FILTER_GAUSSIAN_BLUR;
-      p->sx = sd * kx;
-      p->sy = sd * ky;
+      /* A very large blur is held at the largest deviation Chromium's blurs take (Filter Effects 1 lets a user agent approximate). */
+      p->sx = sd * kx < GLAYPAINT_BLUR_MAX ? sd * kx : GLAYPAINT_BLUR_MAX;
+      p->sy = sd * ky < GLAYPAINT_BLUR_MAX ? sd * ky : GLAYPAINT_BLUR_MAX;
       p->edge_mode = GSHSCENE_FILTER_EDGE_NONE;
       spatial = true;
       if (backdrop) {
