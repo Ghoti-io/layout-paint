@@ -365,6 +365,7 @@ filter-saturate-zero	0	0	12800	0
 filter-sepia	1	4000	12800	3
 filter-sepia-half	1	3200	12800	2
 filter-stacking-context	0	0	13000	0
+filter-taint-displacement-ref	0	0	40000	0
 filter-url	2	3056	16800	10
 filter-url-missing-reference	0	0	14000	0
 filter-url-transform	4	7688	33600	4

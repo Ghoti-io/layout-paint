@@ -495,6 +495,8 @@ filter-saturate-zero	09da45fddc4980b9	38c36e32f5130ca5
 filter-sepia	dd8c1c59c0fb609e	3e7fec99ad97b025
 filter-sepia-half	157bac05abfd5167	580ea3f8f555bd25
 filter-stacking-context	f6d222a0db0ff2ad	26677cd5981849f5
+filter-taint-displacement	de49bd47da9e6c03	07e0bc85320367a5
+filter-taint-displacement-ref	80da4a1bab58a3f9	07e0bc85320367a5
 filter-url	e0fd229e361d8ab2	7c18a7c8554d7365
 filter-url-missing	54e6208785353c36	d3d489cde8e16965
 filter-url-missing-reference	5ef4d0e6f254eff9	d3d489cde8e16965

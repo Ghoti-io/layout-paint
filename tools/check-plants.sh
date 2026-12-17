@@ -51,7 +51,7 @@ while IFS=$'\t' read -r name case source old new; do
   seen=$((seen + 1))
   copy="$scratch/$name"
   mkdir -p "$copy"
-  (cd "$here" && tar --exclude=.git --exclude=third_party/specs -cf - .) | (cd "$copy" && tar -xf -)
+  (cd "$here" && tar --exclude=.git --exclude=third_party/specs --exclude=third_party/wpt --exclude=./build -cf - .) | (cd "$copy" && tar -xf -)
   if ! build "$copy"; then echo "check-plants: $name: the control copy did not build (see $copy/build.log)"; status=1; continue; fi
   control="$(score "$copy" "$case")"
   if [ "$control" != "PASS" ]; then echo "check-plants: $name: the control (unedited) copy gives $control for $case, not PASS"; status=1; continue; fi

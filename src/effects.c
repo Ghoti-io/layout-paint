@@ -385,7 +385,7 @@ bool glaypaint__is_mask_reference(const GLAYPAINT_Painter * painter, const GMARK
 }
 
 GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_Rect * box, double zoom, const GMARK_CSS_Value * v,
-    GVEC_Effect_Kind kind, uint32_t mask_mode, const char * property, GVEC_Effect * out, GLAYPAINT_Aff * local) {
+    GVEC_Effect_Kind kind, uint32_t mask_mode, const char * property, bool source_tainted, GVEC_Effect * out, GLAYPAINT_Aff * local) {
   const GMARK_Tree_Node * node, * svg = NULL;
   GVEC_Effect_Request request;
   Source * src = NULL;
@@ -426,6 +426,7 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_
   request.height = unit > 0 ? box->h / unit : 0;
   request.map = glaypaint__aff_map(*local);
   request.mask_mode = mask_mode;
+  request.source_tainted = source_tainted;
   if ((r = from_vector(gvec_effects_lower(src->session, &request, out))) != GLAYPAINT_OK) {
     return r;
   }

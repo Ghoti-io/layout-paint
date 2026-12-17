@@ -31,6 +31,7 @@
 
 #include <stdint.h>
 #include <string.h>
+#include <strings.h>
 
 enum { WORDS = 20 + 6 }; /* the values a primitive owns: a color matrix's twenty, or up to three tables of two */
 
@@ -96,7 +97,7 @@ static bool is(const GMARK_CSS_Value * f, const char * name) {
 
 /** The lengths of `drop-shadow()`: the color (when given), the two offsets and the deviation (zero when left out). */
 static GLAYPAINT_Result drop_shadow_args(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * f, double zoom,
-    double rgba[4], double * dx, double * dy, double * sigma, bool * ok) {
+    double rgba[4], double * dx, double * dy, double * sigma, bool * reads_current, bool * ok) {
   const GMARK_CSS_Value * color = NULL, * offs = NULL, * blur = NULL;
   static const GMARK_CSS_Value current = {.kind = GMARK_CSS_VAL_KEYWORD, .text = {.data = "currentcolor", .length = 12}};
   GLAYPAINT_Result r = GLAYPAINT_OK;
@@ -130,6 +131,9 @@ static GLAYPAINT_Result drop_shadow_args(const GLAYPAINT_Surface * s, const GMAR
       }
     }
   }
+  /* No color is `currentcolor` (Filter Effects 1, `drop-shadow()`). */
+  *reads_current = !color || (color->kind == GMARK_CSS_VAL_KEYWORD && color->text.length == 12 && strncasecmp(color->text.data, "currentcolor", 12) == 0) ||
+      (color->kind == GMARK_CSS_VAL_COLOR && color->color && color->color->kind == GMARK_CSS_COLOR_KEYWORD && color->color->keyword == GMARK_CSS_COLOR_KW_CURRENTCOLOR);
   if (!offs || offs->child_count != 2 || !glaypaint__read_length(&offs->children[0], zoom, s->dpr, 0, dx) ||
       !glaypaint__read_length(&offs->children[1], zoom, s->dpr, 0, dy) || (blur && !glaypaint__read_length(blur, zoom, s->dpr, 0, sigma))) {
     return GLAYPAINT_ERR_INTERNAL;
@@ -440,6 +444,8 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     r = GLAYPAINT_ERR_OOM;
     goto done;
   }
+  /* Filter Effects 1 taints a step that reads `currentcolor`, and what follows it in the list takes a tainted source. */
+  bool tainted = false;
   for (size_t i = 0; i < n; i++) {
     const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;
     GSHSCENE_Filter_Primitive * p;
@@ -452,7 +458,7 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
         goto done;
       }
       spatial = false;
-      if ((r = glaypaint__effect(s, box, zoom, f, GVEC_EFFECT_FILTER, 0, prop, &effect, &local)) != GLAYPAINT_OK) {
+      if ((r = glaypaint__effect(s, box, zoom, f, GVEC_EFFECT_FILTER, 0, prop, tainted, &effect, &local)) != GLAYPAINT_OK) {
         goto done;
       }
       if (effect.state == GVEC_EFFECT_NONE) {
@@ -477,6 +483,7 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
           step->skew = effect.own_space;
           step->map = local;
           effect.filter = NULL;
+          tainted = effect.tainted;
         }
       }
       gvec_effect_release(&effect);
@@ -530,13 +537,14 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     }
     else if (is(f, "drop-shadow")) {
       double rgba[4], dx, dy, sd;
-      bool ok;
-      if ((r = drop_shadow_args(s, style, f, zoom, rgba, &dx, &dy, &sd, &ok)) != GLAYPAINT_OK) {
+      bool ok, current;
+      if ((r = drop_shadow_args(s, style, f, zoom, rgba, &dx, &dy, &sd, &current, &ok)) != GLAYPAINT_OK) {
         goto done;
       }
       if (!ok) {
         continue;
       }
+      tainted = tainted || current;
       p->kind = GSHSCENE_FILTER_DROP_SHADOW;
       p->sx = sd * kx;
       p->sy = sd * ky;

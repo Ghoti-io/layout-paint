@@ -57,6 +57,6 @@ bool glaypaint__is_url(const GMARK_CSS_Value * v);
 bool glaypaint__is_mask_reference(const GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v);
 
 GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_Rect * box, double zoom, const GMARK_CSS_Value * v,
-    GVEC_Effect_Kind kind, uint32_t mask_mode, const char * property, GVEC_Effect * out, GLAYPAINT_Aff * local);
+    GVEC_Effect_Kind kind, uint32_t mask_mode, const char * property, bool source_tainted, GVEC_Effect * out, GLAYPAINT_Aff * local);
 
 #endif // GHOTI_IO_GLAYPAINT_EFFECTS_H

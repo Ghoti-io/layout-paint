@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-taint-displacement</title>
+<meta name="oracle" content="analytic a picture drawn two ways">
+<meta name="reference" content="filter-taint-displacement-ref">
+<meta name="spec" content="filter-effects-1 §tainted-filter-primitives">
+<meta name="assert" content="A displacement map made from currentcolor passes its input through, in a filter and along a filter list.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg, div { position: absolute; top: 0; width: 100px; height: 100px; display: block; }
+div { left: 100px; background: green; color: green; filter: drop-shadow(0 0 0 currentcolor) url(#d); }
+</style>
+<svg style="left: 0">
+  <filter id="f" color-interpolation-filters="sRGB">
+    <feFlood flood-color="currentcolor" style="color: rgb(0%, 100%, 50%)"/>
+    <feDisplacementMap in="SourceGraphic" xChannelSelector="G" yChannelSelector="B" scale="100"/>
+  </filter>
+  <filter id="d" color-interpolation-filters="sRGB">
+    <feDisplacementMap in="SourceGraphic" in2="SourceGraphic" xChannelSelector="G" yChannelSelector="G" scale="100"/>
+  </filter>
+  <rect width="100" height="100" fill="green" filter="url(#f)"/>
+</svg>
+<div></div>

@@ -266,3 +266,4 @@ position-negative-space-unknown	background-position-min-max	src/image.c	if (isna
 image-set-type-ignored	image-set-type	src/image.c	&& !typed_out) {	&& !(typed_out && 0)) {
 first-line-box-in-own-style	first-line-box	src/lower.c	return (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(it->box);	break;
 huge-blur-unclamped	backdrop-filter-blur-huge	src/filter.c	p->sx = sd * kx < GLAYPAINT_BLUR_MAX ? sd * kx : GLAYPAINT_BLUR_MAX;	p->sx = sd * kx;
+taint-not-along-list	filter-taint-displacement	src/filter.c	tainted = tainted || current;	tainted = tainted && current;
