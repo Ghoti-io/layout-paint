@@ -380,7 +380,6 @@ and overline) or over them (line-through). Layout says which stretches of a line
   border and padding bare whatever `text-decoration-skip-box` says, which is what is drawn.
 * **`spelling-error` and `grammar-error`** are the user agent's own lines, whose look the draft leaves to it: Chromium's, a
   one pixel wavy line of period six in red or in silver, whatever the other `text-decoration` properties say.
-* **Not drawn yet** (refused by name, owned by step 5.3.2): the decorations of vertical or turned text.
 
 ### 13.2 What a line holds that has no paint item
 
