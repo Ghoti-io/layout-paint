@@ -902,25 +902,28 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. The score has no threshold and is not a gate. It compares the
 painter with itself over two ways of writing one picture: a pass is not a comparison with a browser.
 
-Measured 2026-12-16 at commit `569958747e678ad0f7b5e8452c7ae3097e714bbe`: **2175 of 3826 reftests pass (56.8%)**, 35 of
+Measured 2026-12-16 at commit `569958747e678ad0f7b5e8452c7ae3097e714bbe`: **2186 of 3826 reftests pass (57.1%)**, 37 of
 them with both pictures blank.
 
 | count | result | cause |
 | --- | --- | --- |
 | 561 | not run | the test or its reference needs script |
-| 365 | refused by layout | floats (214), `display: table` and `inline-table` (87), flex (41), columns and others |
+| 365 | refused by layout | floats, `display: table` and `inline-table`, flex, columns and others |
 | 116 | not run | the test is an SVG document |
-| 50 | refused by the painter | vector images referenced from outside the document (19), `image-set()` with `type()` and some background positions (12), filter graphs and SVG content (19) |
+| 40 | refused by the painter | references outside the document and `feImage` files (the vector library reads none here), `fill` and `stroke` shorthands (the CSS parser), some SVG content and reference boxes |
 | 511 | differ | see below |
-| 8 | error | scene resource limits on very large tiled or dashed pictures (5), a blur past the painter's limit (1), a `foreignObject` in an SVG image (2) |
+| 5 | error | scene resource limits: an SVG background with a 2147483647 wide viewBox, a double outline round a border shape |
 | 5 | not run | the reference is missing |
 
-The differences, by cause, from a sample of each directory:
+The differences, sorted mechanically (a test is counted once, under the first that fits):
 
-- **The test harness** (`tools/pixels`): declarative shadow DOM is not built (every `css-shadow` test), only the Lato and Ahem
-  faces are loaded (text emphasis and decoration tests whose reference is ruby or other scripts), and some references use HTML
-  the harness does not supply (`srcset`, `content: image-set()`, a PNG's late `eXIf`).
-- **The CSS parser** accepts some declarations that are invalid (`none` in a `box-shadow` list).
-- **SVG content** drawn by the vector library: masks, clip paths under `zoom`, filters on hidden elements.
-- **Not built in the painter:** `::first-line` styles on the boxes of a line (`currentcolor` there).
-- **Edges:** anti-aliasing and rounding of a pixel or a level along transformed, rounded and blended edges.
+| count | cause |
+| --- | --- |
+| 35 | the test harness builds no declarative shadow DOM |
+| 7 | the test harness lacks `srcset`, `content: image-set()` or fonts for other scripts |
+| 88 | text emphasis and ruby references; only the Lato and Ahem faces are loaded |
+| 126 | edges: at most 64 levels, or at most 200 pixels (anti-aliasing and rounding) |
+| 67 | pages with inline SVG; not examined one by one |
+| 188 | not examined one by one: mostly transforms, filter effects (19 of them animations) and corner shapes |
+
+A `::first-line`'s own background is not drawn (the boxes and text on the line take its styles).
