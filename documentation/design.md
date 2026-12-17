@@ -908,7 +908,7 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. The score has no threshold and is not a gate. It compares the
 painter with itself over two ways of writing one picture: a pass is not a comparison with a browser.
 
-Measured 2026-12-17 at commit `569958747e678ad0f7b5e8452c7ae3097e714bbe`: **2416 of 3826 reftests pass (63.1%)**: 2320 of the 3710
+Measured 2026-12-17 at commit `7d94da7114d22362f32abf0318c8156a2eccf48b`: **2427 of 3826 reftests pass (63.4%)**: 2331 of the 3710
 that are not SVG documents, and **96 of the 116 SVG documents** (drawn by the vector library at the same viewport).
 
 | count | result | cause |
@@ -916,11 +916,12 @@ that are not SVG documents, and **96 of the 116 SVG documents** (drawn by the ve
 | 569 | not run | the test or its reference needs script |
 | 365 | refused by layout | floats, `display: table` and `inline-table`, flex, columns and others |
 | 15 | refused by the painter | `fill` and `stroke` shorthands (the CSS parser), some SVG content and reference boxes, `feImage` of an element |
-| 405 | differ | see below |
+| 394 | differ | see below |
 | 6 | error | scene resource limits, among them an SVG background with a 2147483647 wide viewBox and outlines round a border shape |
 | 6 | not run | the reference is missing |
 
-The differences and errors, sorted by test name and by what a sample of each group showed (about three in five were
+The differences and errors, sorted by test name and by what a sample of each group showed
+(the group counts are from the previous measurement) (about three in five were
 looked at; the rest are placed with their group):
 
 | count | cause |
