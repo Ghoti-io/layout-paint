@@ -245,6 +245,18 @@ static bool name_is(const GMARK_CSS_Value * f, const char * name) {
   return f->text.length == strlen(name) && memcmp(f->text.data, name, f->text.length) == 0;
 }
 
+/* The position after `at`, into the gradient's center. Read into a local: GCC under -fsanitize=thread loses the size of
+ * `g->at` and refuses the direct call (-Werror=stringop-overflow). */
+static bool read_center(const GLAYPAINT_Tok * toks, size_t n, size_t * at, double zoom, double dpr, const double basis[2],
+    GLAYPAINT_GradientSpec * g) {
+  GLAYPAINT_Axis center[2];
+  if (!glaypaint__read_position(toks, n, at, zoom, dpr, basis, center)) {
+    return false;
+  }
+  memcpy(g->at, center, sizeof center);
+  return true;
+}
+
 /**
  * The first arguments of a -webkit- gradient (css3-images-20110217 5.1.1 and 5.2.1, which the Compatibility Standard
  * names for the four prefixed functions). A linear one has the side or corner the line starts at, or an angle counted
@@ -277,7 +289,7 @@ static bool read_legacy_config(const GLAYPAINT_Tok * toks, size_t n, size_t * at
     g->corner_to_corner = true;
     return *at > 0;
   }
-  if (!glaypaint__read_position(toks, n, at, zoom, dpr, unknown, g->at)) {
+  if (!read_center(toks, n, at, zoom, dpr, unknown, g)) {
     *at = 0; /* no position: a shape, a size */
   }
   if (*at > 0) {
@@ -405,7 +417,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
         else if (glaypaint__tok_is(t, "at") && !saw_at) {
           at++;
           saw_at = true;
-          if (!glaypaint__read_position(toks, n, &at, zoom, s->dpr, unknown, g->at)) bad = true;
+          if (!read_center(toks, n, &at, zoom, s->dpr, unknown, g)) bad = true;
         }
         else {
           bad = true;
@@ -452,7 +464,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
         else if (glaypaint__tok_is(t, "at") && !saw_at) {
           at++;
           saw_at = true;
-          if (!glaypaint__read_position(toks, n, &at, zoom, s->dpr, unknown, g->at)) bad = true;
+          if (!read_center(toks, n, &at, zoom, s->dpr, unknown, g)) bad = true;
         }
         else {
           bad = true;
