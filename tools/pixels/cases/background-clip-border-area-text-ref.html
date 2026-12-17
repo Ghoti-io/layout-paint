@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-border-area-text reference</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="assert" content="The rectangles the test page draws.">
+<meta name="pixel-viewport" content="240 100">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; box-sizing: border-box; }
+.b { top: 20px; width: 80px; height: 60px; border: 10px solid; }
+.g { top: 30px; width: 40px; height: 20px; }
+</style>
+<div class=b style="left: 20px; border-color: #00c"></div><div class=g style="left: 30px; background: #00c"></div>
+<div class=b style="left: 120px; border-color: #080"></div><div class=g style="left: 130px; background: #080"></div>

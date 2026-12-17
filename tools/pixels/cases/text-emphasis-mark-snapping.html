@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-emphasis-mark-snapping</title>
+<meta name="spec" content="css-text-decor-4 §text-emphasis-position-property">
+<meta name="assert" content="An emphasis mark is drawn over its character, centered on it.">
+<meta name="pixel-viewport" content="300 120">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+p { position: absolute; left: 10px; top: 0; margin: 0; font: 20px/80px Lato; color: #000; white-space: nowrap; }
+</style>
+<p style="text-emphasis: filled dot #000">mimimiwiwiwi</p>

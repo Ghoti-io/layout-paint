@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>corner-shape-notch-opposite</title>
+<meta name="spec" content="css-borders-4 §corner-shape-constrain-radii">
+<meta name="assert" content="Two opposite notches that would overlap have their radii reduced until their hulls only touch.">
+<meta name="oracle" content="analytic radii of 220px on a 240px box are reduced to 120px, leaving two squares">
+<meta name="reference" content="corner-shape-notch-opposite-ref">
+<meta name="pixel-viewport" content="260 260">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; top: 10px; left: 10px; width: 240px; height: 240px; background: #080; border-top-left-radius: 220px; border-bottom-right-radius: 220px; corner-top-left-shape: notch; corner-bottom-right-shape: notch; }
+</style>
+<div></div>

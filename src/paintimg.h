@@ -89,6 +89,8 @@ typedef struct GLAYPAINT_Surface {
   /** Draw the area the box's border paints, in opaque black: the mask a layer of `background-clip: border-area` is cut to. NULL where
       there is no border to follow; such a layer is then refused. */
   GLAYPAINT_Result (*clip_border)(void * ctx);
+  /** Both of them, for `background-clip: border-area text`: the union of the border's area and the text. */
+  GLAYPAINT_Result (*clip_border_text)(void * ctx);
   double viewport_w, viewport_h; ///< The viewport in device pixels.
   /** The style whose `image-animation` the images drawn through this surface take, or NULL for the style they are drawn for: the
       canvas's images take the root element's, whichever element gives the background (CSS Image Animation 1). */

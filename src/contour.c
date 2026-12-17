@@ -432,11 +432,16 @@ static size_t hull(double K, double cx, double cy, double sx, double sy, double 
 static bool overlap(double (*a)[2], size_t na, double (*b)[2], size_t nb) {
   double (*poly[2])[2] = {a, b};
   size_t cnt[2] = {na, nb};
+  bool axes = false;
   for (int w = 0; w < 2; w++) {
     for (size_t i = 0; i < cnt[w]; i++) {
       size_t j = (i + 1) % cnt[w];
       double nx = poly[w][j][1] - poly[w][i][1], ny = -(poly[w][j][0] - poly[w][i][0]);
       double min0 = 1e300, max0 = -1e300, min1 = 1e300, max1 = -1e300;
+      if (nx == 0 && ny == 0) {
+        continue; /* an edge of no length (a notch's hull has two) separates nothing */
+      }
+      axes = true;
       for (size_t k = 0; k < na; k++) {
         double d = a[k][0] * nx + a[k][1] * ny;
         min0 = d < min0 ? d : min0;
@@ -455,7 +460,7 @@ static bool overlap(double (*a)[2], size_t na, double (*b)[2], size_t nb) {
       }
     }
   }
-  return true;
+  return axes; /* two points overlap nothing */
 }
 
 static double pair_scale(double K0, double K1, double c0x, double c0y, double s0x, double s0y, double r0x, double r0y, double c1x,

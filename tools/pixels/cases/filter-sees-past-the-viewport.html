@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-sees-past-the-viewport</title>
+<meta name="spec" content="filter-effects-1 §feOffsetElement">
+<meta name="assert" content="A filter's source outside the viewport is there for the filter: an offset brings it into view.">
+<meta name="oracle" content="analytic the square moved into view">
+<meta name="reference" content="filter-sees-past-the-viewport-ref">
+<meta name="pixel-viewport" content="100 100">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+svg { position: absolute; left: 0; top: 20px; overflow: visible; }
+</style>
+<svg width="100" height="60">
+  <filter id="f" filterUnits="userSpaceOnUse" x="-60" y="0" width="120" height="40" color-interpolation-filters="sRGB"><feOffset dx="60"/></filter>
+  <rect x="-50" y="0" width="40" height="40" fill="#008000" filter="url(#f)"/>
+</svg>

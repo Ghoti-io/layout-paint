@@ -35,7 +35,7 @@
 #include <string.h>
 
 enum { REPEAT_REPEAT, REPEAT_SPACE, REPEAT_ROUND, REPEAT_NONE };
-enum { AREA_BORDER, AREA_PADDING, AREA_CONTENT, AREA_TEXT, AREA_BORDER_AREA, AREA_NOCLIP };
+enum { AREA_BORDER, AREA_PADDING, AREA_CONTENT, AREA_TEXT, AREA_BORDER_AREA, AREA_BORDER_AREA_TEXT, AREA_NOCLIP };
 enum { ATTACH_SCROLL, ATTACH_LOCAL, ATTACH_FIXED };
 enum { TILES_MAX = 1u << 16 };
 
@@ -78,6 +78,12 @@ static int read_area(const GMARK_CSS_Value * v) {
   if (glaypaint__is_keyword(v, "no-clip")) return AREA_NOCLIP;
   if (glaypaint__is_keyword(v, "text")) return AREA_TEXT;
   if (glaypaint__is_keyword(v, "border-area")) return AREA_BORDER_AREA;
+  /* `border-area text`, in either order (CSS Backgrounds 4, `background-clip`). */
+  if (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 2 &&
+      ((glaypaint__is_keyword(&v->children[0], "border-area") && glaypaint__is_keyword(&v->children[1], "text")) ||
+          (glaypaint__is_keyword(&v->children[0], "text") && glaypaint__is_keyword(&v->children[1], "border-area")))) {
+    return AREA_BORDER_AREA_TEXT;
+  }
   return AREA_BORDER;
 }
 
@@ -461,7 +467,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       attach = ATTACH_SCROLL;
     }
   }
-  if (clip_kind == AREA_BORDER_AREA) {
+  if (clip_kind == AREA_BORDER_AREA || clip_kind == AREA_BORDER_AREA_TEXT) {
     clip_kind = AREA_BORDER; /* painted over the border box; draw_layer_masked cuts it to the border */
   }
   local = attach == ATTACH_LOCAL && g->scroll_container;
@@ -727,6 +733,9 @@ static GLAYPAINT_Result draw_layer_masked(const GLAYPAINT_Surface * s, const GLA
     }
     if (clip == AREA_BORDER_AREA) {
       return glaypaint__area_clipped(s, s->clip_border, paint_one, &o);
+    }
+    if (clip == AREA_BORDER_AREA_TEXT) {
+      return glaypaint__area_clipped(s, s->clip_border_text, paint_one, &o);
     }
   }
   return draw_one(s, g, ids, index);

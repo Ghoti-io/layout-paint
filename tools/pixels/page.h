@@ -697,7 +697,22 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
   int status = 0;
   {
     uint32_t w = (uint32_t)(glay_unit_to_raw(pg->vw) / 64 * pg->dpr + 0.5), h = (uint32_t)(glay_unit_to_raw(pg->vh) / 64 * pg->dpr + 0.5);
-    if (gimg_raster_create(w, h, &format, GIMG_RASTER_OWNED, NULL, 0, &raster) != GIMG_OK ||
+    /* A filter sees what its region holds beyond the viewport, so the render covers the regions' reach too, within a bound,
+       and the viewport is what is kept. */
+    GSHSCENE_Rect reach;
+    int found = 0;
+    uint32_t left = 0, top = 0, width = w, height = h;
+    if (gshscene_filter_reach(list, NULL, NULL, &reach, &found) != GSHSCENE_OK) {
+      die("the render setup", "the filters' reach");
+    }
+    if (found) {
+      const int64_t bound = 512;
+      left = reach.x0 >= 0 ? 0 : (uint32_t)(reach.x0 < -bound ? bound : -reach.x0);
+      top = reach.y0 >= 0 ? 0 : (uint32_t)(reach.y0 < -bound ? bound : -reach.y0);
+      width = w + left + (reach.x1 <= (int64_t)w ? 0 : (uint32_t)(reach.x1 - w > bound ? bound : reach.x1 - w));
+      height = h + top + (reach.y1 <= (int64_t)h ? 0 : (uint32_t)(reach.y1 - h > bound ? bound : reach.y1 - h));
+    }
+    if (gimg_raster_create(width, height, &format, GIMG_RASTER_OWNED, NULL, 0, &raster) != GIMG_OK ||
         gshcpu_sink_create(NULL, NULL, NULL, &sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &srep) != GSHSCENE_OK) {
       die("the render setup", NULL);
     }
@@ -713,7 +728,8 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
     target.kind = GSHSCENE_TARGET_RASTER;
     target.surface = raster;
     /* The painter's list is in device pixels already: the target takes it as it is. */
-    if (gshgeom_map_identity(2, &target.map) != GSHGEOM_OK) {
+    if (gshgeom_map_identity(2, &target.map) != GSHGEOM_OK ||
+        ((left || top) && gshgeom_map_translate(2, left, top, 0, &target.map) != GSHGEOM_OK)) {
       die("the render setup", "the map");
     }
     memset(&request, 0, sizeof request);
@@ -741,6 +757,19 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
         status = EXIT_REFUSED;
         goto finished;
       }
+    }
+    if (width != w || height != h) {
+      GIMG_Raster * kept = NULL;
+      if (gimg_raster_create(w, h, &format, GIMG_RASTER_OWNED, NULL, 0, &kept) != GIMG_OK ||
+          gimg_raster_set_color_info(kept, gimg_raster_color_info_const(raster)) != GIMG_OK) {
+        die("the render setup", "the viewport's raster");
+      }
+      for (uint32_t y = 0; y < h; y++) {
+        memcpy((uint8_t *)gimg_raster_pixels(kept) + (size_t)y * gimg_raster_stride_bytes(kept),
+            (const uint8_t *)gimg_raster_pixels(raster) + (size_t)(y + top) * gimg_raster_stride_bytes(raster) + (size_t)left * 4, (size_t)w * 4);
+      }
+      gimg_raster_destroy(raster);
+      raster = kept;
     }
   }
 finished:

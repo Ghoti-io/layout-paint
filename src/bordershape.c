@@ -183,7 +183,14 @@ GLAYPAINT_Result glaypaint__border_shape_clip(const GLAYPAINT_Surface * s, const
     gshgeom_path_destroy(paths[1]);
   }
   if (!paths[0]) {
-    return GLAYPAINT_OK; /* a shape of no area keeps nothing of the background either; it is as `none` here */
+    /* A shape of no area keeps nothing of the background. */
+    if (gshgeom_path_create(NULL, NULL, 2, &paths[0]) != GSHGEOM_OK) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    if (gshgeom_path_add_rect(paths[0], 0, 0, 0, 0, 0, 0) != GSHGEOM_OK) {
+      gshgeom_path_destroy(paths[0]);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
   }
   *pushed = true;
   return glaypaint__clip_push_path(s, s->map, paths[0], rules[0]);
@@ -446,7 +453,7 @@ static GLAYPAINT_Result region(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, c
   if (r == GLAYPAINT_OK && grow != 0) {
     gshscene_stroke_style_init(&style);
     style.width = 2 * (grow < 0 ? -grow : grow);
-    style.join = GSHSCENE_STROKE_JOIN_ROUND;
+    style.join = GSHSCENE_STROKE_JOIN_MITER; /* a spread keeps a sharp corner sharp */
     if ((sr = gshscene_store_intern_stroke_style(s->store, &style, &style_res)) != GSHSCENE_OK) {
       r = from_scene(sr);
     }

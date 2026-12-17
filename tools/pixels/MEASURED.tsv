@@ -38,6 +38,7 @@ background-attachment-local-with-scroll-layer	0	0	40000	0
 background-canvas-body-image	0	0	6400	0
 background-canvas-body-own-image	0	0	6400	0
 background-canvas-root-image	0	0	6400	0
+background-clip-border-area-text-ref	0	0	24000	0
 background-clip-content-box	0	0	40000	0
 background-clip-content-percent	0	0	40000	0
 background-clip-image-radius	54	355	40000	2
@@ -172,7 +173,9 @@ border-none-hidden	0	0	40000	0
 border-outset	85	2816	40000	39
 border-radius-inner-longer-than-box	255	503	40000	2
 border-ridge	85	2816	40000	39
+border-shape-empty-clips-ref	0	0	16000	0
 border-shape-outline-ref	0	0	40000	0
+border-shape-shadow-spread-corners-ref	0	0	19600	0
 border-solid	0	0	40000	0
 border-triangle-ref	0	0	40000	0
 border-uniform-fast	0	0	40000	0
@@ -308,6 +311,7 @@ content-url-before	255	25	40000	0
 content-url-element	0	0	40000	0
 content-visibility-auto-relevant	43	157	40000	1
 content-visibility-hidden	0	0	40000	0
+corner-shape-notch-opposite-ref	0	0	67600	0
 corner-shape-opposite-ref	0	0	40000	0
 display-contents-no-box	0	0	40000	0
 fill-break-bounding-box-ref	0	0	10000	0
@@ -366,6 +370,7 @@ filter-opacity-with-opacity	1	1600	13000	10
 filter-radius	24	140	13000	1
 filter-saturate	0	0	12800	0
 filter-saturate-zero	0	0	12800	0
+filter-sees-past-the-viewport-ref	0	0	10000	0
 filter-sepia	1	4000	12800	3
 filter-sepia-half	1	3200	12800	2
 filter-source-outside-clip-ref	0	0	20000	0
@@ -871,6 +876,7 @@ text-decoration-vertical-position	255	2560	72800	-
 text-decoration-vertical-skip-ink	255	872	32000	-
 text-decoration-vertical-styles	255	4070	72800	-
 text-decoration-vertical-wavy	255	14738	176800	-
+text-emphasis-mark-snapping	138	744	36000	29
 text-emphasis-marks	0	0	108000	0
 text-emphasis-size	0	0	35200	0
 text-fill-color	0	0	40000	0

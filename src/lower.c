@@ -1880,6 +1880,7 @@ static GLAYPAINT_Result draw_viewport_scrollbars(Ctx * c) {
 
 static GLAYPAINT_Result text_mask(void * user);
 static GLAYPAINT_Result border_mask(void * user);
+static GLAYPAINT_Result border_text_mask(void * user);
 
 /** The surface the files that draw images are lent: the scene, the chain of the item and the viewport's. */
 static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
@@ -1897,6 +1898,7 @@ static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   surface->env = c->env;
   surface->clip_text = &text_mask;
   surface->clip_border = &border_mask;
+  surface->clip_border_text = &border_text_mask;
   surface->viewport_w = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
   surface->viewport_h = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
 }
@@ -2053,6 +2055,18 @@ static GLAYPAINT_Result border_mask(void * user) {
   r = draw_border(c, c->area_map, c->area_outer, sides);
   c->border_once = false;
   return r;
+}
+
+static GLAYPAINT_Result border_text_mask(void * user) {
+  GLAYPAINT_Result r = text_mask(user);
+  return r == GLAYPAINT_OK ? border_mask(user) : r;
+}
+
+/** Whether a `background-clip` value is the two keywords `border-area` and `text`. */
+static bool border_area_and_text(const GMARK_CSS_Value * v) {
+  return v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 2 &&
+         ((glaypaint__is_keyword(&v->children[0], "border-area") && glaypaint__is_keyword(&v->children[1], "text")) ||
+             (glaypaint__is_keyword(&v->children[0], "text") && glaypaint__is_keyword(&v->children[1], "border-area")));
 }
 
 /** What fills the border box in the `background-color` of a box whose `background-clip` is `text`. */
@@ -2377,8 +2391,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       const GMARK_CSS_Value * images = gmark_css_computed_root(style, P->background_image);
       size_t layers = images && images->kind == GMARK_CSS_VAL_LIST && images->separator == GMARK_CSS_SEP_COMMA && images->child_count ? images->child_count : 1;
       const GMARK_CSS_Value * lastv =
-          clip && clip->kind == GMARK_CSS_VAL_LIST && clip->child_count ? &clip->children[(layers - 1) % clip->child_count] : clip;
-      if (glaypaint__is_keyword(lastv, "text")) {
+          clip && clip->kind == GMARK_CSS_VAL_LIST && clip->separator == GMARK_CSS_SEP_COMMA && clip->child_count ? &clip->children[(layers - 1) % clip->child_count] : clip;
+      const bool with_border = border_area_and_text(lastv);
+      if (with_border || glaypaint__is_keyword(lastv, "text")) {
         /* The color is cut to the text, as a layer is (layer.c): the border box in a group of its own, cut by the text's geometry. */
         TextColor tc;
         GLAYPAINT_Surface surface;
@@ -2388,7 +2403,8 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         tc.map = map;
         surface_make(c, map, &surface);
         c->mask_box = box;
-        r = glaypaint__text_clipped(&surface, paint_text_color, &tc);
+        r = with_border ? glaypaint__area_clipped(&surface, surface.clip_border_text, paint_text_color, &tc)
+                        : glaypaint__text_clipped(&surface, paint_text_color, &tc);
         if (r != GLAYPAINT_OK) {
           return r;
         }
