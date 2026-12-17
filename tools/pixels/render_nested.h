@@ -51,6 +51,11 @@ static GLAYPAINT_Result rn_foreign(void * user, const GMARK_Tree_Node * element,
   GLAY_Error error;
   size_t i = 0;
   (void)user;
+  /* A `foreignObject` of an SVG image is of the image's document, for which this renderer keeps no CSSOM: its content is left out. */
+  if (gmark_tree_node_document(element) != g_rn.page.tree) {
+    *found = false;
+    return GLAYPAINT_OK;
+  }
   while (i < g_rn.foreign_count && g_rn.foreign_root[i] != element) {
     i++;
   }
