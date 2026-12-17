@@ -836,13 +836,12 @@ static size_t view_box_args(const GMARK_CSS_Value * v, const GMARK_CSS_Value ** 
  * nothing to draw (`*empty`); layout takes its natural size as zero in the same case.
  */
 static bool read_view_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_ImageProps * P, const GLAYPAINT_Picture * pic,
-    double view[4], bool * empty) {
+    double view[4]) {
   const GMARK_CSS_Value * v = gmark_css_computed_root(g->style, P->object_view_box);
   const GMARK_CSS_Value * a[4];
   double e[4];
   bool stop = false;
   size_t n;
-  *empty = false;
   while (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1) {
     v = &v->children[0];
   }
@@ -864,10 +863,8 @@ static bool read_view_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeomet
   view[1] = e[0];
   view[2] = pic->w - e[3] - e[1];
   view[3] = pic->h - e[0] - e[2];
-  if (!(view[2] > 0 && view[3] > 0)) {
-    *empty = true;
-  }
-  return true;
+  /* A view box of no area is as if there were none: CSS Images 5 leaves the case open, and both pinned browsers ignore it. */
+  return view[2] > 0 && view[3] > 0;
 }
 
 /**
@@ -888,7 +885,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   bool found = false, clipped = false;
   size_t n = 0, at = 0;
   double ow, oh, basis[2], ox, oy, view[4] = {0, 0, 0, 0}, nat_w, nat_h, nat_ratio;
-  bool vb_ok, vb_empty = false;
+  bool vb_ok;
   const GMARK_CSS_Value * generated;
   int fit;
   if (!P) {
@@ -949,11 +946,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   }
   /* The view box replaces the picture's natural size and ratio for object-fit and object-position; the whole picture is then drawn
      scaled so that the view box fills the object rectangle (CSS Images 5, 4). */
-  vb_ok = !gmark_css_computed_is_initial(g->style, P->object_view_box) && read_view_box(s, g, P, &pic, view, &vb_empty);
-  if (vb_ok && vb_empty) {
-    glaypaint__picture_release(s, &pic);
-    return GLAYPAINT_OK;
-  }
+  vb_ok = !gmark_css_computed_is_initial(g->style, P->object_view_box) && read_view_box(s, g, P, &pic, view);
   if (vb_ok) {
     nat_w = view[2];
     nat_h = view[3];

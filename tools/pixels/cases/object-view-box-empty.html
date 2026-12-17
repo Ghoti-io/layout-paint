@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-view-box-empty</title>
+<meta name="oracle" content="analytic a picture drawn two ways">
+<meta name="reference" content="object-view-box-empty-ref">
+<meta name="spec" content="css-images-5 §the-object-view-box">
+<meta name="assert" content="A view box of no area is ignored.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img { position: absolute; left: 0; top: 0; width: 80px; height: 60px; image-rendering: pixelated; }
+img { object-view-box: inset(5px 0 5px 0); }
+</style>
+<img src="/images/quad-8x6.png">
