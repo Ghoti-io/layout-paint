@@ -239,6 +239,8 @@ border-radius-inner-longer-than-box	e7d9aacc7eee97d8	6269cdadd564ed2a
 border-ridge	917f9487f255f8a2	1bde35decad5f095
 border-shape-box-shadow	7cde1a111d637453	8af3478206c41f60
 border-shape-fill	e8f959b320259104	198356c0baca9a29
+border-shape-outline	b400294930873450	4217908ef9e7d7e5
+border-shape-outline-ref	dbc3956f1c787df8	4217908ef9e7d7e5
 border-shape-overflow	c4e59a10e99b9047	4597b861ba8ce383
 border-shape-overflow-backdrop	0a5c23d3c76498cd	25a9407cd7ff53b2
 border-shape-overflow-blend	235de269807acc3b	d52b01dd310f0491

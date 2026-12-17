@@ -309,6 +309,83 @@ GLAYPAINT_Result glaypaint__border_shape_draw(const GLAYPAINT_Surface * s, const
   }
 }
 
+/* What is within `reach` of the area of a path: the area and a stroke twice as wide along its edge. */
+static GLAYPAINT_Result grown(const GLAYPAINT_Surface * s, const GSHGEOM_Path * path, GSHGEOM_Fill_Rule rule, double reach, const double rgba[4]) {
+  const GSHSCENE_Resource * res = NULL, * style_res = NULL;
+  GSHSCENE_Stroke_Style style;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map m = glaypaint__aff_map(s->map);
+  GSHSCENE_Result sr = gshscene_store_intern_path(s->store, path, &res);
+  GLAYPAINT_Result r;
+  if (sr != GSHSCENE_OK) {
+    return from_scene(sr);
+  }
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_SOLID;
+  memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  glaypaint__label_paint(s->painter, paint.rgba, &paint.space);
+  if ((r = s->count(s->ctx)) == GLAYPAINT_OK) {
+    r = from_scene(gshscene_list_fill(s->list, res, &m, rule, &paint, 0, 0.0));
+  }
+  if (r == GLAYPAINT_OK && reach > 0) {
+    gshscene_stroke_style_init(&style);
+    style.width = 2 * reach;
+    sr = gshscene_store_intern_stroke_style(s->store, &style, &style_res);
+    if (sr != GSHSCENE_OK) {
+      r = from_scene(sr);
+    }
+    else if ((r = s->count(s->ctx)) == GLAYPAINT_OK) {
+      r = from_scene(gshscene_list_stroke(s->list, res, style_res, &m, &paint, 0, 0.0));
+    }
+  }
+  gshscene_resource_release(style_res);
+  gshscene_resource_release(res);
+  return r;
+}
+
+GLAYPAINT_Result glaypaint__border_shape_outline(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, double from, double half, double width,
+    bool twin, const double rgba[4], bool * drawn) {
+  static const double opaque[4] = {0, 0, 0, 1};
+  Shapes sh;
+  GSHGEOM_Path * paths[2];
+  GSHGEOM_Fill_Rule rules[2];
+  bool valid;
+  GLAYPAINT_Result r = paths_of(s, g, &sh, paths, rules, &valid), q;
+  *drawn = false;
+  if (r != GLAYPAINT_OK || !valid) {
+    return r;
+  }
+  *drawn = true;
+  from += sh.count == 1 ? half : 0;
+  from = from > 0 ? from : 0;
+  for (int band = 0; band < (twin ? 2 : 1) && r == GLAYPAINT_OK && paths[0] && width > 0; band++) {
+    const double inner = twin && band ? from + width * 2 / 3 : from;
+    const double outer = twin && !band ? from + width / 3 : from + width;
+    GLAYPAINT_GroupEffect e;
+    memset(&e, 0, sizeof e);
+    e.opacity = 1.0;
+    e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
+    if ((r = s->count(s->ctx)) != GLAYPAINT_OK || (r = glaypaint__group_push(s->list, &e)) != GLAYPAINT_OK) {
+      break;
+    }
+    r = grown(s, paths[0], rules[0], outer, rgba);
+    e.blend = GSHSCENE_COMPOSITE_DEST_OUT;
+    if (r == GLAYPAINT_OK && (r = s->count(s->ctx)) == GLAYPAINT_OK && (r = glaypaint__group_push(s->list, &e)) == GLAYPAINT_OK) {
+      r = grown(s, paths[0], rules[0], inner, opaque);
+      q = glaypaint__group_pop(s->list);
+      r = r != GLAYPAINT_OK ? r : q;
+    }
+    q = glaypaint__group_pop(s->list);
+    r = r != GLAYPAINT_OK ? r : q;
+  }
+  for (int k = 0; k < 2; k++) {
+    if (paths[k]) {
+      gshgeom_path_destroy(paths[k]);
+    }
+  }
+  return r;
+}
+
 double glaypaint__border_shape_width(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, const double bw[4]) {
   static const char * const names[4] = {"border-top-style", "border-right-style", "border-bottom-style", "border-left-style"};
   GMARK_CSS_Flow flow = gmark_css_computed_flow(style);

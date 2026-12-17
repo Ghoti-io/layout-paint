@@ -267,3 +267,5 @@ image-set-type-ignored	image-set-type	src/image.c	&& !typed_out) {	&& !(typed_ou
 first-line-box-in-own-style	first-line-box	src/lower.c	return (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(it->box);	break;
 huge-blur-unclamped	backdrop-filter-blur-huge	src/filter.c	p->sx = sd * kx < GLAYPAINT_BLUR_MAX ? sd * kx : GLAYPAINT_BLUR_MAX;	p->sx = sd * kx;
 taint-not-along-list	filter-taint-displacement	src/filter.c	tainted = tainted || current;	tainted = tainted && current;
+outline-ignores-border-shape	border-shape-outline	src/lower.c	if (o->shaped) {	if (0) {
+border-shape-none-side-uncolored	border-shape-outline	src/lower.c	if (sides[side].style == BS_NONE) {\n        /* No side	if (0) {\n        /* No side

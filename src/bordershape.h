@@ -70,6 +70,14 @@ GLAYPAINT_Result glaypaint__border_shape_overflow(const GLAYPAINT_Surface * s, c
     const GSHSCENE_Resource ** mask);
 
 /**
+ * The outline of a box with `border-shape`: a band `width` wide that follows the outer shape, its inner edge `from`
+ * (`outline-offset`) outside the outer shape, or `from` and `half` of the border's stroke outside a single one. With `twin` the band is `double`: a third of the width at
+ * each of its edges. `*drawn` is false when the value is not valid (the outline is then the rectangle's).
+ */
+GLAYPAINT_Result glaypaint__border_shape_outline(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, double from, double half, double width,
+    bool twin, const double rgba[4], bool * drawn);
+
+/**
  * The box shadows of a box with `border-shape`, outer or `inset`: an outer one is cast by the outer path (the stroke's outer edge,
  * for one shape) as if it were opaque, an inner one by what is outside the inner path, each moved, spread and blurred as a box
  * shadow is and seen outside the outer path, or inside the inner one.

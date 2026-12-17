@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-shape-outline-ref</title>
+<meta name="spec" content="css-borders-4 §border-shape">
+<meta name="assert" content="The outline follows the outer shape of border-shape, and two shapes with no border style are filled.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; box-sizing: border-box; }
+.a { left: 20px; top: 20px; width: 60px; height: 60px; border: 10px solid green; outline: 4px solid red; }
+.b { left: 100px; top: 0; width: 100px; height: 100px; border: 20px solid #ff0; }
+</style>
+<div class=a></div><div class=b></div>

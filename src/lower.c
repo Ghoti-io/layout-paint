@@ -126,6 +126,9 @@ typedef struct Outline {
   GLAY_PhysicalRect rect;
   size_t node;
   const GMARK_CSS_Computed_Style * style; /* the box's, or on a first line a ::first-line styles its style there */
+  bool shaped;                      /* the box has a `border-shape`, which the outline follows */
+  GLAYPAINT_BoxGeometry geometry;   /* that box's, for the shape; read only when `shaped` */
+  double shape_width;               /* the width of a single shape's border */
 } Outline;
 
 typedef struct Piece {
@@ -2503,9 +2506,11 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     return r;
   }
 
+  GLAYPAINT_BoxGeometry geometry;
+  bool shaped = false;
+  double shape_width = 0;
   {
     GLAYPAINT_Surface surface;
-    GLAYPAINT_BoxGeometry geometry;
     bool image_drawn = false;
     surface_make(c, map, &surface);
     geometry_make(c, it, style, &outer, bw, zoom, &geometry);
@@ -2523,9 +2528,18 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           break;
         }
       }
+      if (sides[side].style == BS_NONE) {
+        /* No side has a style, and two shapes are filled all the same, in the block-start color (no width is drawn for one). */
+        bool ok;
+        if ((r = take_forced(c, box, style, P->border_color[side], gmark_css_computed_root(style, P->border_color[side]), sides[side].rgba, &ok)) != GLAYPAINT_OK) {
+          return r;
+        }
+      }
       if ((r = glaypaint__border_shape_draw(&surface, &geometry, width, sides[side].rgba, &image_drawn)) != GLAYPAINT_OK) {
         return r;
       }
+      shaped = image_drawn;
+      shape_width = width;
     }
     else if ((r = glaypaint__draw_border_image(&surface, &geometry, &image_drawn)) != GLAYPAINT_OK) {
       return r;
@@ -2554,6 +2568,11 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     o->style = style;
     o->rect = it->rect;
     o->node = it->node;
+    o->shaped = shaped;
+    if (shaped) {
+      o->geometry = geometry;
+      o->shape_width = shape_width;
+    }
   }
   return GLAYPAINT_OK;
 }
@@ -2675,6 +2694,16 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
   }
   if ((r = activate(c, o->node)) != GLAYPAINT_OK) {
     return r;
+  }
+  if (o->shaped) {
+    /* The outline follows the shape (CSS Borders 4, "border-shape"): outside the stroke of a single one, outside the outer of two. */
+    GLAYPAINT_Surface surface;
+    bool drawn = false;
+    surface_make(c, c->map[o->node], &surface);
+    r = glaypaint__border_shape_outline(&surface, &o->geometry, offset, o->shape_width / 2, width, bs == BS_DOUBLE, rgba, &drawn);
+    if (r != GLAYPAINT_OK || drawn) {
+      return r;
+    }
   }
   x0 = glaypaint__snap(unit_px(o->rect.x) * c->dpr);
   y0 = glaypaint__snap(unit_px(o->rect.y) * c->dpr);
