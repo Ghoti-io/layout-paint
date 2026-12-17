@@ -271,3 +271,4 @@ outline-ignores-border-shape	border-shape-outline	src/lower.c	if (o->shaped) {	i
 border-shape-none-side-uncolored	border-shape-outline	src/lower.c	if (sides[side].style == BS_NONE) {\n        /* No side	if (0) {\n        /* No side
 corner-radius-keyword-ignored	clip-path-corner-radius	src/clippath.c	if (kw[k] && corner[k]) {	if (0) {
 empty-view-box-draws-nothing	object-view-box-empty	src/layer.c	return view[2] > 0 && view[3] > 0;	return view[2] > -1e9 && view[3] > -1e9;
+wedges-meet-at-outer-middle	border-triangle	src/lower.c	double center[2] = {in->x + in->w / 2, in->y + in->h / 2};	double center[2] = {o->x + o->w / 2, o->y + o->h / 2};

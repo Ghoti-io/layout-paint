@@ -174,6 +174,7 @@ border-radius-inner-longer-than-box	255	503	40000	2
 border-ridge	85	2816	40000	39
 border-shape-outline-ref	0	0	40000	0
 border-solid	0	0	40000	0
+border-triangle-ref	0	0	40000	0
 border-uniform-fast	0	0	40000	0
 border-widths-colors	36	44	40000	1
 box-border-1px	0	0	40000	0

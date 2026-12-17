@@ -1067,7 +1067,9 @@ static void cut_end(const double o[2], const double in[2], const double center[2
 static int run_points(const Rect * o, const Rect * in, int first, int n, bool start_drawn, bool end_drawn, double pts[12][2]) {
   double oc[4][2] = {{o->x, o->y}, {o->x + o->w, o->y}, {o->x + o->w, o->y + o->h}, {o->x, o->y + o->h}};
   double ic[4][2] = {{in->x, in->y}, {in->x + in->w, in->y}, {in->x + in->w, in->y + in->h}, {in->x, in->y + in->h}};
-  double center[2] = {o->x + o->w / 2, o->y + o->h / 2};
+  /* Where the wedges meet: the middle of the inner rectangle, so that the line from an outer corner to its inner one is not cut short when
+     the widths of opposite sides differ (a box of no content with two borders is a whole triangle). */
+  double center[2] = {in->x + in->w / 2, in->y + in->h / 2};
   int count = 0, last = (first + n - 1) & 3, end_corner = (first + n) & 3, start_corner = first;
   for (int k = 0; k <= n; k++) {
     pts[count][0] = oc[(first + k) & 3][0];

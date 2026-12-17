@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-triangle</title>
+<meta name="oracle" content="analytic a picture drawn two ways">
+<meta name="reference" content="border-triangle-ref">
+<meta name="spec" content="css-backgrounds-3 §corner-transitions">
+<meta name="assert" content="The join of two borders runs from the outer corner to the inner one, however far that is.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { width: 0; height: 0; border-top: 100px solid green; border-left: 100px solid transparent; }
+</style>
+<div></div>
