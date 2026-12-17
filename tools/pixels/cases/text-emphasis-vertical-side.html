@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-emphasis-vertical-side</title>
+<meta name="spec" content="css-text-decor-4 §text-emphasis-position-property">
+<meta name="assert" content="In vertical-rl and vertical-lr the right or left keyword of text-emphasis-position, not over or under, gives the side of the marks, right when neither is written; in horizontal text over or under gives it and right or left says nothing.">
+<meta name="pixel-viewport" content="300 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; top: 10px; font: 20px/60px Ahem; color: #222; text-emphasis: filled dot #c00; }
+p { margin: 0; }
+</style>
+<div style="left: 10px; writing-mode: vertical-rl; text-emphasis-position: under right">XXX</div>
+<div style="left: 70px; writing-mode: vertical-rl; text-emphasis-position: over left">XXX</div>
+<div style="left: 130px; writing-mode: vertical-lr; text-emphasis-position: under right">XXX</div>
+<div style="left: 190px; writing-mode: vertical-lr; text-emphasis-position: over left">XXX</div>
+<div style="left: 10px; top: 90px; text-emphasis-position: under right">XXX</div>
+<div style="left: 90px; top: 90px; text-emphasis-position: over left">XXX</div>
