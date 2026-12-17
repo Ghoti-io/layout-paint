@@ -106,6 +106,8 @@ background-position-keywords	4596b748f92d42cc	0a0e5543001f8f53
 background-position-logical	738b93bbf1c8c9bf	957830edcdbe1693
 background-position-logical-physical	738b93bbf1c8c9bf	957830edcdbe1693
 background-position-longhands	cb09f80420617b3c	139255a8a7836fd3
+background-position-min-max	5ac1e2394fb1e6a7	8b9bdb114cd4e425
+background-position-min-max-ref	5ac1e2394fb1e6a7	8b9bdb114cd4e425
 background-position-percent	69915a29d828d4aa	c661e958fcdcd993
 background-repeat-logical-longhands	6b167995f0ab4fc5	db5d6b44ff94d98f
 background-repeat-logical-physical	6b167995f0ab4fc5	db5d6b44ff94d98f
@@ -775,6 +777,8 @@ image-rendering-bilinear-enlarge	c5ce8eae0f3906f8	001e46ea7fe86e77
 image-rendering-crisp-edges-enlarge	b10ba4443cad4fef	d516122c8222d723
 image-rendering-pixelated-enlarge	b10ba4443cad4fef	d516122c8222d723
 image-rendering-pixelated-reduce	1647d8e0717a525f	afac29ab480f5571
+image-set-type	513f6afa2abd7781	4331119e19ddca9d
+image-set-type-ref	513f6afa2abd7781	4331119e19ddca9d
 image-srgb-chunk	78b2b0f48367acd3	3529aa770b79d4a5
 initial-letter-sink	934e0f3580febd4d	915096f91e6f8f28
 inline-svg-basic	039435f548d7b37a	32a10bc6b968f0e5

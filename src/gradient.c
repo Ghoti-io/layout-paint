@@ -254,7 +254,7 @@ static bool name_is(const GMARK_CSS_Value * f, const char * name) {
  * @return false on a form that draws nothing.
  */
 static bool read_legacy_config(const GLAYPAINT_Tok * toks, size_t n, size_t * at, double zoom, double dpr, GLAYPAINT_GradientSpec * g) {
-  const double unknown[2] = {-1, -1};
+  const double unknown[2] = {NAN, NAN}; /* no box yet; a negative basis is a real one */
   double d;
   if (n == 0 || is_color_tok(&toks[0])) {
     return true;
@@ -334,7 +334,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
   GLAYPAINT_Result r;
   bool legacy = false;
   bool bad = false, has_config;
-  const double unknown[2] = {-1, -1};
+  const double unknown[2] = {NAN, NAN}; /* no box yet; a negative basis is a real one */
   const char * refuse_what = NULL, * refuse_owner = "5.7.1";
   *out = NULL;
   *refused = false;

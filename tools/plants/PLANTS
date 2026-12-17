@@ -262,3 +262,5 @@ infinite-stop-kept	gradient-radial-infinite-radius	src/gradient.c	r[i].pos = r[i
 one-texel-tiled	background-repeat-one-texel	src/layer.c	xn = yn = 1;	yn = 0;
 backdrop-canvas-left-out	backdrop-filter-default-canvas	src/lower.c	|| backdrop_reads_canvas(c));	|| (0 && backdrop_reads_canvas(c)));
 empty-root-picture-dropped	canvas-image-empty-root	src/layer.c	&& !g->canvas)) {	)) {
+position-negative-space-unknown	background-position-min-max	src/image.c	if (isnan(basis) &&	if (!(basis >= 0) &&
+image-set-type-ignored	image-set-type	src/image.c	&& !typed_out) {	&& !(typed_out && 0)) {

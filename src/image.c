@@ -336,7 +336,7 @@ static bool is_lp(const GLAYPAINT_Tok * t) {
 /** A length-percentage as an axis value measured from the start edge. */
 static bool lp_axis(const GLAYPAINT_Tok * t, double zoom, double dpr, double basis, GLAYPAINT_Axis * out) {
   double px;
-  if (basis < 0 && (t->v->flags & (GMARK_CSS_VFLAG_MATH_PERCENT | GMARK_CSS_VFLAG_MATH))) {
+  if (isnan(basis) && (t->v->flags & (GMARK_CSS_VFLAG_MATH_PERCENT | GMARK_CSS_VFLAG_MATH))) {
     return false; /* a calculation with a percentage needs the box, which the caller does not have yet */
   }
   if (t->v->kind == GMARK_CSS_VAL_PERCENTAGE && !(t->v->flags & GMARK_CSS_VFLAG_MATH)) {
@@ -1042,6 +1042,30 @@ static GLAYPAINT_Result resolve_url(const GLAYPAINT_Surface * s, const GMARK_CSS
   }
 }
 
+/** Whether an `image-set()` option's `type()` names a format that is decoded here (MIME types compare without regard to case). */
+static bool set_type_supported(const GLAYPAINT_Surface * s, const GMARK_CSS_Value * f) {
+  static const char * const types[] = {"image/png", "image/apng", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/x-icon",
+      "image/vnd.microsoft.icon", "image/svg+xml"};
+  GLAYPAINT_Tok * toks = NULL;
+  size_t n = 0;
+  bool yes = false;
+  if (glaypaint__toks_make(s->painter, f, &toks, &n) != GLAYPAINT_OK) {
+    return false;
+  }
+  if (n == 1 && toks[0].v && toks[0].v->kind == GMARK_CSS_VAL_STRING) {
+    for (size_t i = 0; i < sizeof types / sizeof types[0] && !yes; i++) {
+      const size_t len = strlen(types[i]);
+      size_t k = 0;
+      while (k < len && len == toks[0].v->text.length && (toks[0].v->text.data[k] | (toks[0].v->text.data[k] >= 'A' && toks[0].v->text.data[k] <= 'Z' ? 32 : 0)) == types[i][k]) {
+        k++;
+      }
+      yes = k == len;
+    }
+  }
+  glaypaint__toks_free(s->painter, toks);
+  return yes;
+}
+
 /** The `image-set()` candidate for the device pixel ratio: the smallest resolution at or above it, else the largest. */
 static GLAYPAINT_Result resolve_image_set(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, const GMARK_CSS_Value * f,
     GLAYPAINT_Picture * out) {
@@ -1056,10 +1080,13 @@ static GLAYPAINT_Result resolve_image_set(const GLAYPAINT_Surface * s, const GMA
   while (i < n) {
     const GMARK_CSS_Value * src = NULL;
     double res = 1;
-    bool have_res = false;
+    bool have_res = false, typed_out = false;
     while (i < n && !toks[i].comma) {
       const GMARK_CSS_Value * v = toks[i].v;
-      if (v && (v->kind == GMARK_CSS_VAL_URL || v->kind == GMARK_CSS_VAL_FUNCTION || v->kind == GMARK_CSS_VAL_STRING)) {
+      if (v && v->kind == GMARK_CSS_VAL_FUNCTION && fn_is(v, "type")) {
+        typed_out = !set_type_supported(s, v); /* an option of a type that is not decoded is left out (CSS Images 4, 2.3) */
+      }
+      else if (v && (v->kind == GMARK_CSS_VAL_URL || v->kind == GMARK_CSS_VAL_FUNCTION || v->kind == GMARK_CSS_VAL_STRING)) {
         src = v;
       }
       else if (v && v->kind == GMARK_CSS_VAL_DIMENSION && !have_res) {
@@ -1076,7 +1103,7 @@ static GLAYPAINT_Result resolve_image_set(const GLAYPAINT_Surface * s, const GMA
     if (i < n) {
       i++; /* the comma */
     }
-    if (src && res > 0) {
+    if (src && res > 0 && !typed_out) {
       bool better = !best || (best_res < s->dpr ? res > best_res : (res >= s->dpr && res < best_res));
       if (better) {
         best = src;
@@ -1085,6 +1112,11 @@ static GLAYPAINT_Result resolve_image_set(const GLAYPAINT_Surface * s, const GMA
     }
   }
   if (best) {
+    GMARK_CSS_Value as_url = *best;
+    if (best->kind == GMARK_CSS_VAL_STRING) {
+      as_url.kind = GMARK_CSS_VAL_URL; /* a string in `image-set()` is a URL */
+      best = &as_url;
+    }
     r = glaypaint__picture_resolve(s, style, zoom, best, out);
     /* The image is shown at its chosen resolution: its natural size is divided by it (CSS Images 4, 2.3). */
     if (r == GLAYPAINT_OK && out->kind == GLAYPAINT_PIC_RASTER && best_res > 0 && best->kind != GMARK_CSS_VAL_FUNCTION) {

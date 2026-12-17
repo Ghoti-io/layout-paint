@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-set-type</title>
+<meta name="oracle" content="analytic a picture drawn two ways">
+<meta name="reference" content="image-set-type-ref">
+<meta name="spec" content="css-images-4 §image-set-notation">
+<meta name="assert" content="An option whose type() is not decoded is left out, a string is a URL, and an image-set() with no option left is no image.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="pixel-image" content="linear-8x6.png bf435f5789f9d4b1119c90b9c53149edb4508e59e53826aa25f9523a3839a389">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 80px; height: 60px; background-color: green; background-repeat: no-repeat; background-size: 80px 60px; image-rendering: pixelated; }
+#a { background-image: image-set(url(/images/linear-8x6.png) 1x type("image/unsupported"), "/images/quad-8x6.png" 1x type("IMAGE/PNG")); }
+#c { left: 120px; background-image: image-set(url(/images/quad-8x6.png) type("image/unsupported")); }
+</style>
+<div class=b id=a></div><div class=b id=c></div>

@@ -69,6 +69,7 @@ background-position-edge-offset	0	0	40000	0
 background-position-keywords	0	0	40000	0
 background-position-logical-physical	0	0	40000	0
 background-position-longhands	0	0	40000	0
+background-position-min-max-ref	0	0	40000	0
 background-position-percent	0	0	40000	0
 background-repeat-logical-physical	0	0	40000	0
 background-repeat-mixed	0	0	40000	0
@@ -601,6 +602,7 @@ image-rendering-bilinear-enlarge	0	0	40000	0
 image-rendering-crisp-edges-enlarge	0	0	40000	0
 image-rendering-pixelated-enlarge	0	0	40000	0
 image-rendering-pixelated-reduce	0	0	40000	0
+image-set-type-ref	0	0	40000	0
 image-srgb-chunk	0	0	20000	0
 initial-letter-sink	255	17425	66000	-
 inline-svg-basic	0	0	40000	0
