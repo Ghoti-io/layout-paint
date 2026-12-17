@@ -660,7 +660,7 @@ static GIMG_Raster * strike_raster(const GFNT_ColorBitmap * bitmap, const double
 
 GLAYPAINT_Result glaypaint__text_bitmap_glyph(GLAYPAINT_Text * t, const TextFace * face, uint32_t glyph, double size, size_t node,
     const GSHGEOM_Map * map, const double * tint, bool * drawn, bool * outline) {
-  GFNT_GlyphImage image;
+  GFNT_GlyphImage image = {0}; /* filled by strike_of; GCC 14 does not see that */
   GFNT_ColorBitmap bitmap;
   GIMG_Raster * raster = NULL;
   GSHSCENE_Image_Params params;
