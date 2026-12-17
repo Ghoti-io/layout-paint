@@ -33,6 +33,11 @@
 #include "paintimg.h"
 #include "text_internal.h"
 
+#define GLAYPAINT_JUSTIFY_STRETCH 1u
+#define GLAYPAINT_JUSTIFY_COMPRESS 2u
+#define GLAYPAINT_JUSTIFY_DASHES 4u
+#define GLAYPAINT_JUSTIFY_GAPS 8u
+
 /** What a style asks of its text's fill and stroke. */
 typedef struct GLAYPAINT_TextPaint {
   bool active;                ///< Something beyond one solid fill in the text color is asked; false: the plain path draws it.
@@ -45,6 +50,8 @@ typedef struct GLAYPAINT_TextPaint {
   double legacy_rgba[4];      ///< `-webkit-text-stroke-color`.
   GSHSCENE_Stroke_Style stroke; ///< The stroke's geometry (join, cap, miter limit, alignment, dashes); the width is per layer.
   double * dashes;            ///< Owned: `stroke.dashes`.
+  double dash_corner;         ///< `stroke-dash-corner` in device px; below 0: none.
+  unsigned dash_justify;      ///< GLAYPAINT_JUSTIFY_* of `stroke-dash-justify`; 0: none.
   size_t layers;              ///< How many stroke layers (0 is the top).
   size_t images, colors, widths;
 } GLAYPAINT_TextPaint;

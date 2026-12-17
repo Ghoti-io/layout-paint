@@ -809,10 +809,15 @@ the emboldening's width outside the glyph's own outline is taken as differences 
 oblique glyph under a scale or a turn strokes the sheared outlines through the chain, so the pen takes the chain's shape and
 not the slant's.
 
+**Corner dashes and justified dashes** (`stroke-dash-corner`, `stroke-dash-justify`) depend on where an outline's corners and
+ends are, so each subpath is stroked on its own with the dash array its segments' lengths give, all opaque into one group of
+the paint's alpha. A corner dash is centered on every vertex (inward of the ends of an open subpath) and the pattern starts
+afresh between two of them; `justify` scales the dashes, the gaps or both so that a whole number of patterns fills the subpath,
+or each segment's space between corner dashes, taking the nearer of stretching and compressing where neither is named and the
+gaps where neither dashes nor gaps is (the text leaves that default open).
+
 **Refused, slice 5.12.1:** the `fill` and `stroke` shorthands (markup computes them as the SVG properties and does not expand them
-into the longhands); `stroke-linejoin` with `round` after `miter` or `arcs` under a limit above 1, and `arcs fallback`;
-`stroke-dash-corner` and `stroke-dash-justify` over a dash pattern; `slice` of a
-broken element; an area whose element is scrolled or transformed apart from the text; a mark of a line with no box.
+into the longhands); `stroke-linejoin` with `round` after `miter` or `arcs` under a limit above 1, and `arcs fallback`.
 
 ## 21. SVG content, foreignObject and embedded documents
 

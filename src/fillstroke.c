@@ -33,8 +33,10 @@
 #include "fillstroke.h"
 #include "group.h"
 
+#include <ghoti.io/shape-geometry/along.h>
 #include <ghoti.io/shape-geometry/curve.h>
 #include <ghoti.io/shape-geometry/path.h>
+#include <ghoti.io/shape-geometry/stroke.h>
 #include <ghoti.io/shape-scene/glyph.h>
 #include <ghoti.io/shape-scene/stroke.h>
 
@@ -240,12 +242,17 @@ static GLAYPAINT_Result read_geometry(GLAYPAINT_Text * t, const GMARK_CSS_Comput
       if (length_of(t, value_of(t, style, t->p.stroke_dashoffset), zoom, &offset)) {
         s->dash_offset = offset;
       }
-      /* Corner dashes and justification need the lengths of the glyphs' segments, which the scene's dashing does not give. */
-      if (!glaypaint__is_keyword(value_of(t, style, t->p.stroke_dash_corner), "none")) {
-        return t->h.refuse(t->h.user, "stroke-dash-corner", "5.12.1");
+      const GMARK_CSS_Value * corner = value_of(t, style, t->p.stroke_dash_corner), * justify = value_of(t, style, t->p.stroke_dash_justify);
+      double c = 0;
+      if (!glaypaint__is_keyword(corner, "none") && length_of(t, corner, zoom, &c)) {
+        p->dash_corner = c > 0 ? c : 0;
       }
-      if (!glaypaint__is_keyword(value_of(t, style, t->p.stroke_dash_justify), "none")) {
-        return t->h.refuse(t->h.user, "stroke-dash-justify", "5.12.1");
+      if (justify && !glaypaint__is_keyword(justify, "none")) {
+        p->dash_justify = (has_word(justify, "stretch") ? GLAYPAINT_JUSTIFY_STRETCH : has_word(justify, "compress") ? GLAYPAINT_JUSTIFY_COMPRESS : 0u) |
+            (has_word(justify, "dashes") ? GLAYPAINT_JUSTIFY_DASHES : 0u) | (has_word(justify, "gaps") ? GLAYPAINT_JUSTIFY_GAPS : 0u);
+        if (!(p->dash_justify & (GLAYPAINT_JUSTIFY_DASHES | GLAYPAINT_JUSTIFY_GAPS))) {
+          p->dash_justify |= GLAYPAINT_JUSTIFY_GAPS; /* the text's default is open (`???`); its own note suggests the gaps */
+        }
       }
     }
   }
@@ -258,6 +265,7 @@ GLAYPAINT_Result glaypaint__textpaint_read(GLAYPAINT_Text * t, const GMARK_CSS_C
   double w = 0;
   memset(p, 0, sizeof *p);
   p->fill_opacity = p->stroke_opacity = 1.0;
+  p->dash_corner = -1;
   if (!style) {
     return GLAYPAINT_OK;
   }
@@ -559,7 +567,7 @@ static GLAYPAINT_Result pop(GLAYPAINT_Text * t, GLAYPAINT_Result r) {
 static GLAYPAINT_Result fill_shapes(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, const GSHSCENE_Paint * paint, bool bold);
 
 /** The outlines of the run with its shear and place applied: the run's centerline as the page has it before the chain. */
-static GLAYPAINT_Result sheared_outlines(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, const GSHSCENE_Resource ** out) {
+static GLAYPAINT_Result sheared_path(const GLAYPAINT_PaintedRun * run, GSHGEOM_Path ** out) {
   GSHGEOM_Path * src = NULL, * dst = NULL;
   GSHGEOM_Result g = GSHGEOM_OK;
   GSHSCENE_Result s;
@@ -599,9 +607,260 @@ static GLAYPAINT_Result sheared_outlines(GLAYPAINT_Text * t, const GLAYPAINT_Pai
     gshgeom_path_destroy(dst);
     return g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : g == GSHGEOM_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : GLAYPAINT_ERR_INTERNAL;
   }
+  *out = dst;
+  return GLAYPAINT_OK;
+}
+
+static GLAYPAINT_Result sheared_outlines(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun * run, const GSHSCENE_Resource ** out) {
+  GSHGEOM_Path * dst = NULL;
+  GLAYPAINT_Result r = sheared_path(run, &dst);
+  GSHSCENE_Result s;
+  *out = NULL;
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
   s = gshscene_store_intern_path(t->h.store, dst, out);
   gshgeom_path_destroy(dst);
   return scene(s);
+}
+
+/* ---- corner dashes and justified dashes ---------------------------------------------------------------------- */
+
+/** The painted intervals of a subpath, ascending by start. */
+typedef struct DashRuns {
+  const GLAYPAINT_Allocator * al;
+  double * at; ///< Pairs: start, end.
+  size_t count, cap;
+} DashRuns;
+
+static GLAYPAINT_Result runs_add(DashRuns * r, double a, double b) {
+  if (r->count && a <= r->at[2 * r->count - 1]) {
+    r->at[2 * r->count - 1] = b > r->at[2 * r->count - 1] ? b : r->at[2 * r->count - 1];
+    return GLAYPAINT_OK;
+  }
+  if (r->count >= GSHGEOM_STROKE_DASHES_MAX / 2) {
+    return GLAYPAINT_ERR_LIMIT;
+  }
+  if (r->count == r->cap) {
+    const size_t cap = r->cap ? r->cap * 2 : 32;
+    double * at = r->al->realloc_fn(r->al->ctx, r->at, cap * 2 * sizeof *at);
+    if (!at) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    r->at = at;
+    r->cap = cap;
+  }
+  r->at[2 * r->count] = a;
+  r->at[2 * r->count + 1] = b;
+  r->count++;
+  return GLAYPAINT_OK;
+}
+
+/** The dashes of the pattern of `p` over `[from, from + length]`, justified to it where the style asks. */
+static GLAYPAINT_Result runs_pattern(DashRuns * r, const GLAYPAINT_TextPaint * p, double from, double length) {
+  const size_t n = p->stroke.dash_count, count = n % 2 ? 2 * n : n;
+  double dashes = 0, gaps = 0, fd = 1, fg = 1, period, phase, at;
+  GLAYPAINT_Result res = GLAYPAINT_OK;
+  size_t i = 0, steps = 0;
+  for (size_t k = 0; k < count; k++) {
+    *(k % 2 ? &gaps : &dashes) += p->dashes[k % n];
+  }
+  period = dashes + gaps;
+  if (!(length > 0)) {
+    return GLAYPAINT_OK;
+  }
+  if (!(period > 0)) {
+    return runs_add(r, from, from + length); /* all zeros is a solid line */
+  }
+  if (p->dash_justify) {
+    /* A whole number of patterns: the count whose factor is nearest 1, stretching (1 to 2) or compressing (below 1). */
+    const double fit = length / period, down = floor(fit), up = ceil(fit);
+    const bool stretch = down >= 1 && ((p->dash_justify & GLAYPAINT_JUSTIFY_STRETCH) != 0 ||
+        (!(p->dash_justify & GLAYPAINT_JUSTIFY_COMPRESS) && length / (down * period) - 1 <= 1 - length / (up * period)));
+    const double times = stretch ? down : up;
+    /* A pattern longer than the length is not stretched. */
+    if (times >= 1 && !(down < 1 && (p->dash_justify & GLAYPAINT_JUSTIFY_STRETCH))) {
+      const double each = length / times;
+      const bool d = (p->dash_justify & GLAYPAINT_JUSTIFY_DASHES) != 0, g = (p->dash_justify & GLAYPAINT_JUSTIFY_GAPS) != 0;
+      if (d && g) {
+        fd = fg = each / period;
+      }
+      else if (d && dashes > 0) {
+        fd = fmax(0, (each - gaps) / dashes);
+      }
+      else if (g && gaps > 0) {
+        fg = fmax(0, (each - dashes) / gaps);
+      }
+      period = dashes * fd + gaps * fg;
+    }
+  }
+  if (!(period > 0)) {
+    return runs_add(r, from, from + length);
+  }
+  phase = fmod(p->stroke.dash_offset, period);
+  phase = phase < 0 ? phase + period : phase;
+  for (at = -phase; res == GLAYPAINT_OK && at < length; i = (i + 1) % count) {
+    const double len = p->dashes[i % n] * (i % 2 ? fg : fd);
+    if (!(i % 2) && (at + len > 0 || (len <= 0 && at >= 0))) {
+      res = runs_add(r, from + fmax(at, 0), from + fmin(at + len, length));
+    }
+    at += len;
+    if (++steps > GSHGEOM_STROKE_DASHES_MAX) {
+      return GLAYPAINT_ERR_LIMIT;
+    }
+  }
+  return res;
+}
+
+/** One subpath, `path`, whose segments have the lengths `seg`, stroked with its own dash array. */
+static GLAYPAINT_Result dash_subpath(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GSHSCENE_Stroke_Style * base, GSHGEOM_Path * path,
+    const double * seg, size_t segments, bool closed, const GSHGEOM_Map * m, const GSHSCENE_Paint * paint) {
+  const GLAYPAINT_Allocator * al = &t->h.painter->allocator;
+  DashRuns runs = {al, NULL, 0, 0};
+  GSHSCENE_Stroke_Style style = *base;
+  const GSHSCENE_Resource * res = NULL, * sres = NULL;
+  const double half = p->dash_corner / 2;
+  double total = 0, at = 0, * array = NULL;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  for (size_t i = 0; i < segments; i++) {
+    total += seg[i];
+  }
+  if (!(total > 0)) {
+    return GLAYPAINT_OK;
+  }
+  if (p->dash_corner < 0) {
+    r = runs_pattern(&runs, p, 0, total);
+  }
+  else {
+    /* A dash at every vertex (the ends of an open path inward of them), and the pattern afresh in what each segment has left. */
+    for (size_t i = 0; r == GLAYPAINT_OK && i < segments; i++) {
+      const bool first = !closed && !i, last = !closed && i + 1 == segments;
+      const double start = first ? fmin(p->dash_corner, seg[i]) : fmin(half, seg[i]);
+      const double end = seg[i] - (last ? fmin(p->dash_corner, seg[i]) : fmin(half, seg[i]));
+      r = runs_add(&runs, at, at + start);
+      if (r == GLAYPAINT_OK && end > start) {
+        r = runs_pattern(&runs, p, at + start, end - start);
+      }
+      if (r == GLAYPAINT_OK) {
+        r = runs_add(&runs, at + fmax(end, 0), at + seg[i]);
+      }
+      at += seg[i];
+    }
+  }
+  size_t first = 0;
+  double wrap = 1; /* past the end, so that the pattern does not come round again */
+  if (r == GLAYPAINT_OK && closed && runs.count > 1 && runs.at[0] <= 0 && runs.at[2 * runs.count - 1] >= total * (1 - 1e-9)) {
+    /* The run at the start and the run at the end of a closed subpath are one dash across its start, which has its join there. */
+    runs.at[2 * runs.count - 1] = total + runs.at[1];
+    first = 1;
+    wrap = 0;
+  }
+  if (r == GLAYPAINT_OK && runs.count && !(array = al->malloc_fn(al->ctx, runs.count * 2 * sizeof *array))) {
+    r = GLAYPAINT_ERR_OOM;
+  }
+  if (r == GLAYPAINT_OK && runs.count) {
+    /* The array is dash, gap, ...; the offset puts its first dash where the first run starts, the last gap being past the end. */
+    const double * run = runs.at + 2 * first;
+    const size_t n = runs.count - first;
+    double period = 0;
+    for (size_t i = 0; i < n; i++) {
+      array[2 * i] = run[2 * i + 1] - run[2 * i];
+      array[2 * i + 1] = i + 1 < n ? run[2 * i + 2] - run[2 * i + 1] : fmax(0, total - run[2 * i + 1] + run[0] + wrap);
+      period += array[2 * i] + array[2 * i + 1];
+    }
+    style.dashes = array;
+    style.dash_count = n * 2;
+    style.dash_offset = period - run[0];
+    r = scene(gshscene_store_intern_path(t->h.store, path, &res));
+    if (r == GLAYPAINT_OK) {
+      r = scene(gshscene_store_intern_stroke_style(t->h.store, &style, &sres));
+    }
+    if (r == GLAYPAINT_OK && (r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
+      r = scene(gshscene_list_stroke(t->h.list, res, sres, m, paint, 0, 0.0));
+    }
+  }
+  gshscene_resource_release(res);
+  gshscene_resource_release(sres);
+  al->free_fn(al->ctx, array);
+  al->free_fn(al->ctx, runs.at);
+  return r;
+}
+
+/**
+ * A stroke whose dashes depend on where the outline's corners and ends are: each subpath is a stroke of its own with the dash
+ * array those lengths give. The subpaths are drawn opaque into one group, so that where two cross the paint is not laid twice.
+ */
+static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run,
+    const GSHSCENE_Stroke_Style * style, const GSHSCENE_Paint * paint) {
+  const GLAYPAINT_Allocator * al = &t->h.painter->allocator;
+  const GSHGEOM_Map m = glaypaint__aff_map((GLAYPAINT_Aff){run->chain.a, run->chain.b, run->chain.c, run->chain.d, run->chain.e, run->chain.f});
+  GSHSCENE_Paint opaque = *paint;
+  GSHGEOM_Path * src = NULL, * one = NULL;
+  double * seg = NULL;
+  size_t segments = 0, elements;
+  GLAYPAINT_Result r = sheared_path(run, &src);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  elements = gshgeom_path_element_count(src);
+  opaque.rgba[3] = 1.0;
+  if (!(seg = al->malloc_fn(al->ctx, (elements + 1) * sizeof *seg))) {
+    r = GLAYPAINT_ERR_OOM;
+  }
+  if (r == GLAYPAINT_OK) {
+    r = push(t, paint->rgba[3], GSHSCENE_COMPOSITE_SRC_OVER);
+  }
+  if (r != GLAYPAINT_OK) {
+    al->free_fn(al->ctx, seg);
+    gshgeom_path_destroy(src);
+    return r;
+  }
+  for (size_t i = 0; r == GLAYPAINT_OK && i < elements; i++) {
+    GSHGEOM_Element e;
+    GSHGEOM_Result g = gshgeom_path_element(src, i, &e);
+    bool closed = false, end;
+    double l = 0;
+    if (g == GSHGEOM_OK && e.verb == GSHGEOM_VERB_MOVE) {
+      segments = 0;
+      gshgeom_path_destroy(one);
+      one = NULL;
+      if ((g = gshgeom_path_create(NULL, NULL, 2, &one)) == GSHGEOM_OK) {
+        g = gshgeom_path_move_to(one, e.curve.p[1]);
+      }
+    }
+    else if (g == GSHGEOM_OK && one) {
+      closed = e.verb == GSHGEOM_VERB_CLOSE;
+      if (e.verb == GSHGEOM_VERB_LINE || closed) {
+        l = hypot(e.curve.p[1].x - e.curve.p[0].x, e.curve.p[1].y - e.curve.p[0].y);
+        g = closed ? gshgeom_path_close(one) : gshgeom_path_line_to(one, e.curve.p[1]);
+      }
+      else if ((g = gshgeom_measured_curve_length(&e.curve, 1.0 / 256.0, &l)) == GSHGEOM_OK) {
+        g = e.verb == GSHGEOM_VERB_CUBIC ? gshgeom_path_cubic_to(one, e.curve.p[1], e.curve.p[2], e.curve.p[3])
+                                         : gshgeom_path_quadratic_to(one, e.curve.p[1], e.curve.p[2]);
+      }
+      if (l > 0) {
+        seg[segments++] = l; /* a segment of no length has no corner of its own */
+      }
+    }
+    if (g != GSHGEOM_OK) {
+      r = g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : g == GSHGEOM_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : GLAYPAINT_ERR_INTERNAL;
+      break;
+    }
+    end = closed || i + 1 == elements;
+    if (!end) {
+      GSHGEOM_Element next;
+      end = gshgeom_path_element(src, i + 1, &next) == GSHGEOM_OK && next.verb == GSHGEOM_VERB_MOVE;
+    }
+    if (end && one) {
+      r = dash_subpath(t, p, style, one, seg, segments, closed, &m, &opaque);
+      gshgeom_path_destroy(one);
+      one = NULL;
+    }
+  }
+  gshgeom_path_destroy(one);
+  gshgeom_path_destroy(src);
+  al->free_fn(al->ctx, seg);
+  return pop(t, r);
 }
 
 /** A stroke of the outlines of the run, as the glyphs are, in `paint`. */
@@ -617,6 +876,9 @@ static GLAYPAINT_Result stroke_outline(GLAYPAINT_Text * t, const GLAYPAINT_TextP
     gshscene_stroke_style_init(&style);
   }
   style.width = width;
+  if (style.dash_count && (p->dash_corner >= 0 || p->dash_justify)) {
+    return stroke_by_subpath(t, p, run, &style, paint);
+  }
   if (run->oblique && (run->chain.a != 1 || run->chain.b != 0 || run->chain.c != 0 || run->chain.d != 1)) {
     /* The shear is the glyphs', not the pen's: under a scale or a turn the sheared outlines are stroked through the chain alone. */
     if ((r = sheared_outlines(t, run, &outlines)) != GLAYPAINT_OK) {

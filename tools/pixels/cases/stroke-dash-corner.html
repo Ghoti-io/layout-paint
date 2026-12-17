@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stroke-dash-corner</title>
+<meta name="spec" content="fill-stroke-3 §corner-control">
+<meta name="assert" content="A dash of the corner length is centered on every vertex, and the pattern starts afresh in what each segment has left.">
+<meta name="oracle" content="analytic no pinned browser applies Fill and Stroke to HTML text: boxes drawn from the specification">
+<meta name="reference" content="stroke-dash-corner-ref">
+<meta name="pixel-viewport" content="100 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 40px/1 Ahem; color: #000; }
+.t { position: absolute; left: 30px; top: 30px; color: #fff; stroke-color: #000; stroke-width: 6px; stroke-dasharray: 0 6px 6px 100px; stroke-dash-corner: 10px; }
+</style>
+<div class=t>X</div>
