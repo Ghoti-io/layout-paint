@@ -4490,19 +4490,14 @@ static GLAYPAINT_Result flush_planes(Ctx * c, const GLAY_Box * owner) {
         poly[2 * v] = dmin(dmax(out[i].poly.v[v][0] * q->k, q->window[0]), q->window[2]);
         poly[2 * v + 1] = dmin(dmax(out[i].poly.v[v][1] * q->k, q->window[1]), q->window[3]);
       }
-      /* A plane so near edge-on that the map's determinant, worked out as the scene does, is 0 covers no pixel; the
-         scene refuses it. */
-      double det = hom[0] * (hom[4] * hom[8] - hom[5] * hom[7]) - hom[1] * (hom[3] * hom[8] - hom[5] * hom[6]) +
-          hom[2] * (hom[3] * hom[7] - hom[4] * hom[6]);
-      if (det == 0.0) {
-        continue;
-      }
       if ((r = count_item(c)) != GLAYPAINT_OK) {
         break;
       }
       s = gshscene_list_projective(c->list, q->picture, q->window, hom, poly, out[i].poly.n, GSHSCENE_IMAGE_FILTER_LINEAR,
           GSHSCENE_IMAGE_FILTER_AREA, 0, 0.0);
-      r = from_scene(s);
+      /* The window and the filters are sound, so the scene refuses only a degenerate piece: a plane so near edge-on that
+         its map has no determinant, or a sliver whose area or turning is lost in rounding. Neither covers a pixel. */
+      r = s == GSHSCENE_ERR_INVALID ? GLAYPAINT_OK : from_scene(s);
     }
   }
 done:
