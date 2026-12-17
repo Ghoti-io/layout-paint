@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>corner-shape-inner-overlap-ref</title>
+<meta name="spec" content="css-borders-4 §corner-shape-rendering">
+<meta name="assert" content="The picture corner-shape-inner-overlap must draw.">
+<meta name="oracle" content="chromium Firefox 158 draws no corner-shape; Chromium 156 is the only pinned reading of the draft">
+<meta name="pixel-viewport" content="360 170">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; top: 10px; width: 150px; height: 150px; box-sizing: border-box; background: #080; border-radius: 45px; corner-shape: notch; }
+</style>
+<div style="left: 10px"></div>
+<div style="left: 190px"></div>

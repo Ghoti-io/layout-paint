@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>corner-shape-inner-overlap</title>
+<meta name="spec" content="css-borders-4 §corner-shape-rendering">
+<meta name="assert" content="Notched corners whose inner edges run into each other: the padding area is what every corner's cut leaves, so a border thick enough to cover it fills the whole notched box.">
+<meta name="oracle" content="analytic a border that covers the padding box paints what a background of the same color paints">
+<meta name="reference" content="corner-shape-inner-overlap-ref">
+<meta name="pixel-viewport" content="360 170">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; top: 10px; width: 150px; height: 150px; box-sizing: border-box; border: 50px solid #080; border-radius: 45px; corner-shape: notch; }
+</style>
+<div style="left: 10px"></div>
+<div style="left: 190px; border-width: 35px"></div>

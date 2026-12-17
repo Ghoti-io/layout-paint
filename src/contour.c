@@ -20,11 +20,14 @@
 
 #include "contour.h"
 
+#include <ghoti.io/layout-paint/allocator.h>
+
 #include <ghoti.io/math/basic.h>
 #include <ghoti.io/math/elementary.h>
 
 #include <stddef.h>
 #include <stdbool.h>
+#include <stdlib.h>
 
 #define PI_2 1.5707963267948966
 #define INF_K 1e300
@@ -195,30 +198,204 @@ size_t glaypaint__corner_points(double K, double sr, double er, double wx, doubl
   return n;
 }
 
+/* The four corners' boundaries in the box's own coordinates, for corners whose cuts run into each other. */
+typedef struct {
+  double (*p[4])[2]; /* from the end on the horizontal edge to the end on the vertical one */
+  size_t n[4];
+} Corners;
+
+/** The y of corner `i`'s boundary in the column `at`, as the line through the ends of the segment that holds `mid`; false
+ * where the corner cuts nothing in that column. */
+static bool corner_line(const Corners * s, int i, double mid, double at, double * y) {
+  for (size_t j = 0; j + 1 < s->n[i]; j++) {
+    const double * a = s->p[i][j], * b = s->p[i][j + 1];
+    if ((a[0] - mid) * (b[0] - mid) < 0) {
+      *y = a[1] + (b[1] - a[1]) * (at - a[0]) / (b[0] - a[0]);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The rect's edge and the two corners that cut down from it (or up), as lines over the column (l, r). */
+static void side_lines(const Corners * s, int first, int second, double edge, double l, double r, double out[3][2], bool cut[2]) {
+  double mid = (l + r) / 2;
+  const int which[2] = {first, second};
+  out[0][0] = out[0][1] = edge;
+  for (int k = 0; k < 2; k++) {
+    cut[k] = corner_line(s, which[k], mid, l, &out[k + 1][0]) && corner_line(s, which[k], mid, r, &out[k + 1][1]);
+    if (!cut[k]) {
+      out[k + 1][0] = out[k + 1][1] = edge;
+    }
+  }
+}
+
+static int compare_double(const void * a, const void * b) {
+  double x = *(const double *)a, y = *(const double *)b;
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+/**
+ * Where the cuts of two corners run into each other (the inner edge of a border around concave corners), the outline is not the
+ * corners end to end, which would cross itself: it is what is left of the box after every corner has cut it. Each corner cuts
+ * a column from the top or the bottom edge, so what is left of a column is one span. `*done` is false, with nothing added,
+ * when no two cuts meet.
+ */
+static GSHGEOM_Result path_add_overlapped(GSHGEOM_Path * path, double x, double y, double w, double h, const Corners * s, bool * done) {
+  size_t points = 2, nx = 0, nbreak;
+  double * at, (*ring)[2];
+  bool meets = false;
+  size_t top_count = 0, bottom_count = 0;
+  GSHGEOM_Result result = GSHGEOM_OK;
+  const GLAYPAINT_Allocator * a_ = glaypaint_allocator_default();
+  *done = false;
+  for (int i = 0; i < 4; i++) {
+    points += s->n[i];
+  }
+  at = a_->malloc_fn(a_->ctx, 8 * points * sizeof *at);
+  ring = a_->malloc_fn(a_->ctx, 32 * points * sizeof *ring);
+  if (!at || !ring) {
+    a_->free_fn(a_->ctx, at);
+    a_->free_fn(a_->ctx, ring);
+    return GSHGEOM_ERR_OOM;
+  }
+  at[nx++] = x;
+  at[nx++] = x + w;
+  for (int i = 0; i < 4; i++) {
+    for (size_t j = 0; j < s->n[i]; j++) {
+      double v = s->p[i][j][0];
+      if (v > x && v < x + w) {
+        at[nx++] = v;
+      }
+      else if (v < x - 1e-6 || v > x + w + 1e-6) {
+        meets = true;
+      }
+    }
+  }
+  qsort(at, nx, sizeof *at, compare_double);
+  nbreak = nx;
+  /* The columns: between breakpoints every boundary is straight, so split also where two of them cross. Top points are kept
+     at the front of `ring` and bottom points from its middle. */
+  for (size_t c = 0; c + 1 < nbreak && result == GSHGEOM_OK; c++) {
+    double l = at[c], r = at[c + 1], top[3][2], bottom[3][2], split[20];
+    bool tc[2], bc[2];
+    size_t ns = 0;
+    if (r - l <= 1e-9) {
+      continue;
+    }
+    side_lines(s, 0, 1, y, l, r, top, tc);
+    side_lines(s, 3, 2, y + h, l, r, bottom, bc);
+    if (r - l > 1e-6 && ((tc[0] && tc[1]) || (bc[0] && bc[1]))) {
+      meets = true;
+    }
+    split[ns++] = 0;
+    split[ns++] = 1;
+    for (int a = 0; a < 6; a++) {
+      for (int b = a + 1; b < 6; b++) {
+        const double * p = a < 3 ? top[a] : bottom[a - 3], * q = b < 3 ? top[b] : bottom[b - 3];
+        double d0 = p[0] - q[0], d1 = p[1] - q[1];
+        if (d0 * d1 < 0) {
+          split[ns++] = d0 / (d0 - d1);
+        }
+      }
+    }
+    qsort(split, ns, sizeof *split, compare_double);
+    for (size_t k = 0; k + 1 < ns; k++) {
+      double t0 = split[k], t1 = split[k + 1], tm = (t0 + t1) / 2, hi = -1e300, lo = 1e300;
+      int it = 0, ib = 0;
+      if (t1 - t0 <= 1e-12) {
+        continue;
+      }
+      for (int a = 0; a < 3; a++) {
+        double v = top[a][0] + (top[a][1] - top[a][0]) * tm, u = bottom[a][0] + (bottom[a][1] - bottom[a][0]) * tm;
+        if (v > hi) { hi = v; it = a; }
+        if (u < lo) { lo = u; ib = a; }
+      }
+      if (lo - hi > 1e-9) {
+        const double ts[2] = {t0, t1};
+        for (int e = 0; e < 2; e++) {
+          ring[top_count][0] = l + (r - l) * ts[e];
+          ring[top_count++][1] = top[it][0] + (top[it][1] - top[it][0]) * ts[e];
+          ring[16 * points + bottom_count][0] = l + (r - l) * ts[e];
+          ring[16 * points + bottom_count++][1] = bottom[ib][0] + (bottom[ib][1] - bottom[ib][0]) * ts[e];
+        }
+      }
+      else {
+        if (lo - hi < -1e-6) {
+          meets = true;
+        }
+      }
+    }
+  }
+  /* Emit: a run of columns with something left is one subpath, clockwise. */
+  if (meets) {
+    size_t start = 0;
+    *done = true;
+    for (size_t i = 2; i <= top_count && result == GSHGEOM_OK; i += 2) {
+      if (i < top_count && ring[i][0] - ring[i - 1][0] <= 1e-9) {
+        continue;
+      }
+      for (size_t j = start; j < i && result == GSHGEOM_OK; j++) {
+        GSHGEOM_Point q = {ring[j][0], ring[j][1], 0};
+        result = j == start ? gshgeom_path_move_to(path, q) : gshgeom_path_line_to(path, q);
+      }
+      for (size_t j = i; j > start && result == GSHGEOM_OK; j--) {
+        GSHGEOM_Point q = {ring[16 * points + j - 1][0], ring[16 * points + j - 1][1], 0};
+        result = gshgeom_path_line_to(path, q);
+      }
+      if (result == GSHGEOM_OK) {
+        result = gshgeom_path_close(path);
+      }
+      start = i;
+    }
+  }
+  a_->free_fn(a_->ctx, at);
+  a_->free_fn(a_->ctx, ring);
+  return result;
+}
+
 GSHGEOM_Result glaypaint__path_add_shaped(GSHGEOM_Path * path, double x, double y, double w, double h, const GSHGEOM_Corner c[4],
     const double k[4], const double ax[4], const double ay[4]) {
   /* The corner of the box, and the signs toward the horizontal and the vertical edge. */
   const double cx[4] = {x, x + w, x + w, x}, cy[4] = {y, y, y + h, y + h};
   const double sx[4] = {1, -1, -1, 1}, sy[4] = {1, 1, -1, -1};
-  bool first = true;
+  const size_t each = 2 * GLAYPAINT_CONTOUR_MAX + 12;
+  const GLAYPAINT_Allocator * a_ = glaypaint_allocator_default(); /* as the path itself */
+  double (*all)[2] = a_->malloc_fn(a_->ctx, 4 * each * sizeof *all);
+  Corners s;
+  bool first = true, done = false;
+  GSHGEOM_Result r = GSHGEOM_OK;
+  if (!all) {
+    return GSHGEOM_ERR_OOM;
+  }
   for (int i = 0; i < 4; i++) {
-    double pts[2 * GLAYPAINT_CONTOUR_MAX + 12][2];
+    s.p[i] = all + (size_t)i * each;
     /* The box a corner was cut from, and how far inside it the current box's corner lies. */
-    size_t n = glaypaint__corner_points(k[i], c[i].rx, c[i].ry, sx[i] * (cx[i] - ax[i]), sy[i] * (cy[i] - ay[i]), pts);
+    s.n[i] = glaypaint__corner_points(k[i], c[i].rx, c[i].ry, sx[i] * (cx[i] - ax[i]), sy[i] * (cy[i] - ay[i]), s.p[i]);
+    for (size_t j = 0; j < s.n[i]; j++) {
+      s.p[i][j][0] = ax[i] + sx[i] * s.p[i][j][0];
+      s.p[i][j][1] = ay[i] + sy[i] * s.p[i][j][1];
+    }
+  }
+  if ((k[0] < 1 || k[1] < 1 || k[2] < 1 || k[3] < 1) && w > 0 && h > 0) {
+    r = path_add_overlapped(path, x, y, w, h, &s, &done);
+  }
+  for (int i = 0; !done && r == GSHGEOM_OK && i < 4; i++) {
     /* The points run from the horizontal edge to the vertical one; clockwise the top-left and bottom-right corners are
        entered from the vertical one. */
     bool reverse = i == 0 || i == 2;
-    for (size_t j = 0; j < n; j++) {
-      const double * p = pts[reverse ? n - 1 - j : j];
-      GSHGEOM_Point q = {ax[i] + sx[i] * p[0], ay[i] + sy[i] * p[1], 0};
-      GSHGEOM_Result r = first ? gshgeom_path_move_to(path, q) : gshgeom_path_line_to(path, q);
+    for (size_t j = 0; j < s.n[i] && r == GSHGEOM_OK; j++) {
+      const double * p = s.p[i][reverse ? s.n[i] - 1 - j : j];
+      GSHGEOM_Point q = {p[0], p[1], 0};
+      r = first ? gshgeom_path_move_to(path, q) : gshgeom_path_line_to(path, q);
       first = false;
-      if (r != GSHGEOM_OK) {
-        return r;
-      }
     }
   }
-  return gshgeom_path_close(path);
+  if (!done && r == GSHGEOM_OK) {
+    r = gshgeom_path_close(path);
+  }
+  a_->free_fn(a_->ctx, all);
+  return r;
 }
 
 /* The hull of a corner (CSS Borders 4, "normalized inner corner hull"), mapped into the box and scaled about the box's corner by `f`. */

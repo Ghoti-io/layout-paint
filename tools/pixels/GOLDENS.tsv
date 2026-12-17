@@ -410,13 +410,15 @@ corner-shape-dashed-notch	864407f0bb37413e	e50b7452dc39701d
 corner-shape-dashed-scoop	35c81a0e049e7d00	147a4192a915c6a9
 corner-shape-dashed-squircle	3ed567d422001417	6328219f938c4c40
 corner-shape-dotted-bevel	8ae964ac4ccc4fcb	4c5699b5f396549e
+corner-shape-inner-overlap	fb22770b4e230a6c	bb21001d56d61465
+corner-shape-inner-overlap-ref	faff5cb9ba43b611	bb21001d56d61465
 corner-shape-logical	6ad83d3867c38479	42b1a67d7a9ee755
 corner-shape-mixed	3575f9db8f3e2aed	f2b91086b4e8529a
 corner-shape-notch	6dc25d258535d265	3209e0157b773a65
 corner-shape-opposite	171fdce199a3045a	6a20ae129991b5e1
 corner-shape-opposite-ref	655593a323c5d868	0c7fd4f512e3f595
 corner-shape-overflow	d2b85aa29e376ed2	6bab63ef888b90f3
-corner-shape-overflow-bevel	fb9b6787622bef65	d50fb7bd15a16835
+corner-shape-overflow-bevel	b0cc39c8f89847ac	486bc66b7893dda5
 corner-shape-padding-clip	dfa44c3e74e71e7f	0913248c0f9e76d2
 corner-shape-scoop	5153be112885522d	9c25f23880940fe5
 corner-shape-square	c0fced373247c565	63347bc9e39ca225
