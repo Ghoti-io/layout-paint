@@ -433,7 +433,7 @@ check-fonts: ## Fail unless every pinned font is in third_party/fonts (tools/fon
 PIXEL_PCS := $(foreach d,image shape-cpu,ghoti.io-$(d)$(BRANCH))
 pixel_pc_missing = $(strip $(foreach pc,$(PIXEL_PCS),$(if $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --exists $(pc) 2>/dev/null && echo yes),,$(pc))))
 pixel_cflags = $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --cflags $(PIXEL_PCS) 2>/dev/null)
-pixel_libs = $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs $(PIXEL_PCS) 2>/dev/null)
+pixel_libs = $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs $(PIXEL_PCS) 2>/dev/null) -lm
 PIXEL_COMPARE := $(APP_DIR)/tools/compare$(EXE_EXTENSION)
 PIXEL_RENDER := $(APP_DIR)/tools/render$(EXE_EXTENSION)
 
