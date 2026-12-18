@@ -580,7 +580,7 @@ static void aff_to_m4(const Aff * m, double out[16]) {
 /** The inverse of the affine map `m`; false when it has none. */
 static bool aff_inverse(Aff m, Aff * out) {
   double det = m.a * m.d - m.b * m.c;
-  if (!(fabs(det) > 1e-12) || !isfinite(det)) {
+  if (!(fabs(det) > 1e-12) || !(det - det == 0.0)) {
     return false;
   }
   out->a = m.d / det;
@@ -4155,7 +4155,7 @@ static GLAYPAINT_Result plane_extent(Ctx * c, const GLAY_PaintItem * it) {
     hi[0] = dmax(hi[0], tx);
     hi[1] = dmax(hi[1], ty);
   }
-  if (!(isfinite(lo[0]) && isfinite(lo[1]) && isfinite(hi[0]) && isfinite(hi[1]))) {
+  if (!((lo[0] - lo[0] == 0.0) && (lo[1] - lo[1] == 0.0) && (hi[0] - hi[0] == 0.0) && (hi[1] - hi[1] == 0.0))) {
     return GLAYPAINT_OK;
   }
   lo[0] -= m;

@@ -990,7 +990,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
       top -= 1.0;
     }
   }
-  if (!isfinite(top - baseline) || !isfinite(rows)) {
+  if (!((top - baseline) - (top - baseline) == 0.0) || !(rows - rows == 0.0)) {
     return GLAYPAINT_OK; /* a face of no size has no place for a line */
   }
   memset(&lay, 0, sizeof lay);

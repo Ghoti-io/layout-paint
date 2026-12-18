@@ -245,7 +245,7 @@ size_t glaypaint__corner(GLAYPAINT_Corner kind, const GLAYPAINT_Vertex * v, doub
         break;
       }
     }
-    if (!(u[2] > 0) || !isfinite(u[0]) || !isfinite(u[1])) {
+    if (!(u[2] > 0) || !(u[0] - u[0] == 0.0) || !(u[1] - u[1] == 0.0)) {
       return 0;
     }
     cx = u[0];

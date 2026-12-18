@@ -96,7 +96,7 @@ bool glaypaint__plane_equation(const double m[16], double h[4]) {
     h[i] = (i % 2 ? -1.0 : 1.0) * minor4(p0, p1, p2, i);
     big = fabs(h[i]) > big ? fabs(h[i]) : big;
   }
-  if (!(big > 0) || !isfinite(big)) {
+  if (!(big > 0) || !(big - big == 0.0)) {
     return false;
   }
   for (int i = 0; i < 4; i++) {
