@@ -26,6 +26,7 @@
  */
 
 #include <ghoti.io/layout-paint/macros.h>
+#include <ghoti.io/math/basic.h>
 
 #include "svgdoc.h"
 #include "group.h"
@@ -43,10 +44,7 @@ static double floor_d(double v) {
   if (!(v > -4.0e15 && v < 4.0e15)) {
     return v;
   }
-  {
-    long long i = (long long)v;
-    return (double)(i > v ? i - 1 : i);
-  }
+  return gmath_floor(v);
 }
 
 /** Item `i` (modulo the list) of a comma list, or the value itself when it is not one. */

@@ -26,6 +26,7 @@
  */
 
 #include "group.h"
+#include <ghoti.io/math/basic.h>
 #include "mask.h"
 
 #include "filter.h"
@@ -120,7 +121,7 @@ GLAYPAINT_Result glaypaint__group_effect(const GLAYPAINT_Painter * painter, cons
       a = 1;
     }
     /* Both pinned browsers hold an opacity as eight bits, to the nearest (PROBES.md, section 13). */
-    out->opacity = (double)(int64_t)(a * 255.0 + 0.5) / 255.0;
+    out->opacity = gmath_trunc(a * 255.0 + 0.5) / 255.0;
   }
   out->blend = mode_of(gmark_css_computed_root(style, blend));
   out->blends = out->blend != GSHSCENE_COMPOSITE_SRC_OVER;

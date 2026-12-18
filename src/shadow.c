@@ -26,6 +26,7 @@
  */
 
 #include "shadow.h"
+#include <ghoti.io/math/basic.h>
 
 #include "filter.h"
 
@@ -493,7 +494,7 @@ static GLAYPAINT_RoundRect inner_shape(const GLAYPAINT_RoundRect * pad, const GL
 
 /** How far a blur of standard deviation `sigma` reaches, in whole pixels (the three-box rule's and the truncated Gaussian's reach are both within three). */
 static double reach_of(double sigma) {
-  return (double)((int64_t)(3.0 * sigma) + 2);
+  return gmath_trunc(3.0 * sigma) + 2.0;
 }
 
 /** Fill `path` in the shadow's color: through a group that blurs it, when the shadow has a blur. */

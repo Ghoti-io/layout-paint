@@ -28,6 +28,7 @@
  */
 
 #include <ghoti.io/layout-paint/macros.h>
+#include <ghoti.io/math/basic.h>
 
 #include "paintimg.h"
 
@@ -46,7 +47,7 @@ static double floor_d(double v) {
   if (!(v > -4.0e15 && v < 4.0e15)) {
     return v;
   }
-  f = (double)(int64_t)v;
+  f = gmath_trunc(v);
   return f > v ? f - 1.0 : f;
 }
 

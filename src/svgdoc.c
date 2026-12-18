@@ -221,7 +221,7 @@ static GLAYPAINT_Result paint_layout(const GLAYPAINT_Surface * s, const GLAY_Sty
 /** A length of a foreignObject's rectangle as a layout unit, truncated toward zero; `*clamped` set where it saturates. */
 static GLAY_Unit unit_of(double px, bool * clamped) {
   double raw = trunc(px * 64.0); /* toward zero */
-  return glay_unit_from_raw(raw >= 9.0e18 ? INT64_MAX : raw <= -9.0e18 ? INT64_MIN : (int64_t)raw, clamped);
+  return glay_unit_from_raw(raw >= 9.0e18 ? INT64_MAX : raw <= -9.0e18 ? INT64_MIN : glaypaint__i64(raw), clamped);
 }
 
 static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, GVEC_Foreign_Result * result) {

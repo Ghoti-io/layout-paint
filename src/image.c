@@ -1376,7 +1376,7 @@ static GLAYPAINT_Result draw_raster(const GLAYPAINT_Surface * s, GLAYPAINT_Aff f
   if (window && pic->orientation == 1) {
     double x0 = window->x * dw / size_w, y0 = window->y * dh / size_h, x1 = (window->x + window->w) * dw / size_w,
            y1 = (window->y + window->h) * dh / size_h;
-    int64_t ix0 = (int64_t)(x0 + 0.5), iy0 = (int64_t)(y0 + 0.5), ix1 = (int64_t)(x1 + 0.5), iy1 = (int64_t)(y1 + 0.5);
+    int64_t ix0 = glaypaint__i64(x0 + 0.5), iy0 = glaypaint__i64(y0 + 0.5), ix1 = glaypaint__i64(x1 + 0.5), iy1 = glaypaint__i64(y1 + 0.5);
     if (ix0 < 0) ix0 = 0;
     if (iy0 < 0) iy0 = 0;
     if (ix1 > (int64_t)pic->iw) ix1 = (int64_t)pic->iw;

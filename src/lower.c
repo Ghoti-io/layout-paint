@@ -1066,7 +1066,7 @@ static void shade(const double in[4], bool darker, double out[4]) {
   {
     double mult = darker ? dmax(0, (v - 0.33) / v) : dmin(1.0, v + 0.33) / v;
     for (int k = 0; k < 3; k++) {
-      out[k] = (double)(int64_t)(mult * in[k] * 255.99997) / 255.0;
+      out[k] = gmath_trunc(mult * in[k] * 255.99997) / 255.0;
     }
   }
 }
@@ -1195,7 +1195,7 @@ static GLAYPAINT_Result side_ring(Ctx * c, Aff map, const RRect * outer, const S
       /* Chromium's thirds: a width under 3 device pixels is solid, otherwise each line is floor((w + 1) / 3) wide. */
       GLAYPAINT_Result r;
       for (int k = 0; k < 4; k++) {
-        double third = w[k] < 3.0 ? w[k] : (double)(int64_t)((w[k] + 1.0) / 3.0);
+        double third = w[k] < 3.0 ? w[k] : gmath_trunc((w[k] + 1.0) / 3.0);
         at[k] = third;
         at2[k] = w[k] - third;
       }

@@ -25,6 +25,7 @@
  */
 
 #include <ghoti.io/layout-paint/macros.h>
+#include <ghoti.io/math/basic.h>
 
 #include "internal.h"
 
@@ -186,7 +187,7 @@ void glaypaint__quantize_color(const double raw[4], double rgba[4]) {
   /* A browser holds a color in bytes and composites its premultiplied bytes: the alpha is rounded to a byte and each
      channel's product with it to a byte, which is what the sink is given back as a straight color. A color outside sRGB (only a
      wide target keeps one) has no byte to be held in and is left as it is. */
-  double a8 = (double)(int64_t)(raw[3] * 255.0 + 0.5);
+  double a8 = gmath_trunc(raw[3] * 255.0 + 0.5);
   if (a8 <= 0) {
     rgba[0] = rgba[1] = rgba[2] = rgba[3] = 0;
     return;
@@ -198,8 +199,8 @@ void glaypaint__quantize_color(const double raw[4], double rgba[4]) {
       continue;
     }
     {
-      double c8 = (double)(int64_t)(raw[k] + 0.5);
-      double premult8 = (double)(int64_t)(c8 * a8 / 255.0 + 0.5);
+      double c8 = gmath_trunc(raw[k] + 0.5);
+      double premult8 = gmath_trunc(c8 * a8 / 255.0 + 0.5);
       rgba[k] = premult8 / a8;
     }
   }
@@ -279,6 +280,6 @@ double glaypaint__snap(double v) {
   if (!(v > -4.0e15 && v < 4.0e15)) {
     return v;
   }
-  f = (double)(int64_t)v;
+  f = gmath_trunc(v);
   return f > v ? f - 1.0 : f;
 }

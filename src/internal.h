@@ -40,6 +40,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 /** The sides in the order markup's ::GMARK_CSS_Side has them: top, right, bottom, left. */
 enum { GLAYPAINT_TOP = 0, GLAYPAINT_RIGHT, GLAYPAINT_BOTTOM, GLAYPAINT_LEFT };
@@ -179,6 +180,22 @@ bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double dpr, 
 
 /** Round to the nearest integer, a half going up (the pinned browsers' rule for a box edge, PROBES.md section 2). */
 double glaypaint__snap(double v);
+
+/**
+ * @p v truncated toward zero as an int64, in exact steps of 32-bit integers: on 32-bit x86 the plain conversion goes through the x87
+ * unit whatever -mfpmath says (check-no-x87). A magnitude of 9e18 or more, and NaN, saturate at 9e18.
+ */
+static inline int64_t glaypaint__i64(double v) {
+  double a = v < 0 ? -v : v;
+  if (!(a < 9.0e18)) {
+    a = 9.0e18;
+  }
+  const int32_t high = (int32_t)(a / 4294967296.0);
+  const double rest = a - (double)high * 4294967296.0;   /* exact, and under 2^32 */
+  const uint32_t low = rest < 2147483648.0 ? (uint32_t)(int32_t)rest : (uint32_t)(int32_t)(rest - 2147483648.0) + 0x80000000u;
+  const int64_t t = (int64_t)(((uint64_t)(uint32_t)high << 32) | low);
+  return v < 0 ? -t : t;
+}
 
 /** The lowering: see lower.c. */
 GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_LayoutResult * result,
