@@ -346,14 +346,14 @@ static void allocation_failure(void) {
       at += at < 400 ? 1 : 97; /* every one of the first, then a sample of the rest of a long painting */
       f.fail_at = at;
       r = paint_once(ALLOCATING[i], NULL, &al, NULL);
-      CHECK(f.live == 0, "page %zu, allocation %llu failed: %lld left allocated", i, (unsigned long long)at, (long long)f.live);
-      CHECK(f.made >= f.fail_at ? r == GLAYPAINT_ERR_OOM : r == GLAYPAINT_OK, "page %zu, allocation %llu: result %d after %llu allocations",
-          i, (unsigned long long)at, (int)r, (unsigned long long)f.made);
+      CHECK(f.live == 0, "page %llu, allocation %llu failed: %lld left allocated", (unsigned long long)i, (unsigned long long)at, (long long)f.live);
+      CHECK(f.made >= f.fail_at ? r == GLAYPAINT_ERR_OOM : r == GLAYPAINT_OK, "page %llu, allocation %llu: result %d after %llu allocations",
+          (unsigned long long)i, (unsigned long long)at, (int)r, (unsigned long long)f.made);
       if (g_failures > 20) {
         return;
       }
     }
-    CHECK(at > 10, "page %zu: only %llu allocations, the failing allocator is not the painter's", i, (unsigned long long)at);
+    CHECK(at > 10, "page %llu: only %llu allocations, the failing allocator is not the painter's", (unsigned long long)i, (unsigned long long)at);
   }
 }
 

@@ -939,7 +939,7 @@ static void glyph_document(GLAYPAINT_Text * t, Buffer * b, const char * text, si
   putf(t, b, " color=\"rgb(%u,%u,%u)\" style=\"", byte_of(rgba[0]), byte_of(rgba[1]), byte_of(rgba[2]));
   for (size_t i = 0; pal && i < pal->count; i++) {
     const double * c = pal->rgba[i];
-    putf(t, b, "--color%zu:rgba(%u,%u,%u,%.6g);", i, byte_of(c[0]), byte_of(c[1]), byte_of(c[2]), unit01(c[3]));
+    putf(t, b, "--color%u:rgba(%u,%u,%u,%.6g);", (unsigned)i, byte_of(c[0]), byte_of(c[1]), byte_of(c[2]), unit01(c[3]));
   }
   putf(t, b, "\"><defs>");
   tag_attribute(text + start, end - start, "id", id, sizeof id);
