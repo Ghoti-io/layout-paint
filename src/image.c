@@ -336,7 +336,7 @@ static bool is_lp(const GLAYPAINT_Tok * t) {
 /** A length-percentage as an axis value measured from the start edge. */
 static bool lp_axis(const GLAYPAINT_Tok * t, double zoom, double dpr, double basis, GLAYPAINT_Axis * out) {
   double px;
-  if (isnan(basis) && (t->v->flags & (GMARK_CSS_VFLAG_MATH_PERCENT | GMARK_CSS_VFLAG_MATH))) {
+  if (basis != basis && (t->v->flags & (GMARK_CSS_VFLAG_MATH_PERCENT | GMARK_CSS_VFLAG_MATH))) {
     return false; /* a calculation with a percentage needs the box, which the caller does not have yet */
   }
   if (t->v->kind == GMARK_CSS_VAL_PERCENTAGE && !(t->v->flags & GMARK_CSS_VFLAG_MATH)) {
