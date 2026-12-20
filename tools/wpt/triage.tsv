@@ -4,7 +4,15 @@
 #   caller-replaced   a replaced element (canvas, select, object, a form control) whose size the caller supplies, and the
 #                     harness (tools/pixels) supplies those of its own images only
 #   no-editing-model  an empty editable box reserves a line, which HTML editing and no pinned text of layout defines
+#   text-fraction     the text's fractional advance: the test and its reference place the same text at positions that differ
+#                     by under 1/64 px (a flex item's fit-content width against an inline run), so a pixel differs by up to
+#                     5 levels of 255; with a font of whole-pixel advances the pair is identical
+#   inline-whitespace a whitespace-only text node between two inline boxes in a block container lays out differently from the
+#                     single space the reference has, which is not a flex matter (layout-inline's)
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
 css/css-flexbox/percentage-heights-020.html	caller-replaced	a canvas
 css/css-flexbox/percentage-heights-024.html	caller-replaced	a canvas
 css/css-flexbox/select-element-zero-height-002.html	caller-replaced	a select
+css/css-flexbox/flexbox-anonymous-items-001.html	text-fraction	42 pixels, at most 5 levels; identical with Ahem
+css/css-flexbox/flexbox_first-line.html	text-fraction	1376 pixels, at most 5 levels, the text of boxes at fractional offsets
+css/css-flexbox/flexbox-order-only-flexitems.html	inline-whitespace	a block container: replacing the newline and spaces between the last two spans by one space makes it identical to its reference, and the first gap does not matter
