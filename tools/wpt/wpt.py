@@ -21,6 +21,10 @@ rendered by the harness's renderer at 800 by 600 and compared pixel for pixel (w
 score and sets no threshold. A test that cannot be run here stays in the denominator, under its cause.
 
     wpt.py --render PROGRAM --fonts DIR [--root third_party/wpt] [--out FILE] [--jobs N] [PATH...]
+
+Two rulings give a failing test the cause that is not the painter's or layout's: an XHTML test whose markup has a self-closing
+element that is not void (`<div/>`), which this harness parses as HTML and so nests (`xhtml-as-html`); and the tests of
+tools/wpt/triage.tsv (test, cause, why), read at each run. An entry whose test does not fail is stale, and fails the run.
 """
 import argparse
 import collections
@@ -113,6 +117,9 @@ def render(args, path, out):
     layout = re.findall(r"^render: layout refuses (\S+?):? (.*)$", errors, re.M)
     if layout:
         return "refused-layout", "%s: %s" % layout[0]
+    unbuilt = re.findall(r"^render: layout cannot go on without (.*)$", errors, re.M)
+    if unbuilt:
+        return "refused-layout", unbuilt[0]
     lines = [x for x in errors.splitlines() if x.strip()]
     return "error", lines[-1][-200:] if lines else "exit %d" % done.returncode
 
@@ -138,6 +145,44 @@ def difference(a, b):
 
 def uniform(picture):
     return picture == picture[:4] * (len(picture) // 4)
+
+
+VOID = "area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr"
+SELF_CLOSED = re.compile(r"<(?!(?:%s)\b)[A-Za-z][\w:-]*\b[^<>]*/>" % VOID)
+
+
+def xhtml_as_html(path, text):
+    """Whether the test is XHTML with a self-closing element that is not void, which the HTML parser leaves open."""
+    return path.endswith((".xht", ".xhtml")) and SELF_CLOSED.search(re.sub(r"<!--.*?-->", "", text, flags=re.S)) is not None
+
+
+def read_triage(path):
+    """{test: (cause, why)} from the rulings file (tab-separated; `#` lines are comments)."""
+    table = {}
+    for line in read(path).splitlines():
+        if line.strip() and not line.startswith("#"):
+            test, cause, why = (line.split("\t") + ["", ""])[:3]
+            table[test] = (cause, why)
+    return table
+
+
+def rule(args, results, table, paths):
+    """(results, [stale rulings]): a failing or timed-out test takes its ruled cause."""
+    out, stale, seen = [], [], {}
+    for path, verdict, detail in results:
+        seen[path] = verdict
+        if verdict in ("fail", "timeout") and path in table:
+            out.append((path, table[path][0], "%s (%s)" % (table[path][1], detail)))
+        elif verdict in ("fail", "timeout") and xhtml_as_html(path, read(os.path.join(args.root, path))):
+            out.append((path, "xhtml-as-html", "%s (%s)" % (verdict, detail)))
+        else:
+            out.append((path, verdict, detail))
+    for test, (cause, _) in sorted(table.items()):
+        if test in seen and seen[test] not in ("fail", "timeout"):
+            stale.append("%s is ruled %s and is %s" % (test, cause, seen[test]))
+        elif test not in seen and any(test == t or test.startswith(t.rstrip("/") + "/") for t in paths):
+            stale.append("%s is ruled %s and was not found" % (test, cause))
+    return out, stale
 
 
 def run_test(args, path, tmp):
@@ -201,6 +246,9 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
             results = list(pool.map(lambda p: run_test(args, p, tmp), tests))
+    results, stale = rule(args, results, read_triage(os.path.join(HERE, "triage.tsv")), paths)
+    for why in stale:
+        print("wpt: stale ruling: %s" % why, file=sys.stderr)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as handle:
             handle.writelines("%s\t%s\t%s\n" % (r[1], r[0], r[2].replace("\t", " ")) for r in results)
@@ -213,6 +261,8 @@ def main():
         print("wpt: %-24s %4d of %4d pass" % (directory, counts["pass"], n))
     print("wpt: %d of %d reftests pass (%.1f%%); %s" % (total["pass"], len(results), 100.0 * total["pass"] / len(results),
           ", ".join("%d %s" % (v, k) for k, v in total.most_common() if k != "pass")))
+    if stale:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

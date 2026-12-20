@@ -417,6 +417,15 @@ static void layout_refused(void * user, const GLAY_Refusal * r) {
   if (!g_die_quiet) fprintf(stderr, "render: layout refuses %s (step %s)\n", r && r->feature ? r->feature : "(unnamed)", r && r->step ? r->step : "?");
 }
 
+/* A layout that failed. One that fails by name for a feature a later step builds (a measure has no way to report a refusal and
+   go on) is said as a refusal, which tools/wpt/wpt.py reads as layout's, with the step. */
+static _Noreturn void layout_failed(const char * case_path, GLAY_Result result, const GLAY_Error * error) {
+  if (result == GLAY_ERR_UNSUPPORTED && error->field && !g_die_quiet) {
+    fprintf(stderr, "render: layout cannot go on without %s\n", error->field);
+  }
+  die(case_path, error->message ? error->message : "layout failed");
+}
+
 /* The wider surface a case asks for (pixel-target): its pixels are numbers of that space, which is what the case's reference draws. */
 static int g_target = GLAYPAINT_TARGET_SRGB;
 
@@ -630,8 +639,11 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     pg->env.scrollbar_thin_thickness = glay_unit_from_raw((int64_t)(thin_px * 64), &clamped);
   }
   pg->env.device_pixel_ratio = pg->dpr;
-  if (glay_context_layout(pg->context, &pg->env, &pg->result, &pg->error) != GLAY_OK) {
-    die(case_path, pg->error.message ? pg->error.message : "layout failed");
+  {
+    GLAY_Result laid = glay_context_layout(pg->context, &pg->env, &pg->result, &pg->error);
+    if (laid != GLAY_OK) {
+      layout_failed(case_path, laid, &pg->error);
+    }
   }
   g_rv_live = rv_resolve(pg->context, pg->result, case_path);
   if (g_rv_live && g_rv_layout_after) {
@@ -640,8 +652,11 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
        position-visibility there, and what the painter shifts is then nothing, for layout remembers the positions. */
     glay_layout_result_unref(pg->result);
     pg->result = NULL;
-    if (glay_context_layout(pg->context, &pg->env, &pg->result, &pg->error) != GLAY_OK) {
-      die(case_path, pg->error.message ? pg->error.message : "layout failed");
+    {
+      GLAY_Result laid = glay_context_layout(pg->context, &pg->env, &pg->result, &pg->error);
+      if (laid != GLAY_OK) {
+        layout_failed(case_path, laid, &pg->error);
+      }
     }
   }
   if (g_layout_refusals) {
