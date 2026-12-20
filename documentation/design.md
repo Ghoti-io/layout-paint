@@ -907,6 +907,9 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. The score has no threshold and is not a gate. It compares the
 painter with itself over two ways of writing one picture: a pass is not a comparison with a browser.
 
+The directories include `css-flexbox`, `css-grid`, `css-align`, `css-gaps` and `css-sizing`, for flex, grid and gap
+decorations; the figures below were measured before those five were added, and cover the others.
+
 Measured 2026-12-17 at commit `a3eba6b15a620643949764bbf404896b3cd5f2ce`: **2503 of 3826 reftests pass (65.4%)**. A Japanese face of the fetched checkout
 stands after whatever a page names, so that CJK text is not one missing glyph.
 
