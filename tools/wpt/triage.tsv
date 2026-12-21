@@ -16,6 +16,9 @@
 #   xhtml-as-html     the test is XHTML, whose table parts outside a table the HTML parser of this harness drops
 #                     before it (one paragraph reproduces it: "X <span style=margin-right:-1px>X</span>" in 59px of 20px Ahem)
 #   browsers-against-text  layout does what the specification says, and both pinned browsers and the test do otherwise
+#   vertical-text-fraction  text in a vertical line is drawn a fifth of a pixel off the pixel grid along the line, so a row of
+#                     pixels at one end of each glyph differs by up to 51 levels; layout's boxes are both pinned browsers'. A
+#                     page of absolutely positioned vertical blocks, no grid, differs by the same pixels
 #   text-subpixel     layout's boxes are Chromium's, at thirds of a pixel; the painter draws the text there and not on a whole
 #                     pixel
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
@@ -39,3 +42,10 @@ css/css-flexbox/alignment/flex-align-baseline-column-vert-rl-rtl-wrap-reverse.ht
 compat/webkit-box-blockify.html	wpt-wrong	both pinned browsers leave an inline child of a legacy box inline, in an anonymous item, so its background covers one line, not the box
 compat/webkit-box-rtl-flex.html	wpt-wrong	a legacy box grows its items from their content widths, as both pinned browsers do, so the glyphs A and B give unequal halves where the reference has equal ones (with one glyph in both, the pair matches)
 css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-002.html	text-subpixel	space-evenly puts the rows at thirds of a pixel
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-007.html	vertical-text-fraction	70 pixels, all in such rows
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-008.html	vertical-text-fraction	194 pixels: such rows, and space-evenly puts the columns at thirds of a pixel
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-009.html	vertical-text-fraction	40 pixels, all in such rows
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-010.html	vertical-text-fraction	70 pixels, all in such rows
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-011.html	vertical-text-fraction	70 pixels, all in such rows
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-012.html	vertical-text-fraction	30 pixels, all in such rows
+css/css-grid/alignment/grid-baseline-align-cycles-001.html	vertical-text-fraction	the orthogonal items' X, which the reference sets upright
