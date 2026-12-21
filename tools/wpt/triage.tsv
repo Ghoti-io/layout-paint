@@ -1,8 +1,8 @@
 # Reftests of the pinned web-platform-tests set that fail for a reason that is not the painter's or layout's, ruled here
 # (tools/wpt/wpt.py reads it; an entry whose test does not fail is stale and fails the run).
 # Columns, tab-separated: test, cause, why.
-#   caller-replaced   a replaced element (canvas, select, object, a form control) whose size the caller supplies, and the
-#                     harness (tools/pixels) supplies those of its own images only
+#   caller-replaced   a replaced element (select, object, a form control) whose size the caller supplies, and the harness
+#                     (tools/pixels) supplies those of its own images and canvases only
 #   no-editing-model  an empty editable box reserves a line, which HTML editing and no pinned text of layout defines
 #   text-fraction     the text's advance is not a multiple of 1/64 px: the test and its reference place the same text at positions
 #                     that differ by under 1/64 px (a flex item's fit-content width against an inline run), so a pixel differs by up
@@ -17,8 +17,6 @@
 #                     the intrinsic-size pass (step 6.4)
 #   xhtml-as-html     the test is XHTML, whose table parts outside a table the HTML parser of this harness drops
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
-css/css-flexbox/percentage-heights-020.html	caller-replaced	a canvas
-css/css-flexbox/percentage-heights-024.html	caller-replaced	a canvas
 css/css-flexbox/select-element-zero-height-002.html	caller-replaced	a select
 css/css-flexbox/flexbox-anonymous-items-001.html	text-fraction	42 pixels at up to 4 levels, all text pixels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 17 pixels at up to 4 levels
 css/css-flexbox/flexbox_first-line.html	text-fraction	1376 pixels at up to 5 levels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 48 and 66 pixels at up to 4 levels
@@ -30,3 +28,7 @@ css/css-align/abspos/align-self-static-position-004.html	static-position-inline-
 css/css-align/abspos/align-self-static-position-007.html	static-position-inline-rect	the same with the self- keywords
 css/css-align/blocks/justify-self-block-in-inline-002.html	block-in-inline-parent	the block takes its containing block's `justify-items: right` where the inline box between them has none
 css/css-align/abspos/align-self-stretch-auto-margins-aspect-ratio.html	aspect-ratio-percentage	the box is 50 px wide (its min-width) where the ratio and the 100% height of the stretched 100 px make it 100
+css/css-flexbox/flexbox-baseline-align-self-baseline-horiz-001.html	text-fraction	337 pixels at up to 11 levels (text made transparent in the test and its reference: identical; both set in Ahem: identical)
+css/css-flexbox/flexbox-baseline-multi-item-horiz-001a.html	text-fraction	18 pixels at up to 4 levels (text made transparent: identical; set in Ahem: identical)
+css/css-flexbox/flexbox-baseline-multi-item-horiz-001b.html	text-fraction	18 pixels at up to 4 levels (text made transparent: identical; set in Ahem: identical)
+css/css-flexbox/aspect-ratio-intrinsic-size-001.html	aspect-ratio-percentage	the inline-flex container's width is its item's max-content contribution, in which the canvas's 100% height has no basis, so it is 10 px where the stretched item gives the canvas 100; with `width: 100px` on the container the page is identical to its reference (the intrinsic-size pass, step 6.4)

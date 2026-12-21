@@ -386,6 +386,32 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
     out->has_natural_ratio = false;
     return GLAY_OK;
   }
+  if (local && strcmp(local, "canvas") == 0) {
+    /* HTML, "canvas": its bitmap's size is its `width` and `height` attributes, 300 by 150 where they are missing or invalid; the page
+       draws nothing on it here, so it paints as the transparent bitmap it starts as. */
+    double w = 300, h = 150, v;
+    char * end;
+    size_t n = 0;
+    const char * a;
+    *is_replaced = true;
+    if ((a = ri_attribute(element, "width", &n)) && n && n < 16) {
+      char t[16];
+      memcpy(t, a, n);
+      t[n] = '\0';
+      v = strtod(t, &end);
+      w = *end == '\0' && v >= 0 ? v : 300;
+    }
+    if ((a = ri_attribute(element, "height", &n)) && n && n < 16) {
+      char t[16];
+      memcpy(t, a, n);
+      t[n] = '\0';
+      v = strtod(t, &end);
+      h = *end == '\0' && v >= 0 ? v : 150;
+    }
+    ri_describe_natural(w, h, w > 0 && h > 0 ? w / h : 0, out);
+    out->has_natural_width = out->has_natural_height = true;
+    return GLAY_OK;
+  }
   if (!local || strcmp(local, "img") != 0) {
     return GLAY_OK;
   }
