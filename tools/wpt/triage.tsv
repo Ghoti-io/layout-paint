@@ -38,6 +38,4 @@ css/css-flexbox/alignment/flex-align-baseline-column-vert-lr-rtl-wrap-reverse.ht
 css/css-flexbox/alignment/flex-align-baseline-column-vert-rl-rtl-wrap-reverse.html	column-baseline-fallback	expects self-start for a vertical rtl column under wrap-reverse; layout keeps cross-start, as Firefox does and as both pinned browsers do in horizontal columns
 compat/webkit-box-blockify.html	wpt-wrong	both pinned browsers leave an inline child of a legacy box inline, in an anonymous item, so its background covers one line, not the box
 compat/webkit-box-rtl-flex.html	wpt-wrong	a legacy box grows its items from their content widths, as both pinned browsers do, so the glyphs A and B give unequal halves where the reference has equal ones (with one glyph in both, the pair matches)
-css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-1.html	browsers-against-text	CSS Grid 2 #grid-item-sizing: normal stretches a replaced item with no natural size, as an svg with no dimensions is; the browsers leave it 300 by 150
 css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-002.html	text-subpixel	space-evenly puts the rows at thirds of a pixel
-css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height-002.html	browsers-against-text	CSS Grid 2 12.7 sizes fr rows of an automatic height once; the browsers size them again with that height
