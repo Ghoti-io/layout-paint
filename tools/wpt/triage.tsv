@@ -7,14 +7,11 @@
 #   text-fraction     the text's advance is not a multiple of 1/64 px: the test and its reference place the same text at positions
 #                     that differ by under 1/64 px (a flex item's fit-content width against an inline run), so a pixel differs by up
 #                     to 7 levels of 255; with a font whose advances are whole pixels the pair is identical
-#                     space with the letter after it is lost (layout-inline's; one paragraph reproduces it)
 #   static-position-inline-rect  the static-position rectangle of a block-level absolutely positioned box in an inline box is as
 #                     wide as the containing block here, where the tentative test (csswg-drafts issue 12121) has it zero wide
-#                     that block's own `justify-items` reaches it where the specification passes the inline box's (normal)
 #   aspect-ratio-percentage  an automatic size that goes through an aspect ratio and a percentage of a definite size, which is
 #                     the intrinsic-size pass (step 6.4)
 #   xhtml-as-html     the test is XHTML, whose table parts outside a table the HTML parser of this harness drops
-#                     before it (one paragraph reproduces it: "X <span style=margin-right:-1px>X</span>" in 59px of 20px Ahem)
 #   browsers-against-text  layout does what the specification says, and both pinned browsers and the test do otherwise
 #   vertical-text-fraction  text in a vertical line is drawn a fifth of a pixel off the pixel grid along the line, so a row of
 #                     pixels at one end of each glyph differs by up to 51 levels; layout's boxes are both pinned browsers'. A
