@@ -261,6 +261,8 @@ def main():
         print("wpt: %-24s %4d of %4d pass" % (directory, counts["pass"], n))
     print("wpt: %d of %d reftests pass (%.1f%%); %s" % (total["pass"], len(results), 100.0 * total["pass"] / len(results),
           ", ".join("%d %s" % (v, k) for k, v in total.most_common() if k != "pass")))
+    if args.paths:
+        print("wpt: PARTIAL run, only %s: not the score of the directories" % " ".join(args.paths))
     if stale:
         sys.exit(1)
 

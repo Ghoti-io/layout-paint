@@ -909,6 +909,9 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. The score has no threshold and is not a gate. It compares the
 painter with itself over two ways of writing one picture: a pass is not a comparison with a browser.
 
+`make wpt-score WPT_PAGES='css/css-grid css/css-flexbox/x.html'` runs only those tests or directories: the run says that it
+is partial and writes `wpt-results-partial.tsv`, and its figures are not the score.
+
 The directories include `css-flexbox`, `css-grid`, `css-align`, `css-gaps` and `css-sizing`, for flex, grid and gap
 decorations; the figures below were measured before those five were added, and cover the others.
 
