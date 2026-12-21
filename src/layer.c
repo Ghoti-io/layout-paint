@@ -947,7 +947,36 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     pic.h = box.r.h;
     pic.ratio = box.r.w / box.r.h;
   }
-  if (!(box.r.w > 0 && box.r.h > 0) || !(pic.w > 0 && pic.h > 0)) {
+  if (!(box.r.w > 0 && box.r.h > 0)) {
+    glaypaint__picture_release(s, &pic);
+    return GLAYPAINT_OK;
+  }
+  if (pic.kind == GLAYPAINT_PIC_SVG && !(pic.w > 0 && pic.h > 0)) {
+    /* An SVG image with one natural side or none (`width` alone, a `viewBox` alone) has a concrete object size by CSS Images 3, 5.3:
+       a natural side with a ratio gives the other; a ratio alone is the default object size (the content box) contained by the
+       ratio; nothing at all is the default object size. The element's box was sized by layout from the same data, so the two agree. */
+    const bool ratio = pic.has_ratio && pic.ratio > 0;
+    if (pic.w > 0 && ratio) {
+      pic.h = pic.w / pic.ratio;
+    }
+    else if (pic.h > 0 && ratio) {
+      pic.w = pic.h * pic.ratio;
+    }
+    else if (ratio) {
+      const bool by_height = box.r.w > box.r.h * pic.ratio;
+      pic.h = by_height ? box.r.h : box.r.w / pic.ratio;
+      pic.w = by_height ? box.r.h * pic.ratio : box.r.w;
+    }
+    else {
+      pic.w = pic.w > 0 ? pic.w : box.r.w;
+      pic.h = pic.h > 0 ? pic.h : box.r.h;
+      pic.ratio = pic.w / pic.h;
+    }
+    if (!(pic.ratio > 0)) {
+      pic.ratio = pic.w / pic.h;
+    }
+  }
+  if (!(pic.w > 0 && pic.h > 0)) {
     glaypaint__picture_release(s, &pic);
     return GLAYPAINT_OK;
   }

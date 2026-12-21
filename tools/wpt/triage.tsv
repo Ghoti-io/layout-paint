@@ -15,9 +15,6 @@
 #                     that block's own `justify-items` reaches it where the specification passes the inline box's (normal)
 #   aspect-ratio-percentage  an automatic size that goes through an aspect ratio and a percentage of a definite size, which is
 #                     the intrinsic-size pass (step 6.4)
-#   svg-undecoded     an <img> whose source is an SVG data URI: the harness (tools/pixels) decodes raster images only, so the
-#                     image has no natural size or ratio and draws as its background, red; the layout of the same image decoded
-#                     (a viewBox, a width) is checked against both pinned browsers in layout's corpus (flex-replaced-items)
 #   xhtml-as-html     the test is XHTML, whose table parts outside a table the HTML parser of this harness drops
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
 css/css-flexbox/percentage-heights-020.html	caller-replaced	a canvas
@@ -33,10 +30,3 @@ css/css-align/abspos/align-self-static-position-004.html	static-position-inline-
 css/css-align/abspos/align-self-static-position-007.html	static-position-inline-rect	the same with the self- keywords
 css/css-align/blocks/justify-self-block-in-inline-002.html	block-in-inline-parent	the block takes its containing block's `justify-items: right` where the inline box between them has none
 css/css-align/abspos/align-self-stretch-auto-margins-aspect-ratio.html	aspect-ratio-percentage	the box is 50 px wide (its min-width) where the ratio and the 100% height of the stretched 100 px make it 100
-css/css-flexbox/flex-aspect-ratio-img-column-013.html	svg-undecoded	data:image/svg+xml source
-css/css-flexbox/flex-aspect-ratio-img-column-014.html	svg-undecoded	data:image/svg+xml source
-css/css-flexbox/flex-aspect-ratio-img-column-015.html	svg-undecoded	data:image/svg+xml source
-css/css-flexbox/flex-aspect-ratio-img-row-008.html	svg-undecoded	data:image/svg+xml source
-css/css-flexbox/flex-aspect-ratio-img-row-009.html	svg-undecoded	data:image/svg+xml source
-css/css-flexbox/flex-aspect-ratio-img-row-010.html	svg-undecoded	data:image/svg+xml source
-css/css-flexbox/flex-aspect-ratio-img-row-011.html	svg-undecoded	data:image/svg+xml source

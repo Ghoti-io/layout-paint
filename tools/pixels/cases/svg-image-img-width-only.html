@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-img-width-only</title>
+<meta name="spec" content="css-images-3 §default-sizing">
+<meta name="assert" content="An img whose SVG has a width, a viewBox and no height has a natural width and a ratio: it is drawn at that width and the height the ratio makes of it, in flow and as a flex item that stretches to a taller line.">
+<meta name="pixel-image" content="width-only.svg 48a8fdfeea02e71d39c8a4c6a76ef0e6b89c158d18bdb6d68fb7272b217daeed">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; left: 20px; top: 20px; width: 150px; display: flex; }
+img { display: block; }
+.b { top: 80px; }
+.b img { height: 40px; }
+</style>
+<div><img src="/images/width-only.svg" alt=""></div>
+<div class="b"><img src="/images/width-only.svg" alt=""></div>

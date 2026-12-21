@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-img-ratio-only</title>
+<meta name="spec" content="css-images-3 §the-object-fit">
+<meta name="spec" content="css-images-3 §default-sizing">
+<meta name="assert" content="An img whose SVG has a viewBox and no size has no natural size, only a ratio: with a height given, it is drawn that tall and as wide as the ratio makes it.">
+<meta name="pixel-image" content="ratio.svg c2dae866b68854f7479f46eabbdd10e3ab5eb7f79271f193208fb949abecdb1c">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img { position: absolute; left: 20px; top: 20px; height: 40px; }
+</style>
+<img src="/images/ratio.svg" alt="">

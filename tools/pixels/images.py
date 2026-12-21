@@ -63,7 +63,7 @@ NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-
          "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png",
          "frame-12x12.png",
          "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png", "pq-8x8.png",
-         "both.svg", "ratio.svg", "fixed.svg", "defs.svg", "cmyk.jpg")
+         "both.svg", "ratio.svg", "width-only.svg", "fixed.svg", "defs.svg", "cmyk.jpg")
 
 
 # A 40 by 20 baseline CMYK JPEG with no profile, four vertical stripes of ten: cyan 200, magenta 200, yellow 200, and
@@ -252,7 +252,7 @@ def svg(attributes):
 MAKERS = {"anim-cover-4x4.png": lambda: animated(True), "anim-plain-4x4.png": lambda: animated(False), "nine-12x12.png": nine, "quad-8x6.png": quad, "wide-12x4.png": lambda: bands(12, 4, True), "tall-4x12.png": lambda: bands(4, 12, False),
           "tile-4x4.png": tile, "dot-1x1.png": dot, "alpha-8x8.png": alpha, "frame-12x12.png": frame, "ramp-16x16.png": ramp, "turned-6x4.png": turned,
           "dense-300x2.png": dense, "rgb16-4x4.png": rgb16,
-          "cmyk.jpg": base64.b64decode(CMYK_JPEG)}
+          "cmyk.jpg": lambda: base64.b64decode(CMYK_JPEG)}
 
 
 def patches(depth=8, extra=()):
@@ -319,6 +319,7 @@ MAKERS.update({
                          '<mask id="m" maskContentUnits="objectBoundingBox"><rect width="0.5" height="1" fill="#fff"/></mask></svg>\n').encode(),
     "both.svg": lambda: svg('width="40" height="20" viewBox="0 0 40 20"'),
     "ratio.svg": lambda: svg('viewBox="0 0 40 20"'),
+    "width-only.svg": lambda: svg('width="40" viewBox="0 0 40 20"'),
     "fixed.svg": lambda: svg('width="40" height="20"'),
 })
 
