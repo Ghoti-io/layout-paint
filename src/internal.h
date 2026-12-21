@@ -59,6 +59,9 @@ typedef struct GLAYPAINT_Props {
   GMARK_CSS_Property_Id overflow_x, overflow_y;
   GMARK_CSS_Property_Id backface_visibility, perspective;
   GMARK_CSS_Property_Id print_color_adjust, appearance, accent_color, text_shadow;
+  GMARK_CSS_Property_Id rule_width[2], rule_style[2], rule_color[2], rule_break[2], rule_items[2]; ///< By GLAY_GapAxis: `column-rule-*`, `row-rule-*`.
+  GMARK_CSS_Property_Id rule_inset[2][2][2]; ///< [axis][cap, junction][start, end].
+  GMARK_CSS_Property_Id rule_overlap;
 } GLAYPAINT_Props;
 
 /** One row of the table of what is not drawn yet (refused.inc), with the property's id in the registry. */

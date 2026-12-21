@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-dotted</title>
+<meta name="spec" content="css-gaps-1 §column-row-rule-style">
+<meta name="assert" content="The dots and dashes of a rule fill the length of each of its segments as those of a border fill a side.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="610 190">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.g { position: absolute; display: grid; gap: 10px; grid-template: 30px 30px / 40px 40px 40px; }
+</style>
+<div class=g style="left:10px;top:10px;column-rule:4px dashed #06c"></div><div class=g style="left:160px;top:10px;row-rule:6px dotted #06c"></div><div class=g style="left:310px;top:10px;column-rule:10px dotted #06c"></div><div class=g style="left:460px;top:10px;row-rule:8px dashed #06c"></div><div class=g style="left:10px;top:100px;column-rule:5px dotted #06c;rule-break:intersection"></div><div class=g style="left:160px;top:100px;row-rule:7px dotted #06c;rule-break:intersection"></div><div class=g style="left:310px;top:100px;row-rule:2px dashed #06c;rule-break:intersection"></div><div class=g style="left:460px;top:100px;column-rule:6px dashed #06c;rule-break:intersection"></div>

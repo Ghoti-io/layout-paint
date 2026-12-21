@@ -1,0 +1,5 @@
+<!doctype html><style>i{background:#ccc}.g{display:grid;gap:3px;grid-template:repeat(40,2px)/repeat(40,2px)}</style>
+<div class=g style="rule:1px dotted;rule-break:intersection;rule-inset:overlap-join;rule-color:repeat(2147483647,red,blue),repeat(auto,lime),tan"><i style="grid-area:2/2/9/30"></i></div>
+<div class=g style="rule:1e30px dashed red;rule-inset:-1e30px;column-rule-style:repeat(auto,double,groove)"></div>
+<div style="display:flex;flex-wrap:wrap-reverse;gap:1e9px 0;width:30px;rule:9px ridge;rule-break:intersection;rule-inset:-200% calc(50% + 1e20px)/overlap-join 1px"><i>a</i><i>b</i><i style="margin:-99px">c</i><i>d</i></div>
+<div class=g style="gap:0;transform:rotateX(60deg);rule:5px double #0008;rule-visibility-items:between;column-rule-width:repeat(999999999,1px),repeat(999999999,2px)"><i></i><i></i></div>

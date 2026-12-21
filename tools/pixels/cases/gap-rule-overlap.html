@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-overlap</title>
+<meta name="spec" content="css-gaps-1 §overlap">
+<meta name="assert" content="The row rules are over the column rules, or under them.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="400 160">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.g { position: absolute; display: grid; gap: 20px; grid-template: repeat(3, 30px) / repeat(4, 30px); }
+.g { column-rule: 8px solid red; row-rule: 8px solid blue; }
+#a { left: 10px; top: 10px; }
+#b { left: 210px; top: 10px; rule-overlap: column-over-row; }
+</style>
+<div class=g id=a></div><div class=g id=b></div>

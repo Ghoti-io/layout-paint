@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-forced-colors</title>
+<meta name="spec" content="css-gaps-1 §column-row-rule-color">
+<meta name="spec" content="css-color-adjust-1 §forced-colors-properties">
+<meta name="assert" content="In forced colors mode a rule's color is the system's, as a border's is.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="200 160">
+<meta name="forced-colors" content="light">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.g { position: absolute; display: grid; gap: 20px; grid-template: repeat(3, 30px) / repeat(4, 30px); }
+#a { left: 10px; top: 10px; rule: 6px solid red; border: 3px solid blue; }
+</style>
+<div class=g id=a><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>

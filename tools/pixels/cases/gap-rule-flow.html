@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-flow</title>
+<meta name="spec" content="css-gaps-1 §gap-decorations">
+<meta name="spec" content="css-writing-modes-4 §logical-to-physical">
+<meta name="assert" content="The rules follow the container's direction and writing mode: the list, the insets and the axis they run along.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="600 200">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.g { position: absolute; display: grid; gap: 20px; grid-template: repeat(3, 30px) / repeat(4, 30px); }
+.g { grid-template: 20px 30px 40px / 20px 30px 40px; column-rule-style: solid; column-rule-color: red, green; column-rule-width: 2px, 8px; row-rule-style: solid; row-rule-color: blue, black; row-rule-width: 6px, 2px; column-rule-inset: 0px 10px; row-rule-inset: 0px 20px; }
+#a { left: 10px; top: 10px; direction: rtl; }
+#b { left: 160px; top: 10px; writing-mode: vertical-rl; }
+#c { left: 310px; top: 10px; writing-mode: vertical-lr; }
+#d { left: 460px; top: 10px; writing-mode: vertical-rl; direction: rtl; }
+</style>
+<div class=g id=a><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class=g id=b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class=g id=c><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class=g id=d><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>

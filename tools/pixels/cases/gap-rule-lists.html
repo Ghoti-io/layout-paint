@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-lists</title>
+<meta name="spec" content="css-gaps-1 §lists-repeat">
+<meta name="spec" content="css-gaps-1 §column-row-rule-color">
+<meta name="spec" content="css-gaps-1 §column-row-rule-style">
+<meta name="spec" content="css-gaps-1 §column-row-rule-width">
+<meta name="assert" content="A gap takes the value of its place in the list, the list repeating; an auto repeater takes what the entries before and after it leave.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="400 300">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.g { position: absolute; display: grid; gap: 20px; grid-template: repeat(3, 30px) / repeat(4, 30px); }
+#a { left: 10px; top: 10px; column-rule-style: solid; column-rule-width: 2px, 8px; column-rule-color: red, green, blue; row-rule: 4px solid #cc0; }
+#b { left: 210px; top: 10px; column-rule-style: solid, none; column-rule-width: 6px; column-rule-color: #a0a; row-rule-style: none, solid; row-rule-width: 6px; row-rule-color: teal; }
+#c { left: 10px; top: 160px; grid-template: 30px 30px / repeat(8, 20px); gap: 10px; column-rule-style: solid; column-rule-width: 4px; column-rule-color: red, repeat(auto, green, blue), black; row-rule-style: solid; row-rule-width: 2px; row-rule-color: repeat(2, orange); }
+#d { left: 260px; top: 160px; grid-template: 30px 30px / repeat(5, 16px); gap: 10px; column-rule-style: solid; column-rule-width: repeat(2, 2px, 6px), 10px; column-rule-color: navy; }
+</style>
+<div class=g id=a><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class=g id=b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class=g id=c><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class=g id=d><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>

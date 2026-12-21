@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-painting</title>
+<meta name="spec" content="css-gaps-1 §gap-decorations">
+<meta name="assert" content="Rules are painted over the container's background and borders and under its items, are clipped by its overflow, scaled by its zoom, and gone with its visibility.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="600 160">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.g { position: absolute; display: grid; gap: 20px; grid-template: repeat(3, 30px) / repeat(4, 30px); }
+.f { position: absolute; display: flex; flex-wrap: wrap; gap: 20px; }
+.f > i { width: 40px; height: 30px; }
+.g, .f { rule: 6px solid red; row-rule-color: blue; }
+#a { left: 20px; top: 20px; grid-template: 30px 30px / 30px 30px; border: 5px solid #000; padding: 5px; background: #eee; column-rule-inset: -20px; row-rule-inset: -20px; }
+#a > i { margin: -9px; background: orange; }
+#b { left: 170px; top: 10px; width: 100px; height: 60px; border: 5px solid #000; overflow: hidden; column-rule-inset: -20px; row-rule-inset: -20px; }
+#c { left: 300px; top: 10px; width: 100px; zoom: 1.5; left: 200px; column-rule-width: 3px; }
+#d { left: 480px; top: 10px; width: 100px; visibility: hidden; }
+#e { left: 480px; top: 10px; width: 100px; opacity: .5; rule-color: currentcolor; color: green; }
+#e > b { position: absolute; z-index: -1; left: 0; top: 0; width: 60px; height: 60px; background: orange; }
+</style>
+<div class=g id=a><i></i><i></i><i></i><i></i></div><div class=f id=b><i></i><i></i><i></i><i></i></div><div class=f id=c><i></i><i></i><i></i><i></i></div><div class=f id=d><i></i><i></i><i></i><i></i></div><div class=f id=e><i></i><i></i><i></i><i></i><b></b></div>

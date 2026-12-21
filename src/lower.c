@@ -35,6 +35,7 @@
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "dash.h"
+#include "gaps.h"
 #include "internal.h"
 #include "scroll.h"
 #include "paintimg.h"
@@ -185,6 +186,7 @@ typedef struct Ctx {
   Aff area_map;            ///< And the map it is drawn through.
   bool ring_clipped; ///< The clip of a shaped box's border area is pushed around its dots and dashes.
   size_t items_made;
+  uint64_t rule_work; ///< Segments of gaps looked at for rules (gaps.h).
 
   /* The chain. */
   Aff * map;              ///< Per node, the map of its content to the plane it is drawn in: scroll offsets, sticky shifts and the transforms of
@@ -1747,6 +1749,58 @@ static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const
   return GLAYPAINT_OK;
 }
 
+/**
+ * A rule: `rect` (device px, its edges whole) filled along its length in a border style, as a border side as thick as the rectangle is. It is what
+ * a gap decoration and a column rule draw; what laid the rectangle out is no matter to it.
+ */
+static GLAYPAINT_Result draw_rule(Ctx * c, Aff map, Rect rect, bool horizontal, BorderStyle style, const double rgba[4]) {
+  const int s = horizontal ? GLAYPAINT_TOP : GLAYPAINT_LEFT;
+  RRect outer;
+  Side sides[4];
+  memset(&outer, 0, sizeof outer);
+  memset(sides, 0, sizeof sides);
+  /* As in the collapsed borders of a table, whose sides belong to no one box either: inset is drawn as ridge, outset as groove. */
+  style = style == BS_INSET ? BS_RIDGE : style == BS_OUTSET ? BS_GROOVE : style;
+  if (rect.w <= 0 || rect.h <= 0) {
+    return GLAYPAINT_OK;
+  }
+  if ((style == BS_GROOVE || style == BS_RIDGE) && (horizontal ? rect.h : rect.w) <= 1) {
+    style = BS_SOLID; /* too thin for two tones: its own color */
+  }
+  if (style == BS_GROOVE || style == BS_RIDGE) {
+    /* Two bands of whole pixels, the first the wider where the width is odd. */
+    const double first = gmath_ceil((horizontal ? rect.h : rect.w) / 2);
+    Rect band[2] = {rect, rect};
+    if (horizontal) {
+      band[0].h = first;
+      band[1].y += first;
+      band[1].h -= first;
+    }
+    else {
+      band[0].w = first;
+      band[1].x += first;
+      band[1].w -= first;
+    }
+    for (int k = 0; k < 2; k++) {
+      double tone[4];
+      GLAYPAINT_Result r;
+      shade(rgba, (style == BS_GROOVE) == (k == 0), tone);
+      if ((r = draw_rule(c, map, band[k], horizontal, BS_SOLID, tone)) != GLAYPAINT_OK) {
+        return r;
+      }
+    }
+    return GLAYPAINT_OK;
+  }
+  outer.r = rect;
+  sides[s].style = style;
+  sides[s].w = horizontal ? rect.h : rect.w;
+  memcpy(sides[s].rgba, rgba, sizeof sides[s].rgba);
+  if (!side_visible(&sides[s])) {
+    return GLAYPAINT_OK;
+  }
+  return style == BS_DOTTED || style == BS_DASHED ? run_stroke(c, map, &outer, sides, s, 1) : side_ring(c, map, &outer, sides, s);
+}
+
 static bool is_visible(Ctx * c, const GMARK_CSS_Computed_Style * style) {
   const GMARK_CSS_Value * v = gmark_css_computed_root(style, c->painter->props.visibility);
   return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");
@@ -3151,6 +3205,151 @@ static GLAYPAINT_Result highlight_wash(Ctx * c, const GLAYPAINT_Surface * surfac
 }
 
 
+/** One gap being drawn: where across the container its rule lies (device px, logical), and how. */
+typedef struct GapRule {
+  Ctx * c;
+  Aff map;
+  double x, y, w, h;       ///< The container's border box, unsnapped device px.
+  bool column;             ///< The rule runs along the block axis.
+  bool inline_horizontal, inline_reversed, block_reversed;
+  double low, high;        ///< Its two long edges, from the border box's start edge in the other axis.
+  BorderStyle style;
+  double rgba[4];
+} GapRule;
+
+static GLAYPAINT_Result gap_stretch(void * ctx, double start, double end) {
+  const GapRule * g = (const GapRule *)ctx;
+  const bool horizontal = g->column != g->inline_horizontal;
+  const double iw = g->inline_horizontal ? g->w : g->h, bw = g->inline_horizontal ? g->h : g->w;
+  double in[2] = {g->column ? g->low : start, g->column ? g->high : end}, bl[2] = {g->column ? start : g->low, g->column ? end : g->high};
+  double t;
+  Rect r;
+  if (g->inline_reversed) {
+    t = iw - in[0];
+    in[0] = iw - in[1];
+    in[1] = t;
+  }
+  if (g->block_reversed) {
+    t = bw - bl[0];
+    bl[0] = bw - bl[1];
+    bl[1] = t;
+  }
+  {
+    const double * px = g->inline_horizontal ? in : bl, * py = g->inline_horizontal ? bl : in;
+    r.x = glaypaint__snap(g->x + px[0]);
+    r.y = glaypaint__snap(g->y + py[0]);
+    r.w = glaypaint__snap(g->x + px[1]) - r.x;
+    r.h = glaypaint__snap(g->y + py[1]) - r.y;
+  }
+  return draw_rule(g->c, g->map, r, horizontal, g->style, g->rgba);
+}
+
+/** The rules in a container's gaps (CSS Gap Decorations 1). */
+static GLAYPAINT_Result draw_gaps(Ctx * c, const GLAY_PaintItem * it) {
+  const GLAY_FragmentGaps * gaps = it->fragment ? glay_fragment_gaps(it->fragment) : NULL;
+  const GMARK_CSS_Computed_Style * style = item_style(c, it);
+  const GLAYPAINT_Props * P = &c->painter->props;
+  const GLAYPAINT_Allocator * a = &c->painter->allocator;
+  GLAYPAINT_RuleList width[2], styles[2], color[2];
+  double * widths[2] = {NULL, NULL};
+  GLAYPAINT_RuleInput in;
+  GapRule rule;
+  GLAYPAINT_Result r;
+  if (!gaps || !style || glay_box_force_hidden(it->box) || !is_visible(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  memset(width, 0, sizeof width);
+  memset(styles, 0, sizeof styles);
+  memset(color, 0, sizeof color);
+  memset(&in, 0, sizeof in);
+  memset(&rule, 0, sizeof rule);
+  if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
+    return r;
+  }
+  in.gaps = gaps;
+  in.zoom = gmark_css_computed_effective_zoom(style);
+  in.dpr = c->dpr;
+  for (int x = 0; x < 2; x++) {
+    const GMARK_CSS_Value * brk = gmark_css_computed_root(style, P->rule_break[x]), * items = gmark_css_computed_root(style, P->rule_items[x]);
+    in.spec[x].brk = glaypaint__is_keyword(brk, "none")           ? GLAYPAINT_BREAK_NONE
+                     : glaypaint__is_keyword(brk, "intersection") ? GLAYPAINT_BREAK_INTERSECTION
+                                                                  : GLAYPAINT_BREAK_NORMAL;
+    in.spec[x].items = glaypaint__is_keyword(items, "all")       ? GLAYPAINT_ITEMS_ALL
+                       : glaypaint__is_keyword(items, "around")  ? GLAYPAINT_ITEMS_AROUND
+                       : glaypaint__is_keyword(items, "between") ? GLAYPAINT_ITEMS_BETWEEN
+                                                                 : GLAYPAINT_ITEMS_NORMAL;
+    for (int k = 0; k < 4; k++) {
+      in.spec[x].inset[k / 2][k % 2] = gmark_css_computed_root(style, P->rule_inset[x][k / 2][k % 2]);
+    }
+    if ((r = glaypaint__rule_list_read(a, gmark_css_computed_root(style, P->rule_width[x]), &width[x])) != GLAYPAINT_OK ||
+        (r = glaypaint__rule_list_read(a, gmark_css_computed_root(style, P->rule_style[x]), &styles[x])) != GLAYPAINT_OK ||
+        (r = glaypaint__rule_list_read(a, gmark_css_computed_root(style, P->rule_color[x]), &color[x])) != GLAYPAINT_OK) {
+      goto done;
+    }
+    if (!(widths[x] = a->calloc_fn(a->ctx, gaps->count[x] + 1, sizeof *widths[x]))) {
+      r = GLAYPAINT_ERR_OOM;
+      goto done;
+    }
+    for (size_t i = 0; i < gaps->count[x]; i++) {
+      const BorderStyle s = read_border_style(glaypaint__rule_list_at(&styles[x], i, gaps->count[x]));
+      if (s != BS_NONE && s != BS_HIDDEN &&
+          !glaypaint__read_length(glaypaint__rule_list_at(&width[x], i, gaps->count[x]), in.zoom, c->dpr, 0, &widths[x][i])) {
+        r = GLAYPAINT_ERR_INTERNAL;
+        goto done;
+      }
+    }
+    in.spec[x].width = widths[x];
+  }
+  {
+    const GMARK_CSS_Flow * flow = glay_fragment_flow(it->fragment);
+    const GMARK_CSS_Side is = gmark_css_flow_inline_side(flow, false), bs = gmark_css_flow_block_side(flow, false);
+    rule.c = c;
+    rule.map = c->map[it->node];
+    rule.x = unit_px(it->rect.x) * c->dpr;
+    rule.y = unit_px(it->rect.y) * c->dpr;
+    rule.w = unit_px(it->rect.width) * c->dpr;
+    rule.h = unit_px(it->rect.height) * c->dpr;
+    rule.inline_horizontal = is == GMARK_CSS_SIDE_LEFT || is == GMARK_CSS_SIDE_RIGHT;
+    rule.inline_reversed = is == GMARK_CSS_SIDE_RIGHT || is == GMARK_CSS_SIDE_BOTTOM;
+    rule.block_reversed = bs == GMARK_CSS_SIDE_RIGHT || bs == GMARK_CSS_SIDE_BOTTOM;
+  }
+  /* The axis drawn last is on top. */
+  const int first = glaypaint__is_keyword(gmark_css_computed_root(style, P->rule_overlap), "column-over-row") ? GLAY_GAP_ROW : GLAY_GAP_COLUMN;
+  for (int n = 0; n < 2; n++) {
+    const int x = n ? 1 - first : first;
+    for (size_t i = 0; i < gaps->count[x]; i++) {
+      const GLAY_LogicalRect * at = &gaps->gaps[x][i].rect;
+      const double from = unit_px(x == GLAY_GAP_COLUMN ? at->offset.inline_offset : at->offset.block_offset) * c->dpr;
+      const double middle = from + unit_px(x == GLAY_GAP_COLUMN ? at->size.inline_size : at->size.block_size) * c->dpr / 2;
+      bool ok;
+      if (widths[x][i] <= 0) {
+        continue;
+      }
+      if ((r = take_forced(c, it->box, style, P->rule_color[x], glaypaint__rule_list_at(&color[x], i, gaps->count[x]), rule.rgba, &ok)) != GLAYPAINT_OK) {
+        goto done;
+      }
+      if (!ok || rule.rgba[3] <= 0) {
+        continue;
+      }
+      rule.column = x == GLAY_GAP_COLUMN;
+      rule.low = middle - widths[x][i] / 2;
+      rule.high = middle + widths[x][i] / 2;
+      rule.style = read_border_style(glaypaint__rule_list_at(&styles[x], i, gaps->count[x]));
+      if ((r = glaypaint__rule_stretches(&in, (GLAY_GapAxis)x, i, c->painter->limits.max_items, &c->rule_work, gap_stretch, &rule)) != GLAYPAINT_OK) {
+        goto done;
+      }
+    }
+  }
+done:
+  for (int x = 0; x < 2; x++) {
+    glaypaint__rule_list_free(a, &width[x]);
+    glaypaint__rule_list_free(a, &styles[x]);
+    glaypaint__rule_list_free(a, &color[x]);
+    a->free_fn(a->ctx, widths[x]);
+  }
+  return r;
+}
+
 /** Report what `style` sets that the painter does not draw yet: every row of the table whose value is not the initial one. */
 static GLAYPAINT_Result sweep(Ctx * c, const GMARK_CSS_Computed_Style * style) {
   size_t mask, h;
@@ -4214,6 +4413,10 @@ static GLAYPAINT_Result plane_extent(Ctx * c, const GLAY_PaintItem * it) {
   if (!p || it->kind == GLAY_PAINT_CONTEXT_END || it->kind == GLAY_PAINT_CONTAINER_END || it->kind == GLAY_PAINT_OUTLINES || it->node >= c->node_count) {
     return GLAYPAINT_OK;
   }
+  if (it->kind == GLAY_PAINT_GAPS) {
+    p->unbounded = true; /* an inset may be any length, and a track may lie outside the container */
+    return GLAYPAINT_OK;
+  }
   if (style && it->kind != GLAY_PAINT_CANVAS) {
     bool text = it->kind == GLAY_PAINT_TEXT;
     if ((r = ink_reach(c, style, text, &reach, &p->unbounded)) != GLAYPAINT_OK) {
@@ -4725,7 +4928,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
         return r;
       }
       plane_enter(c, id);
-      if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT) &&
+      if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT) &&
           (r = plane_extent(c, it)) != GLAYPAINT_OK) {
         return r;
       }
@@ -4784,6 +4987,9 @@ static GLAYPAINT_Result walk(Ctx * c) {
         break;
       case GLAY_PAINT_DECORATIONS:
         r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);
+        break;
+      case GLAY_PAINT_GAPS:
+        r = outside(c, it->box) ? GLAYPAINT_OK : draw_gaps(c, it);
         break;
       case GLAY_PAINT_CONTENT:
         r = outside(c, it->box) ? GLAYPAINT_OK : draw_content(c, it);

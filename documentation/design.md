@@ -332,6 +332,29 @@ reorders: stacking is layout's, tested there.
   is not its initial one and whose row is still `refused` is reported, with the slice that owns it. `check-refusals` shows
   that a page using each of a set of such properties is refused by name and that a page using none is drawn.
 
+### 12.1 Gap decorations
+
+`column-rule-*` and `row-rule-*` are drawn in the gaps layout recorded in the container's fragment
+(`GLAY_PAINT_GAPS`; `<ghoti.io/layout/gaps.h>`), over the container's background and borders and under its items. Three parts, each
+knowing nothing of the one before it but its result:
+
+* **Lists** (`src/gaps.c`). The width, style and color of a gap are the entries its number picks from each list. A `repeat()` is
+  kept as one span with a count, so `repeat(1000000000, ...)` costs what it is written with. The entries after an auto repeater go
+  to the last gaps, from the first of those entries on when fewer gaps are left than entries.
+* **Stretches** (`src/gaps.c`). A gap is cut into the pieces its rule is drawn in: where an item lies across it, where
+  `rule-visibility-items` finds no item, and with `rule-break: intersection` at every junction but one that items lie across on
+  both sides. Each end is then moved by the inset of its kind, *junction* where another painted segment touches the crossing and
+  *cap* elsewhere. `overlap-join` reaches past the middle of the crossing by half the crossing rule's used width, which is zero
+  for a rule of style `none`, and is 0 at a cap. Between flex lines a crossing is made of the gaps of both lines, no one of which is
+  *the* crossing gap: pieces of a line's rule meet at its middle. What is looked at counts against `max_items`, because a
+  grid's rules broken at every crossing are as many as its cells.
+* **The rule** (`draw_rule()` in `src/lower.c`). A rectangle, a direction, a border style and a color, whatever laid it
+  out. Its edges are snapped to whole device pixels around the middle of the gap. Dots, dashes and double lines are a border side's; `inset` is drawn as
+  `ridge` and `outset` as `groove`, and the first of the two bands of a groove or ridge is the wider where the width is odd; one device pixel is drawn in the
+  rule's own color.
+
+Of the two pinned browsers only Chromium draws rules in flex and grid containers, so the cases (`gap-rule-*`) have its recordings alone.
+
 ## 13. Text
 
 A line's run is one text item in layout's paint list; the painter reads the run through the text accessor (the glyphs,

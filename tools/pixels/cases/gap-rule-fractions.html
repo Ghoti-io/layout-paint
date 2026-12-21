@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-fractions</title>
+<meta name="spec" content="css-gaps-1 §gap-decorations">
+<meta name="spec" content="css-gaps-1 §column-row-rule-width">
+<meta name="assert" content="A rule is centered in its gap and its edges are on whole device pixels; one wider than its gap is drawn whole, and one in a gap of no size is drawn.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="300 300">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.g { position: absolute; display: grid; column-rule: 3px solid red; row-rule: 2.5px solid blue; }
+#a { left: 10.3px; top: 10.4px; gap: 9.5px; grid-template: 20.3px 20px 20.7px / 40.6px 40px 40px; }
+#b { left: 160px; top: 10px; gap: 4px; grid-template: 20px 20px 20px / 20px 20px 20px; column-rule-width: 11px; row-rule-width: 7px; }
+#c { left: 10px; top: 150px; gap: 0; grid-template: 20px 20px 20px / 20px 20px 20px; }
+#d { left: 160px; top: 150px; width: 120px; height: 100px; gap: 5px; grid-template: 20px 20px 20px / 20px 20px 20px; place-content: space-between; row-rule-width: .4px; }
+</style>
+<div class=g id=a><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class=g id=b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class=g id=c><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class=g id=d><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>

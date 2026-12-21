@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-flex</title>
+<meta name="spec" content="css-gaps-1 §gap-segments">
+<meta name="spec" content="css-gaps-1 §break">
+<meta name="spec" content="css-gaps-1 §lists-repeat">
+<meta name="assert" content="Each flex line has its own column gaps, handed the list line after line, and the gap between two lines crosses those of both.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="640 290">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.f { position: absolute; display: flex; flex-wrap: wrap; gap: 20px; }
+.f > i { width: 40px; height: 30px; }
+.f { width: 180px; column-rule: 4px solid red; row-rule: 4px solid rgba(0, 0, 255, .5); }
+#a { left: 10px; top: 10px; column-rule-color: red, green, blue; }
+#b { left: 210px; top: 10px; rule-break: intersection; column-rule-inset: overlap-join; row-rule-inset: overlap-join; }
+#c { left: 410px; top: 10px; rule-break: intersection; column-rule-inset: 50%; row-rule-inset: 25%; }
+#d { left: 10px; top: 150px; flex-wrap: wrap-reverse; column-rule-color: red, green, blue; row-rule-width: 2px, 8px; }
+#e { left: 210px; top: 150px; flex-direction: row-reverse; column-rule-color: red, green, blue; row-rule-width: 2px, 8px; }
+#f { left: 410px; top: 150px; flex-direction: column; height: 130px; row-rule-color: red, green, blue; column-rule-width: 2px, 8px; }
+</style>
+<div class=f id=a><i></i><i style="width:56px"></i><i></i><i></i><i></i><i></i><i style="width:80px"></i></div><div class=f id=b><i></i><i style="width:56px"></i><i></i><i></i><i></i><i></i><i style="width:80px"></i></div><div class=f id=c><i></i><i style="width:56px"></i><i></i><i></i><i></i><i></i><i style="width:80px"></i></div><div class=f id=d><i></i><i style="width:56px"></i><i></i><i></i><i></i><i></i><i style="width:80px"></i></div><div class=f id=e><i></i><i style="width:56px"></i><i></i><i></i><i></i><i></i><i style="width:80px"></i></div><div class=f id=f><i></i><i style="width:56px"></i><i></i><i></i><i></i><i></i><i style="width:80px"></i></div>

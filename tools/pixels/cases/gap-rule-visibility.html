@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-visibility</title>
+<meta name="spec" content="css-gaps-1 §visibility">
+<meta name="assert" content="A rule shows along the segments with an item on either side (all), on one side at least (around) or on both (between).">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="600 160">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.g { position: absolute; display: grid; gap: 20px; grid-template: repeat(3, 30px) / repeat(4, 30px); }
+.g { column-rule: 6px solid rgba(255, 0, 0, .5); row-rule: 4px solid rgba(0, 0, 255, .5); }
+#a { left: 10px; top: 10px; column-rule-visibility-items: all; row-rule-visibility-items: all; }
+#b { left: 210px; top: 10px; column-rule-visibility-items: around; row-rule-visibility-items: around; }
+#c { left: 410px; top: 10px; column-rule-visibility-items: between; row-rule-visibility-items: between; }
+</style>
+<div class=g id=a><i style="grid-area:1/1/3/2"></i><i style="grid-area:1/3"></i><i style="grid-area:2/2"></i></div><div class=g id=b><i style="grid-area:1/1/3/2"></i><i style="grid-area:1/3"></i><i style="grid-area:2/2"></i></div><div class=g id=c><i style="grid-area:1/1/3/2"></i><i style="grid-area:1/3"></i><i style="grid-area:2/2"></i></div>

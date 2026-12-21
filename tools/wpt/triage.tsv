@@ -18,6 +18,13 @@
 #                     page of absolutely positioned vertical blocks, no grid, differs by the same pixels
 #   text-subpixel     layout's boxes are Chromium's, at thirds of a pixel; the painter draws the text there and not on a whole
 #                     pixel
+#   dots-rounding     the reference draws the rule as a border's right or bottom side, whose dots lie in the same places but for
+#                     the last bits of their centers, so some edge pixels differ by up to 2 levels
+#   odd-shaded-border  the reference draws a groove or a ridge as one border side 5px wide, whose middle row this painter blends
+#                     from the two tones; the rule under test gives it the first tone, as Chromium draws both
+#   no-history        the test wants a link of an empty href matched by :visited, and the harness has no history
+#   rule-longhands-missing  `rule-inset-junction`, `rule-inset-cap` and `rule-visibility-items` set the column property only: the
+#                     property data the CSS parser is generated from leaves the row property out of their longhands
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
 css/css-flexbox/select-element-zero-height-002.html	caller-replaced	a select
 css/css-flexbox/flexbox-anonymous-items-001.html	text-fraction	42 pixels at up to 4 levels, all text pixels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 17 pixels at up to 4 levels
@@ -46,3 +53,12 @@ css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-0
 css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-011.html	vertical-text-fraction	70 pixels, all in such rows
 css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-012.html	vertical-text-fraction	30 pixels, all in such rows
 css/css-grid/alignment/grid-baseline-align-cycles-001.html	vertical-text-fraction	the orthogonal items' X, which the reference sets upright
+css/css-gaps/flex/flex-gap-decorations-005.html	dots-rounding	156 pixels at up to 2 levels
+css/css-gaps/grid/grid-gap-decorations-003.html	dots-rounding	2 pixels at up to 2 levels
+css/css-gaps/grid/grid-gap-decorations-016.html	odd-shaded-border	the 5px groove and ridge rows; written as solid in both pages, only the dots differ, 117 pixels at up to 2 levels
+css/css-gaps/grid/grid-gap-decorations-017.html	odd-shaded-border	the same in lists with auto repeaters; written as solid, 377 pixels of dots at up to 2 levels
+css/css-gaps/grid/grid-gap-decorations-024.html	no-history	yellow for a visited link; with :link in its place the pages are identical
+css/css-gaps/grid/grid-gap-decorations-025.html	no-history	the visited list is not used, and the text color is
+css/css-gaps/grid/grid-gap-decorations-027.html	no-history	currentcolor for a visited link; with :link in its place the pages are identical
+css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html	no-history	blue for a visited link
+css/css-gaps/grid/grid-gap-decorations-069.html	rule-longhands-missing	the row rule keeps `all` and an inset of 0; with both properties written out for the rows it is identical

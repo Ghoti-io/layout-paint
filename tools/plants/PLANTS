@@ -293,3 +293,11 @@ border-shape-spread-rounded	golden:border-shape-shadow-spread-corners	src/border
 contained-root-hands-body-canvas	body-background-contained-html	src/lower.c	  if (!c->canvas_style && c->painter->tree && !contained(c, style)) {	  if (!c->canvas_style && c->painter->tree) {
 contained-body-reaches-canvas	body-background-contained-body	src/lower.c	      if (!ks || contained(c, ks)) {	      if (!ks) {
 slice-cut-corner-kept-round	radius-slice-cut-corners	src/lower.c	    out->c[k].rx = c->square_corners >> k & 1 ? 0 : dmax(0, rx);	    out->c[k].rx = dmax(0, rx);
+rule-list-trailing-dropped	gap-rule-lists	src/gaps.c	return index >= trailing ? part_at(list, &list->part[2], index - trailing)	return index >= gaps ? part_at(list, &list->part[2], index - trailing)
+rule-join-without-the-crossing-rule	gap-rule-insets	src/gaps.c	-(across + crossing) / 2 : 0;	-(across + 0 * crossing) / 2 : 0;
+rule-intersection-not-broken	gap-rule-break	src/gaps.c	const bool broken = used_break(in, axis) == GLAYPAINT_BREAK_INTERSECTION;	const bool broken = in->spec[axis].brk > GLAYPAINT_BREAK_INTERSECTION;
+rule-between-as-around	gap-rule-visibility	src/gaps.c	return (flags & GLAY_GAP_BEFORE) && (flags & GLAY_GAP_AFTER);	return (flags & GLAY_GAP_BEFORE) || (flags & GLAY_GAP_AFTER);
+rule-overlap-swapped	gap-rule-overlap	src/lower.c	"column-over-row") ? GLAY_GAP_ROW : GLAY_GAP_COLUMN;	"column-over-row") ? GLAY_GAP_COLUMN : GLAY_GAP_ROW;
+rule-groove-narrow-half-first	gap-rule-styles	src/lower.c	const double first = gmath_ceil((horizontal ? rect.h : rect.w) / 2);	const double first = gmath_floor((horizontal ? rect.h : rect.w) / 2);
+rule-inline-direction-ignored	gap-rule-flow	src/lower.c	rule.inline_reversed = is == GMARK_CSS_SIDE_RIGHT || is == GMARK_CSS_SIDE_BOTTOM;	rule.inline_reversed = false;
+rule-not-snapped	gap-rule-fractions	src/lower.c	r.x = glaypaint__snap(g->x + px[0]);	r.x = g->x + px[0];

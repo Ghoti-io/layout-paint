@@ -116,6 +116,24 @@ GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Er
   FIND(p->appearance, "appearance");
   FIND(p->accent_color, "accent-color");
   FIND(p->text_shadow, "text-shadow");
+  FIND(p->rule_overlap, "rule-overlap");
+  {
+    static const char * const rule[2][9] = {
+        {"column-rule-width", "column-rule-style", "column-rule-color", "column-rule-break", "column-rule-visibility-items",
+            "column-rule-inset-cap-start", "column-rule-inset-cap-end", "column-rule-inset-junction-start", "column-rule-inset-junction-end"},
+        {"row-rule-width", "row-rule-style", "row-rule-color", "row-rule-break", "row-rule-visibility-items", "row-rule-inset-cap-start",
+            "row-rule-inset-cap-end", "row-rule-inset-junction-start", "row-rule-inset-junction-end"}};
+    for (int i = 0; i < 2; i++) {
+      FIND(p->rule_width[i], rule[i][0]);
+      FIND(p->rule_style[i], rule[i][1]);
+      FIND(p->rule_color[i], rule[i][2]);
+      FIND(p->rule_break[i], rule[i][3]);
+      FIND(p->rule_items[i], rule[i][4]);
+      for (int k = 0; k < 4; k++) {
+        FIND(p->rule_inset[i][k / 2][k % 2], rule[i][5 + k]);
+      }
+    }
+  }
 
   painter->refused = painter->allocator.calloc_fn(painter->allocator.ctx, glaypaint__refused_table_count() + 1, sizeof *painter->refused);
   if (!painter->refused) {

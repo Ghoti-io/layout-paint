@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-styles</title>
+<meta name="spec" content="css-gaps-1 §column-row-rule-style">
+<meta name="assert" content="A rule is drawn in the solid, double and shaded border styles, inset as ridge and outset as groove, over the whole length of its gap.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="610 190">
+<style>
+body { margin: 0; }
+i { background: rgba(0, 0, 0, .15); }
+.g { position: absolute; display: grid; gap: 10px; grid-template: 30px 30px / 40px 40px 40px; }
+</style>
+<div class=g style="left:10px;top:10px;column-rule:5px solid #c00;row-rule:5px double #06c"></div><div class=g style="left:160px;top:10px;column-rule:7px groove #c00;row-rule:5px ridge #06c"></div><div class=g style="left:310px;top:10px;column-rule:5px inset #c00;row-rule:3px outset #06c"></div><div class=g style="left:460px;top:10px;column-rule:6px ridge #c00;row-rule:4px groove #06c"></div><div class=g style="left:10px;top:100px;column-rule:3px double #c00;row-rule:1px ridge #06c"></div><div class=g style="left:160px;top:100px;column-rule:1px groove #c00;row-rule:2px inset #06c"></div><div class=g style="left:310px;top:100px;column-rule:9px double #c00;row-rule:2px double #06c"></div><div class=g style="left:460px;top:100px;column-rule:2px outset #c00;row-rule:8px inset #06c"></div>
