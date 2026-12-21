@@ -16,6 +16,11 @@
 #   aspect-ratio-percentage  an automatic size that goes through an aspect ratio and a percentage of a definite size, which is
 #                     the intrinsic-size pass (step 6.4)
 #   xhtml-as-html     the test is XHTML, whose table parts outside a table the HTML parser of this harness drops
+#   negative-end-margin-wrap  layout fits a word whose inline box has a negative end margin where both pinned browsers break
+#                     before it (one paragraph reproduces it: "X <span style=margin-right:-1px>X</span>" in 59px of 20px Ahem)
+#   browsers-against-text  layout does what the specification says, and both pinned browsers and the test do otherwise
+#   text-subpixel     layout's boxes are Chromium's, at thirds of a pixel; the painter draws the text there and not on a whole
+#                     pixel
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
 css/css-flexbox/select-element-zero-height-002.html	caller-replaced	a select
 css/css-flexbox/flexbox-anonymous-items-001.html	text-fraction	42 pixels at up to 4 levels, all text pixels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 17 pixels at up to 4 levels
@@ -38,3 +43,8 @@ css/css-flexbox/alignment/flex-align-baseline-column-vert-lr-rtl-wrap-reverse.ht
 css/css-flexbox/alignment/flex-align-baseline-column-vert-rl-rtl-wrap-reverse.html	column-baseline-fallback	expects self-start for a vertical rtl column under wrap-reverse; layout keeps cross-start, as Firefox does and as both pinned browsers do in horizontal columns
 compat/webkit-box-blockify.html	wpt-wrong	both pinned browsers leave an inline child of a legacy box inline, in an anonymous item, so its background covers one line, not the box
 compat/webkit-box-rtl-flex.html	wpt-wrong	a legacy box grows its items from their content widths, as both pinned browsers do, so the glyphs A and B give unequal halves where the reference has equal ones (with one glyph in both, the pair matches)
+css/css-grid/firefox-bug-1881495.html	negative-end-margin-wrap	the third grid and its vertical twin stay on one line
+css/css-grid/grid-flex-spanning-items-001.html	browsers-against-text	CSS Grid 2 12.5: under a min-content constraint an item spanning a flexible and a fixed track raises the flexible track by its limited min-content contribution; the browsers give it none
+css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-1.html	browsers-against-text	CSS Grid 2 #grid-item-sizing: normal stretches a replaced item with no natural size, as an svg with no dimensions is; the browsers leave it 300 by 150
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-002.html	text-subpixel	space-evenly puts the rows at thirds of a pixel
+css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height-002.html	browsers-against-text	CSS Grid 2 12.7 sizes fr rows of an automatic height once; the browsers size them again with that height
