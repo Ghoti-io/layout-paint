@@ -3,7 +3,7 @@
 <title>bg-clip-border-area-shaped-layer</title>
 <meta name="spec" content="css-backgrounds-4 §background-clip">
 <meta name="assert" content="An image layer with background-clip: border-area is painted only where the border is drawn, tiled from its positioning area.">
-<meta name="oracle" content="chromium Firefox draws no border-area clip in the pinned version">
+<meta name="oracle" content="chromium Firefox 162 clips to the border area and draws no corner-shape">
 <style>
 html, body { margin: 0; padding: 0; background: #fff; }
 .b { position: absolute; left: 20px; top: 20px; width: 160px; height: 120px; box-sizing: border-box; border: 12px solid transparent; border-radius: 40px; corner-shape: bevel; background-image: url(/images/tile-4x4.png); background-clip: border-area; image-rendering: pixelated; }

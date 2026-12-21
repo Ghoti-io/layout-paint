@@ -2,7 +2,8 @@
 
 The pixel corpus compares our pictures with Chromium and Firefox. Before any case counts, what each browser does with
 the things a painter must decide was measured with pages of its own, photographed through WebDriver BiDi in the image
-`PINS` names (Chromium 156.0.8078.47, Firefox 158.0.1), and read as pixels. This file is those findings and what the
+`PINS` named then (Chromium 156.0.8078.47, Firefox 158.0.1), and read as pixels. The corpus has been recorded again since, in
+Chromium 159.0.8154.112 and Firefox 162.0.2, and what that changed is in section 32. This file is those findings and what the
 painter and the cases take from them. A number here is a measurement of that pair of browsers, never a rule of a
 specification; where a specification says something, the case cites it and the finding says which side it supports.
 
@@ -269,8 +270,8 @@ cases of that name:
   shows only the double anti-aliasing there. The area `background-clip: border-area` clips to is the same one shape: the
   border's dots, dashes, double stripes and solid bands whatever the border color is (a transparent border still clips
   the background), no side that is `none` or `hidden`, and the whole band for groove, ridge, inset and outset
-  (`bg-clip-border-area-styles`, `bg-clip-border-area-dotted`; Firefox clips to nothing, the pinned version has no
-  border-area).
+  (`bg-clip-border-area-styles`, `bg-clip-border-area-dotted`; Firefox 162 clips to it too, and Firefox 158
+  did not).
 * **Partial borders** (`border-limit`, `border-*-clip`) are drawn by neither pinned browser: a declaration is dropped and
   the whole border is drawn. Their cases are `analytic`, each with a reference page that draws the whole border and masks
   what the property leaves out with boxes in the page color, the way the draft draws its own examples. A border
@@ -642,11 +643,14 @@ distance, in either browser: the line height of neither box is read.
   of the em-scaled reading `A / (A + D)`, which the typographic and the hhea readings (Lato .805/.195 and .987/.213) each miss by
   more at the other faces. No formula of the face's metrics fitted every face, so it is a split and not a rule.
 * **Followed: Firefox, the specification's.** css-ruby-1's sample style sheet (default-ua-ruby) gives `rt` and `rtc` `line-height: 1`,
-  and the annotation container's `line-height` does not apply. The case `ruby-annotation-metrics` sets the test face whose result the
-  readings split most (`-ascent256`, an ascent and descent of a quarter em each, where Chromium's annotation overlaps the base's em
-  box) over and under; `layout-inline`'s `ruby_em_leading`, which `layout` sets, is what makes ours follow it. The case
+  and the annotation container's `line-height` does not apply. `layout-inline`'s `ruby_em_leading`, which `layout` sets, is what makes ours follow it. The case
   `ruby-annotation-lato` sets Lato at 40 px over a 100 px line, where the annotation over it stands where both browsers put it
   and Firefox alone puts the base a pixel lower. `-descent0` (a pixel off, at a half-pixel distance) is not in a case.
+* **Open: Firefox 162 no longer does this for a face whose ascent and descent add up to less than the em.** For `-ascent256` it now
+  keeps the content area, over and under, in either box, and its pictures are Chromium's to the pixel. The text is on that side
+  too: css-ruby-1 §box-style says `line-height` does not apply to a ruby annotation, so the sample sheet's `line-height: 1` gives
+  the annotation no em box, and the containers are stacked with no space between them (§interlinear-block). Ours still sets the em box,
+  so the case that held it, `ruby-annotation-metrics`, is out of the corpus until `layout-inline` follows.
 
 ## 23. 3D rendering contexts, drawn
 
@@ -788,3 +792,23 @@ neither, so both have analytic references.
 nothing else in the picture differs by more than antialiasing, and ours differs from Chromium's only in the
 antialiased pixels of the curves (TEXTINK in both cases). `fieldset-scroll`: Firefox cuts the top of the
 rendered legend of a rounded fieldset whose overflow is `clip`; Chromium draws it whole.
+
+## 32. What Chromium 159 and Firefox 162 changed
+
+The corpus was first recorded in Chromium 156.0.8078.47 and Firefox 158.0.1 and then again, with no case changed, in Chromium
+159.0.8154.112 and Firefox 162.0.2. Of 1127 Chromium pictures 12 changed, and of 1037 Firefox ones 19. What each change is:
+
+* **`text-decoration-inset`**: Chromium insets the line now, and the two browsers' pictures are the same, so the ruling is gone.
+* **`text-overflow-marks`**: Chromium draws a string mark now.
+* **Edges of `corner-shape` borders and clips** (nine cases, at most 58 levels on up to 343 pixels) moved in Chromium. A bevelled
+  border shows it by itself; a bevelled or squircle background, a squircle border and plain rounded corners do not change.
+* **`ruby-annotation-metrics`**: section 22.
+* **A blur of 1 to 3 px** (`box-shadow-blur-small`, `text-shadow-blur-small`; one level in `box-shadow-radius-blur`) has other levels in
+  Firefox, by at most 11; 4 px and more is unchanged.
+* **`background-clip: border-area`** is drawn by Firefox now. A plain solid border is then Chromium's picture exactly
+  (`bg-clip-border-area`, which both browsers now judge); dots, dashes, styled sides and shaped corners differ as those borders do.
+* **`text-decoration-spelling-error`**: Firefox draws the two error lines wavy where it dotted them. Its headless mode had a look of its
+  own that dotted them and gave scrollbars that take space; that is gone, and `PINS` asks for such scrollbars by a preference.
+* **One level** in nine `colrv1-*` cases, at most 9 in `colrv1-clip-box` and 21 on 32 pixels of `colrv1-transforms`, and at most 4 in
+  `filter-url-transform`: Firefox's rasterizer. Not reduced further.
+* `group-blend-color`, `colrv1-composite-blend` and `transform-3d-text` differ by one level between two hosts with the same browser.

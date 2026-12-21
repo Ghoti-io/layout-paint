@@ -49,7 +49,7 @@ import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline';
 import { join, normalize } from 'node:path';
 
-const require = createRequire('/opt/cssprop/package.json');
+const require = createRequire('/opt/browsers/package.json');
 const WebSocket = require('ws');
 
 const TIMEOUT_MS = 60000;

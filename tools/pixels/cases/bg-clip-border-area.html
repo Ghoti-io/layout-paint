@@ -3,7 +3,6 @@
 <title>bg-clip-border-area</title>
 <meta name="spec" content="css-backgrounds-4 §background-clip">
 <meta name="assert" content="background-clip: border-area limits the background color to the border area, the ring between the border edge and the padding edge.">
-<meta name="oracle" content="chromium Firefox draws no border-area clip in the pinned version; recorded where it is implemented">
 <style>
 html, body { margin: 0; padding: 0; background: #fff; }
 .b { position: absolute; left: 30px; top: 30px; width: 80px; height: 40px; padding: 10px; border: 10px solid rgba(0, 0, 0, 0.5); background: #cc3333; background-clip: border-area; }

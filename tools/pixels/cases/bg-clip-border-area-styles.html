@@ -3,7 +3,7 @@
 <title>bg-clip-border-area-styles</title>
 <meta name="spec" content="css-backgrounds-4 §background-clip">
 <meta name="assert" content="background-clip: border-area takes the width and the style of the border into account: the gap of a double border, a side that is none or hidden and a transparent color change nothing but the first two.">
-<meta name="oracle" content="chromium Firefox draws no border-area clip in the pinned version; recorded where it is implemented">
+<meta name="oracle" content="chromium Firefox 162 clips to the border area too and differs at the edges of the styled sides">
 <style>
 html, body { margin: 0; padding: 0; background: #fff; }
 .b { position: absolute; width: 50px; height: 30px; padding: 4px; background: #cc3333; background-clip: border-area; }
