@@ -781,3 +781,10 @@ backdrop unfiltered. The filtered inside agrees; 35 edge pixels differ by up to 
 Chromium does not cut the backdrop by the inner of two border shapes, so that case is held to its own reference. A skewed box, and a `url()` graph that needs
 the box's own space, are read into that space and back (`-url-skewed`); two `feImage` graphs in one list are joined (`-two-image-urls`). Chromium draws
 neither, so both have analytic references.
+
+## 31. A fieldset
+
+`fieldset-legend-decorations`: the two engines place the dashes of a dashed border differently, as for any box;
+nothing else in the picture differs by more than antialiasing, and ours differs from Chromium's only in the
+antialiased pixels of the curves (TEXTINK in both cases). `fieldset-scroll`: Firefox cuts the top of the
+rendered legend of a rounded fieldset whose overflow is `clip`; Chromium draws it whole.

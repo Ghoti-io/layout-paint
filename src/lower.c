@@ -514,6 +514,27 @@ static GLAYPAINT_Result clip_pop(Ctx * c) {
   return from_scene(gshscene_list_clip_pop(c->list));
 }
 
+/** Clip to everything round `border` but the rectangle `gap`, which spans it in one axis. */
+static GLAYPAINT_Result clip_around(Ctx * c, const Rect * gap, const Rect * border, Aff map) {
+  const double reach = 4 * (border->w + border->h) + 4096;
+  const double x0 = border->x - reach, y0 = border->y - reach, x1 = border->x + border->w + reach, y1 = border->y + border->h + reach;
+  const double gx1 = gap->x + gap->w, gy1 = gap->y + gap->h;
+  const double parts[4][4] = {{x0, y0, gap->x - x0, y1 - y0}, {gx1, y0, x1 - gx1, y1 - y0},
+      {gap->x, y0, gap->w, gap->y - y0}, {gap->x, gy1, gap->w, y1 - gy1}};
+  GSHGEOM_Path * path = NULL;
+  GLAYPAINT_Result r;
+  if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  for (int k = 0; k < 4; k++) {
+    if (parts[k][2] > 0 && parts[k][3] > 0 && gshgeom_path_add_rect(path, parts[k][0], parts[k][1], parts[k][2], parts[k][3], 0, 0) != GSHGEOM_OK) {
+      gshgeom_path_destroy(path);
+      return GLAYPAINT_ERR_OOM;
+    }
+  }
+  return clip_push_path(c, path, map);
+}
+
 /** Whether `box` is not part of what is being painted: with `element()`, everything but the element and what is in it. */
 static bool outside(const Ctx * c, const GLAY_Box * box) {
   const GLAYPAINT_Element * e = c->painter->element;
@@ -1977,6 +1998,54 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
 
 static GLAYPAINT_Result canvas_group_end(Ctx * c);
 
+/** For a fieldset with a rendered legend: moves the block-start edge of `border`, in device pixels, down to where
+    the border is drawn, and gives the rectangle the border is not drawn in, which is the legend's inline extent from the
+    box's block-start edge to the inner edge of the drawn border or further. False for any other box. */
+static bool fieldset_legend(const Ctx * c, const GLAY_PaintItem * it, Rect * border, Rect * gap) {
+  const GLAY_FragmentFieldset * fs = it->fragment ? glay_fragment_fieldset(it->fragment) : NULL;
+  if (!fs) {
+    return false;
+  }
+  const GMARK_CSS_Flow * flow = glay_fragment_flow(it->fragment);
+  const GMARK_CSS_Side start = gmark_css_flow_block_side(flow, false);
+  const bool horizontal = start == GMARK_CSS_SIDE_TOP || start == GMARK_CSS_SIDE_BOTTOM;
+  GLAY_PhysicalRect legend;
+  bool clamped = false;
+  if (glay_logical_to_physical(flow, it->rect.width, it->rect.height, &fs->legend, &legend, &clamped) != GLAY_OK) {
+    return false;
+  }
+  const double left = unit_px(it->rect.x), top = unit_px(it->rect.y);
+  const double offset = glaypaint__snap(unit_px(fs->border_offset) * c->dpr);
+  const double width = glaypaint__snap(unit_px(fs->border_block_start) * c->dpr);
+  /* Far enough that nothing of the border is outside it: the box itself. */
+  const double reach = dmax(border->w, border->h);
+  if (horizontal) {
+    const double a = glaypaint__snap((left + unit_px(legend.x)) * c->dpr);
+    const double b = glaypaint__snap((left + unit_px(legend.x) + unit_px(legend.width)) * c->dpr);
+    border->h = dmax(0, border->h - offset);
+    if (start == GMARK_CSS_SIDE_TOP) {
+      border->y += offset;
+    }
+    gap->x = a;
+    gap->w = dmax(0, b - a);
+    gap->y = start == GMARK_CSS_SIDE_TOP ? border->y - reach : border->y + border->h - width;
+    gap->h = reach + width;
+  }
+  else {
+    const double a = glaypaint__snap((top + unit_px(legend.y)) * c->dpr);
+    const double b = glaypaint__snap((top + unit_px(legend.y) + unit_px(legend.height)) * c->dpr);
+    border->w = dmax(0, border->w - offset);
+    if (start == GMARK_CSS_SIDE_LEFT) {
+      border->x += offset;
+    }
+    gap->y = a;
+    gap->h = dmax(0, b - a);
+    gap->x = start == GMARK_CSS_SIDE_LEFT ? border->x - reach : border->x + border->w - width;
+    gap->w = reach + width;
+  }
+  return true;
+}
+
 /** The box shadows of a box (shadow.c): the outer ones under its background, the inner ones over it and under its borders. */
 static GLAYPAINT_Result draw_box_shadows(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, const RRect * outer,
     const double bw[4], const double bw_full[4], double zoom, Aff map, bool first, bool last, bool cloned, bool inset) {
@@ -2214,7 +2283,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   GLAYPAINT_Result r;
   Aff map, cmap = {1, 0, 0, 1, 0, 0};
   size_t cnode = 0;
-  Rect border;
+  Rect border, gap;
   RRect outer;
   Side sides[4];
   double zoom, pad[4], bw[4];
@@ -2253,6 +2322,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   border.y = y0;
   border.w = dmax(0, x1 - x0);
   border.h = dmax(0, y1 - y0);
+  /* A fieldset with a rendered legend (HTML, 15.3.13) has its background and borders drawn from `border_offset` down from
+     the block-start edge of its box, and its border is not drawn behind the legend. */
+  const bool legend_gap = fieldset_legend(c, it, &border, &gap);
   if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK) {
     return r;
   }
@@ -2612,8 +2684,16 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     else if ((r = glaypaint__draw_border_image(&surface, &geometry, &image_drawn)) != GLAYPAINT_OK) {
       return r;
     }
-    if (!image_drawn && (r = draw_border(c, map, &outer, sides)) != GLAYPAINT_OK) {
-      return r;
+    if (!image_drawn) {
+      if (legend_gap && (r = clip_around(c, &gap, &border, map)) != GLAYPAINT_OK) {
+        return r;
+      }
+      if ((r = draw_border(c, map, &outer, sides)) != GLAYPAINT_OK) {
+        return r;
+      }
+      if (legend_gap && (r = clip_pop(c)) != GLAYPAINT_OK) {
+        return r;
+      }
     }
     c->partial = NULL; /* an outline is drawn whole whatever the border is */
   }

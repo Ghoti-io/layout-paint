@@ -160,6 +160,13 @@ GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const 
     }
     ew = bw * dpr;
     eh = bh * dpr;
+    /* A fieldset's overflow is its content box's (HTML, 15.3.13), which has the fieldset's radii itself and no border:
+       the corners are the edge's own, as both pinned browsers round them. */
+    if (glay_fragment_fieldset(n->fragment)) {
+      memset(in, 0, sizeof in);
+      ew = out->w;
+      eh = out->h;
+    }
     out->boxed = true;
     out->border[0] = out->x - in[GMARK_CSS_SIDE_LEFT];
     out->border[1] = out->y - in[GMARK_CSS_SIDE_TOP];

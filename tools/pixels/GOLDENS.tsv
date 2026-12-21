@@ -438,6 +438,10 @@ corner-shape-squircle	223ebc9dff30ef0a	67f125bfe4fc669d
 corner-shape-superellipse	1deacc7a777bb23a	35718487441d57f6
 display-contents-no-box	c8c3063fc5e9ad1b	e788dea23ea2dae5
 element-image	29f1777da638d832	c68e09818a279425
+fieldset-legend-border	fed36ae529c226b1	2f5c444cb543184d
+fieldset-legend-decorations	de045e572a9ccf0d	75a7895c23643dcc
+fieldset-legend-writing	e69992ac444b8339	2ce0277d43a27265
+fieldset-scroll	5b1c19a51cf29214	22807812345d68d2
 fill-break-bounding-box	7ddada6b086c6a38	748769ca94cde2e5
 fill-break-bounding-box-ref	d0e14927c22a601b	748769ca94cde2e5
 fill-break-clone	d8e56c8cc94ab878	6512cd99b98e21e5

@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fieldset-legend-border</title>
+<meta name="spec" content="html #the-fieldset-and-legend-elements">
+<meta name="assert" content="The block-start border is drawn down from the top of the box and is broken behind the legend, the background with it.">
+<meta name="pixel-viewport" content="240 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+body { font: 10px/10px Ahem; }
+fieldset { margin: 0; padding: 4px; min-width: 0; width: 80px; position: absolute; border: 4px solid #2060d0; }
+legend { padding: 0 3px; }
+fieldset { height: 30px; background: #f0d020; }
+legend { height: 20px; color: #20a040; }
+</style>
+<fieldset style="left:8px;top:8px"><legend>LL</legend>X</fieldset>
+<fieldset style="left:120px;top:8px;border-width:20px 4px 4px;"><legend style="height:8px">LL</legend>X</fieldset>
+<fieldset style="left:8px;top:68px;border-style:double;border-width:6px"><legend align="right">LLL</legend>X</fieldset>
+<fieldset style="left:120px;top:68px;background:#f0d020 linear-gradient(#d04020, #20a040)"><legend align="center">L</legend></fieldset>

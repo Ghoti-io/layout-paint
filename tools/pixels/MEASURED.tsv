@@ -316,6 +316,10 @@ content-visibility-hidden	0	0	40000	0
 corner-shape-notch-opposite-ref	0	0	67600	0
 corner-shape-opposite-ref	0	0	40000	0
 display-contents-no-box	0	0	40000	0
+fieldset-legend-border	205	1419	31200	1
+fieldset-legend-decorations	223	669	31200	-
+fieldset-legend-writing	0	0	31200	0
+fieldset-scroll	223	252	21600	-
 fill-break-bounding-box-ref	0	0	10000	0
 fill-break-clone-ref	0	0	10000	0
 fill-color-legacy-wins-ref	0	0	10000	0

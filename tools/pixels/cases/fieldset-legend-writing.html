@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fieldset-legend-writing</title>
+<meta name="spec" content="html #the-fieldset-and-legend-elements">
+<meta name="assert" content="In a vertical writing mode the block-start border, the break and the legend are on the block-start side.">
+<meta name="pixel-viewport" content="240 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+body { font: 10px/10px Ahem; }
+fieldset { margin: 0; padding: 4px; min-width: 0; width: 80px; position: absolute; border: 4px solid #2060d0; }
+legend { padding: 0 3px; }
+fieldset { width: auto; height: 60px; block-size: 30px; inline-size: 80px; background: #f0d020; }
+legend { block-size: 20px; color: #20a040; }
+</style>
+<fieldset style="writing-mode:vertical-rl;left:8px;top:8px"><legend>LL</legend>X</fieldset>
+<fieldset style="writing-mode:vertical-lr;left:80px;top:8px"><legend>LL</legend>X</fieldset>
+<fieldset style="writing-mode:sideways-lr;left:152px;top:8px"><legend>LL</legend>X</fieldset>
