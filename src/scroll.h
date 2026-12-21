@@ -46,7 +46,7 @@ typedef struct GLAYPAINT_ScrollGeometry {
   double inline_area, block_area;     ///< The scrolling area.
   double inline_offset, block_offset; ///< The offset from the initial scroll position toward the end edges, held to its range.
   double inline_max, block_max;       ///< The largest offsets.
-  double block_min;                   ///< The smallest block offset: 0, or the reach content alignment gave the scrolling area.
+  double inline_min, block_min;       ///< The smallest offsets: 0, or less the scrolling area's reach past the start.
   bool horizontal;                    ///< The inline axis is horizontal.
   bool inline_reversed, block_reversed; ///< The end edge of that axis is at the left or at the top.
   double dx, dy;

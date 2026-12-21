@@ -91,7 +91,7 @@ bool glaypaint__scroll_geometry(GLAY_Context * context, const GLAY_Environment *
   const GMARK_CSS_Flow * flow = fragment ? glay_fragment_flow(fragment) : NULL;
   GLAY_LogicalRect area;
   GLAY_ScrollState state;
-  double reach, inline_max, block_max, inline_offset, block_offset;
+  double reach, inline_reach, inline_max, block_max, inline_offset, block_offset;
   GMARK_CSS_Side is, bs;
   memset(out, 0, sizeof *out);
   if (!sc || !flow || !sc->scroll_container || !glay_fragment_scrolling_area(fragment, &area)) {
@@ -104,17 +104,20 @@ bool glaypaint__scroll_geometry(GLAY_Context * context, const GLAY_Environment *
   out->inline_area = unit_px(area.size.inline_size);
   out->block_area = unit_px(area.size.block_size);
   reach = unit_px(sc->block_start_reach);
+  inline_reach = unit_px(sc->inline_start_reach);
   /* An offset is held to the range the scrolling area leaves (Overflow 3, 2.2): from the initial position toward the end
-     edges, and where content alignment put the initial position past the start, that much below it as well. */
+     edges, and where the initial position is past the start (content alignment, a reversed flex container), that much
+     below it as well. */
   inline_max = out->inline_area > out->inline_port ? out->inline_area - out->inline_port : 0;
   block_max = out->block_area > out->block_port ? out->block_area - out->block_port : 0;
-  inline_offset = hold(unit_px(state.inline_offset), 0, inline_max);
+  inline_offset = hold(unit_px(state.inline_offset), -inline_reach, inline_max - inline_reach);
   block_offset = hold(unit_px(state.block_offset), -reach, block_max - reach);
   out->inline_max = inline_max;
   out->block_max = block_max;
   out->inline_offset = inline_offset;
   out->block_offset = block_offset;
   out->block_min = -reach;
+  out->inline_min = -inline_reach;
   /* The physical directions the logical ends are in. */
   is = gmark_css_flow_inline_side(flow, true);
   bs = gmark_css_flow_block_side(flow, true);
@@ -142,7 +145,7 @@ bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * en
     const double pad[4], double port[4], double area[4]) {
   GLAYPAINT_ScrollGeometry g;
   double gutter[4], gl, gr, gt, gb, aw, ah, reach;
-  bool reversed_x, reversed_y, block_horizontal;
+  bool reversed_x, reversed_y;
   if (!glaypaint__scroll_geometry(context, env, fragment, &g)) {
     return false;
   }
@@ -156,22 +159,24 @@ bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * en
   port[2] = pad[2] - gl - gr;
   port[3] = pad[3] - gt - gb;
   /* The scrolling area lies from the scrollport's start edge in each axis, or ends at its end edge where the axis runs
-     from the right or the bottom (the offset is measured from there); in the block axis it also reaches back by what content
-     alignment gave it. */
-  block_horizontal = !g.horizontal;
+     from the right or the bottom (the offset is measured from there); either axis also reaches back toward its start by what
+     overflows there in a reversed flex container, the block axis by what content alignment gave it. */
   aw = (g.horizontal ? g.inline_area : g.block_area) * dpr;
   ah = (g.horizontal ? g.block_area : g.inline_area) * dpr;
   reversed_x = g.horizontal ? g.inline_reversed : g.block_reversed;
   reversed_y = g.horizontal ? g.block_reversed : g.inline_reversed;
-  reach = -g.block_min * dpr;
   area[2] = aw;
   area[3] = ah;
   area[0] = reversed_x ? port[0] + port[2] - aw : port[0];
   area[1] = reversed_y ? port[1] + port[3] - ah : port[1];
+  /* What reaches past the start side: the left in one axis, the top in the other; reversed, the far side. */
+  reach = -(g.horizontal ? g.inline_min : g.block_min) * dpr;
   if (reach > 0) {
-    /* The block-start side is the left in a vertical flow, the top in a horizontal one; reversed, it is the far side. */
-    double * start = block_horizontal ? &area[0] : &area[1];
-    *start += (block_horizontal ? reversed_x : reversed_y) ? reach : -reach;
+    area[0] += reversed_x ? reach : -reach;
+  }
+  reach = -(g.horizontal ? g.block_min : g.inline_min) * dpr;
+  if (reach > 0) {
+    area[1] += reversed_y ? reach : -reach;
   }
   return true;
 }

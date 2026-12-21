@@ -763,6 +763,7 @@ scroll-inline	0	0	40000	0
 scroll-nested	0	0	40000	0
 scroll-nowrap-overflow-hidden	0	0	40000	0
 scroll-padding-box	0	0	40000	0
+scroll-reversed-flex	0	0	40000	0
 scroll-rtl	0	0	40000	0
 scroll-rtl-clamped	0	0	40000	0
 scroll-vertical-lr	0	0	40000	0

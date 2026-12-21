@@ -249,8 +249,8 @@ GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, G
     for_inline->port = iport;
     for_inline->area = iarea;
     for_inline->offset = ioff;
-    for_inline->min = 0;
-    for_inline->max = imax;
+    for_inline->min = g.inline_min * dpr;
+    for_inline->max = imax + g.inline_min * dpr;
     for_inline->reversed = g.inline_reversed;
     for_block->port = bport;
     for_block->area = barea;

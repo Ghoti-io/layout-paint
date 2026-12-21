@@ -480,7 +480,9 @@ Layout gives the chain; the painter gives each node its map and each clip node i
 * **Scroll offsets.** The caller's view source says where each scroll container is scrolled, as logical offsets from the
   initial position toward the end edges (CSS Overflow 3, 2.2: a horizontal offset in a right-to-left box, or a block offset
   in `vertical-rl`, is measured from the right edge). The painter holds an offset to the range the scrolling area leaves
-  (a block offset may go below zero by the content alignment's reach), and shifts the container's content by the offset's
+  (an offset may go below zero by the scrolling area's reach toward the start: a
+  reversed flex container's overflow, or in the block axis content alignment's),
+  and shifts the container's content by the offset's
   opposite, in the physical directions of its flow. The viewport is the scroll node whose fragment is the initial
   containing block's; its offset is asked of the root element, and a fixed box's chain starts at the root, so it is not
   moved by it.
