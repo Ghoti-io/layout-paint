@@ -796,6 +796,11 @@ Recorded in the pinned Chromium and Firefox.
   reference and applies the rest; Firefox draws nothing for the box. The painter follows the draft (`filter-url-missing`).
 - `mask-border-source: url(#id)` naming a `mask` element masks nothing in either browser.
 
+- The blur of a text shadow, measured by the second moments of its picture, is a circle on the device's axes in both browsers when the
+  map is not a scale of the axes, and its size is not the same: Chromium scales the variance by the product of the lengths the map gives
+  the two axes (2 under `skewX(60deg)`, 3 under `scale(3, 1)` too), Firefox does not scale it (1 there, and under
+  `rotate(30deg) scale(2)`, where Chromium has 4). The painter keeps the box's own space (`text-shadow-blur-skew` is analytic).
+
 ## 27. `border-shape` with shadows, overflow and other border styles, and `text-shadow` spread
 
 Recorded in the pinned Chromium; the pinned Firefox draws no `border-shape`.
