@@ -25,6 +25,7 @@
  */
 
 #include "bounds.h"
+#include "far.h"
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "internal.h"
@@ -183,6 +184,11 @@ GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * con
     gshscene_list_destroy(made);
     glaypaint_report_destroy(noted);
     return fail(error, GLAYPAINT_ERR_INTERNAL, NULL, "the scene refused to close the list");
+  }
+  if ((r = glaypaint__far_trim(&painter->allocator, store, &made)) != GLAYPAINT_OK) {
+    gshscene_list_destroy(made);
+    glaypaint_report_destroy(noted);
+    return fail(error, r, NULL, "what is far outside the picture could not be left out");
   }
   if ((r = glaypaint__bounds_check(&painter->allocator, made, &painter->limits)) != GLAYPAINT_OK) {
     gshscene_list_destroy(made);

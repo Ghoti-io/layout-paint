@@ -28,6 +28,7 @@
  *   changed from the start gives, and not the list of before;
  * - angles past the range: an infinite or enormous angle gives the list 0deg gives;
  * - runs of a line: text of one face, size and color paints the list it paints as one run, in however many boxes it is;
+ * - far things: a page with a length past the range has the pixels of the page with one that only ends outside the picture;
  * - the caller's locale: a page paints the same list where the decimal point of printf() is a comma, though numbers are written into CSS and SVG
  *   on the way;
  * - limits: each field of GLAYPAINT_Limits, and the step limit of a filter list, holds at its bound: the smallest value a page
@@ -274,6 +275,101 @@ static void runs_of_a_line(void) {
   }
 }
 
+/* ---- far things ---- */
+
+/** The pixels of `form` with `length` for each `@`; false when the page is not drawn whole. */
+static bool far_pixels(const char * form, const char * length, uint64_t * pixels) {
+  char html[2048];
+  Page pg;
+  GLAYPAINT_Options base = glaypaint_options_default();
+  GLAYPAINT_Painter * painter;
+  GSHSCENE_Store * store = NULL;
+  GSHSCENE_List * list = NULL;
+  GIMG_Raster * raster = NULL;
+  GLAYPAINT_Result r = GLAYPAINT_ERR_INTERNAL;
+  uint64_t of_list;
+  size_t at = (size_t)snprintf(html, sizeof html, HEAD);
+  for (const char * c = form; *c && at + 64 < sizeof html; c++) {
+    at += *c == '@' ? (size_t)snprintf(html + at, sizeof html - at, "%s", length) : 1;
+    if (*c != '@') {
+      html[at - 1] = *c;
+    }
+  }
+  html[at] = 0;
+  open_html(&pg, html);
+  if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK) {
+    die("the scene store", NULL);
+  }
+  painter = page_painter(&pg, &base, g_fonts_dir, &r);
+  if (painter) {
+    r = paint(&pg, painter, store, &list);
+  }
+  if (r == GLAYPAINT_OK && page_raster(&pg, list, &raster) != 0) {
+    r = GLAYPAINT_ERR_LIMIT;
+  }
+  if (r == GLAYPAINT_OK) {
+    page_hashes(store, list, raster, &of_list, pixels);
+  }
+  gimg_raster_destroy(raster);
+  gshscene_list_destroy(list);
+  glaypaint_painter_destroy(painter);
+  gshscene_store_destroy(store);
+  page_close(&pg);
+  return r == GLAYPAINT_OK;
+}
+
+/*
+ * What lies outside the picture shows nothing, however far it is, and the part of a thing that is inside is drawn whatever its length:
+ * the page is the one of a length that is only a few pictures long.
+ */
+static void far_things(void) {
+  static const char * const forms[] = {
+      "<div style=\"height:@\"></div>",
+      "<div style=\"height:@;border:5px solid red;border-left-color:blue\"></div>",
+      "<div style=\"height:@;border:9px double red\"></div>",
+      "<div style=\"height:@;border:5px solid red;border-radius:20px\"></div>",
+      "<div style=\"width:@;height:@;border:5px solid red;border-radius:20px\"></div>",
+      "<div style=\"height:@;background:linear-gradient(90deg,red,blue)\"></div>",
+      "<div style=\"height:@;background:linear-gradient(red,blue 30px,lime 70px,#000 100px)\"></div>",
+      "<div style=\"height:@;background:repeating-linear-gradient(90deg,red 0 5px,blue 5px 9px) 3px 0/20px 100%\"></div>",
+      "<div style=\"height:@;background:radial-gradient(circle at 20px 30px,red,blue 40px);border-radius:15px 4px\"></div>",
+      "<div style=\"height:@;border:6px solid;border-image:linear-gradient(90deg,red,blue) 6\"></div>",
+      "<div style=\"height:@;margin:20px;outline:5px solid red;box-shadow:9px 9px 3px blue\"></div>",
+      "<div style=\"height:@;overflow:hidden;border-radius:9px\"><p style=\"width:200px;height:20px;background:red\"></p></div>",
+      "<section style=\"transform:scale(2);transform-origin:0 0\"><div style=\"height:@\"></div></section>",
+      "<div>x</div><span style=\"position:absolute;left:-@;border:2px solid;background:red\">zz</span>",
+      "<div>x</div><span style=\"position:absolute;top:-@;writing-mode:vertical-rl;text-decoration:underline\">zz</span>",
+      "<div>x</div><p style=\"position:absolute;left:-@;overflow:hidden;width:50px\"><b style=\"display:block;width:90px;background:red\">z</b></p>",
+      "<div>x</div><p style=\"position:absolute;left:-@;opacity:.5;text-shadow:3px 3px red\">zz</p>",
+      "<div>x</div><p style=\"position:absolute;left:-@;filter:blur(3px)\">zz</p>",
+      "<div>x</div><p style=\"position:absolute;left:-@;clip-path:circle(20px);background:red\">zz</p>",
+      "<div>x</div><p style=\"position:absolute;left:-@;transform:rotate(30deg);background:red\">zz</p>",
+      "<div>x</div><img width=20 height=20 style=\"position:absolute;left:-@\" "
+      "src=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='9' height='9' fill='red'/></svg>\">",
+      "<div style=\"text-indent:-@\">x<br>y</div>",
+  };
+  uint64_t blank = 0;
+  CHECK(far_pixels("", "", &blank), "the empty page is not drawn");
+  for (size_t i = 0; i < sizeof forms / sizeof forms[0]; i++) {
+    uint64_t ordinary = 0, distant = 0, edge = 0;
+    CHECK(far_pixels(forms[i], "2000px", &ordinary) && ordinary != blank, "far form %zu is not drawn, or shows nothing", i);
+    CHECK(far_pixels(forms[i], "99999999999px", &distant) && distant == ordinary, "far form %zu: past the range it is not drawn as it was", i);
+    CHECK(far_pixels(forms[i], "8388600px", &edge) && edge == ordinary, "far form %zu: at the edge it is not drawn as it was", i);
+  }
+  {
+    /* A run of glyphs whose first is far and whose second is in sight. */
+    static const char run[] = "<p style=\"--s:@;position:absolute;left:0;margin:0;font-size:1px;word-spacing:var(--s);white-space:pre;"
+        "transform-origin:0 0;transform:translate(calc(-4000*var(--s) - 7980px),-770px) scale(4000)\">x M</p>";
+    uint64_t ordinary = 0, distant = 0;
+    CHECK(far_pixels(run, "100px", &ordinary) && ordinary != blank, "the far run is not drawn, or shows nothing");
+    CHECK(far_pixels(run, "4000px", &distant) && distant == ordinary, "far form 22: a run of a far glyph and a near one is not drawn as it was");
+  }
+  /* Dashes are fitted to the whole of a side, so a side that crosses the limit is drawn exactly or not at all. */
+  CHECK(!far_pixels("<div style=\"height:40000000px;border:5px dashed red\"></div>", "", &blank), "a dashed side is cut off unsaid");
+  /* A slanted edge that crosses the limit is drawn exactly or not at all. */
+  CHECK(!far_pixels("<div style=\"height:40000000px;clip-path:polygon(0 0,100% 0,0 100%)\"></div>", "", &blank), "a slanted edge is moved unsaid");
+}
+
 /* ---- the caller's locale ---- */
 
 /** Whether printf() writes `0,5` now. */
@@ -516,6 +612,7 @@ int main(int argc, char ** argv) {
   determinism_and_repaint();
   angles_past_the_range();
   runs_of_a_line();
+  far_things();
   the_locale_of_the_caller();
   limits_hold();
   allocation_failure();

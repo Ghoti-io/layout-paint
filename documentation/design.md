@@ -193,6 +193,16 @@ Clip paths and masks are each counted against `max_mask_depth` and not against e
 field and the step limit at its bound, fails the painter's allocations in turn, repaints changed pages, and paints
 in a locale with a decimal comma.
 
+**Far things.** Pages hide what they do not want seen with `left: -99999999999px`, and give boxes heights of a billion pixels. Layout holds
+a length to 2^25 px, but a sink's coordinate is 26.6 in 32 bits, and `shape-cpu` refuses an item with a coordinate past 2^24 pixels
+wherever the rest of it is. So the finished list is brought within 2^23 device pixels of its origin (`far.c`). An item wholly past
+that is left out, a glyph run loses its glyphs that are, and a clip that is becomes an empty one. An outline that crosses the limit has its points
+moved to the nearest point within it, when that changes nothing inside: when each segment that crosses is a line along an axis, and every other is
+wholly inside or wholly past one side. Paints keep their own coordinates, so a gradient is unmoved. What is left as it is, and which the sink
+refuses by name (`resource-limit`), is a slanted or curved edge that crosses, a stroke that does (its dashes are reckoned along all of it),
+what a filter could bring back (one that moves things by 2^22 pixels, or tiles), and what crosses inside a picture or a 3D plane.
+`make check-page` holds pages with such lengths to the pixels of the same pages with ordinary ones.
+
 **Hostile input.** `tests/fuzz/fuzz_paint.c` takes an HTML page through style, layout, painting under small limits and
 rendering; a painting that fails with anything but a limit, a refusal or out of memory, or that differs from a second one, is a
 finding. `make fuzz` runs it (clang), and `make fuzz-replay`, part of `make test`, replays the committed seeds in an ordinary

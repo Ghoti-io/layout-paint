@@ -438,6 +438,10 @@ GLAYPAINT_API const GLAYPAINT_Limits * glaypaint_painter_limits(const GLAYPAINT_
 /**
  * @brief Lower a layout into a closed scene list.
  *
+ * The list draws nothing more than 2^23 device pixels from its origin that can be left out or cut off there unseen. A caller that
+ * draws it through a transform of its own keeps those edges out of sight, and within what a sink holds, at a scale from
+ * the size of its picture over 2^23 up to 2; it asks for another size by the environment's device pixel ratio.
+ *
  * @param painter The painter.
  * @param context The layout context `result` came from.
  * @param result The layout to paint.
