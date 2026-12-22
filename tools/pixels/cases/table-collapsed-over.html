@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-collapsed-over</title>
+<meta name="spec" content="css2 §17.6.2; css-tables-3 §drawing-backgrounds-and-borders">
+<meta name="assert" content="A cell that is positioned is painted over the collapsed borders: its background and its inner shadow are inside them, it has no outer shadow, and its outline is around its box.">
+<meta name="pixel-viewport" content="400 60">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 80px; }
+table { border-spacing: 4px }
+td { width: 24px; height: 16px; padding: 0; line-height: 0 }
+.c { border-collapse: collapse }
+.c td { border: 4px solid rgba(0,0,0,.5) }
+</style>
+<div class="t" style="left:10px;top:10px"><table class=c style="background:#ddd"><tr><td style="position:relative;box-shadow:inset 3px 3px #f0f,3px 3px #0ff"><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:10px"><table class=c style="background:#ddd"><tr><td style="position:relative;outline:2px solid #f0f"><td><tr><td><td></table></div>

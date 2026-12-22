@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-collapsed-dpr-1-5</title>
+<meta name="spec" content="css2 §17.6.2; css-tables-3 §drawing-backgrounds-and-borders">
+<meta name="assert" content="The crossings of collapsed borders at a device pixel ratio of 1.5: cells of 21 by 17 pixels begin and end pieces at halves of a device pixel, and each edge of a piece is rounded for itself.">
+<meta name="pixel-dpr" content="1.5">
+<meta name="pixel-viewport" content="360 384">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 52px; }
+table { border-collapse:collapse;border-spacing:0 }
+td { width:21px;height:17px;padding:0 }
+</style>
+<div class="t" style="left:10px;top:10px"><table><tr><td style="border-right:4px solid rgba(255,0,0,.5);"><td style="border-bottom:4px double rgba(0,160,0,.5);"><tr><td style="border-right:4px double rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:82px;top:10px"><table><tr><td style=""><td style="border-bottom:8px dashed rgba(0,160,0,.5);"><tr><td style="border-right:8px double rgba(0,0,255,.5);border-top:4px dashed rgba(0,0,0,.5);"><td style=""></table></div>
+<div class="t" style="left:154px;top:10px"><table><tr><td style="border-right:4px double rgba(255,0,0,.5);"><td style="border-bottom:4px double rgba(0,160,0,.5);"><tr><td style=""><td style="border-left:4px solid rgba(0,0,255,.5);"></table></div>
+<div class="t" style="left:226px;top:10px"><table><tr><td style=""><td style="border-bottom:4px double rgba(0,160,0,.5);"><tr><td style=""><td style="border-left:4px solid rgba(0,0,255,.5);"></table></div>
+<div class="t" style="left:298px;top:10px"><table><tr><td style="border-bottom:4px dashed rgba(0,0,0,.5);"><td style="border-left:4px double rgba(255,0,0,.5);"><tr><td style=""><td style=""></table></div>
+<div class="t" style="left:10px;top:74px"><table><tr><td style="border-right:8px double rgba(255,0,0,.5);"><td style=""><tr><td style=""><td style="border-top:8px double rgba(0,160,0,.5);"></table></div>
+<div class="t" style="left:82px;top:74px"><table><tr><td style="border-bottom:8px solid rgba(0,0,0,.5);"><td style="border-bottom:4px double rgba(0,160,0,.5);"><tr><td style=""><td style=""></table></div>
+<div class="t" style="left:154px;top:74px"><table><tr><td style="border-right:8px double rgba(255,0,0,.5);"><td style=""><tr><td style="border-top:4px solid rgba(0,0,0,.5);"><td style="border-top:4px double rgba(0,160,0,.5);"></table></div>
+<div class="t" style="left:226px;top:74px"><table><tr><td style="border-bottom:8px double rgba(0,0,0,.5);"><td style="border-bottom:8px dashed rgba(0,160,0,.5);"><tr><td style=""><td style=""></table></div>
+<div class="t" style="left:298px;top:74px"><table><tr><td style=""><td style="border-left:4px double rgba(255,0,0,.5);"><tr><td style="border-right:4px solid rgba(0,0,255,.5);"><td style="border-top:8px dashed rgba(0,160,0,.5);"></table></div>
+<div class="t" style="left:10px;top:138px"><table><tr><td style=""><td style="border-left:8px dashed rgba(255,0,0,.5);"><tr><td style="border-top:4px dashed rgba(0,0,0,.5);"><td style="border-top:8px dashed rgba(0,160,0,.5);"></table></div>
+<div class="t" style="left:82px;top:138px"><table><tr><td style="border-right:4px solid rgba(255,0,0,.5);"><td style=""><tr><td style="border-top:4px dashed rgba(0,0,0,.5);"><td style="border-top:8px solid rgba(0,160,0,.5);"></table></div>
+<div class="t" style="left:154px;top:138px"><table><tr><td style="border-right:8px solid rgba(255,0,0,.5);border-bottom:8px solid rgba(0,0,0,.5);"><td style="border-bottom:8px solid rgba(0,160,0,.5);"><tr><td style="border-right:8px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:226px;top:138px"><table><tr><td style="border-right:8px solid rgba(255,0,0,.5);border-bottom:8px solid rgba(0,0,0,.5);"><td style=""><tr><td style="border-right:8px solid rgba(0,0,255,.5);"><td style="border-top:8px solid rgba(0,160,0,.5);"></table></div>
+<div class="t" style="left:298px;top:138px"><table><tr><td style="border-bottom:8px solid rgba(0,0,0,.5);"><td style="border-left:8px solid rgba(255,0,0,.5);border-bottom:8px solid rgba(0,160,0,.5);"><tr><td style="border-right:8px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:10px;top:202px"><table><tr><td style="border-bottom:8px solid rgba(0,0,0,.5);"><td style="border-left:8px solid rgba(255,0,0,.5);"><tr><td style="border-right:8px solid rgba(0,0,255,.5);"><td style="border-top:8px solid rgba(0,160,0,.5);"></table></div>
+<div class="t" style="left:82px;top:202px"><table><tr><td style="border-bottom:8px solid rgba(0,0,0,.5);"><td style=""><tr><td style="border-right:8px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:154px;top:202px"><table><tr><td style=""><td style="border-bottom:8px solid rgba(0,160,0,.5);"><tr><td style="border-right:8px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:226px;top:202px"><table><tr><td style="border-right:8px solid rgba(255,0,0,.5);border-bottom:8px solid rgba(0,0,0,.5);"><td style=""><tr><td style=""><td style=""></table></div>
+<div class="t" style="left:298px;top:202px"><table><tr><td style="border-right:8px solid rgba(255,0,0,.5);border-bottom:8px solid rgba(0,0,0,.5);"><td style=""><tr><td style="border-right:8px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:10px;top:266px"><table><tr><td style="border-right:8px solid rgba(255,0,0,.5);border-bottom:8px solid rgba(0,0,0,.5);"><td style="border-bottom:8px solid rgba(0,160,0,.5);"><tr><td style=""><td style=""></table></div>
+<div class="t" style="left:82px;top:266px"><table><tr><td style="border-right:4px solid rgba(255,0,0,.5);border-bottom:4px solid rgba(0,0,0,.5);"><td style="border-bottom:4px solid rgba(0,160,0,.5);"><tr><td style="border-right:4px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:154px;top:266px"><table><tr><td style="border-right:4px solid rgba(255,0,0,.5);border-bottom:4px solid rgba(0,0,0,.5);"><td style="border-bottom:8px solid rgba(0,160,0,.5);"><tr><td style="border-right:4px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:226px;top:266px"><table><tr><td style="border-right:8px solid rgba(255,0,0,.5);border-bottom:4px solid rgba(0,0,0,.5);"><td style="border-bottom:4px solid rgba(0,160,0,.5);"><tr><td style="border-right:4px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:298px;top:266px"><table><tr><td style="border-right:8px solid rgba(255,0,0,.5);border-bottom:4px solid rgba(0,0,0,.5);"><td style="border-bottom:8px solid rgba(0,160,0,.5);"><tr><td style="border-right:4px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:10px;top:330px"><table><tr><td style=""><td style=""><tr><td style="border-top:4px solid rgba(0,0,0,.5);"><td style=""></table></div>
+<div class="t" style="left:82px;top:330px"><table><tr><td style=""><td style=""><tr><td style="border-top:8px solid rgba(0,0,0,.5);"><td style="border-left:4px solid rgba(0,0,255,.5);"></table></div>
+<div class="t" style="left:154px;top:330px"><table><tr><td style=""><td style="border-bottom:8px solid rgba(0,160,0,.5);"><tr><td style=""><td style=""></table></div>
+<div class="t" style="left:226px;top:330px"><table><tr><td style=""><td style=""><tr><td style="border-right:8px solid rgba(0,0,255,.5);"><td style=""></table></div>
+<div class="t" style="left:298px;top:330px"><table><tr><td style=""><td style=""><tr><td style="border-top:4px solid rgba(0,0,0,.5);"><td style="border-top:4px solid rgba(0,160,0,.5);border-left:8px solid rgba(0,0,255,.5);"></table></div>

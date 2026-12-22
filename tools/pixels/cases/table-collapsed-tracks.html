@@ -10,10 +10,10 @@ div { position: absolute; width: 110px; }
 table { border-spacing: 4px; background: #ddd; border: 2px solid #333; }
 td { padding: 0; background: #fc9; border: 3px solid #393; } i { display: block; width: 14px; height: 14px; background: #c33; }
 b { display: block; width: 50px; height: 50px; background: #36c; }
-.c { visibility: collapse; } .v { visibility: visible; background: #9cf; }
+.r { position: relative; } .c { visibility: collapse; } .v { visibility: visible; background: #9cf; }
 </style>
-<div style="left:10px;top:10px"><table><tr><td rowspan=2><b></b><td><i></i><tr class=c><td><i></i><tr><td><i></i><td><i></i></table></div>
-<div style="left:140px;top:10px"><table><col><col class=c><col><tr><td colspan=2><b></b><td><i></i><tr><td><i></i><td><b></b><td><i></i></table></div>
+<div style="left:10px;top:10px"><table><tr><td rowspan=2><b></b><td><i></i><tr class=c><td><i></i><tr><td class=r><i></i><td><i></i></table></div>
+<div style="left:140px;top:10px"><table><col><col class=c><col><tr><td colspan=2><b></b><td class=r><i></i><tr><td><i></i><td><b></b><td><i></i></table></div>
 <div style="left:270px;top:10px"><table><tr class=c><td class=v><b></b><td><i></i><tr><td><i></i><td><i></i></table></div>
 <div style="left:10px;top:130px"><table><col class=c><col><tr><td class=v><b></b><td><i></i><tr><td><i></i><td><i></i></table></div>
 <div style="left:140px;top:130px;direction:rtl"><table><col><col class=c><col><tr><td colspan=2><i></i><td><i></i><tr><td><i></i><td><b></b><td><i></i></table></div>

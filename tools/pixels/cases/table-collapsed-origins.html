@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-collapsed-origins</title>
+<meta name="spec" content="css2 §17.6.2; css-tables-3 §drawing-backgrounds-and-borders">
+<meta name="assert" content="Collapsed borders of the table, its rows and its columns are drawn as its cells' are, in every writing mode; those of a hidden row, column or cell are drawn and those of a hidden table are not.">
+<meta name="pixel-viewport" content="400 400">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 80px; }
+table { border-spacing: 0; border-collapse: collapse }
+td { width: 24px; height: 16px; padding: 0; line-height: 0 }
+</style>
+<div class="t" style="left:10px;top:10px"><table><tr><td colspan=2 style="border-bottom:8px solid rgba(255,0,0,.5)"><tr><td style="border-right:4px solid rgba(0,0,255,.5)"><td></table></div>
+<div class="t" style="left:110px;top:10px"><table style="border:8px solid rgba(255,0,0,.5)"><tr><td style="border-right:4px solid rgba(0,0,255,.5)"><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:10px"><table style="border:8px solid rgba(255,0,0,.5)"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:10px"><table><tr style="border-bottom:4px dashed #000"><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:90px"><table><col style="border-right:4px dashed #000"><tr><td><td><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:90px"><table style="border:4px dashed #000"><tr><td style="width:30px"><td style="width:10px"><td></table></div>
+<div class="t" style="left:210px;top:90px"><table><tr style="border-bottom:8px solid rgba(255,0,0,.5)"><td style="border-right:4px solid #00f"><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:90px"><table><tr style="border:8px solid rgba(255,0,0,.5)"><td><td><tr style="border:8px solid rgba(0,160,0,.5)"><td><td></table></div>
+<div class="t" style="left:10px;top:170px"><table><col style="border:8px solid rgba(0,0,255,.5)"><tr style="border:8px solid rgba(255,0,0,.5)"><td><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:170px"><table dir=rtl><tr><td style="border:8px solid;border-color:rgba(255,0,0,.5) rgba(0,160,0,.5) rgba(0,0,255,.5) rgba(0,0,0,.5)"><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:170px"><table dir=rtl><tr><td colspan=2 style="border-bottom:8px solid rgba(255,0,0,.5)"><tr><td style="border-left:4px solid rgba(0,0,255,.5)"><td></table></div>
+<div class="t" style="left:310px;top:170px"><table style="writing-mode:vertical-rl"><tr><td style="border:8px solid;border-color:rgba(255,0,0,.5) rgba(0,160,0,.5) rgba(0,0,255,.5) rgba(0,0,0,.5)"><td><tr><td><td></table></div>
+<div class="t" style="left:10px;top:250px"><table style="writing-mode:vertical-lr"><tr><td style="border:8px solid;border-color:rgba(255,0,0,.5) rgba(0,160,0,.5) rgba(0,0,255,.5) rgba(0,0,0,.5)"><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:250px"><table style="writing-mode:sideways-lr"><tr><td style="border:8px solid;border-color:rgba(255,0,0,.5) rgba(0,160,0,.5) rgba(0,0,255,.5) rgba(0,0,0,.5)"><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:250px"><table style="writing-mode:vertical-rl"><tr><td style="border:8px ridge #c84"><td><tr><td><td style="border:8px groove #c84"></table></div>
+<div class="t" style="left:310px;top:250px"><table style="border:4px solid #f00;visibility:hidden"><tr><td style="visibility:visible;border:4px solid #00f"><td><tr><td><td></table></div>
+<div class="t" style="left:10px;top:330px"><table><tr style="border:4px solid #f00;visibility:hidden"><td><td><tr><td><td style="border:4px solid #00f;visibility:hidden"></table></div>
+<div class="t" style="left:110px;top:330px"><table><col style="border:4px solid #f00;visibility:hidden"><tr><td><td></table></div>

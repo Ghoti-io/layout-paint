@@ -12,7 +12,7 @@ limit-entire-side-corner-dropped	border-limit-left	src/partial.c	    reach = ex1
 radius-clip-on-border-edge	clip-overflow-hidden-radius	src/clip.c	      out->c[k].rx = glaypaint__adjusted_radius(coverage, base[k].rx, ox);\n      out->c[k].ry = glaypaint__adjusted_radius(coverage, base[k].ry, oy);	      out->c[k].rx = base[k].rx;\n      out->c[k].ry = base[k].ry;\n      (void)coverage;\n      (void)ox;\n      (void)oy;
 background-clip-ignored	bg-clip-padding-box	src/lower.c	            ins[k] = bw[k];	            ins[k] = 0;
 outline-in-borders-phase	outline-over-later-sibling	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);\n        break;	        r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);\n        if (r == GLAYPAINT_OK && c->outline_count > 0) {\n          r = draw_outline(c, &c->outlines[--c->outline_count]);\n        }\n        break;
-visibility-hides-descendants	visibility-hidden-child-visible	src/lower.c	  if (!is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  zoom =	  {\n    static int hidden_seen;\n    if (!is_visible(c, style)) {\n      hidden_seen = 1;\n    }\n    if (hidden_seen) {\n      return GLAYPAINT_OK;\n    }\n  }\n  zoom =
+visibility-hides-descendants	visibility-hidden-child-visible	src/lower.c	  if (!is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  const GLAY_FragmentTable * table	  {\n    static int hidden_seen;\n    if (!is_visible(c, style)) {\n      hidden_seen = 1;\n    }\n    if (hidden_seen) {\n      return GLAYPAINT_OK;\n    }\n  }\n  const GLAY_FragmentTable * table
 snapping-skipped	box-offset-half	src/lower.c	  x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);\n  y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);\n  x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);\n  y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend	  x0 = unit_px(it->rect.x) * c->dpr;\n  y0 = unit_px(it->rect.y) * c->dpr;\n  x1 = (unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr;\n  y1 = (unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr;\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend
 dpr-applied-twice	box-dpr-2	src/lower.c	? environment->device_pixel_ratio : 1.0;	? environment->device_pixel_ratio * environment->device_pixel_ratio : 1.0;
 alpha-not-quantized	bg-color-alpha	src/style.c	double a8 = gmath_trunc(raw[3] * 255.0 + 0.5);	double a8 = raw[3] * 255.0;
@@ -341,8 +341,24 @@ math-clips-a-background	math-fraction-clip-text	src/lower.c	    if ((it->kind !=
 math-in-fill-color	golden:math-operator-color	src/math.c	t->h.painter->props.color)	t->p.fill_color)
 math-sign-from-the-top	golden:math-radical	src/math.c	    p->y = p->pen_y = at.y;	    p->y = p->pen_y = at.y + 1;
 math-sign-not-turned	math-radical-turned	src/math.c	  g.quarter_turns = walk.quarter_turns;	  g.quarter_turns = 0;
-table-part-as-a-box	table-separated	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : part_shows(c, it, &shows);	r = draw_decorations(c, it);
 clip-text-floats-left-out	background-clip-text-floats	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed") || (glay_box_parent(b) && !glaypaint__is_keyword(gmark_css_computed_root(s, gmark_css_registry_find_property(t->h.painter->registry, "float", 5)), "none"))) {
 local-origin-turned-round	background-attachment-local-no-room-chromium	src/layer.c	  origin->r.w = origin->r.w > 0 ? origin->r.w : 0;	  ;
 local-clip-turned-round	background-attachment-local-no-room-firefox	src/layer.c	  clip->r.w = clip->r.w > 0 ? clip->r.w : 0;	  ;
+table-part-as-a-box	table-separated	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_part(c, it);	r = draw_decorations(c, it);
+part-positioned-in-the-cell	table-parts	src/lower.c	    b.geometry.part = true;	    b.geometry.part = false;
+part-shown-in-a-hidden-cell	table-parts	src/lower.c	|| !is_visible(c, own) || (cell->empty	|| (cell->empty
+part-shown-in-an-empty-cell	table-empty-cells	src/lower.c	 || (cell->empty && hides_empty(c, own))	 || (false && cell->empty)
+empty-cell-drawn	table-empty-cells	src/lower.c	  if (table && table->empty_cell && hides_empty(c, style)) {	  if (false && table && table->empty_cell && hides_empty(c, style)) {
+column-with-a-shadow	table-parts-shadows	src/lower.c	  const bool framed = !t->column && is_visible(c, style);	  const bool framed = is_visible(c, style);
+hidden-row-with-a-shadow	table-parts-first	src/lower.c	  const bool framed = !t->column && is_visible(c, style);	  const bool framed = !t->column;
+tied-border-not-drawn-through	table-collapsed-joins	src/lower.c	    *at = glay_unit_sub(*at, p->start_lap, &clamped);\n    *size = glay_unit_add(*size, glay_unit_add(p->start_lap, p->end_lap, &clamped), &clamped);	    (void)at;\n    (void)size;
+collapsed-borders-of-a-hidden-table	table-collapsed-origins	src/lower.c	  if (glay_box_force_hidden(it->box) || !is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  if ((r = activate(c, it->node)) != GLAYPAINT_OK) {	  if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
+cell-draws-its-own-collapsed-border	table-collapsed-joins	src/lower.c	    if (collapsed) {\n      sides[k].style = BS_NONE;	    if (false) {\n      sides[k].style = BS_NONE;
+collapsed-halves-not-taken	table-collapsed-layers	src/lower.c	  if (collapsed && table->has_border) {	  if (false) {
+background-over-the-borders	table-collapsed-units	src/lower.c	  const bool over = collapsed && !table->collapsed && over_borders(c, box);	  const bool over = false;
+row-over-the-borders	table-collapsed-units	src/lower.c	  const bool over = over_borders(c, it->box);	  const bool over = false;
+shadow-over-the-borders	table-collapsed-over	src/lower.c	  if (!over && (r = draw_box_shadows(	  if ((r = draw_box_shadows(
+collapsed-width-rounded-alone	table-collapsed-dpr-1-5	src/lower.c	  r.w = dmax(0, glaypaint__snap((x + w) * c->dpr) - r.x);	  r.w = dmax(0, glaypaint__snap(w * c->dpr));
+frame-border-lines-at-two-pixels	frameset-borders-dpr-2	src/lower.c	(horizontal ? r.h : r.w) < 3) {	(horizontal ? r.h : r.w) < 2) {
+frame-border-where-no-frame-has-one	frameset-borders-none	src/lower.c	    if (shown[i]) {	    if (true) {
 dark-color-not-lightened	border-shaded-dark	src/lower.c	  if (glaypaint__luminance(in) <= 0.01444385) {	  if (false) {

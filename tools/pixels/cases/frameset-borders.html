@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>frameset-borders</title>
+<meta name="spec" content="html §frames-and-framesets">
+<meta name="assert" content="The space between the frames of a frameset is a border as long as the frameset, columns first and rows over them, light at its first pixel and dark at its last, in the color of bordercolor between; a nested frameset has its own.">
+<meta name="pixel-viewport" content="300 200">
+</head>
+<frameset cols="100,*,80" rows="60,*" border="8" bordercolor="#d0d0d0">
+<frame><frameset rows="*,*" border="4" bordercolor="#ffcc00"><frame><frame></frameset><frame>
+<frame><frame><frameset cols="*,*" bordercolor="#cc0000"><frame><frame></frameset>
+</frameset>
+</html>

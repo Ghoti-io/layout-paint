@@ -53,9 +53,11 @@
 #include "plane.h"
 #include "transform.h"
 
+#include <ghoti.io/layout/frameset.h>
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/layout/paint_box.h>
 #include <ghoti.io/layout/paint_text.h>
+#include <ghoti.io/layout/table.h>
 #include <ghoti.io/markup/css/css_logical.h>
 #include <ghoti.io/math/basic.h>
 #include <ghoti.io/shape-geometry/along.h>
@@ -139,6 +141,7 @@ typedef struct Piece {
   double total;         ///< The inline extents of all its pieces, in device pixels: the unbroken box's inline size.
   double offset;        ///< The inline extents of the pieces the walk has passed.
   double before;        ///< `offset` before the piece being drawn.
+  bool bordered;        ///< It is a table's grid whose collapsed borders the walk has drawn.
 } Piece;
 
 /** One plane of a paint (see chain_make): what is drawn in it, the clips open in its list, and how far its ink reaches. */
@@ -2178,7 +2181,8 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
   size_t n = glay_paint_list_count(c->plist), want = 16;
   size_t decorations = 0;
   for (size_t i = 0; i < n; i++) {
-    decorations += glay_paint_list_item(c->plist, i)->kind == GLAY_PAINT_DECORATIONS;
+    const GLAY_PaintKind kind = glay_paint_list_item(c->plist, i)->kind;
+    decorations += kind == GLAY_PAINT_DECORATIONS || kind == GLAY_PAINT_TABLE_BORDERS;
   }
   while (want < decorations * 2) {
     want *= 2;
@@ -2190,6 +2194,9 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
   }
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    if (it->kind == GLAY_PAINT_TABLE_BORDERS && it->box) {
+      (void)piece_find(c, it->box, true);
+    }
     if (it->kind == GLAY_PAINT_DECORATIONS && it->box) {
       Piece * p = piece_find(c, it->box, true);
       if (!p) {
@@ -2365,20 +2372,24 @@ static void used_padding(const Ctx * c, const GLAY_PaintItem * it, const RRect *
   }
 }
 
+static void round_rect_of(const RRect * from, GLAYPAINT_RoundRect * to) {
+  to->r.x = from->r.x;
+  to->r.y = from->r.y;
+  to->r.w = from->r.w;
+  to->r.h = from->r.h;
+  memcpy(to->c, from->c, sizeof to->c);
+  to->shaped = from->shaped;
+  memcpy(to->k, from->k, sizeof to->k);
+  memcpy(to->ax, from->ax, sizeof to->ax);
+  memcpy(to->ay, from->ay, sizeof to->ay);
+}
+
 static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, const RRect * outer, const double bw[4],
     double zoom, GLAYPAINT_BoxGeometry * geometry) {
   const GLAY_FragmentScroll * sc = it->fragment ? glay_fragment_scroll(it->fragment) : NULL;
   memset(geometry, 0, sizeof *geometry);
   geometry->style = style;
-  geometry->border.r.x = outer->r.x;
-  geometry->border.r.y = outer->r.y;
-  geometry->border.r.w = outer->r.w;
-  geometry->border.r.h = outer->r.h;
-  memcpy(geometry->border.c, outer->c, sizeof geometry->border.c);
-  geometry->border.shaped = outer->shaped;
-  memcpy(geometry->border.k, outer->k, sizeof geometry->border.k);
-  memcpy(geometry->border.ax, outer->ax, sizeof geometry->border.ax);
-  memcpy(geometry->border.ay, outer->ay, sizeof geometry->border.ay);
+  round_rect_of(outer, &geometry->border);
   for (int k = 0; k < 4; k++) {
     geometry->bw[k] = bw[k];
     geometry->bw_full[k] = bw[k];
@@ -2693,25 +2704,372 @@ static const GMARK_CSS_Computed_Style * item_style(const Ctx * c, const GLAY_Pai
   return it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
 }
 
-/* Whether a row, a column or a group of them shows something of its own; a border there is not one of the separated model. */
-static GLAYPAINT_Result part_shows(Ctx * c, const GLAY_PaintItem * it, bool * shows) {
-  const GLAYPAINT_Props * P = &c->painter->props;
-  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
-  double rgba[4];
-  bool ok = false;
-  GLAYPAINT_Result r;
-  *shows = false;
-  if (!style || glay_box_force_hidden(it->box) || !is_visible(c, style)) {
+/* The `background-clip` of the color: that of the last layer (CSS Backgrounds 3, `background-color`), the list being repeated or cut to
+   the number of layers ("the list is repeated or truncated to fit"). */
+static const GMARK_CSS_Value * color_clip(const Ctx * c, const GMARK_CSS_Computed_Style * style) {
+  const GMARK_CSS_Value * clip = gmark_css_computed_root(style, c->painter->props.background_clip);
+  const GMARK_CSS_Value * images = gmark_css_computed_root(style, c->painter->props.background_image);
+  const size_t layers = images && images->kind == GMARK_CSS_VAL_LIST && images->separator == GMARK_CSS_SEP_COMMA && images->child_count ? images->child_count : 1;
+  return clip && clip->kind == GMARK_CSS_VAL_LIST && clip->separator == GMARK_CSS_SEP_COMMA && clip->child_count
+             ? &clip->children[(layers - 1) % clip->child_count] : clip;
+}
+
+/* Keep the outline of the box of `it` for the end of its group. `shaped`: the geometry of a box with a `border-shape`. */
+static GLAYPAINT_Result outline_keep(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style,
+    const GLAYPAINT_BoxGeometry * shaped, double shape_width) {
+  Outline * o;
+  if (glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.outline_style), "none") || !c->frame_count) {
     return GLAYPAINT_OK;
   }
-  if ((r = take_forced(c, it->box, style, P->background_color, gmark_css_computed_root(style, P->background_color), rgba, &ok)) !=
+  if (!(c->outlines = grow(c, c->outlines, &c->outline_cap, c->outline_count + 1, sizeof *c->outlines))) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  o = &c->outlines[c->outline_count++];
+  o->box = it->box;
+  o->style = style;
+  o->rect = it->rect;
+  o->node = it->node;
+  o->shaped = shaped != NULL;
+  if (shaped) {
+    o->geometry = *shaped;
+    o->shape_width = shape_width;
+  }
+  return GLAYPAINT_OK;
+}
+
+/* The table record of the fragment `it` is of, NULL where it has none. */
+static const GLAY_FragmentTable * item_table(const GLAY_PaintItem * it) {
+  return it->fragment ? glay_fragment_table(it->fragment) : NULL;
+}
+
+/* Whether `empty-cells: hide` keeps the empty cell of `style` from being drawn (CSS 2, 17.6.1.1). */
+static bool hides_empty(const Ctx * c, const GMARK_CSS_Computed_Style * style) {
+  return glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.empty_cells), "hide");
+}
+
+/* Whether the collapsed borders of the table that `box`, a cell or another part of one, is in are drawn already: the part is in a
+   stacking context of its own in the table, or is positioned. What it draws would cover them. */
+static bool over_borders(Ctx * c, const GLAY_Box * box) {
+  /* A cell's row, its row group and the grid. */
+  for (int up = 0; box && up < 4; up++, box = glay_box_parent(box)) {
+    const Piece * piece = piece_find(c, box, false);
+    if (piece && piece->bordered) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* The rectangle from (x, y), `w` by `h`, in device pixels, each edge rounded to a whole one. */
+static Rect snapped(const Ctx * c, double x, double y, double w, double h) {
+  Rect r;
+  r.x = glaypaint__snap(x * c->dpr);
+  r.y = glaypaint__snap(y * c->dpr);
+  r.w = dmax(0, glaypaint__snap((x + w) * c->dpr) - r.x);
+  r.h = dmax(0, glaypaint__snap((y + h) * c->dpr) - r.y);
+  return r;
+}
+
+/* Of a table or a cell in the collapsed model at `rect`, whose border box is drawn at `border`: the widths of its halves of the
+   borders, up to where those are drawn. */
+static void collapsed_widths(const Ctx * c, const GLAY_Unit half[4], const double edge[4], const Rect * border, double bw[4]) {
+  const double drawn[4] = {border->y, border->x + border->w, border->y + border->h, border->x};
+  for (int k = 0; k < 4; k++) {
+    const double in = k == GMARK_CSS_SIDE_TOP || k == GMARK_CSS_SIDE_LEFT ? 1 : -1;
+    bw[k] = dmax(0, in * (glaypaint__snap((edge[k] + in * unit_px(half[k])) * c->dpr) - drawn[k]));
+  }
+}
+
+/* What a row, a column or a group of them draws in one of its cells. */
+typedef struct PartBackground {
+  const GMARK_CSS_Computed_Style * style;
+  GLAYPAINT_BoxGeometry geometry;
+  bool colored;
+  double rgba[4];
+  RRect cell; /* the cell, inside its borders if the part is over them */
+  Aff map;
+} PartBackground;
+
+/* The part's background in the cell `box`, positioned by the part's own box (CSS 2, 17.5.1). */
+static GLAYPAINT_Result part_in_cell(Ctx * c, PartBackground * b, const GLAY_Box * box) {
+  GLAYPAINT_Surface surface;
+  GLAYPAINT_Result r;
+  surface_make(c, b->map, &surface);
+  c->mask_box = box;
+  if (b->colored) {
+    /* The painting area is the cell's whatever `background-clip` is, but for `text`, which both browsers cut the background to. */
+    const GMARK_CSS_Value * last = color_clip(c, b->style);
+    TextColor color = {c, &b->cell, b->rgba, b->map};
+    r = glaypaint__is_keyword(last, "text") || border_area_and_text(last) ? glaypaint__text_clipped(&surface, paint_text_color, &color)
+        : glaypaint__is_keyword(last, "border-area")                      ? GLAYPAINT_OK /* it has no border */
+                                                                          : paint_text_color(&surface, &color);
+    if (r != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return glaypaint__draw_layers(&surface, &b->geometry);
+}
+
+/* A row, a column or a group of them: its background, shown in its cells, and of a row and a row group the shadows and the outline
+   around its own box. */
+static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
+  static const double none[4] = {0, 0, 0, 0};
+  const GLAYPAINT_Props * P = &c->painter->props;
+  const GLAY_FragmentTable * t = item_table(it);
+  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+  const Aff map = c->map[it->node];
+  const double x = unit_px(it->rect.x), y = unit_px(it->rect.y);
+  const Rect border = snapped(c, x, y, unit_px(it->rect.width), unit_px(it->rect.height));
+  PartBackground b;
+  RRect outer;
+  bool images, group = false;
+  GLAYPAINT_Result r;
+  if (!t || !style || glay_box_anonymous(it->box) || glay_box_force_hidden(it->box)) {
+    return GLAYPAINT_OK;
+  }
+  const bool over = over_borders(c, it->box);
+  const bool framed = !t->column && is_visible(c, style);
+  const double zoom = gmark_css_computed_effective_zoom(style);
+  if ((r = activate(c, it->node)) != GLAYPAINT_OK || (r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (framed && (r = draw_box_shadows(c, it, style, &outer, none, none, zoom, map, true, true, false, false)) != GLAYPAINT_OK) {
+    return r;
+  }
+  memset(&b, 0, sizeof b);
+  b.style = style;
+  b.map = map;
+  if ((r = take_forced(c, it->box, style, P->background_color, gmark_css_computed_root(style, P->background_color), b.rgba, &b.colored)) !=
       GLAYPAINT_OK) {
     return r;
   }
-  *shows = (ok && rgba[3] > 0) || !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") ||
-           !glaypaint__is_keyword(gmark_css_computed_root(style, P->box_shadow_offset), "none") ||
-           !glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "none");
+  b.colored = b.colored && b.rgba[3] > 0;
+  images = !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none");
+  if ((b.colored || images) && !economy_drops(c, style)) {
+    const GMARK_CSS_Flow * flow = glay_fragment_flow(it->fragment);
+    geometry_make(c, it, style, &outer, none, zoom, &b.geometry);
+    b.geometry.part = true;
+    /* It has neither padding nor borders, whatever its style says of them. */
+    memset(b.geometry.pad, 0, sizeof b.geometry.pad);
+    memset(b.geometry.pad_exact, 0, sizeof b.geometry.pad_exact);
+    if (images && glaypaint__bbm_active(c->painter, style)) {
+      GLAYPAINT_GroupEffect plain;
+      memset(&plain, 0, sizeof plain);
+      plain.opacity = 1.0;
+      if ((r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__group_push(c->list, &plain)) != GLAYPAINT_OK) {
+        return r;
+      }
+      group = true;
+    }
+    for (size_t i = 0; i < t->cell_count && r == GLAYPAINT_OK; i++) {
+      const GLAY_TablePartCell * cell = &t->cell_parts[i];
+      const GMARK_CSS_Computed_Style * own = (const GMARK_CSS_Computed_Style *)glay_box_style(cell->box);
+      GLAY_PhysicalRect at;
+      bool clamped = false;
+      if (!own || glay_box_force_hidden(cell->box) || !is_visible(c, own) || (cell->empty && hides_empty(c, own))) {
+        continue;
+      }
+      if (glay_logical_to_physical(flow, it->rect.width, it->rect.height, &t->cells[i], &at, &clamped) != GLAY_OK) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+      const double cx = x + unit_px(at.x), cy = y + unit_px(at.y), cw = unit_px(at.width), ch = unit_px(at.height);
+      const Rect box = snapped(c, cx, cy, cw, ch);
+      if ((r = style_radii(c, own, box, &b.cell)) != GLAYPAINT_OK) {
+        break;
+      }
+      if (over) {
+        const double edge[4] = {cy, cx + cw, cy + ch, cx};
+        double bw[4];
+        collapsed_widths(c, cell->border, edge, &box, bw);
+        b.cell = rrect_inset(&b.cell, bw);
+      }
+      round_rect_of(&b.cell, &b.geometry.cell);
+      r = part_in_cell(c, &b, cell->box);
+    }
+    if (r == GLAYPAINT_OK && group) {
+      r = glaypaint__group_pop(c->list);
+    }
+    if (r != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  if (!framed) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = draw_box_shadows(c, it, style, &outer, none, none, zoom, map, true, true, false, true)) != GLAYPAINT_OK) {
+    return r;
+  }
+  return outline_keep(c, it, style, NULL, 0);
+}
+
+/* The borders of a table in the collapsed model, a piece after the other. */
+static GLAYPAINT_Result draw_table_borders(Ctx * c, const GLAY_PaintItem * it) {
+  const GLAY_FragmentTable * t = item_table(it);
+  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+  const GLAYPAINT_Props * P = &c->painter->props;
+  GLAYPAINT_Result r;
+  if (!t || !style) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  Piece * piece = piece_find(c, it->box, false);
+  if (piece) {
+    piece->bordered = true;
+  }
+  /* A table that is hidden has none, and a hidden row, column or cell has its share of them (Chromium; Firefox draws those of a cell
+     alone, and CSS 2 does not say whose the borders between two cells are). */
+  if (glay_box_force_hidden(it->box) || !is_visible(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
+    return r;
+  }
+  const GMARK_CSS_Flow * flow = glay_fragment_flow(it->fragment);
+  const GMARK_CSS_Side start = gmark_css_flow_inline_side(flow, false);
+  const bool level = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT;
+  for (size_t i = 0; i < t->border_count; i++) {
+    const GLAY_TableBorderPiece * p = &t->borders[i];
+    const GMARK_CSS_Computed_Style * from = (const GMARK_CSS_Computed_Style *)glay_box_style(p->box);
+    const bool horizontal = p->side == GMARK_CSS_SIDE_TOP || p->side == GMARK_CSS_SIDE_BOTTOM;
+    GLAY_LogicalRect whole = p->rect;
+    GLAY_Unit * at = horizontal == level ? &whole.offset.inline_offset : &whole.offset.block_offset;
+    GLAY_Unit * size = horizontal == level ? &whole.size.inline_size : &whole.size.block_size;
+    GLAY_PhysicalRect rect;
+    double rgba[4];
+    bool ok = false, clamped = false;
+    if (!from) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    *at = glay_unit_sub(*at, p->start_lap, &clamped);
+    *size = glay_unit_add(*size, glay_unit_add(p->start_lap, p->end_lap, &clamped), &clamped);
+    if (glay_logical_to_physical(flow, it->rect.width, it->rect.height, &whole, &rect, &clamped) != GLAY_OK) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if ((r = take_forced(c, p->box, from, P->border_color[p->side], gmark_css_computed_root(from, P->border_color[p->side]), rgba, &ok)) !=
+        GLAYPAINT_OK) {
+      return r;
+    }
+    if (ok && (r = draw_rule(c, c->map[it->node],
+                   snapped(c, unit_px(it->rect.x) + unit_px(rect.x), unit_px(it->rect.y) + unit_px(rect.y), unit_px(rect.width), unit_px(rect.height)),
+                   horizontal, read_border_style(gmark_css_computed_root(from, P->border_style[p->side])), rgba)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
   return GLAYPAINT_OK;
+}
+
+/* What HTML says of the borders of the element of a frame or a frameset. Without a tree the painter knows nothing of it, and layout,
+   which made room for borders, does: it has them, in gray. */
+static GLAYPAINT_Result frame_says(const Ctx * c, const GLAY_Fragment * f, GLAY_HtmlRendering * out) {
+  const GLAY_StyledTree * tree = c->painter->tree;
+  const GLAY_Box * box = glay_fragment_box(f);
+  memset(out, 0, sizeof *out);
+  if (!tree || !tree->html_rendering || !box) {
+    out->frame_border = true;
+    memset(out->frame_border_color, 0x80, sizeof out->frame_border_color);
+    return GLAYPAINT_OK;
+  }
+  switch (tree->html_rendering(tree->user, glay_box_node(box), out, NULL)) {
+    case GLAY_OK:
+      return GLAYPAINT_OK;
+    case GLAY_ERR_OOM:
+      return GLAYPAINT_ERR_OOM;
+    default:
+      return GLAYPAINT_ERR_INTERNAL;
+  }
+}
+
+/* Which sides of `f` a frame with a border is at, by bits of ::GMARK_CSS_Side: all of a frame's, and of a frameset's those that
+   a frame in it with a border reaches. */
+static GLAYPAINT_Result frame_sides(const Ctx * c, const GLAY_Fragment * f, unsigned depth, unsigned * sides) {
+  const GLAY_FragmentFrameset * g = glay_fragment_frameset(f);
+  *sides = 0;
+  if (!g) {
+    GLAY_HtmlRendering says;
+    GLAYPAINT_Result r = frame_says(c, f, &says);
+    *sides = says.frame_border ? 15u : 0;
+    return r;
+  }
+  if (depth >= c->painter->limits.max_depth) {
+    return GLAYPAINT_ERR_LIMIT;
+  }
+  const size_t count = glay_fragment_child_count(f), columns = g->column_count;
+  for (size_t i = 0; i < count && *sides != 15u; i++) {
+    const unsigned at = (i < columns ? 1u << GMARK_CSS_SIDE_TOP : 0) | (i / columns + 1 == g->row_count ? 1u << GMARK_CSS_SIDE_BOTTOM : 0) |
+                        (i % columns == 0 ? 1u << GMARK_CSS_SIDE_LEFT : 0) | (i % columns + 1 == columns ? 1u << GMARK_CSS_SIDE_RIGHT : 0);
+    unsigned in = 0;
+    if (at & ~*sides) {
+      GLAYPAINT_Result r = frame_sides(c, glay_fragment_child(f, i), depth + 1, &in);
+      if (r != GLAYPAINT_OK) {
+        return r;
+      }
+    }
+    *sides |= in & at;
+  }
+  return GLAYPAINT_OK;
+}
+
+/* One border of a frameset, at `r`: from three device pixels on, with a line along its first edge and one along its last. */
+static GLAYPAINT_Result frame_border(Ctx * c, Aff map, Rect r, bool horizontal, const uint8_t color[3]) {
+  static const double first[4] = {0xAA / 255.0, 0xAA / 255.0, 0xAA / 255.0, 1}, last[4] = {0, 0, 0, 1};
+  const double rgba[4] = {color[0] / 255.0, color[1] / 255.0, color[2] / 255.0, 1};
+  Rect a = r, b = r;
+  GLAYPAINT_Result q = draw_rule(c, map, r, horizontal, BS_SOLID, rgba);
+  if (q != GLAYPAINT_OK || (horizontal ? r.h : r.w) < 3) {
+    return q;
+  }
+  *(horizontal ? &a.h : &a.w) = *(horizontal ? &b.h : &b.w) = 1;
+  *(horizontal ? &b.y : &b.x) += (horizontal ? r.h : r.w) - 1;
+  q = draw_rule(c, map, a, horizontal, BS_SOLID, first);
+  return q == GLAYPAINT_OK ? draw_rule(c, map, b, horizontal, BS_SOLID, last) : q;
+}
+
+/* The borders between the frames of a frameset. HTML asks for "an outer set of borders" in the frameset's color and "an inner set" in
+   each frame's, and says of neither how it looks. Drawn is Chromium's one border in each space, as long as the frameset, where a
+   frame beside it has a border; the space after the last row that has a frame has none. */
+static GLAYPAINT_Result draw_frame_borders(Ctx * c, const GLAY_PaintItem * it) {
+  const GLAY_FragmentFrameset * g = it->fragment ? glay_fragment_frameset(it->fragment) : NULL;
+  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+  const GLAYPAINT_Allocator * a = &c->painter->allocator;
+  const Aff map = c->map[it->node];
+  GLAY_HtmlRendering says;
+  GLAYPAINT_Result r;
+  if (!g || !style) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  if (glay_box_force_hidden(it->box) || !is_visible(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = frame_says(c, it->fragment, &says)) != GLAYPAINT_OK || (r = activate(c, it->node)) != GLAYPAINT_OK) {
+    return r;
+  }
+  const size_t columns = g->column_count, rows = g->row_count, count = glay_fragment_child_count(it->fragment);
+  /* Whether there is a border before each column and each row, and after the last. */
+  bool * shown = a->calloc_fn(a->ctx, columns + rows + 2, sizeof *shown);
+  if (!shown) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  bool * lines = shown + columns + 1;
+  for (size_t i = 0; i < count && i / columns < rows && r == GLAYPAINT_OK; i++) {
+    unsigned sides = 0;
+    r = frame_sides(c, glay_fragment_child(it->fragment, i), 0, &sides);
+    shown[i % columns] |= (sides >> GMARK_CSS_SIDE_LEFT & 1u) != 0;
+    shown[i % columns + 1] |= (sides >> GMARK_CSS_SIDE_RIGHT & 1u) != 0;
+    lines[i / columns] |= (sides >> GMARK_CSS_SIDE_TOP & 1u) != 0;
+    lines[i / columns + 1] |= (sides >> GMARK_CSS_SIDE_BOTTOM & 1u) != 0;
+  }
+  const double x = unit_px(it->rect.x), y = unit_px(it->rect.y), width = unit_px(g->border_width);
+  for (size_t i = 1; i < columns && r == GLAYPAINT_OK; i++) {
+    if (shown[i]) {
+      r = frame_border(c, map, snapped(c, x + unit_px(g->columns[i].start) - width, y, width, unit_px(it->rect.height)), false, says.frame_border_color);
+    }
+  }
+  for (size_t i = 1; i < rows && i * columns < count && r == GLAYPAINT_OK; i++) {
+    if (lines[i]) {
+      r = frame_border(c, map, snapped(c, x, y + unit_px(g->rows[i].start) - width, unit_px(it->rect.width), width), true, says.frame_border_color);
+    }
+  }
+  a->free_fn(a->ctx, shown);
+  return r;
 }
 
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
@@ -2744,6 +3102,14 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   if (!is_visible(c, style)) {
     return GLAYPAINT_OK;
   }
+  const GLAY_FragmentTable * table = item_table(it);
+  /* An empty cell that is hidden is as one with `visibility: hidden`: nothing of it is drawn, its outline neither. */
+  if (table && table->empty_cell && hides_empty(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  /* In the collapsed model a table and its cells draw no border of their own, nor an image of one. */
+  const bool collapsed = table && (table->collapsed || table->has_border);
+  const bool over = collapsed && !table->collapsed && over_borders(c, box);
   zoom = gmark_css_computed_effective_zoom(style);
   map = c->map[it->node];
   if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
@@ -2780,6 +3146,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     if (it->fragment && glay_fragment_frameset(it->fragment)) {
       sides[k].style = BS_NONE; /* a frameset has no border of CSS, as in both pinned browsers */
     }
+    if (collapsed) {
+      sides[k].style = BS_NONE;
+    }
     if (!style_has_width(sides[k].style)) {
       bw[k] = 0;
     }
@@ -2795,6 +3164,11 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     }
   }
 
+  if (collapsed && table->has_border) {
+    const double x = unit_px(it->rect.x), y = unit_px(it->rect.y), w = unit_px(it->rect.width), h = unit_px(it->rect.height);
+    const double edge[4] = {y, x + w, y + h, x};
+    collapsed_widths(c, table->border, edge, &border, bw);
+  }
   if (native) {
     /* The toolkit's picture is the whole of the border. */
     for (int k = 0; k < 4; k++) {
@@ -2872,7 +3246,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   c->area_map = map;
 
   /* The outer shadows are drawn immediately below the background (CSS Borders 4, "Layering, Layout, and Other Details"). */
-  if ((r = draw_box_shadows(c, it, style, &outer, bw, bw_full, zoom, map, first, last, cloned, false)) != GLAYPAINT_OK) {
+  if (!over && (r = draw_box_shadows(c, it, style, &outer, bw, bw_full, zoom, map, first, last, cloned, false)) != GLAYPAINT_OK) {
     return r;
   }
 
@@ -2910,13 +3284,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       return r;
     }
     if (!propagated && !drop && ok && rgba[3] > 0) {
-      const GMARK_CSS_Value * clip = gmark_css_computed_root(style, P->background_clip);
-      /* The color is painted in the clip of the last layer (CSS Backgrounds 3, `background-color`); the list is repeated or cut to the
-         number of layers (`background-clip`: "the list is repeated or truncated to fit"). */
-      const GMARK_CSS_Value * images = gmark_css_computed_root(style, P->background_image);
-      size_t layers = images && images->kind == GMARK_CSS_VAL_LIST && images->separator == GMARK_CSS_SEP_COMMA && images->child_count ? images->child_count : 1;
-      const GMARK_CSS_Value * lastv =
-          clip && clip->kind == GMARK_CSS_VAL_LIST && clip->separator == GMARK_CSS_SEP_COMMA && clip->child_count ? &clip->children[(layers - 1) % clip->child_count] : clip;
+      const GMARK_CSS_Value * lastv = color_clip(c, style);
       const bool with_border = border_area_and_text(lastv);
       if (with_border || glaypaint__is_keyword(lastv, "text")) {
         /* The color is cut to the text, as a layer is (layer.c): the border box in a group of its own, cut by the text's geometry. */
@@ -2955,7 +3323,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         double ins[4] = {0, 0, 0, 0};
         GSHGEOM_Path * path = NULL;
         RRect area;
-        if (glaypaint__is_keyword(lastv, "padding-box") || glaypaint__is_keyword(lastv, "content-box")) {
+        if (over || glaypaint__is_keyword(lastv, "padding-box") || glaypaint__is_keyword(lastv, "content-box")) {
           for (int k = 0; k < 4; k++) {
             ins[k] = bw[k];
           }
@@ -3017,6 +3385,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         geometry.whole.h = whole.h;
       }
       geometry.is_root = box == c->root_box;
+      geometry.inside_borders = over;
       if (canvas) {
         /* The canvas is the viewport, in the box's own space. What is above the root is a scroll, which is a shift, and a zoom of
            the viewport as a whole; a chain that turns, or that is flat, cannot be here (its transform nodes are the root's own,
@@ -3104,7 +3473,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       shaped = image_drawn;
       shape_width = width;
     }
-    else if ((r = glaypaint__draw_border_image(&surface, &geometry, &image_drawn)) != GLAYPAINT_OK) {
+    else if (!collapsed && (r = glaypaint__draw_border_image(&surface, &geometry, &image_drawn)) != GLAYPAINT_OK) {
       return r;
     }
     if (!image_drawn) {
@@ -3129,23 +3498,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   }
 
   /* The outline is drawn with the others of its group, after the content. */
-  if (!glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "none") && c->frame_count) {
-    Outline * o;
-    if (!(c->outlines = grow(c, c->outlines, &c->outline_cap, c->outline_count + 1, sizeof *c->outlines))) {
-      return GLAYPAINT_ERR_OOM;
-    }
-    o = &c->outlines[c->outline_count++];
-    o->box = box;
-    o->style = style;
-    o->rect = it->rect;
-    o->node = it->node;
-    o->shaped = shaped;
-    if (shaped) {
-      o->geometry = geometry;
-      o->shape_width = shape_width;
-    }
-  }
-  return GLAYPAINT_OK;
+  return outline_keep(c, it, style, shaped ? &geometry : NULL, shape_width);
 }
 
 /** `mid` grown by `g` (shrunk, when negative), a square corner staying square at 0 and a round one keeping its center. */
@@ -4813,7 +5166,8 @@ static GLAYPAINT_Result plane_extent(Ctx * c, const GLAY_PaintItem * it) {
   if (!p || it->kind == GLAY_PAINT_CONTEXT_END || it->kind == GLAY_PAINT_CONTAINER_END || it->kind == GLAY_PAINT_OUTLINES || it->node >= c->node_count) {
     return GLAYPAINT_OK;
   }
-  if (it->kind == GLAY_PAINT_GAPS) {
+  if (it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_TABLE_PART || it->kind == GLAY_PAINT_TABLE_BORDERS) {
+    /* (Nor need a cell a row's background is shown in lie in the row, or a table's borders in its box.) */
     p->unbounded = true; /* an inset may be any length, and a track may lie outside the container */
     return GLAYPAINT_OK;
   }
@@ -5329,7 +5683,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
       }
       plane_enter(c, id);
       if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT ||
-           it->kind == GLAY_PAINT_ANNOTATION) &&
+           it->kind == GLAY_PAINT_ANNOTATION || it->kind == GLAY_PAINT_TABLE_PART || it->kind == GLAY_PAINT_TABLE_BORDERS || it->kind == GLAY_PAINT_FRAME_BORDERS) &&
           (r = plane_extent(c, it)) != GLAYPAINT_OK) {
         return r;
       }
@@ -5420,18 +5774,16 @@ static GLAYPAINT_Result walk(Ctx * c) {
         c->outline_count = from;
         break;
       }
-      case GLAY_PAINT_TABLE_PART: {
-        bool shows = false;
-        r = outside(c, it->box) ? GLAYPAINT_OK : part_shows(c, it, &shows);
-        if (r == GLAYPAINT_OK && shows) {
-          const char * feature = NULL, * owner = NULL;
-          r = glaypaint__later_item(it->kind, &feature, &owner) ? refuse(c, feature, owner) : GLAYPAINT_ERR_INTERNAL;
-        }
+      case GLAY_PAINT_TABLE_PART:
+        r = outside(c, it->box) ? GLAYPAINT_OK : draw_part(c, it);
         break;
-      }
       case GLAY_PAINT_TABLE_BORDERS:
-      case GLAY_PAINT_FIRST_LINE:
+        r = outside(c, it->box) ? GLAYPAINT_OK : draw_table_borders(c, it);
+        break;
       case GLAY_PAINT_FRAME_BORDERS:
+        r = outside(c, it->box) ? GLAYPAINT_OK : draw_frame_borders(c, it);
+        break;
+      case GLAY_PAINT_FIRST_LINE:
       case GLAY_PAINT_PAGE_MARKS: {
         const char * feature = NULL, * owner = NULL;
         r = !glaypaint__later_item(it->kind, &feature, &owner) ? GLAYPAINT_ERR_INTERNAL

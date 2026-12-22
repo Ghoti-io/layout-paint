@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-parts</title>
+<meta name="spec" content="css-tables-3 §drawing-backgrounds-and-borders; css2 §17.5.1">
+<meta name="assert" content="The background of a row, a row group, a column or a column group is positioned in its own box and shows in the cells that begin in it, whole in one that spans out of it, and not between them nor where a cell or the part is hidden; columns lie under rows. Its radius does not cut it, and it does not follow the transform of a cell.">
+<meta name="pixel-viewport" content="360 500">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 100px; }
+table { border-spacing: 6px; border-collapse: separate; }
+td { width: 16px; height: 12px; padding: 0; }
+.g { background: linear-gradient(to right, #e00 25%, #0a0 25% 50%, #00e 50% 75%, #ca0 75%) }
+.v { background: linear-gradient(to bottom, #e00 25%, #0a0 25% 50%, #00e 50% 75%, #ca0 75%) }
+table.s { background: #ddd }
+</style>
+<div class="t" style="left:10px;top:10px"><table class=s><tr class=g><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:10px"><table class=s><tbody class=v><tr><td><td><td><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:10px"><table class=s><col class=v><col class=g><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:110px"><table class=s><colgroup span=2 class=g><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:110px"><table class=s><tbody class=v><tr><td rowspan=2><td><td><tr><td rowspan=2><td><tr><td><td></table></div>
+<div class="t" style="left:250px;top:110px"><table class=s><col><col><col class=v><tr class=g><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:210px"><table class=s><tr class=g><td><td style="visibility:hidden;background:#000"><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:210px"><table class=s><tr class=g style="visibility:hidden"><td><td style="visibility:visible"><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:210px"><table class=s><col class=g style="visibility:hidden"><col class=g><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:310px"><table class=s><tr style="background: linear-gradient(to right, #e00 50%, #00e 50%) fixed"><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:310px"><table class=s><tr class=g style="border-radius:6px"><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:310px"><div style="display:table;border-spacing:6px"><div style="display:table-row;background:#f00"><i style="display:table-cell;width:16px;height:12px"></i></div><div style="display:table-column-group;background:#00f"></div></div></div>
+<div class="t" style="left:10px;top:410px"><table class=s><tr style="background:rgba(255,0,0,.5)"><td><td rowspan=2 style="background:rgba(0,0,255,.5)"><tr style="background:rgba(0,200,0,.5)"><td colspan=2 style="background:rgba(255,255,0,.5)"></table></div>
+<div class="t" style="left:130px;top:410px"><table class=s><tr class=g><td><td style="transform:translate(4px,4px)"><td><tr><td><td><td></table></div>

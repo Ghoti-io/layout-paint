@@ -135,10 +135,8 @@ with a painting share, each `drawn` or `refused (slice)`. A gate fails when the 
 row says `drawn` and no pixel case or test names it, and (at exit) when a row is `refused`. The painter reports a property
 it does not draw, by name, from the same table.
 
-A kind of paint item it does not draw yet is refused by name in the same way (`glaypaint__later_item()`): a table's
-collapsed borders and the borders of frames (7.PT2), the background of a `::first-line` (7.PT3) and the marks of a page
-(7.PT4). A row, a column or a group of them is refused where it would show a background, a shadow or an outline (7.PT2), and is
-passed over where it would not: it has no border in the separated model. A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
+A kind of paint item it does not draw yet is refused by name in the same way (`glaypaint__later_item()`): the
+background of a `::first-line` (7.PT3) and the marks of a page (7.PT4). A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
 
 What a formula draws besides its text (`src/math.c`) takes the `color` and the `visibility` of its element and nothing else that text
 takes: MathML Core paints a fraction bar, a radical and a stretched operator "with the color" of the element. A bar is snapped to
@@ -363,7 +361,29 @@ reorders: stacking is layout's, tested there.
   is not its initial one and whose row is still `refused` is reported, with the slice that owns it. `check-refusals` shows
   that a page using each of a set of such properties is refused by name and that a page using none is drawn.
 
-### 12.1 Gap decorations
+### 12.1 Tables
+
+Layout gives a table's parts as items of a kind of their own, before the blocks in the table, and its collapsed borders after them
+(`<ghoti.io/layout/table.h>`); the painter draws them in the order they come.
+
+* **Rows, columns and groups of them** (`draw_part()`). The background is positioned in the part's own box and drawn in each cell that begins
+  in the part, whole where the cell spans out of it, and in none that is hidden (CSS 2, 17.5.1). `background-clip: padding-box` and
+  `content-box` do nothing, as in both browsers (csswg-drafts 9916), for a part has neither padding nor borders; `text` cuts it. The radius
+  of the cell cuts it, as CSS Backgrounds 3 says, and that of the part does not. A row and a row group have shadows and an outline, a
+  column has none.
+* **`empty-cells: hide`.** Nothing of the empty cell is drawn, its shadow and outline neither, nor the background of a part in its place
+  (17.5.1, and Firefox).
+* **Collapsed borders** (`draw_table_borders()`). Each piece that layout recorded is a straight rule from crossing to crossing, in the color
+  and style of the side it names, its edges at whole device pixels. Who has a crossing is layout's; one of two sides that tie is drawn through
+  it as well, so that it shows through a color with an alpha. Those of a hidden row, column or cell are drawn and those of a hidden
+  table are not (Chromium). What a cell or a part draws once the borders are drawn, because it is a stacking context or positioned, is
+  clipped inside them: otherwise it would cover them. The text leaves all of this undefined.
+* **Borders between frames** (`draw_frame_borders()`). HTML has "an outer set of borders" in the frameset's color and "an inner set" in each
+  frame's, and does not say how they look. Drawn is Chromium's one rule in each space between tracks that has a frame with a border beside it, as
+  long as the frameset, the columns first, with a light and a dark line from three device pixels on. Its color is the text's gray where no
+  attribute gives one, and the color of a single frame is not drawn.
+
+### 12.2 Gap decorations
 
 `column-rule-*` and `row-rule-*` are drawn in the gaps layout recorded in the container's fragment
 (`GLAY_PAINT_GAPS`; `<ghoti.io/layout/gaps.h>`), over the container's background and borders and under its items. Three parts, each

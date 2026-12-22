@@ -475,6 +475,9 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   if (clip_kind == AREA_BORDER_AREA || clip_kind == AREA_BORDER_AREA_TEXT) {
     clip_kind = AREA_BORDER; /* painted over the border box; draw_layer_masked cuts it to the border */
   }
+  if (g->inside_borders && clip_kind == AREA_BORDER) {
+    clip_kind = AREA_PADDING;
+  }
   local = attach == ATTACH_LOCAL && g->scroll_container;
   if (local && !g->local_ok) {
     r = GLAYPAINT_ERR_INTERNAL; /* a scroll container's fragment has its scrolling area */
@@ -484,6 +487,9 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   area_of(s, g, origin_kind, true, &origin_area);
   if (local) {
     local_areas(s, g, clip_kind, origin_kind, &visible, &clip_area, &origin_area);
+  }
+  if (g->part) {
+    clip_area = g->cell;
   }
   if (g->canvas) {
     /* The painting area of the canvas is all of it, square. */

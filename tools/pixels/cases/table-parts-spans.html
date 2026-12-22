@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-parts-spans</title>
+<meta name="spec" content="css-tables-3 §drawing-backgrounds-and-borders; css2 §17.5.1">
+<meta name="assert" content="The background of a part repeats beyond its box in a cell that spans out of it, columns lie under rows wherever they are in the tree, and the background of a row moves with a cell that is relatively positioned.">
+<meta name="pixel-viewport" content="360 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 100px; }
+table { border-spacing: 6px; border-collapse: separate; }
+td { width: 16px; height: 12px; padding: 0; }
+.g { background: linear-gradient(to right, #e00 25%, #0a0 25% 50%, #00e 50% 75%, #ca0 75%) }
+.v { background: linear-gradient(to bottom, #e00 25%, #0a0 25% 50%, #00e 50% 75%, #ca0 75%) }
+table.s { background: #ddd }
+</style>
+<div class="t" style="left:10px;top:10px"><table class=s><col class=v><col class=g><tr><td colspan=2><td><tr><td><td colspan=2><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:10px"><table class=s><tr class=g><td rowspan=2><td><td><tr class=v><td rowspan=2><td><tr><td><td></table></div>
+<div class="t" style="left:250px;top:10px"><table class=s><tr style="background:rgba(255,0,0,.5)"><td><td><td><tr><td><td><td><tbody></tbody><i style="display:table-column-group;background:#00f"></i></table></div>
+<div class="t" style="left:10px;top:110px"><table class=s><tr class=g><td><td style="position:relative;left:4px;top:4px"><td><tr><td><td><td></table></div>

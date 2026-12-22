@@ -897,6 +897,12 @@ the first piece twice.
 draws a CSS border on one or leaves room for one or for its padding. Both draw a `frame`'s background and borders. The background is
 drawn, since css-backgrounds-3 applies it to every element, and the border is not.
 
+`frameset-borders`, `-none`, `-dpr-2`: in the space between two tracks Chromium draws one rule in the frameset's color, as long as the frameset, the columns
+first and the rows over them; from three device pixels on its first one is `#aaaaaa` and its last black. It draws the rule where a frame that has a
+border is beside it anywhere along it, a nested frameset by its frames at that side, and none after the last row that has a frame. Firefox draws
+bevels, cut at each frame, and takes a frame's own `bordercolor`. Without `bordercolor` Chromium's middle is `#d0d0d0` and the text's gray `#808080`,
+which is drawn; the cases name a color. Where the first border is missing Chromium moves the tracks after it and Firefox does not.
+
 ## 35. Formulas
 
 `math-fraction-*`, `math-radical`, `math-operator-*`: what a formula draws besides its text, in STIX Two Math and in bars alone.
@@ -929,3 +935,24 @@ or a column group in the separated model; a cell's background and border are as 
 not even one with `visibility: visible`; one that spans a collapsed track and others is drawn whole and is clipped nowhere. Chromium lays such a
 cell out again in what is left of it and Firefox leaves its content as it was. In a table that is `rtl` or vertical Firefox draws the cells away
 from the table once a track is collapsed.
+
+**Parts.** `table-parts`, `-columns`, `-shadows`: both browsers position a part's background in its own box, show it cell by cell, put columns under
+rows wherever they are in the tree, ignore the part's own radius and `background-clip`, and give a column nothing but its background: no
+shadow or outline, and no effect of `opacity`, `position`, a transform, a filter or a mask. In a cell that spans out of the part the background repeats
+beyond the part's box in Chromium (`table-parts-spans`), as the text has it, and Firefox leaves the rest bare. It moves with a relatively
+positioned cell in Chromium (`table-parts-moved`) and stays in Firefox; with a transformed cell in neither. `table-empty-cells`: where the cell
+is hidden, Chromium still draws the row's background and Firefox does not, as CSS 2 has it. `table-parts-first`: Firefox draws all cells before
+the blocks in any; Chromium draws a block over the cells before its own only.
+
+**Collapsed borders.** Each border is a straight piece from crossing to crossing in Chromium, at every ratio with its edges rounded to whole
+device pixels (`table-collapsed-joins`, `-styles`, `-origins`, `-dpr-1-5`, `-dpr-2`; 139 kinds of crossing were compared at 1 and 1.5, and 80 random tables at 1).
+The crossing goes to the border that would win the conflict. Two sides of one box, as wide and of one style, are both drawn through it. Firefox
+joins such sides by a slant. Dashes begin anew at every line of the grid and at every crossing. Borders of a hidden row, column or cell are drawn in
+Chromium and those of a hidden cell alone in Firefox; those of a hidden table in neither.
+`table-collapsed-layers`, `-units`, `-over`: the borders are over the blocks in the cells in both, but for Firefox where the table is a stacking context.
+A cell that is painted later has its background cut inside the borders in both, and a row in Chromium; in Firefox a row's covers them. Such a cell has
+no outer shadow in Chromium.
+Chromium also cuts the row's background so behind such a cell; Firefox and the painter do not, since that background is under the borders.
+
+**Not in the cases.** At a ratio of 1.5 a border one device pixel wide is 42/64 px in layout's units, so an edge that lies on half a device pixel in
+Chromium, which lays out in device pixels, can fall just short of it here and round the other way.

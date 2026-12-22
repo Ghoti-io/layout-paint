@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>frameset-borders-dpr-2</title>
+<meta name="spec" content="html §frames-and-framesets">
+<meta name="assert" content="The light and the dark line of a border between frames are one device pixel wide, and a border of fewer than three device pixels has neither.">
+<meta name="pixel-dpr" content="2">
+<meta name="pixel-viewport" content="240 120">
+</head>
+<frameset cols="100,*" border="3" bordercolor="#d0d0d0">
+<frameset rows="*,*" border="1" bordercolor="#3366cc"><frame><frame></frameset><frame>
+</frameset>
+</html>

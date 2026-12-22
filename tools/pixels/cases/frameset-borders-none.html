@@ -1,0 +1,13 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>frameset-borders-none</title>
+<meta name="spec" content="html §frames-and-framesets">
+<meta name="assert" content="A border is drawn beside a frame that has one: not between two frames with frameborder=0, and beside a nested frameset where one of its frames at that side has one.">
+<meta name="pixel-viewport" content="300 120">
+</head>
+<frameset cols="60,*,60,60" border="6" bordercolor="#d0d0d0">
+<frame frameborder="0"><frameset rows="*,*" frameborder="0"><frame><frame frameborder="1"></frameset><frame frameborder="0"><frame frameborder="0">
+</frameset>
+</html>

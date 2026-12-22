@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-parts-columns</title>
+<meta name="spec" content="css-tables-3 §drawing-backgrounds-and-borders">
+<meta name="assert" content="A column or a column group has a background and nothing else: neither a position, a transform, an opacity, a filter, a clip, a mask nor a blend mode has any effect on it.">
+<meta name="pixel-viewport" content="400 240">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 80px; }
+table { border-spacing: 4px;background:#ddd }
+td { width: 24px; height: 16px; padding: 0; line-height: 0 }
+.r {background:linear-gradient(to right,#e00 50%,#00e 50%)}
+</style>
+<div class="t" style="left:10px;top:10px"><table><col class=r style="position:relative;left:6px;top:4px"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:10px"><table><colgroup class=r style="position:relative;left:6px;top:4px"><col></colgroup><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:10px"><table><col class=r style="transform:translate(6px,4px)"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:10px"><table><colgroup class=r style="transform:translate(6px,4px)"><col></colgroup><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:10px;top:70px"><table><col class=r style="opacity:.4"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:70px"><table><colgroup class=r style="opacity:.4"><col></colgroup><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:70px"><table><col class=r style="filter:invert(1)"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:70px"><table><col class=r style="clip-path:inset(4px 10px)"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:10px;top:130px"><table><col class=r style="mix-blend-mode:difference"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:130px"><table><col class=r style="position:relative;z-index:1"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:130px"><table><col class=r style="position:relative;z-index:-1"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:130px"><table><col class=r style="position:sticky;top:0"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:10px;top:190px"><table><col class=r style="position:absolute"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:190px"><table><col class=r style="mask:linear-gradient(#000,transparent)"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:190px"><table><col class=r style="rotate:20deg"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:190px"><table><colgroup class=r style="translate:6px 4px"><col></colgroup><tr><td><td><tr><td><td></table></div>

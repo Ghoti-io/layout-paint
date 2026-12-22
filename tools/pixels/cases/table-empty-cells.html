@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-empty-cells</title>
+<meta name="spec" content="css2 §17.6.1.1; css2 §17.5.1">
+<meta name="assert" content="With empty-cells: hide a cell with nothing in it has no background, no border and no shadow, and the background of its row or column does not show in it; in the collapsed model the property has no effect.">
+<meta name="pixel-viewport" content="360 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 100px; }
+table { border-spacing: 6px; border-collapse: separate; }
+td { width: 16px; height: 12px; padding: 0; }
+.s { background:#ddd }
+.e { empty-cells: hide }
+.e td { background: #0a0; border: 2px solid #00f }
+</style>
+<div class="t" style="left:10px;top:10px"><table class="s e"><tr style="background:#fc0"><td>a<td><td> <tr><td><br><td><i></i><td><b style="position:absolute"></b></table></div>
+<div class="t" style="left:130px;top:10px"><table class="s e"><col style="background:#fc0"><col style="background:#0ff"><tr><td>a<td><tr><td><td>a</table></div>
+<div class="t" style="left:250px;top:10px"><table class="s e"><tr style="background:#fc0"><td><td><td><tr><td>a<td><td>a</table></div>
+<div class="t" style="left:10px;top:110px"><table class="s e" style="border-collapse:collapse"><tr style="background:#fc0"><td>a<td><td> <tr><td>a<td><td>a</table></div>

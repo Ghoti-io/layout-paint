@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-parts-first</title>
+<meta name="spec" content="css-position-4 §painting-order; css2 §17.5.1">
+<meta name="assert" content="The backgrounds of all parts of a table and of all its cells are drawn before the blocks in them, so that a block that reaches into the next cell is over it; a hidden row has no shadow and no outline, whatever its cells are.">
+<meta name="pixel-viewport" content="360 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 100px; }
+table { border-spacing: 6px; border-collapse: separate; }
+td { width: 16px; height: 12px; padding: 0; }
+table.s { background: #ddd }
+</style>
+<div class="t" style="left:10px;top:10px"><table><tr><td><div style="margin-right:-12px;height:8px;background:#0f0"></div><td style="background:#fc0"></table></div>
+<div class="t" style="left:130px;top:10px"><table class="s"><tr style="background:#0ff;visibility:hidden;outline:2px solid #00f;box-shadow:3px 3px #f0f"><td style="visibility:visible"><td><tr><td><td></table></div>

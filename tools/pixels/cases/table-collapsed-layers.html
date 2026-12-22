@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-collapsed-layers</title>
+<meta name="spec" content="css2 §17.6.2; css-tables-3 §drawing-backgrounds-and-borders">
+<meta name="assert" content="In the collapsed model the borders are over the backgrounds and the inner shadows of the table, its rows and its cells, which reach to the middle of them, or inside them where the clip is the padding box; a cell or a row that is positioned is over them and clipped inside them.">
+<meta name="pixel-viewport" content="360 400">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 100px; }
+table { border-spacing: 6px; border-collapse: separate; }
+td { width: 16px; height: 12px; padding: 0; }
+.s { background:#ddd }
+.sh { box-shadow: 3px 3px 0 #f0f }
+.in { box-shadow: inset 3px 3px 0 #f0f }
+.o { outline: 2px solid #f00 }
+.c { border-collapse: collapse }
+.c td { border: 4px solid rgba(0,0,0,.4) }
+</style>
+<div class="t" style="left:10px;top:10px"><table class="s c"><tr style="background:linear-gradient(to right,#e00 50%,#00e 50%)"><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:10px"><table class="s c"><tr class=sh><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:10px"><table class="s c"><tr class=in><td><td class=in><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:110px"><table class="s c"><tr class=o><td><td><td><tr><td><td class=o><td></table></div>
+<div class="t" style="left:130px;top:110px"><table class="s c sh"><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:110px"><table class="s c o"><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:210px"><table class="s c"><tr><td style="background:#0f0"><td style="background:#0f0;position:relative"><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:210px"><table class="s c"><tr style="background:#0f0;position:relative;left:3px"><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:210px"><table class="s c"><tr><td style="background:#0f0 padding-box"><td style="background:linear-gradient(#e00,#00e) content-box"><td style="background:linear-gradient(to right,#e00 50%,#00e 50%)"><tr style="background:#fc0 padding-box"><td><td><td></table></div>
+<div class="t" style="left:10px;top:310px"><table class="s c"><tr><td><div style="margin:-6px;height:12px;background:#0f0"></div><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:310px"><table class="s c"><tr><td><div style="width:34px;height:6px;background:#0f0"></div><td style="background:#fc0"><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:310px"><table class="s c"><tr><td><td style="visibility:hidden"><td><tr style="visibility:hidden"><td><td><td></table></div>

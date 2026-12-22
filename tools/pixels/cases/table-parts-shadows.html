@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-parts-shadows</title>
+<meta name="spec" content="css-backgrounds-3 §box-shadow; css-ui-4 §outline">
+<meta name="assert" content="A row and a row group have the shadows and the outline of their boxes, under the cells, and a column and a column group have none.">
+<meta name="pixel-viewport" content="360 600">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 100px; }
+table { border-spacing: 6px; border-collapse: separate; }
+td { width: 16px; height: 12px; padding: 0; }
+.s { background:#ddd }
+.sh { box-shadow: 3px 3px 0 #f0f }
+.in { box-shadow: inset 3px 3px 0 #f0f }
+.o { outline: 2px solid #f00 }
+</style>
+<div class="t" style="left:10px;top:10px"><table class=s><tr class=sh><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:10px"><table class=s><tbody class=sh><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:10px"><table class=s><col class=sh><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:110px"><table class=s><colgroup class=sh span=2><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:110px"><table class=s><tr class=in><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:110px"><table class=s><tr class=in style="background:#0a0"><td><td style="background:#fc0"><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:210px"><table class=s><tbody class=in><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:210px"><table class=s><col class=in><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:210px"><table class=s><tr class=o><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:310px"><table class=s><tbody class=o><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:130px;top:310px"><table class=s><col class=o><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:250px;top:310px"><table class=s><colgroup class=o span=2><tr><td><td><td><tr><td><td><td></table></div>
+<div class="t" style="left:10px;top:410px"><table class=s><tr class=sh><td rowspan=2><td><td><tr><td><td></table></div>
+<div class="t" style="left:130px;top:410px"><table class=s><tr><td style="background:#0a0"><td><td style="background:#0a0"><tr style="box-shadow:0 -10px 0 #f0f"><td><td><td></table></div>
+<div class="t" style="left:250px;top:410px"><table class=s><tr style="box-shadow:0 10px 0 #f0f"><td><td><td><tr style="background:#0ff"><td><td style="background:#0a0"><td></table></div>
+<div class="t" style="left:10px;top:510px"><table class=s><tr><td style="box-shadow:10px 0 0 #f0f"><td style="background:#0a0"><td><tr><td><td><td></table></div>

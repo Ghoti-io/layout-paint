@@ -123,6 +123,9 @@ typedef struct GLAYPAINT_BoxGeometry {
   bool cut[4];                      ///< When `sliced`: the sides of `border` that are a cut, physical.
   bool margin_used;                 ///< `margin` is what layout used.
   double margin[4];                 ///< The used margins in device pixels, top, right, bottom, left.
+  bool part;                        ///< The layers are a row's, a column's or a group's of them: painted over `cell` whatever `background-clip` says.
+  GLAYPAINT_RoundRect cell;         ///< The cell they are shown in.
+  bool inside_borders;              ///< The background is over the collapsed borders of its table, and is clipped inside them.
   GLAYPAINT_Rect unsnapped;         ///< The border box in device pixels, before its edges are put on them; of no size: `border`.
 } GLAYPAINT_BoxGeometry;
 

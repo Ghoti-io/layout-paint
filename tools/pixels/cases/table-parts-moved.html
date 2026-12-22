@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-parts-moved</title>
+<meta name="spec" content="css-tables-3 §drawing-backgrounds-and-borders; css2 §9.4.3">
+<meta name="assert" content="The background that a row, a row group or a column shows in a cell is where relative positioning has moved the cell, by itself or with the row it is in, and is positioned as if nothing had moved; a transform leaves it behind.">
+<meta name="pixel-viewport" content="400 120">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 80px; }
+table { border-spacing: 4px }
+td { width: 24px; height: 16px; padding: 0; line-height: 0 }
+.r {background:linear-gradient(to right,#e00 50%,#00e 50%)}
+.m { position:relative;left:5px;top:3px }
+</style>
+<div class="t" style="left:10px;top:10px"><table style="background:#ddd"><tr class=r><td class=m><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:10px"><table style="background:#ddd"><tbody class=r><tr><td class=m><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:10px"><table style="background:#ddd"><col class=r><tr><td class=m><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:10px"><table style="background:#ddd"><tbody class=r><tr class=m><td><td><tr><td><td></table></div>
+<div class="t" style="left:10px;top:70px"><table style="background:#ddd"><col class=r><tr class=m><td><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:70px"><table style="background:#ddd"><tr class="r m"><td><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:70px"><table style="background:#ddd"><col class=r><tbody style="transform:translate(5px,3px)"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:70px"><table style="background:#ddd"><tr class=r><td style="opacity:.3"><td><tr><td><td></table></div>

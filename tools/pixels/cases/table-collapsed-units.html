@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-collapsed-units</title>
+<meta name="spec" content="css-position-4 §painting-order; css-tables-3 §drawing-backgrounds-and-borders">
+<meta name="assert" content="Where a table, a row group, a row or a cell is a stacking context, what has a negative z-index in it is over the backgrounds of its parts; one that is painted by itself in the collapsed model has its background inside the borders.">
+<meta name="pixel-viewport" content="400 240">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/1 Ahem; color: transparent; }
+.t { position: absolute; width: 80px; }
+table { border-spacing: 4px }
+td { width: 24px; height: 16px; padding: 0; line-height: 0 }
+.n { position:relative;z-index:-1;height:10px;margin:0 -8px 0 -4px;background:#f0f }
+.k { background:#0a0 }
+.r {background:#0ff}
+.c { border-collapse: collapse }
+.c td { border: 4px solid rgba(0,0,0,.5) }
+</style>
+<div class="t" style="left:10px;top:10px"><table style="opacity:.99;background:#fc0"><tr><td><div class=n></div><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:10px"><table style="opacity:.99"><col class=r><tr><td><div class=n></div><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:10px"><table style="background:#fc0"><tr class=r style="opacity:.99"><td><div class=n></div><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:10px"><table style="background:#fc0"><tr class=r style="opacity:.99"><td class=k><div class=n></div><td class=k><tr><td><td></table></div>
+<div class="t" style="left:10px;top:70px"><table style="background:#fc0"><tbody class=r style="opacity:.99"><tr><td><div class=n></div><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:70px"><table style="background:#fc0"><tbody style="opacity:.99"><tr class=r><td><div class=n></div><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:70px"><table style="background:#fc0"><tr class=r><td class=k style="opacity:.99"><div class=n></div><td class=k><tr><td><td></table></div>
+<div class="t" style="left:310px;top:70px"><div style="opacity:.99;background:#fff"><table style="background:#fc0"><tr class=r><td class=k><div class=n></div><td class=k><tr><td><td></table></div></div>
+<div class="t" style="left:10px;top:130px"><div style="opacity:.99;background:#fff"><table class=c style="background:#fc0"><tr class=r><td><div class=n></div><td><tr><td><td></table></div></div>
+<div class="t" style="left:110px;top:130px"><table class=c><tr class=r style="opacity:.99"><td><td><tr><td><td></table></div>
+<div class="t" style="left:210px;top:130px"><table class=c><tr style="opacity:.99"><td class=k><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:130px"><table class=c><tbody class=r style="opacity:.99"><tr><td><td><tr><td><td></table></div>
+<div class="t" style="left:10px;top:190px"><table class=c><tr><td style="opacity:.99;background:#0a0;border-right-width:12px"><td><tr><td><td></table></div>
+<div class="t" style="left:110px;top:190px"><table class=c><tr class=r style="opacity:.99"><td rowspan=2><td><tr><td></table></div>
+<div class="t" style="left:210px;top:190px"><table class=c><tr style="opacity:.99;box-shadow:3px 3px #f0f"><td><td><tr><td><td></table></div>
+<div class="t" style="left:310px;top:190px"><table class=c><tr style="opacity:.99;box-shadow:inset 3px 3px #f0f"><td><td><tr><td><td></table></div>

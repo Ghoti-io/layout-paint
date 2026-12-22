@@ -63,7 +63,7 @@ border-bottom-color	5	drawn	-
 border-bottom-left-radius	5	drawn	-
 border-bottom-right-radius	5	drawn	-
 border-bottom-style	5	drawn	-
-border-collapse	7.PT2	refused	7.PT2
+border-collapse	7.PT2	drawn	-
 border-end-end-radius	5	drawn	-
 border-end-start-radius	5	drawn	-
 border-image-outset	5	drawn	-
@@ -126,7 +126,7 @@ corner-start-start-shape	5	drawn	-
 corner-top-left-shape	5	drawn	-
 corner-top-right-shape	5	drawn	-
 dynamic-range-limit	5b	drawn	-
-empty-cells	7.PT2	refused	7.PT2
+empty-cells	7.PT2	drawn	-
 fill	5b	refused	5.12.1
 fill-break	5b	drawn	-
 fill-color	5b	drawn	-
