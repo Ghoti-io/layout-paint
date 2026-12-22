@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>block-ellipsis-anywhere</title>
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="assert" content="Where the line a block ellipsis goes on has no soft wrap opportunity that leaves room for it, it goes after any character that does: in a word, among no-break spaces, before punctuation, under nowrap and keep-all; where an opportunity does, it goes there and overflow-wrap adds none; and after an inline block">
+<meta name="pixel-viewport" content="620 250">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 130px; font: 24px/32px Lato; letter-spacing: 1px; color: #222; }
+</style>
+<div style="left:10px;top:10px">one incomprehensible word</div>
+<div style="left:160px;top:10px;overflow-wrap:anywhere">one incomprehensible word</div>
+<div style="left:310px;top:10px;white-space:nowrap">one<br>two three four five<br>six</div>
+<div style="left:460px;top:10px">one two&nbsp;three&nbsp;four&nbsp;five six seven</div>
+<div style="left:10px;top:90px;overflow-wrap:anywhere">one hundred be elephants</div>
+<div style="left:160px;top:90px;word-break:keep-all">one hundred hundredthousandfold</div>
+<div style="left:310px;top:90px;white-space:pre">one
+a   b   c   d   e   f
+six</div>
+<div style="left:460px;top:90px">one hundred abcdefg.,;:!?.,;:!?x end</div>
+<div style="left:10px;top:170px">one <span style="white-space:nowrap">two three four</span> five six</div>
+<div style="left:160px;top:170px">one two <b style="display:inline-block;width:100px;height:10px;background:#c8553d"></b> five six</div>

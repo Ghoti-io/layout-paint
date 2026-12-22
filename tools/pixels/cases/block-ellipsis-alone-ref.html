@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>block-ellipsis-alone-ref</title>
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="assert" content="The reference of block-ellipsis-alone: its lines written out">
+<meta name="pixel-viewport" content="620 170">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; white-space: nowrap; width: 130px; font: 24px/32px Lato; letter-spacing: 1px; color: #222; }
+i { display: inline-block; height: 10px; background: #c8553d; }
+</style>
+<div style="left:10px;top:10px">a<br>…</div>
+<div style="left:160px;top:10px">a<br>…</div>
+<div style="left:310px;top:10px">one two<br>…</div>
+<div style="left:460px;top:10px;direction:rtl">one<br><bdi>incompre</bdi><bdi>…</bdi></div>
+<div style="left:10px;top:100px"><i style="width:40px"></i><i style="width:50px;background:#346"></i>…</div>
+<div style="left:160px;top:100px;direction:rtl"><i style="width:40px"></i><i style="width:50px;background:#346"></i>…</div>

@@ -158,6 +158,9 @@ bg-clip-padding-box	9daddef4fe55a5ea	7f39dd3ec751eaa5
 bg-clip-webkit-alias	9daddef4fe55a5ea	7f39dd3ec751eaa5
 bg-color-alpha	4b44eb767ccaccd1	a3e5dc28490828c5
 bg-color-radius-clip	4d26e4196ee3d662	0d2f7549b8596561
+block-ellipsis-alone	fd7bcd59dfa2614c	8e44d0bccb007616
+block-ellipsis-alone-ref	44b28fa1932160ef	8e44d0bccb007616
+block-ellipsis-anywhere	8618da01df14b51e	257a4a2afd6cad55
 block-ellipsis-line-clamp	9d575756758bee9d	1a7814e7caf0cf45
 block-ellipsis-line-clamp-ref	8da03c7a143a9b2b	1a7814e7caf0cf45
 body-background-contained-body	276ab0c74718b87b	a2d4299df7200b25
@@ -913,6 +916,7 @@ list-style-image-inside	fbc908d74063d83f	07b52d2556acc013
 list-style-image-inside-reference	f428cb3d378758be	07b52d2556acc013
 list-style-image-url	9ef00fa0059154c4	0ea0cf93ae989241
 list-style-image-url-reference	c7548cc6971dcbaa	0ea0cf93ae989241
+longhands-of-outline-and-repeat	bb945a9a0eb6d2c2	1d1530e9c7617a55
 marks-baseline	787e0d702b505315	a7e693283cbc1fcf
 marks-fraction	8323589c3097b3ad	8bf5d07b30feba48
 marks-fraction-recorded	9898b6da2d5981e1	01031ab69a97aaa2
@@ -920,7 +924,6 @@ marks-fraction-recorded-vertical	9e7686bcfea61c65	1d11f32a2050063d
 marks-fraction-ref	7ca12900e43e8d28	8bf5d07b30feba48
 marks-fraction-vertical	74476058dbfb8d6f	576b61f354b4cd8d
 marks-fraction-vertical-ref	fbcc1066f411128a	576b61f354b4cd8d
-longhands-of-outline-and-repeat	bb945a9a0eb6d2c2	1d1530e9c7617a55
 mask-border	abce7176ee929e62	aac3ccf712882f89
 mask-border-reference	fab14b9fdad4340d	aac3ccf712882f89
 mask-border-source-url	de6a1a2d46ea6544	6815f8507077c245

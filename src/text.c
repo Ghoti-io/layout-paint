@@ -1435,7 +1435,15 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     }
   }
   if (!found) {
-    return GLAYPAINT_OK;
+    /* An item of a block, not of a text: it stands for the marks of a line that has no text, at the line's rectangle. */
+    size_t first;
+    if (want || !line.run_count || t->measure_on || !glay_text_run(item->fragment, 0, &run) ||
+        (r = taken_next(t, item->fragment, (const void *)t, &first)) != GLAYPAINT_OK || first) {
+      return r;
+    }
+    t->line_box = item->box;
+    t->line_fragment = item->fragment;
+    return glaypaint__marks_line(t, item, &line, line_start(item->rect.x, 0) - run.origin_x, line_start(item->rect.y, 0) - run.origin_y);
   }
   /* What stands for no text of a box is drawn once for the line, with the first of its items. */
   {

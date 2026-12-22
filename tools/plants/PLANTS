@@ -392,3 +392,4 @@ border-dash-two-keep-their-length	border-dashed-short	src/dash.c	plan.dash = das
 border-square-dots-from-one-end	border-dotted-short	src/dash.c	(double)k == gaps ? length - *size : (double)k * period + first	(double)k * period + first * 0
 border-square-dots-end-no-longer	border-dotted-short	src/dash.c	if (width > 2 && over <= -width) {	if (false) {
 one-axis-clip-in-both	float-line-clamp	src/clip.c	    if (!n->clip_x) {\n      out->x = -far;	    if (n->clip_x) {\n      out->x = -far;
+marks-of-a-line-without-text	block-ellipsis-alone	src/text.c	    if (want || !line.run_count ||	    if (item->fragment || want || !line.run_count ||

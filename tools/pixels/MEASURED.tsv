@@ -109,6 +109,8 @@ bg-clip-padding-box	0	0	40000	0
 bg-clip-webkit-alias	0	0	40000	0
 bg-color-alpha	0	0	40000	0
 bg-color-radius-clip	55	208	40000	1
+block-ellipsis-alone-ref	210	1339	105400	21
+block-ellipsis-anywhere	67	5661	155000	20
 block-ellipsis-line-clamp-ref	0	0	39000	0
 body-background-contained-body	0	0	10000	0
 body-background-contained-html	0	0	10000	0
@@ -700,12 +702,12 @@ list-marker-types	0	0	36000	0
 list-style-image-gradient-reference	1	228	40000	1
 list-style-image-inside-reference	0	0	40000	0
 list-style-image-url-reference	0	0	40000	0
+longhands-of-outline-and-repeat	0	0	40000	0
 marks-baseline	82	6115	78600	26
 marks-fraction-recorded	79	6175	291100	38
 marks-fraction-recorded-vertical	128	1800	262700	7
 marks-fraction-ref	251	7976	404700	38
 marks-fraction-vertical-ref	128	7000	1001100	9
-longhands-of-outline-and-repeat	0	0	40000	0
 mask-border-source-url	0	0	7000	0
 mask-clip-text	0	0	8400	0
 mask-composite	3	29	49400	2
@@ -733,10 +735,10 @@ math-operator-stretched	255	2675	78000	-
 math-operator-transform	255	912	22000	14
 math-radical-ref	82	1406	56000	8
 math-radical-turned-ref	72	785	70400	2
-menclose-alpha-ref	46	1612	79900	6
+menclose-alpha-ref	46	1612	79900	7
 menclose-angle-ref	13	80	38700	2
-menclose-arrows-ref	12	107	88200	1
-menclose-longdiv-ref	82	562	38400	20
+menclose-arrows-ref	12	107	88200	2
+menclose-longdiv-ref	82	562	38400	11
 menclose-round-ref	110	2581	91200	5
 menclose-rtl-ref	14	7	42300	1
 menclose-several-ref	91	1802	79900	7
@@ -1007,7 +1009,7 @@ text-fill-color	0	0	40000	0
 text-hyphen-marks	0	0	60000	0
 text-lato	44	608	40000	22
 text-overflow-marks	28	725	27000	20
-text-preserved-controls	36	92	48000	11
+text-preserved-controls	36	92	48000	9
 text-relative-offset	0	0	40000	0
 text-rendering	221	1892	33800	65
 text-run-split-position	255	2368	35000	28

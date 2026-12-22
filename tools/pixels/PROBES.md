@@ -1009,3 +1009,12 @@ advances of the text before it were still rounded; without it the marks there en
 Vertical text in Chromium is on whole pixels along the line, marks and words alike, and `text-overflow` in it hides the first character
 too. Firefox does not clamp in `sideways-lr`. The vertical cases are in Ahem: both browsers keep the light hinter for a glyph that is turned
 a quarter, and the painter does not (§15).
+
+## 39. Where a block ellipsis goes
+
+`block-ellipsis-anywhere`, by `-webkit-line-clamp`, the one spelling both browsers have: in a word, among no-break spaces, under `nowrap` and
+`keep-all`, among preserved spaces, before punctuation and after an inline block, both put the mark where CSS Overflow 4 does since December 2026.
+They part from it in two ways, which `block-ellipsis-alone` has with its lines written out as the reference. Where nothing fits beside the mark, both keep
+the first letter or inline block and let the mark run out of the box; the text has the mark stand alone. And they cut the line at its end as it is
+seen, so in a right-to-left block "incomprehensible" loses its beginning ("…ehensible"); the text displaces what is last in the content, and has the mark at the
+paragraph's embedding level ("…incompre").

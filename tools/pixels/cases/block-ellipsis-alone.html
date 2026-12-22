@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>block-ellipsis-alone</title>
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="assert" content="A mark on a line with no text is drawn all the same: a block ellipsis that not one letter or box leaves room for, alone; the text-overflow mark after inline blocks, the box it hides not drawn. A block ellipsis in a word of the other direction ends the line in the paragraph&#39;s">
+<meta name="oracle" content="analytic the browsers have not taken up the ellipsis&#39;s room as it stands since 2026-12: they keep one letter or box whatever fits, and in a right-to-left block they hide the word&#39;s beginning; its reference is the same lines written out">
+<meta name="reference" content="block-ellipsis-alone-ref">
+<meta name="pixel-viewport" content="620 170">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; line-clamp: 2; width: 130px; font: 24px/32px Lato; letter-spacing: 1px; color: #222; }
+i { display: inline-block; height: 10px; background: #c8553d; }
+</style>
+<div style="left:10px;top:10px;width:28px">a b c d</div>
+<div style="left:160px;top:10px;width:22px">a b c d</div>
+<div style="left:310px;top:10px">one two <i style="width:125px"></i> five six</div>
+<div style="left:460px;top:10px;direction:rtl">one incomprehensible word</div>
+<div style="left:10px;top:100px;line-clamp:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i style="width:40px"></i><i style="width:50px;background:#346"></i><i style="width:60px"></i></div>
+<div style="left:160px;top:100px;line-clamp:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl"><i style="width:40px"></i><i style="width:50px;background:#346"></i><i style="width:60px"></i></div>

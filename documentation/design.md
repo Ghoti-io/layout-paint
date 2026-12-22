@@ -470,7 +470,8 @@ and overline) or over them (line-through). Layout says which stretches of a line
 ### 13.2 What a line holds that has no paint item
 
 What stands for no text of a box (a hyphen, a `text-overflow` mark, the block overflow ellipsis, a leader's copies) has no
-paint item of its own; the painter finds it from the line (`src/marks.c`) and draws it with the first item of the line, once.
+paint item of its own; the painter finds it from the line (`src/marks.c`) and draws it with the first item of the line, once
+(a line with no text has one item for them, its block container's).
 Emphasis marks have none either, and are drawn with the run they mark, in the order CSS Text Decoration 4 gives ("Painting Order
 of Text Decorations"): shadows, theirs among them, underlines, overlines, the text, the marks, line-throughs. The text of a
 ruby annotation is an item of the paint list (`GLAY_PAINT_ANNOTATION`), at its box's place in tree order: CSS Ruby 1 says
