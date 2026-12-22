@@ -44,6 +44,7 @@
 #                     identical
 #                     or the text is wider than the page expects at the harness's default size, or has characters no pinned font has
 #                     or what the reference reaches by it depends on the descent or the space of a usual serif font
+#                     or it has a kerning pair that a padded edge breaks (css-text-3 #boundary-shaping) in the test and not in the reference
 #   owed              a defect or a gap of layout or of this library, which the entry describes
 #   stroke-limit      the scene refuses a stroke (resource-limit) that the geometry library cannot expand within its limits: the page
 #                     ends in an error here, not in a wrong picture
@@ -225,6 +226,15 @@ css/CSS2/tables/table-anonymous-objects-083.xht	default-font	three columns of te
 css/CSS2/tables/table-anonymous-objects-084.xht	default-font	three columns of text at twice the default size are 806 px wide in the harness's font, and the reference's cells wrap at the 800 px of the page; browsers have a smaller default size for `monospace`. In a page 900 px wide the two are identical
 css/css-text-decor/text-decoration-inset-svg-fragment-001.html	text-fraction	the underline of two pieces of text and that of one meet a pixel's edge by different sums of advances that are not whole, 3 pixels by up to 41 levels, where the page allows 40; with whole advances the two are identical
 css/css-text/line-break/line-break-anywhere-001.html	default-font	no pinned font has the fullwidth parenthesis and the halfwidth middle dot, and the boxes drawn for a missing glyph are wider than the 1ch column; without the two the pages are identical
+css/CSS2/bidi-text/bidi-001.xht	default-font	the padded edge between F and G breaks shaping in the test, as css-text-3 has it, and has no padding in the reference, where the pair is kerned; in Ahem the pair is identical; set in Lato both browsers fail it too, and both pass it in their own default font
+css/CSS2/bidi-text/bidi-002.xht	default-font	as bidi-001: in Ahem the pair is identical; set in Lato both browsers fail it too; in its own default font Chromium fails it and Firefox passes
+css/css-display/run-in/run-in-breaking-002.xht	default-font	a bordered edge breaks shaping in one of the pair only; in Ahem the pair is identical; neither browser has display: run-in, and both fail it
+css/css-fonts/font-face-unicode-range-nbsp.html	text-fraction	304 pixels at up to 4 levels: the advances of Gentium Plus are fractional; with Ahem for that face the pair is identical; Chromium fails it by 60 pixels and Firefox passes
+css/css-overflow/text-overflow-string-009.html	text-fraction	the string stands at a fraction of a pixel; at 25 px, where the advances are whole, the pair is identical; Chromium passes it and Firefox fails
+css/css-overflow/text-overflow-string-012.html	text-fraction	as text-overflow-string-009; Chromium passes it and Firefox fails
+css/css-fonts/italic-oblique-fallback.html	browsers-split	wants what Firefox does and Chromium does not; css-fonts-4 #font-style-matching decides as layout has it
+css/css-fonts/font-variant-emoji-003.html	browsers-split	wants an emoji presentation of a character that has no emoji presentation sequence, as Chromium does and Firefox does not
+css/css-fonts/font-variant-emoji-004.html	browsers-split	as font-variant-emoji-003: Chromium passes it and Firefox fails
 css/CSS2/floats/floats-rule3-outside-left-002.xht	follows-browsers	wants a float wider than its block to go below a float outside of that block, as CSS 2 9.5.1, rule 3 has it; both pinned browsers leave it at the top, over the other float or past its block's edge, and layout does as they do
 css/CSS2/floats/floats-rule3-outside-right-002.xht	follows-browsers	wants a float wider than its block to go below a float outside of that block, as CSS 2 9.5.1, rule 3 has it; both pinned browsers leave it at the top, over the other float or past its block's edge, and layout does as they do
 css/CSS2/floats/floats-rule7-outside-left-001.xht	follows-browsers	wants a float wider than its block to go below a float outside of that block, as CSS 2 9.5.1, rule 7 has it; both pinned browsers leave it at the top, over the other float or past its block's edge, and layout does as they do
