@@ -984,49 +984,41 @@ that names nothing rendered, and an element asked for inside its own painting, d
 
 `tools/wpt/fetch.sh` fetches the directories of `tools/wpt/DIRS` from web-platform-tests at the commit of `tools/wpt/COMMIT`
 (the files are not tracked), and `make wpt-score` renders every reftest and its reference through this library at 800 by 600
-and compares the two, with the test's own `fuzzy` allowance. The score has no threshold and is not a gate. It compares the
-painter with itself over two ways of writing one picture: a pass is not a comparison with a browser.
+and compares the two, with the test's own `fuzzy` allowance. It compares the painter with itself over two ways of writing one
+picture: a pass is not a comparison with a browser.
+
+`DIRS` has two sets, and each has its own score: *painting, boxes and pages*, which was there first, and *text, values and style*, the
+other directories of `css/` that layout and the painter have to do with. The file says which are left out and why.
+
+The score itself has no threshold. What fails a run is a change that nobody named: a test that fails, or that the harness could
+not draw and has no refusal for (`error`, `crash`, `timeout`), and is in neither of the first two of three files.
+
+* `tools/wpt/triage.tsv` rules the tests that fail for a reason that has been found and stands: the test is at fault, the
+  browsers differ, the feature is owed by a named slice.
+* `tools/wpt/open.tsv` lists the tests that fail and are neither explained nor repaired, each with a suspected cause or `unsorted`. They
+  count as fails.
+* `tools/wpt/refused.tsv` lists the tests that are refused or drawn blank. A test in none of the three files passed at the last landing, so a run
+  says `lost` of one that passed and now fails, is refused or is blank, and `newly drawn` of one that was refused and fails; each stops it.
+
+An entry of any of them whose test ends otherwise now is stale and fails the run too, so a repair takes its tests out of the list in the
+same commit (`wpt.py --prune RESULTS`), and what passes once is held.
 
 A print reftest (`-print` before the extension, or under a directory `print`) and its reference are laid out on pages instead, 480 by
-288 px with 48 px margins unless their `@page` rules say otherwise, and compared page by page; `reftest-pages` limits the pages. The
-renderer refuses a print until layout lays pages out, so each is counted under `refused-layout`. `make check-wpt-runner`, part of
-`make test`, plants wrong pictures, pages and page counts and fails unless each is found.
+288 px with 48 px margins unless their `@page` rules say otherwise, and compared page by page; `reftest-pages` limits the pages.
+`make check-wpt-runner`, part of `make test`, plants wrong pictures, pages, page counts, unnamed fails and stale entries and fails
+unless each is found.
 
 `make wpt-score WPT_PAGES='css/css-grid css/css-flexbox/x.html'` runs only those tests or directories: the run says that it
-is partial and writes `wpt-results-partial.tsv`, and its figures are not the score. A run fails on a page the harness could not
-draw and gave no refusal for (`error`, `crash`) until `tools/wpt/triage.tsv` rules its cause, and on a ruling whose test passes.
+is partial and writes `wpt-results-partial.tsv`, and its figures are not the score. New fails and stale entries among them fail it as a
+whole run does.
 
-The directories include `css-flexbox`, `css-grid`, `css-align`, `css-gaps` and `css-sizing`, for flex, grid and gap
-decorations; the figures below were measured before those five were added, and cover the others.
+Measured 2026-12-22 at commit `a3eba6b15a620643949764bbf404896b3cd5f2ce`, which the open list was made from:
 
-Measured 2026-12-17 at commit `a3eba6b15a620643949764bbf404896b3cd5f2ce`: **2503 of 3826 reftests pass (65.4%)**. A Japanese face of the fetched checkout
-stands after whatever a page names, so that CJK text is not one missing glyph.
+| set | reftests | pass | need script | refused by layout | refused by the painter | open |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| painting, boxes and pages | 15505 | 9093 (58.6%) | 1607 | 3573 | 21 | 878 |
+| text, values and style | 10572 | 6357 (60.1%) | 2360 | 265 | 3 | 1491 |
 
-| count | result | cause |
-| --- | --- | --- |
-| 569 | not run | the test or its reference needs script |
-| 365 | refused by layout | floats, `display: table` and `inline-table`, flex, columns and others |
-| 15 | refused by the painter | `fill` and `stroke` shorthands (the CSS parser), some SVG content and reference boxes, `feImage` of an element |
-| 318 | differ | see below |
-| 6 | error | scene resource limits, among them an SVG background with a 2147483647 wide viewBox and outlines round a border shape |
-| 6 | not run | the reference is missing |
-
-The differences, refusals of the painter and errors (339), grouped by test name; not every one of a group was looked at:
-
-| count | cause |
-| --- | --- |
-| 34 | the test harness builds no declarative shadow DOM |
-| 32 | CSS animations and transitions, which are not built |
-| 29 | corner shapes and border shapes: outlines, shadows, inner corners, resource limits |
-| 28 | three-dimensional transforms and snapping under transforms |
-| 28 | text decorations: decorating boxes, `text-decoration-inset`, thickness, vertical text |
-| 24 | emphasis and ruby references, several because the harness has no `monospace` face |
-| 22 | images: `image-set()`, `cross-fade()`, `image()`, orientation, natural sizes |
-| 20 | clip paths and masks |
-| 20 | radius, border-image and background edges |
-| 26 | filters: regions, the canvas edge, culled shadows, SVG filter primitives |
-| 12 | the `filter()` image function |
-| 11 | pages that need a server, an iframe or a video |
-| 53 | smaller groups: color, backdrop filters, `background-clip`, spec and test disagreements, the CSS parser |
+A Japanese face of the fetched checkout stands after whatever a page names, so that CJK text is not one missing glyph.
 
 A `::first-line`'s own background is not drawn (the boxes and text on the line take its styles).

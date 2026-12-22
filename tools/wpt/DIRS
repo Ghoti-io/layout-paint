@@ -1,3 +1,8 @@
+# The directories of web-platform-tests whose reftests are scored (tools/wpt/wpt.py), and which tools/wpt/fetch.sh fetches. `[name]` begins
+# a set, whose score is printed on its own.
+# Left out are the directories no picture of a static page can judge: css-view-transitions (a transition between two states of a
+# page, started by a script), css-paint-api, css-layout-api and css-animation-worklet (pages that bring their own scripts to paint and to lay out).
+[painting, boxes and pages]
 css/compositing
 css/CSS2/borders
 css/CSS2/css1
@@ -38,3 +43,59 @@ css/filter-effects
 css/printing
 compat
 mathml
+[text, values and style]
+css/CSS2/abspos
+css/CSS2/backgrounds
+css/CSS2/bidi-text
+css/CSS2/box
+css/CSS2/box-display
+css/CSS2/cascade
+css/CSS2/colors
+css/CSS2/css21-errata
+css/CSS2/csswg-issues
+css/CSS2/fonts
+css/CSS2/generated-content
+css/CSS2/i18n
+css/CSS2/lists
+css/CSS2/page-box
+css/CSS2/sec5
+css/CSS2/selectors
+css/CSS2/stacking-context
+css/CSS2/syntax
+css/CSS2/text
+css/CSS2/ui
+css/CSS2/values
+css/CSS2/visudet
+css/CSS2/visufx
+css/CSS2/zorder
+css/css-anchor-position
+css/css-animations
+css/css-box
+css/css-cascade
+css/css-color-adjust
+css/css-conditional
+css/css-contain
+css/css-counter-styles
+css/css-display
+css/css-fonts
+css/css-highlight-api
+css/css-inline
+css/css-lists
+css/css-logical
+css/css-namespaces
+css/css-position
+css/css-pseudo
+css/css-ruby
+css/css-scroll-snap
+css/css-style-attr
+css/css-text
+css/css-transitions
+css/css-ui
+css/css-values
+css/css-variables
+css/css-viewport
+css/css-writing-modes
+css/fill-stroke
+css/mediaqueries
+css/motion
+css/selectors

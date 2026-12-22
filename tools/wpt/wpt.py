@@ -18,10 +18,13 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """The web-platform-tests reftests of the painting directories, run through the whole stack: each test and its reference are
 rendered by the harness's renderer at 800 by 600 and compared pixel for pixel (with the test's `fuzzy` allowance). It reports a
-score and sets no threshold, but a page the harness could not draw and gave no refusal for (`error`, `crash`) fails the run
-until its cause is fixed or ruled. A test that cannot be run here stays in the denominator, under its cause.
+score for each set of tools/wpt/DIRS. What fails the run is a change nobody named: a test that fails, or that the harness could not
+draw and gave no refusal for (`error`, `crash`), has to be ruled in tools/wpt/triage.tsv or be listed in tools/wpt/open.tsv, and
+one that is there and no longer fails has to come out. A test that cannot be run here stays in the denominator, under its cause.
 
     wpt.py --render PROGRAM --fonts DIR [--root third_party/wpt] [--out FILE] [--jobs N] [PATH...]
+    wpt.py --prune RESULTS
+    wpt.py --record RESULTS
     wpt.py --selftest
 
 A print reftest (`-print` before the first dot of the name, as in `-print.tentative.html`, or under a directory `print`) and
@@ -29,12 +32,22 @@ its reference are printed instead: on pages of 5 by 3 inches with margins of hal
 may change, and compared page by page, each with the test's `fuzzy` allowance. Another number of pages is a difference. `reftest-pages` limits the pages compared.
 
 --selftest runs the comparison on pages of its own with a renderer that draws what they say, and fails unless each planted
-wrong picture, page and count is found, and each right one passes; and unless each planted stale ruling and error with no
-ruling is found.
+wrong picture, page and count is found, and each right one passes; and unless each planted fail and error that is neither ruled
+nor listed is found, and each planted stale entry.
 
 Two rulings give a failing test, or one that ends in an error, the cause that is not the painter's or layout's: an XHTML test whose markup has a self-closing
 element that is not void (`<div/>`), which this harness parses as HTML and so nests (`xhtml-as-html`); and the tests of
 tools/wpt/triage.tsv (test, cause, why), read at each run. An entry whose test does not fail is stale, and fails the run.
+
+tools/wpt/open.tsv (test, verdict, cause) lists the tests that fail and are not explained yet, or whose defect is not repaired yet. They
+count as fails. The file only gets shorter, but for a test that a change of the suite's commit or of DIRS brings in: a new fail is
+repaired or ruled. --prune takes out the entries that no longer fail in RESULTS, the file --out wrote, and adds none.
+
+tools/wpt/refused.tsv (test, verdict) lists the tests that layout or the painter refuses (`refused`), and those whose two pictures
+are equal and blank (`pass-blank`). With the other two files it says what every test did before, since one in none of them passed.
+So a run says `lost` of a test that passed and does not any more, whether it fails, is refused or is blank now, and `newly drawn` of
+one that was refused and fails. --prune takes out the entries that ended otherwise in RESULTS; --record writes the file from RESULTS
+and names each test it adds, which is for a new COMMIT or DIRS, or for a test that is refused on purpose from now on.
 """
 import argparse
 import collections
@@ -232,12 +245,50 @@ def read_triage(path):
     return table
 
 
-RULED = ("fail", "timeout", "error", "crash")  # the verdicts a ruling may explain; the last two fail a run without one
+def read_open(path):
+    """{test: (verdict, cause)} from the list of open fails, which has the form of the rulings."""
+    return read_triage(path)
 
 
-def rule(args, results, table, paths):
-    """(results, [what fails the run]): a test that fails or could not be drawn takes its ruled cause; stale rulings, and
-    pages that could not be drawn and have none."""
+def before(verdict):
+    """What refused.tsv calls a verdict, or None for one it does not hold."""
+    return "refused" if verdict.startswith("refused") else verdict if verdict == "pass-blank" else None
+
+
+def recorded_as(old, ended):
+    """(refused.tsv's text for a run's results, `ended`, {test: verdict}, over the text `old`, [the tests it adds]). A test the run did
+    not have keeps its entry."""
+    held = {line.split("\t")[0]: line.split("\t")[1] for line in old.splitlines() if line and not line.startswith("#")}
+    now = {t: v for t, v in held.items() if t not in ended}
+    now.update({t: before(v) for t, v in ended.items() if before(v)})
+    text = "".join(line + "\n" for line in old.splitlines() if line.startswith("#"))
+    return text + "".join("%s\t%s\n" % row for row in sorted(now.items())), sorted(now.keys() - held.keys())
+
+
+def read_sets(path):
+    """[(name, [directory])] from DIRS."""
+    sets = []
+    for line in read(path).splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            sets.append((line.strip("[]"), []))
+        elif line and not line.startswith("#"):
+            sets[-1][1].append(line)
+    return sets
+
+
+def under(test, paths):
+    return any(test == t or test.startswith(t.rstrip("/") + "/") for t in paths)
+
+
+RULED = ("fail", "timeout", "error", "crash")  # the verdicts a ruling or an entry of the open list may explain
+
+
+def rule(args, results, table, paths, known=None, refused=None):
+    """(results, [what fails the run]): a test that fails or could not be drawn takes its ruled cause, and is wrong if it has none and
+    is not `known` to end so; so are stale rulings and stale entries of the open list, and with `refused` ({test: what refused.tsv calls it})
+    what is refused or blank and was not, and the other way round."""
+    known = known or {}
     out, wrong, seen = [], [], {}
     for path, verdict, detail in results:
         seen[path] = verdict
@@ -246,14 +297,34 @@ def rule(args, results, table, paths):
         elif verdict in ("fail", "timeout") and path.endswith((".xht", ".xhtml")) and xhtml_as_html(path, read(os.path.join(args.root, path))):
             out.append((path, "xhtml-as-html", "%s (%s)" % (verdict, detail)))
         else:
-            out.append((path, verdict, detail))
-            if verdict in ("error", "crash"):
-                wrong.append("%s ends in %s and has no ruling: %s" % (path, verdict, detail))
+            listed = known.get(path)
+            out.append((path, verdict, "%s (%s)" % (listed[1], detail) if listed and verdict in RULED else detail))
+            if verdict in RULED and not listed:
+                was = "" if refused is None else "newly drawn: " if path in refused else "lost: "
+                wrong.append("%s%s ends in %s, is not ruled and is not in the open list: %s" % (was, path, verdict, detail))
+            elif verdict in RULED and listed[0] != verdict:
+                wrong.append("%s ends in %s and is listed as %s: %s" % (path, verdict, listed[0], detail))
+        now, was = before(verdict), (refused or {}).get(path)
+        if refused is not None and now != was:
+            if now:
+                passed = not was and path not in table and path not in known
+                wrong.append("%s%s is %s and is %s in refused.tsv: %s" % ("lost: " if passed else "", path, verdict, was or "not", detail))
+            else:
+                wrong.append("stale entry of refused.tsv: %s is listed as %s and is %s" % (path, was, verdict))
+    for test in sorted(refused or {}):
+        if test not in seen and under(test, paths):
+            wrong.append("stale entry of refused.tsv: %s was not found" % test)
     for test, (cause, _) in sorted(table.items()):
         if test in seen and seen[test] not in RULED:
             wrong.append("stale ruling: %s is ruled %s and is %s" % (test, cause, seen[test]))
-        elif test not in seen and any(test == t or test.startswith(t.rstrip("/") + "/") for t in paths):
+        elif test not in seen and under(test, paths):
             wrong.append("stale ruling: %s is ruled %s and was not found" % (test, cause))
+    ended = {path: verdict for path, verdict, _ in out}
+    for test, (verdict, _) in sorted(known.items()):
+        if test in ended and ended[test] not in RULED:
+            wrong.append("stale entry of the open list: %s is listed as %s and is %s" % (test, verdict, ended[test]))
+        elif test not in ended and under(test, paths):
+            wrong.append("stale entry of the open list: %s was not found" % test)
     return out, wrong
 
 
@@ -356,31 +427,85 @@ SELFTEST = [
 ]
 
 
-# (page, verdict, whether it is ruled, the verdict it takes, whether it fails the run)
+# (page, verdict, whether it is ruled, the verdict it is listed as open with, the verdict it takes, whether it fails the run)
 RULINGS = [
-    ("d/passes.html", "pass", False, "pass", False),
-    ("d/passes-ruled.html", "pass", True, "pass", True),
-    ("d/refused-ruled.html", "refused-layout", True, "refused-layout", True),
-    ("d/fails.html", "fail", False, "fail", False),
-    ("d/fails-ruled.html", "fail", True, "cause", False),
-    ("d/errs.html", "error", False, "error", True),
-    ("d/errs-ruled.html", "error", True, "cause", False),
-    ("d/crashes.html", "crash", False, "crash", True),
-    ("d/crashes-ruled.html", "crash", True, "cause", False),
-    ("d/missing-ruled.html", None, True, None, True),
-    ("elsewhere/not-run-ruled.html", None, True, None, False),
+    ("d/passes.html", "pass", False, None, "pass", False),
+    ("d/passes-ruled.html", "pass", True, None, "pass", True),
+    ("d/passes-listed.html", "pass", False, "fail", "pass", True),
+    ("d/passes-blank-listed.html", "pass-blank", False, "fail", "pass-blank", True),
+    ("d/refused.html", "refused-layout", False, None, "refused-layout", False),
+    ("d/refused-ruled.html", "refused-layout", True, None, "refused-layout", True),
+    ("d/refused-listed.html", "refused-layout", False, "fail", "refused-layout", True),
+    ("d/fails.html", "fail", False, None, "fail", True),
+    ("d/fails-ruled.html", "fail", True, None, "cause", False),
+    ("d/fails-listed.html", "fail", False, "fail", "fail", False),
+    ("d/fails-both.html", "fail", True, "fail", "cause", True),
+    ("d/timeout.html", "timeout", False, None, "timeout", True),
+    ("d/errs.html", "error", False, None, "error", True),
+    ("d/errs-ruled.html", "error", True, None, "cause", False),
+    ("d/errs-listed.html", "error", False, "error", "error", False),
+    ("d/errs-listed-as-fail.html", "error", False, "fail", "error", True),
+    ("d/crashes.html", "crash", False, None, "crash", True),
+    ("d/crashes-ruled.html", "crash", True, None, "cause", False),
+    ("d/missing-ruled.html", None, True, None, None, True),
+    ("d/missing-listed.html", None, False, "fail", None, True),
+    ("elsewhere/not-run-ruled.html", None, True, None, None, False),
+    ("elsewhere/not-run-listed.html", None, False, "fail", None, False),
+]
+
+
+# (verdict, what refused.tsv says, whether the open list has it, how each thing that fails the run begins)
+LOSSES = [
+    ("pass", None, False, []),
+    ("pass", "refused", False, ["stale entry of refused.tsv"]),
+    ("pass-blank", None, False, ["lost: "]),
+    ("pass-blank", "pass-blank", False, []),
+    ("pass-blank", "refused", False, ["d/a.html is pass-blank"]),
+    ("fail", None, False, ["lost: "]),
+    ("fail", "refused", False, ["newly drawn: ", "stale entry of refused.tsv"]),
+    ("fail", None, True, []),
+    ("refused-layout", None, False, ["lost: "]),
+    ("refused-layout", "refused", False, []),
+    ("refused-paint", "refused", False, []),
+    ("refused-layout", None, True, ["d/a.html is refused-layout", "stale entry of the open list"]),
+    ("script", None, False, []),
+    (None, "refused", False, ["stale entry of refused.tsv"]),
 ]
 
 
 def ruling_failures():
-    """What rule() gets wrong of RULINGS, each page alone."""
+    """What rule() gets wrong of RULINGS and LOSSES, each page alone."""
     failures = []
-    for page, verdict, ruled, want, fails in RULINGS:
-        results, wrong = rule(None, [(page, verdict, "")] if verdict else [], {page: ("cause", "why")} if ruled else {}, ["d"])
+    for verdict, was, listed, want in LOSSES:
+        _, wrong = rule(None, [("d/a.html", verdict, "")] if verdict else [], {}, ["d"], {"d/a.html": ("fail", "x")} if listed else {},
+                        {"d/a.html": was} if was else {})
+        if len(wrong) != len(want) or not all(why.startswith(w) for why, w in zip(wrong, want)):
+            failures.append("%s, %s before: %s, not %s" % (verdict, was or ("listed" if listed else "passed"), wrong, want))
+    text, added = recorded_as("# c\nd/a.html\trefused\nd/b.html\trefused\nd/c.html\tpass-blank\n",
+                              {"d/a.html": "pass", "d/c.html": "refused-layout", "d/d.html": "refused-paint", "d/e.html": "fail"})
+    if text != "# c\nd/b.html\trefused\nd/c.html\trefused\nd/d.html\trefused\n" or added != ["d/d.html"]:
+        failures.append("recording gives %r and adds %s" % (text, added))
+    for page, verdict, ruled, listed, want, fails in RULINGS:
+        results, wrong = rule(None, [(page, verdict, "")] if verdict else [], {page: ("cause", "why")} if ruled else {}, ["d"],
+                              {page: (listed, "unsorted")} if listed else {})
         got = results[0][1] if results else None
         if got != want or bool(wrong) != fails:
             failures.append("%s: %s, %s, not %s, %s" % (page, got, wrong, want, "failing the run" if fails else "nothing wrong"))
+    kept = pruned("# a comment\nd/a.html\tfail\tx\nd/b.html\tfail\ty\nd/c.html\tfail\tz\nd/d.html\terror\tz\n",
+                  {"d/a.html": "pass", "d/b.html": "fail", "d/d.html": "wpt-wrong"})
+    if kept != "# a comment\nd/b.html\tfail\ty\nd/c.html\tfail\tz\n":
+        failures.append("pruning leaves %r" % kept)
+    sets = read_sets(os.path.join(HERE, "DIRS"))
+    names = [d for _, dirs in sets for d in dirs]
+    if len(sets) < 2 or not all(dirs for _, dirs in sets) or len(set(names)) != len(names):
+        failures.append("DIRS holds an empty set or a directory twice")
     return failures
+
+
+def pruned(text, ended):
+    """The open list without the entries whose test ran and did not end as an open fail (`ended`, {test: verdict})."""
+    return "".join(line + "\n" for line in text.splitlines()
+                   if line.startswith("#") or ended.get(line.split("\t")[0], "fail") in RULED)
 
 
 def selftest():
@@ -415,12 +540,14 @@ def selftest():
         sys.exit("wpt self-test: FAILED (%d)" % len(failures))
     wrong = sum(1 for row in SELFTEST if not row[4].startswith("pass"))
     print("wpt self-test: %d wrong results of screens and pages found, %d right ones passed; %d results ruled"
-          % (wrong, len(SELFTEST) - wrong, len(RULINGS)))
+          % (wrong, len(SELFTEST) - wrong, len(RULINGS) + len(LOSSES)))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--selftest", action="store_true")
+    parser.add_argument("--prune", metavar="RESULTS")
+    parser.add_argument("--record", metavar="RESULTS")
     parser.add_argument("--render")
     parser.add_argument("--fonts")
     parser.add_argument("--root", default="third_party/wpt")
@@ -431,6 +558,24 @@ def main():
     if args.selftest:
         selftest()
         return
+    open_list, refused_list = os.path.join(HERE, "open.tsv"), os.path.join(HERE, "refused.tsv")
+    if args.prune or args.record:
+        ended = {p: v for v, p in (line.split("\t")[:2] for line in read(args.prune or args.record).splitlines())}
+        old = read(refused_list)
+        if args.record:
+            text, added = recorded_as(old, ended)
+            print("".join("wpt: added to refused.tsv: %s\n" % t for t in added), end="")
+        else:
+            was, listed = read(open_list), pruned(read(open_list), ended)
+            with open(open_list, "w", encoding="utf-8") as handle:
+                handle.write(listed)
+            print("wpt: %d entries taken out of the open list" % (len(was.splitlines()) - len(listed.splitlines())))
+            text = "".join(line + "\n" for line in old.splitlines()
+                           if line.startswith("#") or before(ended.get(line.split("\t")[0], "refused")))
+        with open(refused_list, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        print("wpt: refused.tsv has %d lines and had %d" % (len(text.splitlines()), len(old.splitlines())))
+        return
     if not args.render or not args.fonts:
         parser.error("--render and --fonts are needed")
     args.root = os.path.abspath(args.root)
@@ -438,31 +583,38 @@ def main():
     done = subprocess.run(["git", "-c", "safe.directory=*", "-C", args.root, "rev-parse", "HEAD"], capture_output=True, text=True)
     if done.stdout.strip() != want:
         sys.exit("wpt: %s is not a checkout of %s: run tools/wpt/fetch.sh" % (args.root, want))
-    paths = args.paths or read(os.path.join(HERE, "DIRS")).split()
+    sets = read_sets(os.path.join(HERE, "DIRS"))
+    paths = args.paths or [d for _, dirs in sets for d in dirs]
     tests = [p for p in discover(args.root, paths) if references(read(os.path.join(args.root, p)))]
     if not tests:
         sys.exit("wpt: no reftest under %s" % " ".join(paths))
     with tempfile.TemporaryDirectory() as tmp:
         with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
             results = list(pool.map(lambda p: run_test(args, p, tmp), tests))
-    results, wrong = rule(args, results, read_triage(os.path.join(HERE, "triage.tsv")), paths)
+    results, wrong = rule(args, results, read_triage(os.path.join(HERE, "triage.tsv")), paths, read_open(open_list),
+                          {test: verdict for test, (verdict, _) in read_triage(refused_list).items()})
     for why in wrong:
         print("wpt: %s" % why, file=sys.stderr)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as handle:
             handle.writelines("%s\t%s\t%s\n" % (r[1], r[0], r[2].replace("\t", " ")) for r in results)
-    total = collections.Counter(r[1] for r in results)
     by_dir = collections.defaultdict(collections.Counter)
     for path, verdict, _ in results:
         by_dir["/".join(path.split("/")[:2])][verdict] += 1
     for directory, counts in sorted(by_dir.items()):
         n = sum(counts.values())
         print("wpt: %-24s %4d of %4d pass" % (directory, counts["pass"], n))
-    print("wpt: %d of %d reftests pass (%.1f%%); %s" % (total["pass"], len(results), 100.0 * total["pass"] / len(results),
-          ", ".join("%d %s" % (v, k) for k, v in total.most_common() if k != "pass")))
+    for name, dirs in sets + [("elsewhere", None)]:
+        some = [r for r in results if (under(r[0], dirs) if dirs else not under(r[0], [d for _, ds in sets for d in ds]))]
+        if some:
+            total = collections.Counter(r[1] for r in some)
+            print("wpt: %s: %d of %d reftests pass (%.1f%%); %s" % (name, total["pass"], len(some), 100.0 * total["pass"] / len(some),
+                  ", ".join("%d %s" % (v, k) for k, v in total.most_common() if k != "pass")))
     if args.paths:
         print("wpt: PARTIAL run, only %s: not the score of the directories" % " ".join(args.paths))
     if wrong:
+        print("wpt: %d things fail the run: %d tests lost, %d newly drawn that fail" % (len(wrong),
+              sum(w.startswith("lost: ") for w in wrong), sum(w.startswith("newly drawn: ") for w in wrong)))
         sys.exit(1)
 
 

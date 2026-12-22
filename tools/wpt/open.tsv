@@ -1,0 +1,2379 @@
+# The reftests that fail (or end in an error) and are neither repaired nor explained: tab-separated,
+#
+#   test     its path under the root of web-platform-tests
+#   verdict  fail, timeout, error or crash
+#   cause    what the page has that is known to be missing or wrong here. It was read off the page's source and not proven, so a page can stand
+#            under a cause that is not its own, and `harness:` is what tools/wpt has not, not the library. `unsorted`: not looked at.
+#
+# They count as fails in the score. A run fails on a failing test that is neither here nor in triage.tsv, and on a test here that no longer
+# fails (`wpt.py --prune RESULTS` takes those out). Nothing is added: a new fail is repaired, or explained in triage.tsv. The
+# exceptions are new tests, by a change of COMMIT or DIRS, and a test that was refused before and is drawn now.
+compat/webkit-box-clamp-bottom-border.html	fail	unsorted
+css/CSS2/abspos/static-inside-inline-002.html	fail	unsorted
+css/CSS2/backgrounds/background-003.xht	fail	unsorted
+css/CSS2/backgrounds/background-intrinsic-004.xht	fail	svg in the page
+css/CSS2/backgrounds/background-intrinsic-005.xht	fail	svg in the page
+css/CSS2/backgrounds/background-intrinsic-006.xht	fail	svg in the page
+css/CSS2/bidi-text/bidi-003.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-004.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-005a.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-005b.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-006a.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-006b.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-007a.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-007b.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-008a.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-008b.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-009a.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-009b.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-010a.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-010b.xht	fail	unsorted
+css/CSS2/bidi-text/bidi-011.xht	fail	harness: a monospace face
+css/CSS2/bidi-text/bidi-glyph-mirroring-002.xht	fail	unsorted
+css/CSS2/bidi-text/unicode-bidi-applies-to-001.xht	fail	text at a fraction of a pixel
+css/CSS2/bidi-text/unicode-bidi-applies-to-002.xht	fail	text at a fraction of a pixel
+css/CSS2/bidi-text/unicode-bidi-applies-to-003.xht	fail	text at a fraction of a pixel
+css/CSS2/bidi-text/unicode-bidi-applies-to-004.xht	fail	text at a fraction of a pixel
+css/CSS2/bidi-text/unicode-bidi-applies-to-007.xht	fail	text at a fraction of a pixel
+css/CSS2/bidi-text/unicode-bidi-applies-to-012.xht	fail	text at a fraction of a pixel
+css/CSS2/bidi-text/unicode-bidi-applies-to-013.xht	fail	text at a fraction of a pixel
+css/CSS2/bidi-text/unicode-bidi-applies-to-015.xht	fail	text at a fraction of a pixel
+css/CSS2/box-display/display-005.xht	fail	text at a fraction of a pixel
+css/CSS2/box-display/display-006.xht	fail	text at a fraction of a pixel
+css/CSS2/box-display/display-008.xht	fail	text at a fraction of a pixel
+css/CSS2/box-display/display-009.xht	fail	text at a fraction of a pixel
+css/CSS2/box-display/display-012.xht	fail	text at a fraction of a pixel
+css/CSS2/box-display/display-013.xht	fail	text at a fraction of a pixel
+css/CSS2/box-display/display-014.xht	fail	text at a fraction of a pixel
+css/CSS2/box-display/display-018.xht	fail	unsorted
+css/CSS2/box-display/root-box-003.xht	fail	unsorted
+css/CSS2/box-display/root-canvas-001.xht	fail	harness: a page or an image in a frame or object
+css/CSS2/box/ltr-ib.xht	fail	unsorted
+css/CSS2/box/ltr-span-only-ib.xht	fail	unsorted
+css/CSS2/box/negative-margin-inline-001.html	fail	text at a fraction of a pixel
+css/CSS2/box/negative-margin-inline-002.html	fail	text at a fraction of a pixel
+css/CSS2/box/negative-margin-inline-003.html	fail	harness: a monospace face
+css/CSS2/box/negative-margin-inline-004.html	fail	harness: a monospace face
+css/CSS2/box/negative-margin-inline-005.html	fail	harness: a monospace face
+css/CSS2/box/negative-margin-inline-006.html	fail	harness: a monospace face
+css/CSS2/box/rtl-ib.xht	fail	unsorted
+css/CSS2/box/rtl-span-only-ib.xht	fail	unsorted
+css/CSS2/cascade/at-import-002.xht	fail	@import or @supports
+css/CSS2/cascade/at-import-003.xht	fail	@import or @supports
+css/CSS2/cascade/at-import-005.xht	fail	@import or @supports
+css/CSS2/cascade/at-import-006.xht	fail	@import or @supports
+css/CSS2/cascade/at-import-007.xht	fail	@import or @supports
+css/CSS2/cascade/at-import-009.xht	fail	@media
+css/CSS2/cascade/at-import-010.xht	fail	@import or @supports
+css/CSS2/cascade/cascade-012.xht	fail	@import or @supports
+css/CSS2/cascade/html-precedence-004.xht	fail	animation
+css/CSS2/cascade/inherit-computed-001.html	fail	unsorted
+css/CSS2/colors/color-applies-to-001.xht	fail	unsorted
+css/CSS2/colors/color-applies-to-002.xht	fail	unsorted
+css/CSS2/colors/color-applies-to-003.xht	fail	unsorted
+css/CSS2/colors/color-applies-to-004.xht	fail	unsorted
+css/CSS2/colors/color-applies-to-005.xht	fail	unsorted
+css/CSS2/colors/color-applies-to-006.xht	fail	unsorted
+css/CSS2/colors/color-applies-to-013.xht	fail	unsorted
+css/CSS2/css1/c11-import-000.xht	fail	@import or @supports
+css/CSS2/css1/c15-ids-001.xht	fail	unsorted
+css/CSS2/css1/c16-descendant-001.xht	fail	unsorted
+css/CSS2/css1/c25-pseudo-elmnt-000.xht	fail	unsorted
+css/CSS2/css1/c414-flt-fit-000.xht	fail	harness: a monospace face
+css/CSS2/css1/c43-rpl-ibx-000.xht	fail	unsorted
+css/CSS2/css1/c548-ln-ht-000.xht	fail	unsorted
+css/CSS2/css1/c5502-imrgn-r-003.xht	fail	unsorted
+css/CSS2/css1/c5502-imrgn-r-005.xht	fail	unsorted
+css/CSS2/css1/c5502-imrgn-r-006.xht	fail	unsorted
+css/CSS2/css1/c5504-imrgn-l-002.xht	fail	unsorted
+css/CSS2/css1/c5504-imrgn-l-003.xht	fail	unsorted
+css/CSS2/css1/c5504-imrgn-l-005.xht	fail	unsorted
+css/CSS2/css1/c5504-imrgn-l-006.xht	fail	unsorted
+css/CSS2/css1/c5505-imrgn-000.xht	fail	unsorted
+css/CSS2/css1/c5507-ipadn-r-003.xht	fail	unsorted
+css/CSS2/css1/c5507-ipadn-r-004.xht	fail	unsorted
+css/CSS2/css1/c5507-padn-r-000.xht	fail	text at a fraction of a pixel
+css/CSS2/css1/c5509-ipadn-l-002.xht	fail	unsorted
+css/CSS2/css1/c5509-ipadn-l-003.xht	fail	unsorted
+css/CSS2/css1/c5509-ipadn-l-004.xht	fail	unsorted
+css/CSS2/css1/c5509-padn-l-000.xht	fail	text at a fraction of a pixel
+css/CSS2/css1/c5510-ipadn-000.xht	fail	unsorted
+css/CSS2/css1/c5510-padn-000.xht	fail	text at a fraction of a pixel
+css/CSS2/css1/c5525-fltmult-000.xht	fail	unsorted
+css/CSS2/css1/c64-uri-000.xht	fail	@import or @supports
+css/CSS2/css1/c71-fwd-parsing-002.xht	fail	@media
+css/CSS2/css21-errata/s-11-1-1b-002.html	fail	overflow on a table
+css/CSS2/css21-errata/s-11-1-1b-003.html	fail	overflow on a table
+css/CSS2/css21-errata/s-11-1-1b-004.html	fail	overflow on a table
+css/CSS2/floats-clear/clear-applies-to-000.xht	fail	text at a fraction of a pixel
+css/CSS2/floats-clear/clear-applies-to-008.xht	fail	text at a fraction of a pixel
+css/CSS2/floats-clear/float-applies-to-008.xht	fail	text at a fraction of a pixel
+css/CSS2/floats-clear/floats-036.xht	fail	text at a fraction of a pixel
+css/CSS2/floats-clear/floats-114.xht	fail	text at a fraction of a pixel
+css/CSS2/floats-clear/floats-139.xht	fail	text at a fraction of a pixel
+css/CSS2/floats/floats-rule3-outside-left-002.xht	fail	unsorted
+css/CSS2/floats/floats-rule3-outside-right-002.xht	fail	unsorted
+css/CSS2/floats/floats-rule7-outside-left-001.xht	fail	unsorted
+css/CSS2/floats/floats-rule7-outside-right-001.xht	fail	unsorted
+css/CSS2/floats/floats-zero-height-wrap-002.xht	fail	unsorted
+css/CSS2/fonts/font-family-013.xht	fail	harness: a web font
+css/CSS2/fonts/font-family-rule-002a.xht	fail	unsorted
+css/CSS2/fonts/font-size-121.xht	fail	harness: a web font
+css/CSS2/fonts/fonts-012.xht	fail	harness: a web font
+css/CSS2/fonts/fonts-013.xht	fail	harness: a web font
+css/CSS2/generated-content/after-content-display-005.xht	fail	text at a fraction of a pixel
+css/CSS2/generated-content/before-after-positioned-001.xht	fail	unsorted
+css/CSS2/generated-content/before-after-table-parts-001.xht	fail	unsorted
+css/CSS2/generated-content/before-content-display-005.xht	fail	text at a fraction of a pixel
+css/CSS2/generated-content/content-082.xht	fail	unsorted
+css/CSS2/generated-content/content-174.xht	fail	harness: a monospace face
+css/CSS2/generated-content/content-177.xht	fail	unsorted
+css/CSS2/generated-content/content-attr-case-001.html	fail	unsorted
+css/CSS2/generated-content/quotes-036.xht	fail	unsorted
+css/CSS2/linebox/inline-box-001.xht	fail	unsorted
+css/CSS2/linebox/inline-formatting-context-011.xht	fail	unsorted
+css/CSS2/linebox/split-inline-borders.html	fail	unsorted
+css/CSS2/linebox/vertical-align-baseline-003.xht	fail	text at a fraction of a pixel
+css/CSS2/linebox/vertical-align-baseline-006.xht	fail	text at a fraction of a pixel
+css/CSS2/linebox/vertical-align-middle-001.html	fail	harness: a web font
+css/CSS2/linebox/vertical-align-middle-002.html	fail	harness: a web font
+css/CSS2/linebox/vertical-align-sub-001.xht	fail	unsorted
+css/CSS2/linebox/vertical-align-super-001.xht	fail	unsorted
+css/CSS2/lists/list-style-applies-to-017.html	fail	unsorted
+css/CSS2/lists/list-style-image-004.xht	fail	unsorted
+css/CSS2/lists/list-style-image-007.html	fail	unsorted
+css/CSS2/lists/list-style-image-applies-to-017.html	fail	unsorted
+css/CSS2/lists/list-style-position-018.xht	fail	text at a fraction of a pixel
+css/CSS2/lists/list-style-type-applies-to-017.html	fail	unsorted
+css/CSS2/margin-padding-clear/margin-border-padding-003.xht	fail	harness: a page or an image in a frame or object
+css/CSS2/margin-padding-clear/margin-bottom-applies-to-012.xht	fail	unsorted
+css/CSS2/margin-padding-clear/margin-bottom-applies-to-013.xht	fail	unsorted
+css/CSS2/margin-padding-clear/margin-collapse-038.xht	fail	unsorted
+css/CSS2/margin-padding-clear/margin-em-inherit-001.xht	fail	unsorted
+css/CSS2/margin-padding-clear/margin-percentage-inherit-001.xht	fail	unsorted
+css/CSS2/margin-padding-clear/margin-right-114.html	fail	unsorted
+css/CSS2/margin-padding-clear/padding-em-inherit-001.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-append-002-nosplit-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-append-002-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-first-line-002.html	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-012-nosplit-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-012-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-013-nosplit-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-013-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-014-nosplit-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-014-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-015-nosplit-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-015-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-016-nosplit-ref.xht	fail	unsorted
+css/CSS2/normal-flow/block-in-inline-insert-016-ref.xht	fail	unsorted
+css/CSS2/normal-flow/cross-domain-iframe-paint-order.sub.html	fail	harness: a page or an image in a frame or object
+css/CSS2/normal-flow/inline-block-valign-001.xht	fail	unsorted
+css/CSS2/normal-flow/inline-block-valign-002.xht	fail	unsorted
+css/CSS2/normal-flow/inline-block-zorder-005.xht	fail	unsorted
+css/CSS2/normal-flow/inline-table-zorder-003.xht	fail	unsorted
+css/CSS2/normal-flow/inlines-013.xht	fail	harness: a monospace face
+css/CSS2/normal-flow/replaced-intrinsic-001.xht	fail	harness: a page or an image in a frame or object
+css/CSS2/normal-flow/replaced-intrinsic-003.xht	fail	harness: a page or an image in a frame or object
+css/CSS2/normal-flow/replaced-intrinsic-004.xht	fail	harness: a page or an image in a frame or object
+css/CSS2/normal-flow/replaced-intrinsic-005.xht	fail	harness: a page or an image in a frame or object
+css/CSS2/positioning/absolute-replaced-height-001.xht	fail	unsorted
+css/CSS2/positioning/abspos-011.xht	fail	harness: a monospace face
+css/CSS2/positioning/abspos-012.xht	fail	harness: a monospace face
+css/CSS2/positioning/abspos-024.xht	fail	unsorted
+css/CSS2/positioning/abspos-block-level-001.html	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-containing-block-001.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-containing-block-002.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-containing-block-003.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-containing-block-004.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-containing-block-005.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-containing-block-006.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-containing-block-007.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-containing-block-008.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-containing-block-009.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/abspos-negative-margin-001.html	fail	unsorted
+css/CSS2/positioning/position-relative-035.xht	fail	unsorted
+css/CSS2/positioning/positioning-float-001.xht	fail	text at a fraction of a pixel
+css/CSS2/positioning/positioning-float-002.xht	fail	text at a fraction of a pixel
+css/CSS2/selectors/first-letter-quote-002.xht	fail	unsorted
+css/CSS2/selectors/first-letter-quote-005.xht	fail	unsorted
+css/CSS2/selectors/first-letter-selector-000.xht	fail	unsorted
+css/CSS2/selectors/first-line-floats-002.xht	fail	unsorted
+css/CSS2/selectors/first-line-inherit-002.xht	fail	unsorted
+css/CSS2/selectors/first-line-inherit-003.xht	fail	unsorted
+css/CSS2/selectors/first-line-pseudo-012.xht	fail	unsorted
+css/CSS2/selectors/first-line-pseudo-013.xht	fail	unsorted
+css/CSS2/selectors/first-line-pseudo-016.xht	fail	unsorted
+css/CSS2/selectors/lang-pseudoclass-002.xht	fail	unsorted
+css/CSS2/selectors/lang-selector-005.xht	fail	harness: the charset or a header
+css/CSS2/selectors/lang-selector-006.xht	fail	unsorted
+css/CSS2/selectors/pseudo-007.xht	fail	unsorted
+css/CSS2/syntax/at-charset-001.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-002.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-003.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-004.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-005.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-006.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-007.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-008.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-009.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-010.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-011.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-012.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-014.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-015.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-016.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-019.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-020.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-021.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-024.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-025.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-026.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-027.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-028.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-042.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-043.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-045.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-053.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-060.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-071.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-072.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-073.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-074.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-075.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-076.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-077.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-utf16-be-002.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-utf16-be-003.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-utf16-le-002.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-charset-utf16-le-003.xht	fail	harness: the charset or a header
+css/CSS2/syntax/at-keywords-000.xht	fail	@import or @supports
+css/CSS2/syntax/at-rule-005.xht	fail	@import or @supports
+css/CSS2/syntax/at-rule-008.xht	fail	@import or @supports
+css/CSS2/syntax/at-rule-009.xht	fail	@import or @supports
+css/CSS2/syntax/at-rule-010.xht	fail	@import or @supports
+css/CSS2/syntax/case-sensitive-004.xht	fail	unsorted
+css/CSS2/syntax/case-sensitive-007.xht	fail	unsorted
+css/CSS2/syntax/character-encoding-031.xht	fail	harness: the charset or a header
+css/CSS2/syntax/character-encoding-032.xht	fail	harness: the charset or a header
+css/CSS2/syntax/character-encoding-033.xht	fail	harness: the charset or a header
+css/CSS2/syntax/character-encoding-034.xht	fail	harness: the charset or a header
+css/CSS2/syntax/character-encoding-035.xht	fail	harness: the charset or a header
+css/CSS2/syntax/character-encoding-036.xht	fail	harness: the charset or a header
+css/CSS2/syntax/character-encoding-037.xht	fail	harness: the charset or a header
+css/CSS2/syntax/character-encoding-041.xht	fail	harness: the charset or a header
+css/CSS2/syntax/characters-0080-009F-001.xht	fail	unsorted
+css/CSS2/syntax/charset-attr-001.xht	fail	harness: the charset or a header
+css/CSS2/syntax/content-type-000.xht	fail	unsorted
+css/CSS2/syntax/content-type-001.xht	fail	unsorted
+css/CSS2/syntax/core-syntax-009.xht	fail	@import or @supports
+css/CSS2/syntax/declarations-009.xht	fail	@media
+css/CSS2/syntax/eof-005.xht	fail	@import or @supports
+css/CSS2/syntax/eof-006.xht	fail	@import or @supports
+css/CSS2/syntax/uri-001.xht	fail	@import or @supports
+css/CSS2/syntax/uri-004.xht	fail	unsorted
+css/CSS2/syntax/uri-013.xht	fail	unsorted
+css/CSS2/syntax/uri-018.xht	fail	@import or @supports
+css/CSS2/tables/table-anonymous-objects-017.xht	fail	text at a fraction of a pixel
+css/CSS2/tables/table-anonymous-objects-018.xht	fail	text at a fraction of a pixel
+css/CSS2/tables/table-anonymous-objects-079.xht	fail	text at a fraction of a pixel
+css/CSS2/tables/table-anonymous-objects-080.xht	fail	text at a fraction of a pixel
+css/CSS2/tables/table-anonymous-objects-085.xht	fail	text at a fraction of a pixel
+css/CSS2/tables/table-anonymous-objects-086.xht	fail	text at a fraction of a pixel
+css/CSS2/tables/table-anonymous-objects-197.xht	fail	text at a fraction of a pixel
+css/CSS2/tables/table-anonymous-objects-198.xht	fail	text at a fraction of a pixel
+css/CSS2/tables/table-anonymous-objects-199.xht	fail	text at a fraction of a pixel
+css/CSS2/tables/table-anonymous-objects-200.xht	fail	text at a fraction of a pixel
+css/CSS2/text/bidi-flag-emoji-02.html	fail	text at a fraction of a pixel
+css/CSS2/text/letter-spacing-004.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-005.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-006.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-016.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-017.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-018.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-028.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-029.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-030.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-040.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-041.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-042.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-052.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-053.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-054.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-064.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-065.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-066.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-076.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-077.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-078.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-080.xht	fail	unsorted
+css/CSS2/text/letter-spacing-088.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-089.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-090.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-097.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-098.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-099.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-100.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/CSS2/text/letter-spacing-applies-to-003.xht	fail	unsorted
+css/CSS2/text/text-decoration-applies-to-006.xht	fail	unsorted
+css/CSS2/text/text-decoration-va-length-001.xht	fail	unsorted
+css/CSS2/text/text-decoration-va-length-002.xht	fail	unsorted
+css/CSS2/text/text-indent-010.xht	error	unsorted
+css/CSS2/text/text-indent-011.xht	fail	harness: a monospace face
+css/CSS2/text/text-indent-014.xht	fail	unsorted
+css/CSS2/text/white-space-007.xht	fail	unsorted
+css/CSS2/text/white-space-collapsing-bidi-001.xht	fail	unsorted
+css/CSS2/text/white-space-collapsing-breaks-001.xht	fail	unsorted
+css/CSS2/text/white-space-mixed-001.xht	fail	unsorted
+css/CSS2/text/white-space-pre-001.xht	fail	unsorted
+css/CSS2/text/word-spacing-applies-to-003.xht	fail	unsorted
+css/CSS2/values/numbers-units-007.xht	fail	unsorted
+css/CSS2/values/numbers-units-009.xht	fail	unsorted
+css/CSS2/values/numbers-units-010.xht	fail	unsorted
+css/CSS2/values/numbers-units-011.xht	fail	unsorted
+css/CSS2/values/numbers-units-012.xht	fail	unsorted
+css/CSS2/values/numbers-units-013.xht	fail	unsorted
+css/CSS2/values/numbers-units-019.xht	fail	unsorted
+css/CSS2/values/numbers-units-021.xht	fail	unsorted
+css/CSS2/visudet/content-height-004.html	fail	harness: a web font
+css/CSS2/visudet/content-height-005.html	fail	harness: a web font
+css/CSS2/visudet/inline-block-baseline-001.xht	fail	unsorted
+css/CSS2/visudet/inline-block-baseline-002.xht	fail	unsorted
+css/CSS2/visudet/inline-block-baseline-003.xht	fail	unsorted
+css/CSS2/visudet/inline-block-baseline-004.xht	fail	unsorted
+css/CSS2/visudet/inline-block-baseline-005.xht	fail	unsorted
+css/CSS2/visudet/inline-block-baseline-006.xht	fail	unsorted
+css/CSS2/visudet/line-height-203.html	fail	harness: a web font
+css/CSS2/visudet/line-height-206.html	fail	harness: a web font
+css/CSS2/visufx/clip-016.xht	fail	unsorted
+css/CSS2/visufx/clip-017.xht	fail	unsorted
+css/CSS2/visufx/clip-018.xht	fail	unsorted
+css/CSS2/visufx/clip-019.xht	fail	unsorted
+css/CSS2/visufx/clip-020.xht	fail	unsorted
+css/CSS2/visufx/clip-028.xht	fail	unsorted
+css/CSS2/visufx/clip-029.xht	fail	unsorted
+css/CSS2/visufx/clip-030.xht	fail	unsorted
+css/CSS2/visufx/clip-031.xht	fail	unsorted
+css/CSS2/visufx/clip-032.xht	fail	unsorted
+css/CSS2/visufx/clip-040.xht	fail	unsorted
+css/CSS2/visufx/clip-041.xht	fail	unsorted
+css/CSS2/visufx/clip-042.xht	fail	unsorted
+css/CSS2/visufx/clip-043.xht	fail	unsorted
+css/CSS2/visufx/clip-044.xht	fail	unsorted
+css/CSS2/visufx/clip-052.xht	fail	unsorted
+css/CSS2/visufx/clip-053.xht	fail	unsorted
+css/CSS2/visufx/clip-054.xht	fail	unsorted
+css/CSS2/visufx/clip-055.xht	fail	unsorted
+css/CSS2/visufx/clip-056.xht	fail	unsorted
+css/CSS2/visufx/clip-064.xht	fail	unsorted
+css/CSS2/visufx/clip-065.xht	fail	unsorted
+css/CSS2/visufx/clip-066.xht	fail	unsorted
+css/CSS2/visufx/clip-067.xht	fail	unsorted
+css/CSS2/visufx/clip-068.xht	fail	unsorted
+css/CSS2/visufx/clip-076.xht	fail	unsorted
+css/CSS2/visufx/clip-077.xht	fail	unsorted
+css/CSS2/visufx/clip-078.xht	fail	unsorted
+css/CSS2/visufx/clip-079.xht	fail	unsorted
+css/CSS2/visufx/clip-080.xht	fail	unsorted
+css/CSS2/visufx/clip-088.xht	fail	unsorted
+css/CSS2/visufx/clip-089.xht	fail	unsorted
+css/CSS2/visufx/clip-090.xht	fail	unsorted
+css/CSS2/visufx/clip-091.xht	fail	unsorted
+css/CSS2/visufx/clip-092.xht	fail	unsorted
+css/CSS2/visuren/inline-formatting-context-001.xht	fail	unsorted
+css/CSS2/visuren/remove-from-split-inline-1-ref.html	fail	unsorted
+css/CSS2/visuren/remove-from-split-inline-3-ref.html	fail	unsorted
+css/CSS2/visuren/remove-from-split-inline-4-ref.html	fail	unsorted
+css/CSS2/visuren/remove-from-split-inline-5-ref.html	fail	unsorted
+css/CSS2/visuren/remove-from-split-inline-6-ref.html	fail	unsorted
+css/compositing/mix-blend-mode/mix-blend-mode-iframe-parent.html	fail	harness: a page or an image in a frame or object
+css/compositing/mix-blend-mode/mix-blend-mode-iframe-sibling.html	fail	harness: a page or an image in a frame or object
+css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html	fail	text at a fraction of a pixel
+css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-svg-basic.html	fail	svg in the page
+css/compositing/mix-blend-mode/mix-blend-mode-rotated-clip.html	fail	unsorted
+css/compositing/mix-blend-mode/mix-blend-mode-video.html	fail	unsorted
+css/css-anchor-position/anchor-abspos-to-fixedpos-001.html	fail	anchor positioning
+css/css-anchor-position/anchor-center-safe-rtl.html	fail	anchor positioning
+css/css-anchor-position/anchor-center-safe.html	fail	anchor positioning
+css/css-anchor-position/anchor-position-inline-007.html	fail	anchor positioning
+css/css-anchor-position/anchor-position-inline-008.html	fail	anchor positioning
+css/css-anchor-position/grid-position-area-basic.html	fail	anchor positioning
+css/css-anchor-position/no-anchor-anchor-center.html	error	anchor positioning
+css/css-anchor-position/position-anchor-match-parent-rendering.html	fail	anchor positioning
+css/css-anchor-position/position-anchor-match-parent-shadow.html	fail	shadow tree
+css/css-anchor-position/position-area-overflow-icb-005-ltr.html	fail	anchor positioning
+css/css-anchor-position/position-area-overflow-icb-005-rtl.html	fail	anchor positioning
+css/css-anchor-position/position-area-overflow-icb-006-ltr.html	fail	anchor positioning
+css/css-anchor-position/position-area-overflow-icb-006-rtl.html	fail	anchor positioning
+css/css-anchor-position/position-visibility-anchor-valid.tentative.html	fail	anchor positioning
+css/css-anchor-position/position-visibility-anchor-visible-css-visibility.html	fail	anchor positioning
+css/css-anchor-position/position-visibility-anchor-visible-inline-cb.html	fail	anchor positioning
+css/css-anchor-position/position-visibility-no-overflow-nested.html	fail	anchor positioning
+css/css-anchor-position/position-visibility-no-overflow-stacked-child.html	fail	anchor positioning
+css/css-anchor-position/position-visibility-no-overflow-without-anchor.html	fail	anchor positioning
+css/css-anchor-position/position-visibility-no-overflow.html	fail	anchor positioning
+css/css-anchor-position/pseudo-element-with-slotted-anchor.html	fail	shadow tree
+css/css-animations/animate-font-size-with-margin-override.html	fail	animation
+css/css-animations/animation-delay-011.html	fail	animation
+css/css-animations/animation-delay-012.html	fail	animation
+css/css-animations/animation-important-002.html	fail	animation
+css/css-animations/animation-name-in-nested-shadow.html	fail	animation
+css/css-animations/animation-name-in-shadow-part-inner-match.html	fail	animation
+css/css-animations/animation-name-in-shadow-part-outer-match.html	fail	animation
+css/css-animations/animation-name-in-shadow-part.html	fail	animation
+css/css-animations/keyframes-tree-scoped-property-with-var.html	fail	animation
+css/css-animations/parsing/animation-name-edge-cases.html	fail	animation
+css/css-animations/svg-transform-animation-zoom.html	fail	animation
+css/css-animations/svg-transform-animation.html	fail	animation
+css/css-animations/translation-animation-subpixel-offset.html	fail	animation
+css/css-backgrounds/animations/background-color-animation-in-body.html	fail	animation
+css/css-backgrounds/animations/background-color-animation-with-images.html	fail	animation
+css/css-backgrounds/background-334.html	fail	text at a fraction of a pixel
+css/css-backgrounds/background-attachment-local-hidden.html	fail	unsorted
+css/css-backgrounds/background-clip-content-box-with-border-radius-003.html	fail	unsorted
+css/css-backgrounds/background-clip-text-and-blend-mode.html	fail	unsorted
+css/css-backgrounds/background-clip/clip-border-area-border-shape-background-position.html	fail	unsorted
+css/css-backgrounds/background-clip/clip-border-area-border-shape-overflow.html	fail	unsorted
+css/css-backgrounds/background-clip/clip-border-area-border-shape.html	fail	unsorted
+css/css-backgrounds/background-clip/clip-border-area-multiple-backgrounds.html	fail	unsorted
+css/css-backgrounds/background-clip/clip-text-blend-mode.html	fail	unsorted
+css/css-backgrounds/background-clip/clip-text-constrain-geometry.html	fail	unsorted
+css/css-backgrounds/background-clip/clip-text-multiline-linebreak.html	fail	unsorted
+css/css-backgrounds/background-image-centered-with-border-radius.html	fail	unsorted
+css/css-backgrounds/background-origin/origin-padding-box_with_radius.html	fail	unsorted
+css/css-backgrounds/background-position/subpixel-position-center.tentative.html	fail	unsorted
+css/css-backgrounds/background-size/background-size-cover-svg-view.html	fail	svg in the page
+css/css-backgrounds/box-shadow-042.html	fail	unsorted
+css/css-backgrounds/box-shadow-invalid-001.html	fail	unsorted
+css/css-backgrounds/box-shadow-radius-001.html	fail	unsorted
+css/css-backgrounds/first-letter-space-not-selected.html	fail	unsorted
+css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	harness: form controls
+css/css-borders/border-shape/border-shape-overflow-replaced-self.html	fail	unsorted
+css/css-borders/border-shape/border-shape-polygon-miter-limit.html	fail	svg in the page
+css/css-borders/border-shape/border-shape-shadow-semitransparent.html	fail	svg in the page
+css/css-borders/border-shape/border-shape-shadow-transparent.html	fail	text at a fraction of a pixel
+css/css-borders/corner-shape/corner-shape-bevel-overflow-composite.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-bevel-overflow.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-bevel-round-scoop-square-outset.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-box-shadow-spread-bevel.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-box-shadow-spread-elliptical.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-iframe-border.html	fail	harness: a page or an image in a frame or object
+css/css-borders/corner-shape/corner-shape-img-border.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-offset-path-coord-box-001.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-offset-path-coord-box-002.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-outline-auto-001.html	fail	svg in the page
+css/css-borders/corner-shape/corner-shape-outline-auto-002.html	fail	svg in the page
+css/css-borders/corner-shape/corner-shape-outline-auto-003.html	fail	svg in the page
+css/css-borders/corner-shape/corner-shape-outline-offset-bevel.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-outline-offset-elliptical.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-svg-border.html	fail	unsorted
+css/css-borders/corner-shape/corner-shape-video-border.html	fail	unsorted
+css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-001.html	fail	unsorted
+css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-002.html	fail	unsorted
+css/css-break/webkit-box-decoration-break-clone-inline-001.html	fail	unsorted
+css/css-cascade/all-prop-initial-visited.html	fail	unsorted
+css/css-cascade/import-conditional-001.html	fail	@import or @supports
+css/css-cascade/import-conditional-002.html	fail	@import or @supports
+css/css-cascade/important-prop.html	fail	animation
+css/css-cascade/layer-stylesheet-sharing-important.html	fail	unsorted
+css/css-cascade/layer-stylesheet-sharing.html	fail	unsorted
+css/css-cascade/revert-layer-010.html	fail	animation
+css/css-cascade/revert-layer-011.html	fail	animation
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-background-mismatch-alpha.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-background-mismatch-opaque-cross-origin-001.sub.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-background-mismatch-opaque.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-background.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-cross-origin.sub.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-page-dark-cross-origin.sub.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-page-dark.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-page-light-cross-origin.sub.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-page-light.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred.html	fail	harness: a page or an image in a frame or object
+css/css-color-adjust/rendering/dark-color-scheme/color-scheme-visited-link-initial.html	fail	unsorted
+css/css-color-adjust/rendering/dark-color-scheme/prefers-color-scheme-meta-dark.html	fail	@media
+css/css-color/animation/contrast-color-interpolation.html	fail	animation
+css/css-color/at-color-profile-001.html	fail	unsorted
+css/css-color/color-mix-currentcolor-visited.html	fail	unsorted
+css/css-color/color-svg-visited.html	fail	svg in the page
+css/css-color/currentcolor-003.html	fail	unsorted
+css/css-color/currentcolor-004.html	fail	unsorted
+css/css-color/hsl-009.html	fail	unsorted
+css/css-color/hsl-010.html	fail	unsorted
+css/css-color/hsl-011.html	fail	unsorted
+css/css-color/oklab-l-almost-1.html	fail	unsorted
+css/css-color/oklch-l-almost-1.html	fail	unsorted
+css/css-color/t32-opacity-offscreen-multiple-boxes-1-c.xht	fail	harness: a monospace face
+css/css-color/t32-opacity-offscreen-multiple-boxes-2-c.xht	fail	harness: a monospace face
+css/css-color/t425-hsla-basic-a.xht	fail	unsorted
+css/css-color/xyz-d50-004.html	fail	text at a fraction of a pixel
+css/css-conditional/at-media-content-002.html	fail	@media
+css/css-conditional/at-media-content-003.html	fail	animation
+css/css-conditional/at-supports-content-002.html	fail	harness: a web font
+css/css-conditional/at-supports-content-003.html	fail	animation
+css/css-conditional/at-supports-font-format-001.html	fail	@import or @supports
+css/css-conditional/at-supports-font-tech-001.html	fail	@import or @supports
+css/css-conditional/at-supports-namespace-001.html	fail	@import or @supports
+css/css-conditional/at-supports-namespace-002.html	fail	@import or @supports
+css/css-conditional/at-supports-selector-webkit-slider-thumb.tentative.html	fail	@import or @supports
+css/css-conditional/container-queries/query-style-color.html	fail	unsorted
+css/css-contain/contain-layout-017.html	fail	unsorted
+css/css-contain/contain-layout-baseline-006.html	fail	text at a fraction of a pixel
+css/css-contain/contain-layout-button-001.tentative.html	fail	harness: form controls
+css/css-contain/contain-paint-008.html	fail	harness: a monospace face
+css/css-contain/contain-paint-021.html	fail	unsorted
+css/css-contain/contain-paint-clip-005.html	fail	unsorted
+css/css-contain/contain-paint-table-002.html	fail	contain: paint on a table does not clip its caption
+css/css-contain/contain-size-fieldset-002.html	fail	harness: form controls
+css/css-contain/contain-size-flexbox-002.html	fail	unsorted
+css/css-contain/contain-size-replaced-001.html	fail	harness: a page or an image in a frame or object
+css/css-contain/content-visibility/content-visibility-auto-in-iframe.html	fail	harness: a page or an image in a frame or object
+css/css-content/attr-case-sensitivity-001.html	fail	unsorted
+css/css-content/element-replacement-root-canvas-bg-from-body.html	fail	svg in the page
+css/css-content/element-replacement-root-canvas-bg.html	fail	svg in the page
+css/css-content/element-replacement-root.html	fail	svg in the page
+css/css-content/pseudo-element-inline-box.html	fail	svg in the page
+css/css-content/quotes-012.html	fail	unsorted
+css/css-content/quotes-020.html	fail	unsorted
+css/css-content/quotes-022.html	fail	unsorted
+css/css-content/quotes-match-parent-001.html	fail	unsorted
+css/css-counter-styles/counter-style-at-rule/disclosure-closed-extends-direction-001.html	fail	unsorted
+css/css-counter-styles/counter-style-at-rule/disclosure-closed-extends-direction-002.html	fail	unsorted
+css/css-counter-styles/counter-style-at-rule/disclosure-closed-extends-direction-003.html	fail	unsorted
+css/css-counter-styles/counter-style-at-rule/disclosure-open-vs-closed-001.html	fail	unsorted
+css/css-counter-styles/counter-style-at-rule/disclosure-open-vs-closed-002.html	fail	unsorted
+css/css-counter-styles/counter-suffix.html	fail	text at a fraction of a pixel
+css/css-counter-styles/hebrew/counter-hebrew-nested.html	fail	unsorted
+css/css-counter-styles/japanese-formal/counter-japanese-formal-extended.html	fail	unsorted
+css/css-counter-styles/japanese-informal/counter-japanese-informal-extended.html	fail	unsorted
+css/css-counter-styles/korean-hangul-formal/counter-korean-hangul-formal-extended.html	fail	unsorted
+css/css-counter-styles/korean-hanja-formal/counter-korean-hanja-formal-extended.html	fail	unsorted
+css/css-counter-styles/korean-hanja-informal/counter-korean-hanja-informal-extended.html	fail	unsorted
+css/css-counter-styles/ready-made/counter-adlam.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-afar.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-agaw.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-ancient-tamil.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-arabic-abjad.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-ari.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-balinese.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-bamum.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-bangla.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-binary.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-blin.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-bodo.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-circled-decimal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-circled-ideograph.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-circled-katakana.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-circled-korean-consonant.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-circled-korean-syllable.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-circled-lower-latin.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-circled-upper-latin.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-cjk-stem-branch.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-cjk-tally-mark.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-dizi.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-dogri.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-dotted-decimal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-double-circled-decimal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-ethiopic-halehame-am.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-ethiopic-halehame-ti-er.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-ethiopic-halehame-ti-et.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-ethiopic-halehame.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-filled-circled-decimal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-fullwidth-decimal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-fullwidth-lower-alpha.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-fullwidth-lower-roman.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-fullwidth-upper-alpha.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-fullwidth-upper-roman.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-gedeo.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-greek-lower-ancient.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-greek-lower-modern.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-greek-upper-ancient.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-greek-upper-modern.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-gujarati-alpha.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-gumuz.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-hadiyya.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-hangul-consonant.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-hangul.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-hanifi-rohingya.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-harari.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-hindi.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-javanese.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-kaffa.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-kannada-alpha.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-kashmiri.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-kayah-li.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-kebena.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-kembata.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-khmer-consonant.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-konkani.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-konso.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-korean-consonant.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-korean-syllable.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-kunama.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lanna-hora.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lanna-tham.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lepcha.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-limbu.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-alpha-symbolic.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-belorussian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-bulgarian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-hexadecimal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-macedonian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-oromo-qubee.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-russian-full.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-russian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-serbian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-ukrainian-full.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-lower-ukrainian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-maghrebi-abjad.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-maithili.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-malayalam-alpha.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-manipuri.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-marathi.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-meen.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-meetei.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-mro.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-nag-mundari.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-new-base-60.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-newa.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-nko-cardinal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-octal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-odia.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-ol-chiki.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-oromo.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-parenthesized-decimal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-parenthesized-hangul-consonant.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-parenthesized-hangul-syllable.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-parenthesized-ideograph.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-parenthesized-lower-latin.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-persian-abjad.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-persian-alphabetic.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-punjabi.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-saho.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-sanskrit.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-santali.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-shan.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-sidama.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-silti.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-simple-lower-roman.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-simple-upper-roman.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-sindhi.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-sundanese.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-super-decimal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-tai-lue.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-tally-mark.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-telugu-alpha.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-thai-alpha.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-tigre.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-alpha-symbolic.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-belorussian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-bulgarian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-hexadecimal.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-macedonian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-oromo-qubee.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-russian-full.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-russian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-serbian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-ukrainian-full.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-upper-ukrainian.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-urdu-abjad.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-urdu-alphabetic.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-urdu.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-warang-citi.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-wolaita.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-yemsa.html	fail	ready-made counter styles
+css/css-counter-styles/ready-made/counter-zhuyin.html	fail	ready-made counter styles
+css/css-display/display-contents-before-after-003.html	fail	text at a fraction of a pixel
+css/css-display/display-contents-first-line-002.html	fail	unsorted
+css/css-display/display-contents-flex-002.html	fail	unsorted
+css/css-display/display-contents-flex-003.html	fail	unsorted
+css/css-display/display-contents-list-001.html	fail	unsorted
+css/css-display/display-contents-replaced-content.html	fail	unsorted
+css/css-display/display-contents-svg-elements.html	fail	svg in the page
+css/css-display/display-flow-root-list-item-001.html	error	harness: a monospace face
+css/css-display/display-visibility/tentative/display-visibility-none-rendering.html	fail	unsorted
+css/css-display/run-in/height-applies-to-011.xht	fail	display: run-in
+css/css-display/run-in/max-height-applies-to-011.xht	fail	display: run-in
+css/css-display/run-in/max-width-applies-to-011.xht	fail	display: run-in
+css/css-display/run-in/min-height-applies-to-011.xht	fail	display: run-in
+css/css-display/run-in/min-width-applies-to-011.xht	fail	display: run-in
+css/css-display/run-in/run-in-abspos-between-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-002.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-003.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-005.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-006.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-007.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-008.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-009.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-012.xht	fail	display: run-in
+css/css-display/run-in/run-in-basic-014.xht	fail	display: run-in
+css/css-display/run-in/run-in-breaking-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-clear-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-abspos-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-block-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-block-inside-inline-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-float-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-inline-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-inline-006.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-inline-007.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-inline-block-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-relpos-block-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-contains-run-in-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-display-none-between-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-fixedpos-between-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-float-between-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-inherit-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-inline-between-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-inline-block-between-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-listitem-between-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-relpos-between-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-replaced-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-run-in-between-001.xht	fail	display: run-in
+css/css-display/run-in/run-in-run-in-between-004.xht	fail	display: run-in
+css/css-display/run-in/run-in-text-between-001.xht	fail	display: run-in
+css/css-display/run-in/width-applies-to-011.xht	fail	display: run-in
+css/css-display/select-4-option-optgroup-display-none.html	fail	harness: form controls
+css/css-flexbox/content-height-with-scrollbars.html	fail	unsorted
+css/css-flexbox/fieldset-baseline-alignment.html	fail	harness: form controls
+css/css-flexbox/flex-container-max-content-001.html	fail	@import or @supports
+css/css-flexbox/flex-container-min-content-001.html	fail	@import or @supports
+css/css-flexbox/flex-lines/multi-line-wrap-reverse-column-reverse.html	fail	text at a fraction of a pixel
+css/css-flexbox/flex-lines/multi-line-wrap-with-column-reverse.html	fail	text at a fraction of a pixel
+css/css-flexbox/flexbox-align-self-vert-001.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
+css/css-flexbox/flexbox-align-self-vert-002.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
+css/css-flexbox/flexbox-align-self-vert-003.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
+css/css-flexbox/flexbox-align-self-vert-004.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
+css/css-fonts/alternates-order.html	fail	harness: a web font
+css/css-fonts/ascent-descent-override.html	fail	harness: a web font
+css/css-fonts/cluster-matching-canonical-equivalence-001.html	fail	unsorted
+css/css-fonts/cluster-matching-canonical-equivalence-002.html	fail	unsorted
+css/css-fonts/font-colorization.html	fail	harness: a web font
+css/css-fonts/font-default-01.html	fail	harness: a web font
+css/css-fonts/font-default-02.html	fail	harness: a web font
+css/css-fonts/font-default-04.html	fail	harness: a web font
+css/css-fonts/font-face-style-auto-variable.html	fail	harness: a web font
+css/css-fonts/font-face-style-default-variable.html	fail	harness: a web font
+css/css-fonts/font-face-weight-auto-variable.html	fail	harness: a web font
+css/css-fonts/font-face-weight-default-variable.html	fail	harness: a web font
+css/css-fonts/font-family-name-000.xht	fail	unsorted
+css/css-fonts/font-family-name-001.xht	fail	unsorted
+css/css-fonts/font-family-name-002.xht	fail	unsorted
+css/css-fonts/font-family-name-003.xht	fail	unsorted
+css/css-fonts/font-family-name-004.xht	fail	unsorted
+css/css-fonts/font-family-name-005.xht	fail	unsorted
+css/css-fonts/font-family-name-006.xht	fail	unsorted
+css/css-fonts/font-family-name-007.xht	fail	unsorted
+css/css-fonts/font-family-name-008.xht	fail	unsorted
+css/css-fonts/font-family-name-009.xht	fail	unsorted
+css/css-fonts/font-family-name-010.xht	fail	unsorted
+css/css-fonts/font-family-name-011.xht	fail	unsorted
+css/css-fonts/font-family-name-012.xht	fail	unsorted
+css/css-fonts/font-family-name-013.xht	fail	unsorted
+css/css-fonts/font-family-name-014.xht	fail	unsorted
+css/css-fonts/font-family-name-015.xht	fail	unsorted
+css/css-fonts/font-family-name-021.xht	fail	unsorted
+css/css-fonts/font-family-name-024.xht	fail	unsorted
+css/css-fonts/font-feature-resolution-001.html	fail	harness: a web font
+css/css-fonts/font-feature-resolution-002.html	fail	harness: a web font
+css/css-fonts/font-feature-settings-descriptor-01.html	fail	harness: a web font
+css/css-fonts/font-features-across-space-1.html	fail	harness: a web font
+css/css-fonts/font-features-across-space-2.html	fail	harness: a web font
+css/css-fonts/font-features-across-space-3.html	fail	harness: a web font
+css/css-fonts/font-kerning-02.html	fail	harness: a web font
+css/css-fonts/font-kerning-03.html	fail	harness: a web font
+css/css-fonts/font-kerning-04.html	fail	harness: a web font
+css/css-fonts/font-kerning-05.html	fail	harness: a web font
+css/css-fonts/font-language-override-02.html	fail	harness: a web font
+css/css-fonts/font-palette-13.html	fail	harness: a web font
+css/css-fonts/font-palette-16.html	fail	harness: a web font
+css/css-fonts/font-palette-17.html	fail	harness: a web font
+css/css-fonts/font-palette-18.html	fail	harness: a web font
+css/css-fonts/font-palette-19.html	fail	harness: a web font
+css/css-fonts/font-palette-22.html	fail	harness: a web font
+css/css-fonts/font-palette-3.html	fail	harness: a web font
+css/css-fonts/font-palette-4.html	fail	harness: a web font
+css/css-fonts/font-palette-5.html	fail	harness: a web font
+css/css-fonts/font-palette-6.html	fail	harness: a web font
+css/css-fonts/font-palette-7.html	fail	harness: a web font
+css/css-fonts/font-palette-8.html	fail	harness: a web font
+css/css-fonts/font-palette-9.html	fail	harness: a web font
+css/css-fonts/font-size-adjust-009.html	fail	harness: a web font
+css/css-fonts/font-size-adjust-010.html	fail	harness: a web font
+css/css-fonts/font-size-adjust-012.html	fail	harness: a web font
+css/css-fonts/font-size-adjust-013.html	fail	harness: a web font
+css/css-fonts/font-size-adjust-014.html	fail	harness: a web font
+css/css-fonts/font-size-adjust-ic-height.html	fail	harness: a web font
+css/css-fonts/font-size-adjust-metrics-override.html	fail	harness: a web font
+css/css-fonts/font-size-adjust-order-001.html	fail	harness: a monospace face
+css/css-fonts/font-size-adjust-units-001.html	fail	unsorted
+css/css-fonts/font-synthesis-06.html	fail	harness: a web font
+css/css-fonts/font-synthesis-small-caps-not-applied.html	fail	harness: a web font
+css/css-fonts/font-synthesis-style-oblique-only.html	fail	harness: a web font
+css/css-fonts/font-synthesis-weight-webfont-bold.html	fail	harness: a web font
+css/css-fonts/font-variant-01.html	fail	harness: a web font
+css/css-fonts/font-variant-02.html	fail	harness: a web font
+css/css-fonts/font-variant-03.html	fail	harness: a web font
+css/css-fonts/font-variant-04.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-01.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-02.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-03.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-04.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-05.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-06.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-07.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-08.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-09.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-10.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-11.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-12.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-13.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-14.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-15.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-16.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-17.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-18.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-19.html	fail	harness: a web font
+css/css-fonts/font-variant-alternates-layers.html	fail	harness: a web font
+css/css-fonts/font-variant-caps-01.html	fail	harness: a web font
+css/css-fonts/font-variant-caps-02.html	fail	harness: a web font
+css/css-fonts/font-variant-caps-03.html	fail	harness: a web font
+css/css-fonts/font-variant-caps-04.html	fail	harness: a web font
+css/css-fonts/font-variant-caps-05.html	fail	harness: a web font
+css/css-fonts/font-variant-caps-06.html	fail	harness: a web font
+css/css-fonts/font-variant-caps-07.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-01.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-02.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-03.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-04.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-05.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-06.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-07.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-08.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-09.html	fail	harness: a web font
+css/css-fonts/font-variant-east-asian-10.html	fail	harness: a web font
+css/css-fonts/font-variant-emoji-005.html	fail	unsorted
+css/css-fonts/font-variant-emoji-1.html	fail	unsorted
+css/css-fonts/font-variant-ligatures-01.html	fail	harness: a web font
+css/css-fonts/font-variant-ligatures-02.html	fail	harness: a web font
+css/css-fonts/font-variant-ligatures-03.html	fail	harness: a web font
+css/css-fonts/font-variant-ligatures-04.html	fail	harness: a web font
+css/css-fonts/font-variant-ligatures-05.html	fail	harness: a web font
+css/css-fonts/font-variant-ligatures-06.html	fail	harness: a web font
+css/css-fonts/font-variant-ligatures-07.html	fail	harness: a web font
+css/css-fonts/font-variant-ligatures-08.html	fail	harness: a web font
+css/css-fonts/font-variant-ligatures-09.html	fail	harness: a web font
+css/css-fonts/font-variant-ligatures-10.html	fail	harness: a web font
+css/css-fonts/font-variant-numeric-01.html	fail	harness: a web font
+css/css-fonts/font-variant-numeric-02.html	fail	harness: a web font
+css/css-fonts/font-variant-numeric-03.html	fail	harness: a web font
+css/css-fonts/font-variant-numeric-04.html	fail	harness: a web font
+css/css-fonts/font-variant-numeric-05.html	fail	harness: a web font
+css/css-fonts/font-variant-numeric-06.html	fail	harness: a web font
+css/css-fonts/font-variant-numeric-07.html	fail	harness: a web font
+css/css-fonts/font-variant-numeric-08.html	fail	harness: a web font
+css/css-fonts/font-variant-numeric-09.html	fail	harness: a web font
+css/css-fonts/font-variant-position-01.html	fail	harness: a web font
+css/css-fonts/font-variant-position-02.html	fail	harness: a web font
+css/css-fonts/font-variant-position-03.html	fail	harness: a web font
+css/css-fonts/font-weight-bolder-001.xht	fail	unsorted
+css/css-fonts/font-weight-lighter-001.xht	fail	unsorted
+css/css-fonts/font-weight-normal-001.xht	fail	unsorted
+css/css-fonts/generic-family-lang-attr-cascade.html	fail	harness: a monospace face
+css/css-fonts/hiragana-katakana-kerning.html	fail	harness: a web font
+css/css-fonts/line-gap-override.html	fail	harness: a web font
+css/css-fonts/matching/font-unicode-PUA-primary-font.html	fail	unsorted
+css/css-fonts/matching/font-unicode-presented-as-emoji-outline.html	fail	harness: a web font
+css/css-fonts/matching/font-weight-search-direction.html	fail	harness: a web font
+css/css-fonts/metrics-override-small-lineheight.html	fail	harness: a web font
+css/css-fonts/oblique-last-resort-weight-selection.html	fail	harness: a web font
+css/css-fonts/separators.html	fail	harness: a web font
+css/css-fonts/size-adjust-01.html	fail	harness: a web font
+css/css-fonts/size-adjust-03.html	fail	harness: a web font
+css/css-fonts/size-adjust-text-decoration.tentative.html	fail	harness: a web font
+css/css-fonts/size-adjust-unicode-range-system-fallback.html	fail	harness: a web font
+css/css-fonts/size-adjust.tentative.html	fail	harness: a web font
+css/css-fonts/small-caps-letter-spacing-001.html	fail	unsorted
+css/css-fonts/small-caps-letter-spacing-002.html	fail	harness: a web font
+css/css-fonts/standard-font-family-10.html	fail	harness: a web font
+css/css-fonts/standard-font-family-11.html	fail	unsorted
+css/css-fonts/standard-font-family-12.html	fail	harness: a monospace face
+css/css-fonts/standard-font-family-13.html	fail	unsorted
+css/css-fonts/standard-font-family-14.html	fail	harness: a web font
+css/css-fonts/standard-font-family-15.html	fail	harness: a web font
+css/css-fonts/standard-font-family-16.html	fail	harness: a web font
+css/css-fonts/standard-font-family-17.html	fail	unsorted
+css/css-fonts/standard-font-family-18.html	fail	harness: a web font
+css/css-fonts/standard-font-family-19.html	fail	unsorted
+css/css-fonts/standard-font-family-2.html	fail	harness: a monospace face
+css/css-fonts/standard-font-family-20.html	fail	harness: a web font
+css/css-fonts/standard-font-family-3.html	fail	unsorted
+css/css-fonts/standard-font-family-4.html	fail	harness: a monospace face
+css/css-fonts/standard-font-family-5.html	fail	unsorted
+css/css-fonts/standard-font-family-7.html	fail	harness: a web font
+css/css-fonts/standard-font-family-8.html	fail	harness: a web font
+css/css-fonts/standard-font-family-9.html	fail	harness: a web font
+css/css-fonts/synthetic-bold-combining-mark-001.html	fail	harness: a web font
+css/css-fonts/synthetic-bold-combining-mark-002.html	fail	harness: a web font
+css/css-fonts/synthetic-bold-out-of-capabilities-range.html	fail	harness: a web font
+css/css-fonts/synthetic-oblique-out-of-capabilities-range.html	fail	harness: a web font
+css/css-fonts/system-ui-ar.html	fail	harness: a web font
+css/css-fonts/system-ui-ja-vs-zh.html	fail	harness: a web font
+css/css-fonts/system-ui-ja.html	fail	harness: a web font
+css/css-fonts/system-ui-ur-vs-ar.html	fail	harness: a web font
+css/css-fonts/system-ui-ur.html	fail	harness: a web font
+css/css-fonts/system-ui-zh.html	fail	harness: a web font
+css/css-fonts/system-ui.html	fail	unsorted
+css/css-fonts/test-synthetic-italic-2.html	fail	unsorted
+css/css-fonts/test-synthetic-italic-3.html	fail	unsorted
+css/css-fonts/variations/font-slant-2a.html	fail	harness: a web font
+css/css-fonts/variations/font-weight-metrics.html	fail	harness: a web font
+css/css-fonts/variations/slnt-backslant-variable.html	fail	harness: a web font
+css/css-fonts/variations/slnt-variable.html	fail	harness: a web font
+css/css-grid/abspos/grid-abspos-staticpos-align-self-safe-001.html	fail	unsorted
+css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	fail	text at a fraction of a pixel
+css/css-grid/grid-definition/grid-template-columns-fit-content-001.html	fail	unsorted
+css/css-grid/grid-definition/grid-template-rows-fit-content-001.html	fail	unsorted
+css/css-grid/stretch-grid-item-text-input-overflow.html	fail	harness: form controls
+css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html	fail	harness: a page or an image in a frame or object
+css/css-images/cross-fade-cross-origin-orientation.sub.html	fail	unsorted
+css/css-images/cross-fade-natural-size.html	fail	svg in the page
+css/css-images/cross-fade-premultiplied-alpha.html	fail	text at a fraction of a pixel
+css/css-images/css-image-fallbacks-and-annotations003.html	fail	svg in the page
+css/css-images/css-image-fallbacks-and-annotations004.html	fail	svg in the page
+css/css-images/css-image-fallbacks-and-annotations005.html	fail	unsorted
+css/css-images/gradient/gradient-longer-hue-lch-001.html	fail	text at a fraction of a pixel
+css/css-images/gradient/gradient-longer-hue-lch-006.html	fail	text at a fraction of a pixel
+css/css-images/gradient/gradient-none-interpolation.html	fail	unsorted
+css/css-images/image-orientation/image-orientation-exif-png-2.html	fail	unsorted
+css/css-images/image-orientation/image-orientation-exif-png-3.html	fail	unsorted
+css/css-images/image-orientation/image-orientation-exif-png.html	fail	unsorted
+css/css-images/image-orientation/image-orientation-none-cross-origin-background-repeat.sub.html	fail	unsorted
+css/css-images/image-orientation/image-orientation-none-cross-origin-border-image-repeat.sub.html	fail	unsorted
+css/css-images/image-orientation/image-orientation-none-cross-origin-border-image.sub.html	fail	unsorted
+css/css-images/image-orientation/svg-image-orientation-none.html	fail	svg in the page
+css/css-images/image-set/image-set-calc-x-rendering-2.html	fail	unsorted
+css/css-images/image-set/image-set-calc-x-rendering.html	fail	unsorted
+css/css-images/image-set/image-set-resolution-001.html	fail	unsorted
+css/css-images/image-set/image-set-resolution-002.html	fail	unsorted
+css/css-images/image-set/image-set-resolution-003.html	fail	unsorted
+css/css-images/normalization-conic-degenerate.html	fail	unsorted
+css/css-images/normalization-linear-degenerate.html	fail	unsorted
+css/css-images/normalization-radial-4.html	fail	unsorted
+css/css-images/normalization-radial-degenerate.html	fail	unsorted
+css/css-images/object-fit-contain-png-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-png-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-png-001p.html	fail	unsorted
+css/css-images/object-fit-contain-png-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-png-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-png-002p.html	fail	unsorted
+css/css-images/object-fit-contain-svg-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-001p.html	fail	svg in the page
+css/css-images/object-fit-contain-svg-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-002p.html	fail	svg in the page
+css/css-images/object-fit-contain-svg-003e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-003o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-003p.html	fail	svg in the page
+css/css-images/object-fit-contain-svg-004e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-004o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-004p.html	fail	svg in the page
+css/css-images/object-fit-contain-svg-005e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-005o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-005p.html	fail	svg in the page
+css/css-images/object-fit-contain-svg-006e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-006o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-contain-svg-006p.html	fail	svg in the page
+css/css-images/object-fit-contain-svg-zero-height.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-containcontainintrinsicsize-png-001e.tentative.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-containcontainintrinsicsize-png-001p.tentative.html	fail	unsorted
+css/css-images/object-fit-containsize-png-001e.tentative.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-containsize-png-001p.tentative.html	fail	unsorted
+css/css-images/object-fit-cover-png-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-png-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-png-001p.html	fail	unsorted
+css/css-images/object-fit-cover-png-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-png-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-png-002p.html	fail	unsorted
+css/css-images/object-fit-cover-svg-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-001p.html	fail	svg in the page
+css/css-images/object-fit-cover-svg-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-002p.html	fail	svg in the page
+css/css-images/object-fit-cover-svg-003e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-003o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-003p.html	fail	svg in the page
+css/css-images/object-fit-cover-svg-004e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-004o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-004p.html	fail	svg in the page
+css/css-images/object-fit-cover-svg-005e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-005o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-005p.html	fail	svg in the page
+css/css-images/object-fit-cover-svg-006e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-006o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-cover-svg-006p.html	fail	svg in the page
+css/css-images/object-fit-embedded-svg-root-will-change.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-embedded-svg-will-change.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-png-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-png-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-png-001p.html	fail	unsorted
+css/css-images/object-fit-fill-png-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-png-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-png-002p.html	fail	unsorted
+css/css-images/object-fit-fill-svg-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-001p.html	fail	svg in the page
+css/css-images/object-fit-fill-svg-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-002p.html	fail	svg in the page
+css/css-images/object-fit-fill-svg-003e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-003o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-003p.html	fail	svg in the page
+css/css-images/object-fit-fill-svg-004e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-004o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-004p.html	fail	svg in the page
+css/css-images/object-fit-fill-svg-005e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-005o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-005p.html	fail	svg in the page
+css/css-images/object-fit-fill-svg-006e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-006o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-fill-svg-006p.html	fail	svg in the page
+css/css-images/object-fit-none-png-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-png-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-png-001p.html	fail	unsorted
+css/css-images/object-fit-none-png-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-png-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-png-002p.html	fail	unsorted
+css/css-images/object-fit-none-svg-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-001p.html	fail	svg in the page
+css/css-images/object-fit-none-svg-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-002p.html	fail	svg in the page
+css/css-images/object-fit-none-svg-003e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-003o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-003p.html	fail	svg in the page
+css/css-images/object-fit-none-svg-004e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-004o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-004p.html	fail	svg in the page
+css/css-images/object-fit-none-svg-005e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-005o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-005p.html	fail	svg in the page
+css/css-images/object-fit-none-svg-006e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-006o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-none-svg-006p.html	fail	svg in the page
+css/css-images/object-fit-scale-down-png-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-png-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-png-001p.html	fail	unsorted
+css/css-images/object-fit-scale-down-png-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-png-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-png-002p.html	fail	unsorted
+css/css-images/object-fit-scale-down-svg-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-001p.html	fail	svg in the page
+css/css-images/object-fit-scale-down-svg-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-002p.html	fail	svg in the page
+css/css-images/object-fit-scale-down-svg-003e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-003o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-003p.html	fail	svg in the page
+css/css-images/object-fit-scale-down-svg-004e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-004o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-004p.html	fail	svg in the page
+css/css-images/object-fit-scale-down-svg-005e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-005o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-005p.html	fail	svg in the page
+css/css-images/object-fit-scale-down-svg-006e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-006o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-fit-scale-down-svg-006p.html	fail	svg in the page
+css/css-images/object-position-png-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-position-png-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-position-png-001p.html	fail	unsorted
+css/css-images/object-position-png-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-position-png-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-position-png-002p.html	fail	unsorted
+css/css-images/object-position-svg-001e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-position-svg-001o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-position-svg-001p.html	fail	svg in the page
+css/css-images/object-position-svg-002e.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-position-svg-002o.html	fail	harness: a page or an image in a frame or object
+css/css-images/object-position-svg-002p.html	fail	svg in the page
+css/css-images/object-view-box-svg-img-no-size.html	fail	svg in the page
+css/css-inline/alignment-baseline/alignment-baseline-nested-001.html	fail	harness: a web font
+css/css-inline/alignment-baseline/alignment-baseline-nested-002.html	fail	harness: a web font
+css/css-inline/baseline-shift/baseline-shift-bottom-svg.html	fail	svg in the page
+css/css-inline/baseline-shift/baseline-shift-center-svg.html	fail	svg in the page
+css/css-inline/baseline-shift/baseline-shift-length-percentage-svg.html	fail	svg in the page
+css/css-inline/baseline-shift/baseline-shift-top-svg.html	fail	svg in the page
+css/css-inline/br-line-height-inherited-quirks.html	fail	unsorted
+css/css-inline/br-line-height-shrink-quirks.html	fail	unsorted
+css/css-inline/br-line-height-stretch-quirks.html	fail	unsorted
+css/css-inline/br-line-height-zero-quirks.html	fail	unsorted
+css/css-inline/initial-letter/initial-letter-block-position-drop-over-ruby-tall.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-drop-over-ruby.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-drop-under-ruby-tall.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-fractional-drop-vlr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-fractional-drop-vrl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-fractional-drop.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-fractional-size-vlr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-fractional-size-vrl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-fractional-size.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-margins-rtl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-margins-slr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-margins-srl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-margins-vlr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-margins-vrl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-margins.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-over-sunk-vlr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-over-sunk-vrl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-over-sunk.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-raise-over-ruby-tall.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-raise-over-ruby.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-raise-under-ruby-tall.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-block-position-raise-under-ruby.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-drop-initial-vlr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-drop-initial-vrl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-indentation-rtl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-indentation.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-layout-text-decoration-underline.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-raise-initial-slr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-raise-initial-srl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-raise-initial-vlr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-raise-initial-vrl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-raised-sunken-caps-raise.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-raised-sunken-caps-sunken.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-short-para-initial-letter-clears.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-short-para-initial-letter-wraps.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-sunk-initial-slr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-sunk-initial-srl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-sunk-initial-vlr.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-sunk-initial-vrl.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-with-first-line.html	fail	initial-letter
+css/css-inline/initial-letter/initial-letter-with-tab-rtl.html	fail	unsorted
+css/css-inline/initial-letter/initial-letter-with-tab.html	fail	unsorted
+css/css-inline/text-box-trim/out-of-flow-002.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-accumulation-001.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-accumulation-002.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-accumulation-003.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-accumulation-004.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-002.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-003.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-004.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-block-in-inline-start-001.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-block-in-inline-start-003.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-end-002.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-end-empty-line-001.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-first-line-pseudo-003.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-float-clear-br-002.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-float-clear-br-003.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-height-001.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-height-002.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-initial-letter-end-001.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-inline-box-003.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-inline-box-006.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-line-clamp-001.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-line-clamp-002.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-001.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-002.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-003.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-004.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-block-in-inline-001.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-block-in-inline-002.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-not-ignore-nested-text-box-edge.html	fail	harness: a web font
+css/css-inline/text-box-trim/text-box-trim-on-button.html	fail	harness: form controls
+css/css-inline/text-box-trim/text-box-trim-on-input.html	fail	harness: form controls
+css/css-lists/counter-order-display-contents.html	fail	unsorted
+css/css-lists/counter-reset-increment-overflow-underflow.html	fail	unsorted
+css/css-lists/foo-counter-reversed-007a.html	fail	harness: a monospace face
+css/css-lists/foo-counter-reversed-007b.html	fail	harness: a monospace face
+css/css-lists/foo-counter-reversed-009a.html	fail	harness: a monospace face
+css/css-lists/foo-counter-reversed-009b.html	fail	harness: a monospace face
+css/css-lists/inline-list-marker.html	fail	harness: a monospace face
+css/css-lists/inline-list.html	fail	harness: a monospace face
+css/css-lists/li-value-reversed-007a.html	fail	harness: a monospace face
+css/css-lists/li-value-reversed-007b.html	fail	harness: a monospace face
+css/css-lists/li-value-reversed-009a.html	fail	harness: a monospace face
+css/css-lists/li-value-reversed-009b.html	fail	harness: a monospace face
+css/css-lists/list-marker-alignment.html	fail	unsorted
+css/css-lists/list-marker-paint-order.html	fail	harness: a monospace face
+css/css-lists/list-marker-symbol-bidi.html	fail	text at a fraction of a pixel
+css/css-lists/list-style-type-string-002.html	fail	text at a fraction of a pixel
+css/css-lists/list-style-type-string-003.html	fail	text at a fraction of a pixel
+css/css-lists/marker-counter.html	fail	unsorted
+css/css-lists/outside-marker-taller-than-content.html	fail	svg in the page
+css/css-masking/animations/clip-path-interpolation-shape-arc-direction-agnostic-radius.html	fail	animation
+css/css-masking/clip-path-svg-content/clip-path-on-svg-005.svg	fail	svg in the page
+css/css-masking/clip-path/animations/clip-path-path-interpolation-with-zoom.html	fail	animation
+css/css-masking/clip-path/animations/clip-path-shape-interpolation-with-zoom.html	fail	animation
+css/css-masking/clip-path/clip-path-element-userSpaceOnUse-004.html	fail	svg in the page
+css/css-masking/clip-path/clip-path-foreignobject-non-zero-xy.html	fail	svg in the page
+css/css-masking/clip-path/clip-path-inline-007.html	fail	unsorted
+css/css-masking/clip-path/clip-path-with-transform-and-zoom.html	fail	svg in the page
+css/css-masking/clip/clip-fixed-pos-transform-descendant-001.html	fail	unsorted
+css/css-masking/mask-image/bad-mask-image-svg-2.html	fail	svg in the page
+css/css-masking/mask-image/bad-mask-image-svg-3.html	fail	svg in the page
+css/css-masking/mask-image/mask-clip-6.html	fail	svg in the page
+css/css-masking/mask-image/mask-composite-2d.html	fail	svg in the page
+css/css-masking/mask-image/mask-image-3i.html	fail	svg in the page
+css/css-masking/mask-image/mask-image-6.html	fail	unsorted
+css/css-masking/mask-image/mask-image-cross-site-iframe-offset.sub.html	fail	harness: a page or an image in a frame or object
+css/css-masking/mask-image/mask-image-inline-sliced-1.html	fail	unsorted
+css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
+css/css-overflow/display-flex-svg-overflow-default.html	fail	svg in the page
+css/css-overflow/line-clamp/block-ellipsis-001.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-002.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-003.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-004.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-005.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-006.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-007.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-008.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-009.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-012.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-013.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-014.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-015.tentative.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-016.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-017.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-018.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-022.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-023.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-024.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-025.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-026.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-027.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-028.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-029.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-030.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-031.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-032.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-034.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-035.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-036.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-037.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-038.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-039.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-042.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/block-ellipsis-043.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-044.html	fail	unsorted
+css/css-overflow/line-clamp/block-ellipsis-045.html	fail	unsorted
+css/css-overflow/line-clamp/block-ellipsis-046.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-048.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-bidi-001.html	fail	text at a fraction of a pixel
+css/css-overflow/line-clamp/block-ellipsis-bidi-002.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-bidi-003.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-bidi-004.html	fail	line-clamp
+css/css-overflow/line-clamp/block-ellipsis-quirk-002.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-001.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-004.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-005.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-006.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-007.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-008.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-009.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-010.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-011.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-012.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-013.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-015.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/line-clamp-016.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-017.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-019.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-022.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-023.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-024.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-025.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-027.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-028.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-030.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-031.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-035.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-038.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-041.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-042.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-044.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-045.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-050.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-052.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-057.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-001.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-002.tentative.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-003.tentative.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-004.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-005.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-009.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-010.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-011.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-013.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-014.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-017.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-018.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-019.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-020.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-021.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-022.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-023.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-024.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-025.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-027.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-028.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-029.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-030.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-031.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-033.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-035.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-036.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-037.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-040.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-042.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-043.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-044.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-046.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-047.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-048.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-058.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-059.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-060.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-061.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-062.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-063.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-064.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-065.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-066.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-067.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-068.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-auto-070.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-with-ruby-001.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-with-ruby-002.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-with-ruby-003.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-with-ruby-004.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-auto-with-ruby-005.tentative.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-balance-001.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-002.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-003.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-004.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-005.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-006.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-007.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-008.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-010.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-011.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-balance-012.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-baseline-001.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-empty-line-001.tentative.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-form-button-005.html	fail	harness: form controls
+css/css-overflow/line-clamp/line-clamp-form-button-006.tentative.html	fail	harness: form controls
+css/css-overflow/line-clamp/line-clamp-form-select-001.tentative.html	fail	harness: form controls
+css/css-overflow/line-clamp/line-clamp-form-textarea-001.tentative.html	fail	harness: form controls
+css/css-overflow/line-clamp/line-clamp-text-overflow-001.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/line-clamp-with-abspos-001.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-002.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-003.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-004.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-005.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-006.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-007.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-008.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-009.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-010.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-011.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-012.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-013.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-014.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-015.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-016.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-017.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/line-clamp-with-abspos-018.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-020.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-021.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-022.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-024.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-abspos-026.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-block-in-inline-001.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-001.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-002.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-003.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-004.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-005.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-006.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-007.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-008.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-009.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-010.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-011.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-012.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-013.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-014.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-015.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-016.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-fixed-pos-017.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-bidi-001.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-first-character-001.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-first-line-001.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-grapheme-001.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-hanging-punctuation-001.html	fail	line-clamp
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-001.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-002.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-003.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-004.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-005.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-006.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-007.html	fail	harness: a web font
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-008.html	fail	unsorted
+css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-009.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-005.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-006.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-007.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-008.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-009.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-010.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-011.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-012.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-013.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-014.html	fail	text at a fraction of a pixel
+css/css-overflow/line-clamp/webkit-line-clamp-016.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-024.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/webkit-line-clamp-027.html	fail	harness: form controls
+css/css-overflow/line-clamp/webkit-line-clamp-030.html	fail	harness: a monospace face
+css/css-overflow/line-clamp/webkit-line-clamp-031.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-036.html	fail	line-clamp
+css/css-overflow/line-clamp/webkit-line-clamp-037.html	fail	line-clamp
+css/css-overflow/line-clamp/webkit-line-clamp-040.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-045.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-049.html	fail	unsorted
+css/css-overflow/line-clamp/webkit-line-clamp-050.html	fail	line-clamp
+css/css-overflow/line-clamp/webkit-line-clamp-051.html	fail	line-clamp
+css/css-overflow/line-clamp/webkit-line-clamp-052.html	fail	line-clamp
+css/css-overflow/line-clamp/webkit-line-clamp-053.html	fail	line-clamp
+css/css-overflow/line-clamp/webkit-line-clamp-054.html	fail	line-clamp
+css/css-overflow/line-clamp/webkit-line-clamp-with-max-height.html	fail	unsorted
+css/css-overflow/max-content-nested-textarea-with-scrollbar.html	fail	harness: form controls
+css/css-overflow/overflow-clip-margin-010.html	fail	unsorted
+css/css-overflow/overflow-clip-margin-018.html	fail	unsorted
+css/css-overflow/overflow-clip-margin-019.html	fail	unsorted
+css/css-overflow/overflow-clip-margin-020.html	fail	unsorted
+css/css-overflow/overflow-clip-margin-svg.html	fail	svg in the page
+css/css-overflow/overflow-clip-margin-visual-box-and-value-with-border-radius.html	fail	unsorted
+css/css-overflow/overflow-clip-x-visible-y-svg.html	fail	svg in the page
+css/css-overflow/overflow-clip-y-visible-x-svg.html	fail	svg in the page
+css/css-overflow/overflow-img-border-radius.html	fail	unsorted
+css/css-overflow/overflow-img-object-position.html	fail	unsorted
+css/css-overflow/overflow-img-scroll-non-replaced.html	fail	unsorted
+css/css-overflow/overflow-img-svg.html	fail	svg in the page
+css/css-overflow/overflow-img.html	fail	unsorted
+css/css-overflow/paint-containment-svg.html	fail	svg in the page
+css/css-overflow/scroll-markers/root-scroll-marker.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-buttons-001.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-buttons-003.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-buttons-004.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-buttons-appearance.html	fail	harness: form controls
+css/css-overflow/scroll-markers/scroll-buttons-contents-appearance.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-buttons-counter-appearance.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-buttons-enabled-rtl.html	fail	harness: form controls
+css/css-overflow/scroll-markers/scroll-buttons-enabled-vertical-ltr.html	fail	harness: form controls
+css/css-overflow/scroll-markers/scroll-buttons-enabled.html	fail	harness: form controls
+css/css-overflow/scroll-markers/scroll-buttons-layout-parent.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-marker-008.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-marker-009.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-marker-010.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-marker-011.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-marker-012.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-marker-counters.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-marker-group-016.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-marker-group-017.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-marker-selection-in-2d.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-target-group-001.html	fail	scroll markers
+css/css-overflow/scroll-markers/scroll-target-group-004.html	fail	scroll markers
+css/css-overflow/text-overflow-006.html	fail	harness: a monospace face
+css/css-overflow/text-overflow-010.html	fail	unsorted
+css/css-overflow/text-overflow-012.html	fail	unsorted
+css/css-overflow/text-overflow-013.html	fail	unsorted
+css/css-overflow/text-overflow-022.html	fail	unsorted
+css/css-overflow/text-overflow-026.html	fail	harness: a monospace face
+css/css-overflow/text-overflow-028.html	fail	harness: a monospace face
+css/css-overflow/text-overflow-029.html	fail	harness: a monospace face
+css/css-overflow/text-overflow-ellipsis-002.html	fail	unsorted
+css/css-overflow/text-overflow-ellipsis-bidi-grapheme-001.html	fail	harness: a monospace face
+css/css-overflow/text-overflow-ellipsis-indent-001.html	fail	unsorted
+css/css-overflow/text-overflow-ellipsis-multiline-001.html	fail	unsorted
+css/css-overflow/text-overflow-ellipsis-vertical-001.html	fail	unsorted
+css/css-overflow/text-overflow-ellipsis-vertical-rtl-001.html	fail	unsorted
+css/css-overflow/text-overflow-in-textarea.html	fail	harness: form controls
+css/css-overflow/text-overflow-string-003.html	fail	harness: a web font
+css/css-overflow/text-overflow-string-005.html	fail	unsorted
+css/css-overflow/text-overflow-string-006.html	fail	harness: a web font
+css/css-overflow/text-overflow-string-007.html	fail	harness: a web font
+css/css-overflow/text-overflow-string-008.html	fail	harness: a web font
+css/css-overflow/text-overflow-string-010.html	fail	harness: a web font
+css/css-overflow/text-overflow-string-011.html	fail	harness: a monospace face
+css/css-overflow/text-overflow-string-013.html	fail	harness: a web font
+css/css-overflow/text-overflow-string-014.html	fail	harness: a web font
+css/css-overflow/text-overflow-string-015.html	fail	harness: a web font
+css/css-overflow/text-overflow-string-024.tentative.html	fail	harness: a monospace face
+css/css-overflow/text-overflow-string-025.tentative.html	fail	harness: a monospace face
+css/css-overflow/text-overflow-string-in-input.html	fail	harness: form controls
+css/css-overflow/text-overflow-string-in-textarea-field-sizing-content.html	fail	harness: form controls
+css/css-overflow/text-overflow-string-in-textarea-multiline.html	fail	harness: form controls
+css/css-position/position-absolute-iframe-print-001.sub.html	fail	harness: a page or an image in a frame or object
+css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
+css/css-position/position-absolute-in-inline-003.html	fail	unsorted
+css/css-position/position-absolute-in-inline-004.html	fail	unsorted
+css/css-position/position-absolute-in-inline-005.html	fail	unsorted
+css/css-position/position-absolute-in-inline-006.html	fail	unsorted
+css/css-position/position-absolute-large-negative-inset.html	error	unsorted
+css/css-position/static-position/htb-rtl-ltr.tentative.html	fail	unsorted
+css/css-position/static-position/htb-rtl-rtl.html	fail	unsorted
+css/css-position/static-position/vlr-ltr-ltr.html	fail	unsorted
+css/css-position/static-position/vlr-ltr-rtl.tentative.html	fail	unsorted
+css/css-position/static-position/vlr-rtl-ltr.tentative.html	fail	unsorted
+css/css-position/static-position/vlr-rtl-rtl.html	fail	unsorted
+css/css-position/static-position/vrl-ltr-ltr.html	fail	unsorted
+css/css-position/static-position/vrl-ltr-rtl.tentative.html	fail	unsorted
+css/css-position/static-position/vrl-rtl-ltr.tentative.html	fail	unsorted
+css/css-position/static-position/vrl-rtl-rtl.html	fail	unsorted
+css/css-position/sticky/position-sticky-table-pixel-rounding.html	fail	a sticky cell at a fraction of a pixel
+css/css-pseudo/file-selector-button-001.html	fail	harness: form controls
+css/css-pseudo/file-selector-button-float.html	fail	harness: form controls
+css/css-pseudo/first-letter-c0.tentative.html	fail	unsorted
+css/css-pseudo/first-letter-input-textarea.tentative.html	fail	harness: form controls
+css/css-pseudo/first-letter-trailing-punctuation.html	fail	unsorted
+css/css-pseudo/first-letter-with-quote.html	fail	unsorted
+css/css-pseudo/first-line-and-marker.html	fail	unsorted
+css/css-pseudo/first-line-input-textarea.tentative.html	fail	harness: form controls
+css/css-pseudo/first-line-line-height-001.html	fail	harness: a monospace face
+css/css-pseudo/first-line-line-height-002.html	fail	harness: a monospace face
+css/css-pseudo/first-line-opacity-001.html	fail	unsorted
+css/css-pseudo/first-line-with-inline-block.html	fail	unsorted
+css/css-pseudo/grammar-error-001.html	fail	unsorted
+css/css-pseudo/marker-and-other-pseudo-elements.html	fail	unsorted
+css/css-pseudo/marker-content-008.tentative.html	fail	unsorted
+css/css-pseudo/marker-content-010.html	fail	harness: a monospace face
+css/css-pseudo/marker-content-012.html	fail	svg in the page
+css/css-pseudo/marker-content-023.html	fail	unsorted
+css/css-pseudo/marker-font-variant-numeric-default-ref.html	fail	harness: a web font
+css/css-pseudo/marker-font-variant-numeric-default.html	fail	harness: a web font
+css/css-pseudo/marker-font-variant-numeric-normal-ref.html	fail	harness: a web font
+css/css-pseudo/marker-font-variant-numeric-normal.html	fail	harness: a web font
+css/css-pseudo/marker-letter-spacing.html	fail	unsorted
+css/css-pseudo/marker-line-break.html	fail	unsorted
+css/css-pseudo/marker-overflow-wrap.html	fail	unsorted
+css/css-pseudo/marker-text-align-001.html	fail	unsorted
+css/css-pseudo/marker-text-decoration-skip-ink.html	fail	unsorted
+css/css-pseudo/marker-word-break.html	fail	unsorted
+css/css-pseudo/marker-word-spacing.html	fail	unsorted
+css/css-pseudo/outside-marker-paint-order.html	fail	unsorted
+css/css-pseudo/placeholder-input-number.html	fail	harness: form controls
+css/css-pseudo/relative-box-order-of-pseudo-elements.html	fail	unsorted
+css/css-pseudo/slider/slider-fill-001.html	fail	harness: form controls
+css/css-pseudo/slider/slider-fill-002.html	fail	harness: form controls
+css/css-pseudo/slider/slider-fill-003.html	fail	harness: form controls
+css/css-pseudo/slider/slider-thumb-001.html	fail	harness: form controls
+css/css-pseudo/slider/slider-track-001.html	fail	harness: form controls
+css/css-pseudo/slider/slider-track-002.html	fail	harness: form controls
+css/css-pseudo/slider/slider-track-003.html	fail	harness: form controls
+css/css-pseudo/spelling-error-001.html	fail	unsorted
+css/css-ruby/break-within-bases/no-break-opportunity-at-end.html	fail	ruby
+css/css-ruby/break-within-bases/nowrap.html	fail	ruby
+css/css-ruby/collapse-trailing-whitespace.html	fail	ruby
+css/css-ruby/empty-ruby-base-container.html	fail	ruby
+css/css-ruby/improperly-contained-annotation-001.html	fail	ruby
+css/css-ruby/nested-ruby-pairing-001.html	fail	ruby
+css/css-ruby/rbc-rtc-basic-001.html	fail	ruby
+css/css-ruby/rt-text-indent-001.html	fail	ruby
+css/css-ruby/ruby-align-002.html	fail	ruby
+css/css-ruby/ruby-align-002a.html	fail	ruby
+css/css-ruby/ruby-align-space-around.html	fail	ruby
+css/css-ruby/ruby-base-container-abs.html	fail	ruby
+css/css-ruby/ruby-bidi-003.html	fail	ruby
+css/css-ruby/ruby-box-generation-002.html	fail	ruby
+css/css-ruby/ruby-box-generation-003.html	error	ruby
+css/css-ruby/ruby-box-generation-005.html	fail	ruby
+css/css-ruby/ruby-inlinize-recursive-simple.html	fail	ruby
+css/css-ruby/ruby-intra-level-whitespace-001.html	fail	ruby
+css/css-ruby/ruby-intra-level-whitespace-003.html	fail	ruby
+css/css-ruby/ruby-justification-001.html	fail	ruby
+css/css-ruby/ruby-line-break-suppression-001.html	fail	ruby
+css/css-ruby/ruby-line-break-suppression-002.html	fail	ruby
+css/css-ruby/ruby-line-break-suppression-003.html	fail	unsorted
+css/css-ruby/ruby-line-break-suppression-004.html	fail	unsorted
+css/css-ruby/ruby-line-break-suppression-005.html	fail	ruby
+css/css-ruby/ruby-line-break-suppression-006.tentative.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-001.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-002.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-003.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-004.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-005.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-006.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-007.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-009.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-010.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-011.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-012.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-013.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-014.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-015.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-016.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-017.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-018.html	fail	harness: a web font
+css/css-ruby/ruby-overhang-spaces-019.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-021.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-align-001.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-align-002.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-align-003.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-align-004.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-align-005.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-non-bmp-001.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-non-bmp-002.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-text-spacing-trim-001.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-text-spacing-trim-002.html	fail	harness: a web font
+css/css-ruby/ruby-overhang-spaces-vertical-001.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-vertical-002.html	fail	unsorted
+css/css-ruby/ruby-overhang-spaces-vertical-003.html	fail	harness: a web font
+css/css-ruby/ruby-overhang-spaces-vertical-004.html	fail	ruby
+css/css-ruby/ruby-overhang-spaces-vertical-005.html	fail	ruby
+css/css-ruby/ruby-whitespace-001.html	fail	ruby
+css/css-ruby/ruby-whitespace-002.html	fail	ruby
+css/css-scroll-snap/large-scroll-margin-001.html	error	unsorted
+css/css-scroll-snap/scroll-target-align-001.html	fail	harness: a page or an image in a frame or object
+css/css-scroll-snap/scroll-target-align-004.html	fail	harness: a page or an image in a frame or object
+css/css-scroll-snap/scroll-target-margin-001.html	fail	harness: a page or an image in a frame or object
+css/css-scroll-snap/scroll-target-padding-001.html	fail	harness: a page or an image in a frame or object
+css/css-scroll-snap/scroll-target-snap-001.html	fail	harness: a page or an image in a frame or object
+css/css-scroll-snap/snap-after-initial-layout/direction-rtl.html	fail	unsorted
+css/css-scroll-snap/snap-after-initial-layout/scroll-snap-initial-layout-000.html	fail	unsorted
+css/css-scroll-snap/snap-after-initial-layout/scroll-snap-writing-mode-000.html	fail	unsorted
+css/css-scroll-snap/snap-after-initial-layout/writing-mode-horizontal-tb.html	fail	unsorted
+css/css-scroll-snap/snap-after-initial-layout/writing-mode-vertical-lr.html	fail	unsorted
+css/css-scroll-snap/snap-after-initial-layout/writing-mode-vertical-rl.html	fail	unsorted
+css/css-shadow/has-slotted-001.html	fail	shadow tree
+css/css-shadow/has-slotted-002.html	fail	shadow tree
+css/css-shadow/has-slotted-003.html	fail	shadow tree
+css/css-shadow/has-slotted-flattened-001.html	fail	shadow tree
+css/css-shadow/has-slotted-flattened-002.html	fail	shadow tree
+css/css-shadow/has-slotted-flattened-003.html	fail	shadow tree
+css/css-shadow/has-slotted-flattened-004.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-001.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-002.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-003.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-004.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-005.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-006.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-007.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-flattened-001.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-flattened-002.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-flattened-003.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-flattened-004.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-flattened-005.tentative.html	fail	shadow tree
+css/css-shadow/has-slotted-functional-flattened-006.tentative.html	fail	shadow tree
+css/css-shadow/host-has-001.tentative.html	fail	shadow tree
+css/css-shadow/host-has-002.tentative.html	fail	shadow tree
+css/css-shadow/host-has-003.tentative.html	fail	shadow tree
+css/css-shadow/host-has-internal-001.html	fail	shadow tree
+css/css-shadow/host-has-internal-002.html	fail	shadow tree
+css/css-shadow/host-has-internal-003.html	fail	shadow tree
+css/css-shadow/host-has-internal-004.html	fail	shadow tree
+css/css-shadow/host-is-006.html	fail	shadow tree
+css/css-shadow/part/exportparts-layered.html	fail	shadow tree
+css/css-shadow/same-rules-bug-2044746.html	fail	shadow tree
+css/css-shadow/scoped-reference-animation-001.html	fail	animation
+css/css-shadow/slotted-has-001.html	fail	shadow tree
+css/css-shadow/slotted-has-002.html	fail	shadow tree
+css/css-shadow/slotted-has-003.html	fail	shadow tree
+css/css-shadow/slotted-has-004.html	fail	shadow tree
+css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-021.html	fail	markup: an ellipse()
+css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-022.html	fail	markup: an ellipse()
+css/css-sizing/aspect-ratio/select-element-001.html	fail	harness: form controls
+css/css-sizing/intrinsic-percent-non-replaced-004.html	fail	unsorted
+css/css-sizing/intrinsic-percent-replaced-034.html	fail	unsorted
+css/css-sizing/stretch-function-table-cell-001.html	fail	unsorted
+css/css-style-attr/style-attr-urls-002.xht	fail	unsorted
+css/css-style-attr/style-attr-urls-003.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/css-tables/col-definite-max-size-001.html	fail	unsorted
+css/css-tables/col-definite-size-001.html	fail	unsorted
+css/css-text-decor/text-decoration-color.html	fail	unsorted
+css/css-text-decor/text-decoration-decorating-box-001.html	fail	unsorted
+css/css-text-decor/text-decoration-inset-007.html	fail	unsorted
+css/css-text-decor/text-decoration-inset-008.html	fail	unsorted
+css/css-text-decor/text-decoration-inset-010.html	fail	unsorted
+css/css-text-decor/text-decoration-inset-011.html	fail	unsorted
+css/css-text-decor/text-decoration-inset-014.html	fail	text at a fraction of a pixel
+css/css-text-decor/text-decoration-inset-027.html	fail	unsorted
+css/css-text-decor/text-decoration-inset-auto.html	fail	harness: a monospace face
+css/css-text-decor/text-decoration-inset-percentage-slice.html	fail	harness: a monospace face
+css/css-text-decor/text-decoration-propagation-display-contents.html	fail	svg in the page
+css/css-text-decor/text-decoration-skip-spaces-001.html	fail	unsorted
+css/css-text-decor/text-decoration-skip-spaces-002.html	fail	unsorted
+css/css-text-decor/text-decoration-skip-spaces-003.html	fail	unsorted
+css/css-text-decor/text-decoration-skip-spaces-004.html	fail	unsorted
+css/css-text-decor/text-decoration-skip-spaces-005.html	fail	unsorted
+css/css-text-decor/text-decoration-subelements-002.html	fail	unsorted
+css/css-text-decor/text-decoration-subelements-003.html	fail	unsorted
+css/css-text-decor/text-decoration-subelements-004.html	fail	unsorted
+css/css-text-decor/text-decoration-thickness-calc.html	fail	unsorted
+css/css-text-decor/text-decoration-thickness-fixed.html	fail	harness: a web font
+css/css-text-decor/text-decoration-thickness-length-rounding-001.html	fail	unsorted
+css/css-text-decor/text-decoration-thickness-length-rounding-002.html	fail	unsorted
+css/css-text-decor/text-decoration-thickness-length-rounding-min-val.html	fail	unsorted
+css/css-text-decor/text-decoration-thickness-percent-001.html	fail	unsorted
+css/css-text-decor/text-decoration-wavy-phase-across-elements-001.html	fail	unsorted
+css/css-text-decor/text-emphasis-color-001.xht	fail	harness: a monospace face
+css/css-text-decor/text-emphasis-line-height-002a.html	fail	unsorted
+css/css-text-decor/text-emphasis-line-height-002b.html	fail	unsorted
+css/css-text-decor/text-emphasis-position-auto-001.html	fail	unsorted
+css/css-text-decor/text-emphasis-position-auto-002.html	fail	unsorted
+css/css-text-decor/text-emphasis-punctuation-2.html	fail	unsorted
+css/css-text-decor/text-emphasis-punctuation-3.html	fail	text at a fraction of a pixel
+css/css-text-decor/text-emphasis-style-002.html	fail	harness: a monospace face
+css/css-text-decor/text-emphasis-style-007.html	fail	harness: a monospace face
+css/css-text-decor/text-emphasis-style-008.html	fail	harness: a monospace face
+css/css-text-decor/text-emphasis-style-010.html	fail	harness: a monospace face
+css/css-text-decor/text-emphasis-style-016.html	fail	harness: a monospace face
+css/css-text-decor/text-emphasis-style-021.html	fail	harness: a monospace face
+css/css-text-decor/text-emphasis-style-filled-001.xht	fail	harness: a monospace face
+css/css-text-decor/text-emphasis-style-open-001.xht	fail	harness: a monospace face
+css/css-text-decor/text-emphasis-style-shape-001.xht	fail	harness: a monospace face
+css/css-text-decor/text-shadow/decorations-multiple-zorder.html	fail	unsorted
+css/css-text-decor/text-underline-offset-calc.html	fail	unsorted
+css/css-text-decor/text-underline-offset-variable.html	fail	harness: a web font
+css/css-text-decor/text-underline-position-auto-001.html	fail	unsorted
+css/css-text-decor/text-underline-position-vertical-ja.html	fail	harness: a web font
+css/css-text/boundary-shaping/boundary-shaping-002.html	fail	harness: a web font
+css/css-text/boundary-shaping/boundary-shaping-003.html	fail	harness: a web font
+css/css-text/boundary-shaping/boundary-shaping-004.html	fail	harness: a web font
+css/css-text/boundary-shaping/boundary-shaping-005.html	fail	harness: a web font
+css/css-text/boundary-shaping/boundary-shaping-006.html	fail	harness: a web font
+css/css-text/boundary-shaping/boundary-shaping-007.html	fail	harness: a web font
+css/css-text/boundary-shaping/boundary-shaping-008.html	fail	harness: a web font
+css/css-text/boundary-shaping/boundary-shaping-009.html	fail	text at a fraction of a pixel
+css/css-text/hanging-punctuation/hanging-punctuation-allow-end-inlines.html	fail	unsorted
+css/css-text/hanging-punctuation/hanging-punctuation-first-whitespace.html	fail	unsorted
+css/css-text/hanging-punctuation/hanging-punctuation-inline-001.html	fail	unsorted
+css/css-text/hanging-punctuation/hanging-punctuation-inline-bound-001.html	fail	harness: a monospace face
+css/css-text/hanging-punctuation/hanging-punctuation-last-whitespace.html	fail	unsorted
+css/css-text/hyphens/hyphenate-character-001.html	fail	hyphenation
+css/css-text/hyphens/hyphenate-character-003.html	fail	hyphenation
+css/css-text/hyphens/hyphenate-character-004.html	fail	hyphenation
+css/css-text/hyphens/hyphenate-character-005.html	fail	hyphenation
+css/css-text/hyphens/hyphens-manual-011.html	fail	hyphenation
+css/css-text/hyphens/hyphens-manual-012.html	fail	hyphenation
+css/css-text/hyphens/hyphens-manual-013.html	fail	hyphenation
+css/css-text/hyphens/hyphens-manual-inline-011.html	fail	hyphenation
+css/css-text/hyphens/hyphens-manual-inline-012.html	fail	hyphenation
+css/css-text/hyphens/hyphens-shaping-001.html	fail	harness: a web font
+css/css-text/hyphens/hyphens-shaping-002.html	fail	harness: a web font
+css/css-text/hyphens/hyphens-vertical-001.html	fail	hyphenation
+css/css-text/hyphens/hyphens-vertical-002.html	fail	hyphenation
+css/css-text/hyphens/hyphens-vertical-003.html	fail	hyphenation
+css/css-text/hyphens/hyphens-vertical-004.html	fail	hyphenation
+css/css-text/hyphens/hyphens-vs-float-clearance-002.html	fail	hyphenation
+css/css-text/hyphens/i18n/hyphens-i18n-manual-001.html	fail	hyphenation
+css/css-text/hyphens/i18n/hyphens-i18n-manual-002.html	fail	hyphenation
+css/css-text/hyphens/i18n/hyphens-i18n-manual-003.html	fail	hyphenation
+css/css-text/hyphens/i18n/hyphens-i18n-manual-004.html	fail	hyphenation
+css/css-text/hyphens/i18n/hyphens-i18n-manual-005.html	fail	hyphenation
+css/css-text/hyphens/shy-styling-001.html	fail	hyphenation
+css/css-text/i18n/css3-text-line-break-opclns-201.html	fail	harness: a web font
+css/css-text/letter-spacing/letter-spacing-200.html	fail	unsorted
+css/css-text/letter-spacing/letter-spacing-201.html	fail	unsorted
+css/css-text/letter-spacing/letter-spacing-202.html	fail	@import or @supports
+css/css-text/letter-spacing/letter-spacing-203.html	fail	unsorted
+css/css-text/letter-spacing/letter-spacing-205.html	fail	unsorted
+css/css-text/letter-spacing/letter-spacing-206.html	fail	unsorted
+css/css-text/letter-spacing/letter-spacing-211.html	fail	unsorted
+css/css-text/letter-spacing/letter-spacing-bengali-yaphala-001.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-bidi-001.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-bidi-002.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-bidi-003.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/css-text/letter-spacing/letter-spacing-bidi-004.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/css-text/letter-spacing/letter-spacing-bidi-005.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/css-text/letter-spacing/letter-spacing-combining-mark-001.html	fail	harness: a web font
+css/css-text/letter-spacing/letter-spacing-combining-mark-002.html	fail	harness: a web font
+css/css-text/letter-spacing/letter-spacing-control-chars-001.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-end-of-line-001.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-hyphen-001.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-ligatures-001.html	fail	harness: a web font
+css/css-text/letter-spacing/letter-spacing-ligatures-003.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-nesting-001.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-nesting-002.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-nesting-003.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/css-text/letter-spacing/letter-spacing-trim-end-001.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-end-002.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-end-003.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-end-004.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-end-005.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-end-006.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-end-007.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-end-008.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-end-009.html	fail	unsorted
+css/css-text/letter-spacing/letter-spacing-trim-start-001.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-start-003.html	fail	letter-spacing
+css/css-text/letter-spacing/letter-spacing-trim-start-004.html	fail	letter-spacing
+css/css-text/line-break/line-break-anywhere-overrides-uax-behavior-013.html	fail	line breaking
+css/css-text/line-break/line-break-anywhere-overrides-uax-behavior-014.html	fail	line breaking
+css/css-text/line-break/line-break-loose-013.xht	fail	harness: a web font
+css/css-text/line-break/line-break-loose-016a.xht	fail	harness: a web font
+css/css-text/line-break/line-break-loose-016b.xht	fail	harness: a web font
+css/css-text/line-break/line-break-loose-017a.xht	fail	harness: a web font
+css/css-text/line-break/line-break-loose-017b.xht	fail	harness: a web font
+css/css-text/line-break/line-break-loose-018.xht	fail	harness: a web font
+css/css-text/line-break/line-break-loose-hyphens-002.html	fail	harness: a monospace face
+css/css-text/line-break/line-break-normal-011.xht	fail	harness: a web font
+css/css-text/line-break/line-break-normal-012.xht	fail	harness: a web font
+css/css-text/line-break/line-break-normal-013.xht	fail	harness: a web font
+css/css-text/line-breaking/line-breaking-018.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-019.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-022.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-003.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-004.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-005.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-006.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-010.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-011.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-012.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-013.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-014.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-015.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-016.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-017.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-018.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-019.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-020.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-021.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-022.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-023.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-024.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-025.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-026.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-atomic-027.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-replaced-002.html	fail	line breaking
+css/css-text/line-breaking/line-breaking-replaced-003.html	fail	line breaking
+css/css-text/line-breaking/segment-break-transformation-currency-001.html	fail	line breaking
+css/css-text/line-breaking/segment-break-transformation-ignorable-1.html	fail	line breaking
+css/css-text/line-breaking/segment-break-transformation-punctuation-001.html	fail	line breaking
+css/css-text/line-breaking/segment-break-transformation-punctuation-002.html	fail	line breaking
+css/css-text/line-breaking/segment-break-transformation-punctuation-003.html	fail	line breaking
+css/css-text/line-breaking/segment-break-transformation-rules-010.html	fail	unsorted
+css/css-text/line-breaking/segment-break-transformation-rules-016.html	fail	unsorted
+css/css-text/overflow-wrap/overflow-wrap-anywhere-002.html	fail	harness: a monospace face
+css/css-text/overflow-wrap/overflow-wrap-anywhere-003.html	fail	harness: a monospace face
+css/css-text/overflow-wrap/overflow-wrap-anywhere-inline-002.tentative.html	fail	line breaking
+css/css-text/overflow-wrap/overflow-wrap-anywhere-inline-003.tentative.html	fail	line breaking
+css/css-text/overflow-wrap/overflow-wrap-anywhere-inline-004.tentative.html	fail	line breaking
+css/css-text/overflow-wrap/overflow-wrap-anywhere-span-001.html	fail	line breaking
+css/css-text/overflow-wrap/overflow-wrap-break-word-002.html	fail	harness: a monospace face
+css/css-text/overflow-wrap/overflow-wrap-break-word-003.html	fail	harness: a monospace face
+css/css-text/overflow-wrap/overflow-wrap-break-word-span-001.html	fail	line breaking
+css/css-text/overflow-wrap/overflow-wrap-min-content-size-009.html	fail	unsorted
+css/css-text/overflow-wrap/overflow-wrap-normal-keep-all-001.html	fail	line breaking
+css/css-text/shaping/shaping-arabic-diacritics-002.html	fail	harness: a web font
+css/css-text/tab-size/tab-size-block-ancestor.html	fail	harness: a monospace face
+css/css-text/tab-size/tab-size-inline-001.html	fail	harness: a monospace face
+css/css-text/tab-size/tab-size-inline-002.html	fail	harness: a monospace face
+css/css-text/tab-size/tab-size-integer-003.html	fail	unsorted
+css/css-text/tab-size/tab-size-percent-001.html	fail	unsorted
+css/css-text/tab-size/tab-size-spacing-001.html	fail	harness: a monospace face
+css/css-text/tab-size/tab-size-spacing-002.html	fail	harness: a monospace face
+css/css-text/tab-size/tab-size-spacing-003.html	fail	harness: a monospace face
+css/css-text/text-align/text-align-justify-bidi-control.html	fail	unsorted
+css/css-text/text-align/text-align-justify-tabs-001.html	fail	harness: a monospace face
+css/css-text/text-align/text-align-justify-tabs-002.html	fail	harness: a monospace face
+css/css-text/text-align/text-align-justify-tabs-003.html	fail	harness: a monospace face
+css/css-text/text-align/text-align-justify-tabs-004.html	fail	harness: a monospace face
+css/css-text/text-align/text-align-last-justify-rtl.html	fail	text at a fraction of a pixel
+css/css-text/text-align/text-align-last-justify.html	fail	text at a fraction of a pixel
+css/css-text/text-align/text-align-match-parent-05.html	fail	harness: a monospace face
+css/css-text/text-autospace/text-autospace-combining-marks.html	fail	unsorted
+css/css-text/text-autospace/text-autospace-elements-007.html	fail	unsorted
+css/css-text/text-autospace/text-autospace-mixed-001.html	fail	unsorted
+css/css-text/text-autospace/text-autospace-preformatted-001.html	fail	harness: a monospace face
+css/css-text/text-autospace/text-autospace-size-001.html	fail	unsorted
+css/css-text/text-autospace/text-autospace-vs-001.html	fail	unsorted
+css/css-text/text-autospace/text-autospace-zh-001.html	fail	unsorted
+css/css-text/text-fit/spacing.html	fail	unsorted
+css/css-text/text-fit/text-box.html	error	unsorted
+css/css-text/text-indent/text-indent-length-002.html	fail	unsorted
+css/css-text/text-indent/text-indent-list-001.html	fail	unsorted
+css/css-text/text-indent/text-indent-tab-positions-001.html	fail	harness: a monospace face
+css/css-text/text-justify/text-justify-and-trailing-spaces-001.html	fail	harness: a monospace face
+css/css-text/text-justify/text-justify-and-trailing-spaces-002.html	fail	harness: a monospace face
+css/css-text/text-justify/text-justify-and-trailing-spaces-003.html	fail	harness: a monospace face
+css/css-text/text-justify/text-justify-and-trailing-spaces-004.html	fail	harness: a monospace face
+css/css-text/text-justify/text-justify-and-trailing-spaces-005.html	fail	harness: a web font
+css/css-text/text-justify/text-justify-and-trailing-spaces-006.html	fail	harness: a web font
+css/css-text/text-justify/text-justify-inter-character-atomic-inline.html	fail	unsorted
+css/css-text/text-justify/text-justify-inter-character-cursive.html	fail	unsorted
+css/css-text/text-justify/text-justify-inter-word-001.html	fail	text at a fraction of a pixel
+css/css-text/text-spacing-trim/text-spacing-trim-start-002.html	fail	harness: a web font
+css/css-text/text-transform/text-transform-capitalize-007.html	fail	harness: a web font
+css/css-text/text-transform/text-transform-capitalize-024.html	fail	harness: a web font
+css/css-text/text-transform/text-transform-fullwidth-001.xht	fail	harness: a web font
+css/css-text/text-transform/text-transform-fullwidth-002.xht	fail	text-transform
+css/css-text/text-transform/text-transform-fullwidth-004.xht	fail	text-transform
+css/css-text/text-transform/text-transform-multiple-001.html	fail	text-transform
+css/css-text/text-transform/text-transform-tailoring-001.html	fail	text-transform
+css/css-text/text-transform/text-transform-tailoring-001a.html	fail	text-transform
+css/css-text/text-transform/text-transform-tailoring-003.html	fail	text-transform
+css/css-text/text-transform/text-transform-upperlower-006.html	fail	harness: a web font
+css/css-text/text-transform/text-transform-upperlower-016.html	fail	harness: a web font
+css/css-text/white-space/break-spaces-tab-003.html	fail	unsorted
+css/css-text/white-space/break-spaces-tab-004.html	fail	unsorted
+css/css-text/white-space/break-spaces-tab-005.html	fail	unsorted
+css/css-text/white-space/break-spaces-tab-006.html	fail	unsorted
+css/css-text/white-space/control-chars-00D.html	fail	harness: a monospace face
+css/css-text/white-space/eol-spaces-bidi-001.html	fail	harness: a web font
+css/css-text/white-space/eol-spaces-bidi-002.html	fail	harness: a web font
+css/css-text/white-space/hanging-whitespace-003.tentative.html	fail	unsorted
+css/css-text/white-space/line-edge-white-space-collapse-001.html	fail	harness: a monospace face
+css/css-text/white-space/pre-float-001.html	fail	unsorted
+css/css-text/white-space/pre-wrap-018.html	fail	harness: a monospace face
+css/css-text/white-space/pre-wrap-tab-004.html	fail	unsorted
+css/css-text/white-space/pre-wrap-tab-005.html	fail	unsorted
+css/css-text/white-space/pre-wrap-tab-006.html	fail	unsorted
+css/css-text/white-space/tab-position-with-text-align.html	fail	unsorted
+css/css-text/white-space/tab-stop-threshold-001.html	fail	harness: a monospace face
+css/css-text/white-space/tab-stop-threshold-002.html	fail	harness: a monospace face
+css/css-text/white-space/tab-stop-threshold-003.html	fail	harness: a monospace face
+css/css-text/white-space/tab-stop-threshold-004.html	fail	harness: a monospace face
+css/css-text/white-space/tab-stop-threshold-005.html	fail	harness: a monospace face
+css/css-text/white-space/tab-stop-threshold-006.html	fail	harness: a monospace face
+css/css-text/white-space/tab-stop-threshold-007.html	fail	unsorted
+css/css-text/white-space/text-wrap-balance-005.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-float-001.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-float-002.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-float-003.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-float-004.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-float-005.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-line-clamp-002.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-line-clamp-003.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-line-clamp-004.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-line-clamp-005.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-line-clamp-007.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-line-clamp-008.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-line-clamp-009.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-line-clamp-010.html	fail	harness: a monospace face
+css/css-text/white-space/text-wrap-balance-line-clamp-011.html	fail	harness: a monospace face
+css/css-text/white-space/textarea-always-preserves-spaces-001.tentative.html	fail	harness: form controls
+css/css-text/white-space/trailing-ogham-001.html	fail	white space
+css/css-text/white-space/trailing-ogham-002.html	fail	unsorted
+css/css-text/white-space/trailing-ogham-003.html	fail	white space
+css/css-text/white-space/trailing-ogham-004.html	fail	white space
+css/css-text/white-space/trailing-ogham-006.html	fail	white space
+css/css-text/white-space/trailing-ogham-007.html	fail	white space
+css/css-text/white-space/trailing-other-space-separators-001.html	fail	unsorted
+css/css-text/white-space/trailing-other-space-separators-002.html	fail	unsorted
+css/css-text/white-space/trailing-other-space-separators-003.html	fail	unsorted
+css/css-text/white-space/trailing-other-space-separators-004.html	fail	unsorted
+css/css-text/white-space/trailing-space-align-start.tentative.html	fail	harness: a monospace face
+css/css-text/white-space/trailing-space-and-text-alignment-rtl-002.html	fail	harness: form controls
+css/css-text/white-space/white-space-collapse-preserve-breaks-001.xht	fail	unsorted
+css/css-text/white-space/white-space-intrinsic-size-004.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-normal-011.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-pre-011.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-pre-031.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-pre-032.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-pre-034.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-pre-035.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-pre-wrap-justify-003.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-pre-wrap-justify-004.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-pre-wrap-trailing-spaces-001.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-pre-wrap-trailing-spaces-021.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-trim-discard-inner-block.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-trim-inline-block.html	fail	white space
+css/css-text/white-space/white-space-vs-joiners-002.html	fail	harness: a monospace face
+css/css-text/white-space/white-space-wrap-after-nowrap-001.html	fail	white space
+css/css-text/white-space/ws-break-spaces-applies-to-001.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-002.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-003.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-005.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-006.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-008.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-009.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-010.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-011.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-014.html	fail	harness: a monospace face
+css/css-text/white-space/ws-break-spaces-applies-to-015.html	fail	harness: a monospace face
+css/css-text/word-break/auto-phrase/word-break-auto-phrase-001.html	fail	line breaking
+css/css-text/word-break/auto-phrase/word-break-auto-phrase-003.html	fail	unsorted
+css/css-text/word-break/auto-phrase/word-break-auto-phrase-004.html	fail	unsorted
+css/css-text/word-break/auto-phrase/word-break-auto-phrase-005.html	fail	unsorted
+css/css-text/word-break/auto-phrase/word-break-auto-phrase-intrinsic-001.html	fail	line breaking
+css/css-text/word-break/auto-phrase/word-break-auto-phrase-wbr-nobr-001.html	fail	harness: a web font
+css/css-text/word-break/word-break-break-all-023.html	fail	line breaking
+css/css-text/word-break/word-break-break-all-024.html	fail	line breaking
+css/css-text/word-break/word-break-break-all-025.html	fail	line breaking
+css/css-text/word-break/word-break-break-all-062.html	fail	harness: a monospace face
+css/css-text/word-break/word-break-break-all-inline-002.html	fail	line breaking
+css/css-text/word-break/word-break-break-all-inline-004.tentative.html	fail	line breaking
+css/css-text/word-break/word-break-break-all-inline-005.html	fail	line breaking
+css/css-text/word-break/word-break-break-all-inline-007.tentative.html	fail	line breaking
+css/css-text/word-break/word-break-break-all-inline-008.html	fail	line breaking
+css/css-text/word-break/word-break-break-all-inline-009.html	fail	line breaking
+css/css-text/word-break/word-break-break-all-inline-010.tentative.html	fail	line breaking
+css/css-text/word-break/word-break-keep-all-001.html	fail	line breaking
+css/css-text/word-break/word-break-keep-all-002.html	fail	line breaking
+css/css-text/word-break/word-break-keep-all-003.html	fail	line breaking
+css/css-text/word-break/word-break-keep-all-063.html	fail	harness: a monospace face
+css/css-text/word-break/word-break-keep-hangul-001.html	fail	line breaking
+css/css-text/word-break/word-break-min-content-007.html	fail	unsorted
+css/css-text/word-space-transform/word-space-transform-003.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-009.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-010.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-012.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-014.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-016.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-017.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-018.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-019.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-024.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-025.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-026.html	fail	word-space-transform
+css/css-text/word-space-transform/word-space-transform-030.html	fail	unsorted
+css/css-text/word-spacing/word-spacing-combining-mark-001.html	fail	harness: a web font
+css/css-text/word-spacing/word-spacing-combining-mark-002.html	fail	harness: a web font
+css/css-text/writing-system/writing-system-line-break-001.html	fail	harness: a monospace face
+css/css-text/writing-system/writing-system-line-break-002.html	fail	unsorted
+css/css-text/writing-system/writing-system-segment-break-001.html	fail	unsorted
+css/css-text/writing-system/writing-system-text-transform-001.html	fail	unsorted
+css/css-transforms/animation/rotate-animation-with-will-change-transform-001.html	fail	animation
+css/css-transforms/backface-visibility-hidden-filter.html	fail	unsorted
+css/css-transforms/composited-under-rotateY-180deg-preserve-3d.html	fail	unsorted
+css/css-transforms/css-transform-3d-transform-style.html	fail	unsorted
+css/css-transforms/css-transform-scale-001-manual.html	fail	unsorted
+css/css-transforms/individual-transform/animation/individual-transform-combine.html	fail	animation
+css/css-transforms/perspective-transforms-equivalence.html	fail	unsorted
+css/css-transforms/preserve3d-and-filter-no-perspective.html	fail	svg in the page
+css/css-transforms/preserve3d-and-filter-with-perspective.html	fail	svg in the page
+css/css-transforms/preserve3d-and-flattening-z-order-002.html	fail	unsorted
+css/css-transforms/preserve3d-nested-perspective.html	fail	unsorted
+css/css-transforms/scale-animation-with-var-001.html	fail	animation
+css/css-transforms/scrollable-hidden-3d-transform-z.html	fail	unsorted
+css/css-transforms/scrollable-scroll-3d-transform-z.html	fail	unsorted
+css/css-transforms/transform-box/svgbox-stroke-box-003.html	fail	svg in the page
+css/css-transforms/transform-box/svgbox-stroke-box-004.html	fail	svg in the page
+css/css-transforms/transform-box/svgbox-stroke-box-005.html	fail	svg in the page
+css/css-transforms/transform-fixed-bg-008.tentative.html	fail	svg in the page
+css/css-transforms/transform-iframe-002.html	fail	harness: a page or an image in a frame or object
+css/css-transforms/transform-rounding-001.html	fail	unsorted
+css/css-transforms/transform-table-007.html	fail	unsorted
+css/css-transforms/transform-table-008.html	fail	unsorted
+css/css-transforms/transform-table-009.html	fail	unsorted
+css/css-transforms/transform-table-010.html	fail	unsorted
+css/css-transforms/transform-table-011.html	fail	unsorted
+css/css-transforms/transform-translate-002.html	fail	unsorted
+css/css-transforms/transform-translatex-002.html	fail	unsorted
+css/css-transforms/transform-translatey-002.html	fail	unsorted
+css/css-transforms/transform3d-backface-visibility-003.html	fail	unsorted
+css/css-transforms/transformed-preserve-3d-1.html	fail	unsorted
+css/css-transforms/ttwf-css-3d-polygon-cycle.html	fail	unsorted
+css/css-ui/accent-color-checkbox-checked-001.html	fail	harness: form controls
+css/css-ui/accent-color-radio-checked-001.html	fail	harness: form controls
+css/css-ui/appearance-invalidate-author-styling-001-ref.html	fail	harness: form controls
+css/css-ui/appearance-menulist-button-002.tentative.html	fail	harness: form controls
+css/css-ui/negative-outline-offset.html	fail	unsorted
+css/css-ui/outline-013.html	fail	a negative outline-offset
+css/css-ui/outline-014.html	fail	a negative outline-offset
+css/css-ui/outline-015.html	fail	a negative outline-offset
+css/css-ui/outline-016.html	fail	a negative outline-offset
+css/css-ui/outline-color-002.html	fail	unsorted
+css/css-ui/outline-color-003.html	fail	unsorted
+css/css-ui/outline-color-004.html	fail	unsorted
+css/css-ui/outline-offset-inset-001.html	fail	unsorted
+css/css-ui/outline-offset-inset-002.html	fail	unsorted
+css/css-ui/outline-offset-inset-003.html	fail	unsorted
+css/css-ui/outline-offset-inset-004.html	fail	unsorted
+css/css-ui/outline-offset-inset-005.html	fail	unsorted
+css/css-ui/outline-offset-inset-006.html	fail	unsorted
+css/css-ui/outline-with-padding-001.html	fail	unsorted
+css/css-ui/webkit-appearance-menulist-button-002.tentative.html	fail	harness: form controls
+css/css-values/attr-namespace-case-sensitivity.xhtml	fail	unsorted
+css/css-values/attr-namespace-valid.xhtml	fail	unsorted
+css/css-values/calc-background-image-gradient-1.html	fail	unsorted
+css/css-values/calc-background-size-round-percentage.html	fail	unsorted
+css/css-values/calc-min-height-block-1.html	fail	unsorted
+css/css-values/calc-size/calc-size-aspect-ratio-003.html	fail	unsorted
+css/css-values/calc-size/calc-size-aspect-ratio-004.html	fail	unsorted
+css/css-values/calc-size/calc-size-aspect-ratio-005.html	fail	unsorted
+css/css-values/calc-size/calc-size-flex-008.html	fail	unsorted
+css/css-values/calc-size/calc-size-no-body-height-quirk-001.html	fail	unsorted
+css/css-values/ch-unit-016.html	fail	harness: a web font
+css/css-values/ch-unit-017.html	fail	harness: a web font
+css/css-values/ch-unit-018.html	fail	harness: a web font
+css/css-values/ch-unit-019.html	fail	harness: a web font
+css/css-values/ex-unit-001.html	fail	harness: a web font
+css/css-values/ex-unit-002.html	fail	harness: a web font
+css/css-values/ex-unit-003.html	fail	harness: a web font
+css/css-values/html-attr-case-insensitivity.html	fail	unsorted
+css/css-values/ic-unit-002.html	fail	harness: a web font
+css/css-values/ic-unit-003.html	fail	harness: a web font
+css/css-values/ic-unit-008.html	fail	harness: a web font
+css/css-values/ic-unit-012.html	fail	harness: a web font
+css/css-values/ic-unit-013.html	fail	harness: a web font
+css/css-values/ic-unit-014.html	fail	harness: a web font
+css/css-values/ic-unit-015.html	fail	harness: a web font
+css/css-values/min-max-percentage-length-interpolation.html	fail	animation
+css/css-values/urls/cross-origin/url-image-cross-origin-anonymous.sub.html	fail	unsorted
+css/css-values/urls/cross-origin/url-image-cross-origin-use-credentials.sub.html	fail	unsorted
+css/css-values/urls/cross-origin/url-image-set-cross-origin-anonymous.sub.html	fail	unsorted
+css/css-values/urls/integrity/url-font-integrity-same-origin.html	fail	harness: a web font
+css/css-values/urls/integrity/url-image-integrity-same-origin-negative.html	fail	unsorted
+css/css-values/urls/integrity/url-image-integrity.sub.html	fail	unsorted
+css/css-values/urls/referrer-policy/no-referrer/url-image-set-referrer-policy.sub.html	fail	unsorted
+css/css-values/vh-interpolate-pct.html	fail	animation
+css/css-values/vh-interpolate-px.html	fail	animation
+css/css-values/vh-interpolate-vh.html	fail	animation
+css/css-values/viewport-units-scrollbars-auto-vhw-001.html	fail	unsorted
+css/css-variables/variable-external-font-face-01.html	fail	harness: a web font
+css/css-variables/variable-font-face-01.html	fail	harness: a web font
+css/css-variables/variable-font-face-02.html	fail	harness: a web font
+css/css-variables/vars-font-shorthand-001.html	fail	harness: a web font
+css/css-viewport/zoom/matrix-zoom-anim.html	fail	animation
+css/css-viewport/zoom/svg-font-relative-units.html	fail	svg in the page
+css/css-viewport/zoom/svg.html	fail	svg in the page
+css/css-viewport/zoom/translate-matrix-zoom-anim-accumulate.html	fail	animation
+css/css-viewport/zoom/translate-zoom-anim-calc.html	fail	animation
+css/css-viewport/zoom/translate-zoom-anim.html	fail	animation
+css/css-viewport/zoom/zoom-pseudo-image.html	fail	unsorted
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-007.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-009.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-015.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-017.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-019.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-021.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-023.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-025.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-027.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-029.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-031.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vlr-033.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-006.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-008.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-014.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-016.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-018.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-020.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-022.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-024.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-026.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-028.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-030.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/abs-pos-non-replaced-icb-vrl-032.xht	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/astral-bidi/adlam-anti-ref.html	fail	harness: a web font
+css/css-writing-modes/astral-bidi/cypriot-anti-ref.html	fail	harness: a web font
+css/css-writing-modes/available-size-001.html	fail	harness: a monospace face
+css/css-writing-modes/available-size-003.html	fail	harness: a monospace face
+css/css-writing-modes/available-size-005.html	fail	harness: a monospace face
+css/css-writing-modes/available-size-012.html	fail	harness: a monospace face
+css/css-writing-modes/available-size-013.html	fail	harness: a monospace face
+css/css-writing-modes/available-size-014.html	fail	harness: a monospace face
+css/css-writing-modes/available-size-017.html	fail	harness: a monospace face
+css/css-writing-modes/available-size-018.html	fail	harness: a monospace face
+css/css-writing-modes/background-size-document-root-vrl-002.html	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/background-size-document-root-vrl-004.html	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/background-size-document-root-vrl-006.html	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/background-size-document-root-vrl-008.html	fail	harness: a page or an image in a frame or object
+css/css-writing-modes/block-override-004.html	fail	harness: a web font
+css/css-writing-modes/block-override-isolate-004.html	fail	harness: a web font
+css/css-writing-modes/ch-units-vrl-007.html	fail	unsorted
+css/css-writing-modes/ch-units-vrl-008.html	fail	unsorted
+css/css-writing-modes/forms/button-appearance-native-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/button-appearance-native-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/button-appearance-none-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/button-appearance-none-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/color-input-appearance-native-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/color-input-appearance-native-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/color-input-appearance-none-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/color-input-appearance-none-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/date-input-appearance-native-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/date-input-appearance-native-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/date-input-appearance-none-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/date-input-appearance-none-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/file-input-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/file-input-vertical-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/file-input-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/meter-appearance-native-horizontal-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/meter-appearance-native-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/meter-appearance-native-sideways-lr-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/meter-appearance-native-sideways-lr.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/meter-appearance-native-vertical-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/meter-appearance-native-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-native-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-native-sideways-lr-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-native-sideways-lr.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-native-vertical-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-native-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-none-horizontal-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-none-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-none-sideways-lr-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-none-sideways-lr.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-none-vertical-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/progress-appearance-none-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-native-horizontal-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-native-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-native-sideways-lr-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-native-sideways-lr.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-native-vertical-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-native-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-none-horizontal-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-none-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-none-sideways-lr-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-none-sideways-lr.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-none-vertical-rtl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/range-input-appearance-none-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/select-appearance-native-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/select-appearance-native-vertical.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/select-appearance-none-horizontal.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/select-appearance-none-vertical-lr.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/select-appearance-none-vertical-rl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/textarea-appearance-native-vlr.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/textarea-appearance-native-vrl.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/textarea-appearance-none-vlr.optional.html	fail	harness: form controls
+css/css-writing-modes/forms/textarea-appearance-none-vrl.optional.html	fail	harness: form controls
+css/css-writing-modes/mongolian-orientation-001.html	fail	unsorted
+css/css-writing-modes/sideways-inline-002.html	fail	unsorted
+css/css-writing-modes/sizing-orthog-htb-in-vlr-003.xht	fail	text at a fraction of a pixel
+css/css-writing-modes/sizing-orthog-htb-in-vlr-009.xht	fail	text at a fraction of a pixel
+css/css-writing-modes/sizing-orthog-htb-in-vlr-015.xht	fail	text at a fraction of a pixel
+css/css-writing-modes/sizing-orthog-htb-in-vlr-021.xht	fail	text at a fraction of a pixel
+css/css-writing-modes/sizing-orthog-htb-in-vrl-003.xht	fail	text at a fraction of a pixel
+css/css-writing-modes/sizing-orthog-htb-in-vrl-009.xht	fail	text at a fraction of a pixel
+css/css-writing-modes/sizing-orthog-htb-in-vrl-015.xht	fail	text at a fraction of a pixel
+css/css-writing-modes/sizing-orthog-htb-in-vrl-021.xht	fail	text at a fraction of a pixel
+css/css-writing-modes/tcy-white-space-processing-001.html	fail	unsorted
+css/css-writing-modes/tcy-white-space-processing-003.html	fail	unsorted
+css/css-writing-modes/text-combine-upright-break-inside-001a.html	fail	unsorted
+css/css-writing-modes/text-combine-upright-compression-007.html	fail	harness: a web font
+css/css-writing-modes/text-combine-upright-line-breaking-rules-001.html	fail	harness: a web font
+css/css-writing-modes/text-combine-upright-rtl-001.html	fail	unsorted
+css/css-writing-modes/text-combine-upright-value-all-001.html	fail	harness: a web font
+css/css-writing-modes/text-combine-upright-value-all-002.html	fail	unsorted
+css/css-writing-modes/text-combine-upright-value-digits2-001.html	fail	harness: a web font
+css/css-writing-modes/text-combine-upright-value-digits3-002.html	fail	unsorted
+css/css-writing-modes/text-combine-upright-value-digits4-001.html	fail	unsorted
+css/css-writing-modes/text-orientation-mixed-vlr-100.html	fail	harness: a web font
+css/css-writing-modes/text-orientation-mixed-vrl-100.html	fail	harness: a web font
+css/css-writing-modes/text-orientation-sideways-vlr-100.html	fail	harness: a web font
+css/css-writing-modes/text-orientation-sideways-vrl-100.html	fail	harness: a web font
+css/css-writing-modes/text-orientation-upright-vlr-100.html	fail	harness: a web font
+css/css-writing-modes/text-orientation-upright-vrl-100.html	fail	harness: a web font
+css/css-writing-modes/text-shadow-sideways-001.html	fail	unsorted
+css/css-writing-modes/vertical-alignment-vlr-023.xht	fail	unsorted
+css/css-writing-modes/vertical-alignment-vlr-025.xht	fail	unsorted
+css/css-writing-modes/vertical-alignment-vrl-022.xht	fail	unsorted
+css/css-writing-modes/vertical-alignment-vrl-024.xht	fail	unsorted
+css/css-writing-modes/vertical-space-glyph-001.html	fail	harness: a web font
+css/css-writing-modes/wm-propagation-body-042.html	fail	unsorted
+css/css-writing-modes/wm-propagation-body-044.html	fail	unsorted
+css/css-writing-modes/wm-propagation-body-047.html	fail	unsorted
+css/css-writing-modes/wm-propagation-body-049.html	fail	unsorted
+css/css-writing-modes/wm-propagation-body-054.html	fail	unsorted
+css/css-writing-modes/wm-propagation-svg-root-scrollbar.svg	fail	svg in the page
+css/fill-stroke/paint-order-001.html	fail	unsorted
+css/filter-effects/animation/css-backdrop-filters-animation-blur.html	fail	animation
+css/filter-effects/animation/css-backdrop-filters-animation-brightness.html	fail	animation
+css/filter-effects/animation/css-backdrop-filters-animation-combined.html	fail	animation
+css/filter-effects/animation/css-backdrop-filters-animation-contrast.html	fail	animation
+css/filter-effects/animation/css-backdrop-filters-animation-grayscale.html	fail	animation
+css/filter-effects/animation/css-backdrop-filters-animation-hue-rotate.html	fail	animation
+css/filter-effects/animation/css-backdrop-filters-animation-invert.html	fail	animation
+css/filter-effects/animation/css-backdrop-filters-animation-opacity.html	fail	animation
+css/filter-effects/animation/css-backdrop-filters-animation-saturate.html	fail	animation
+css/filter-effects/animation/css-backdrop-filters-animation-sepia.html	fail	animation
+css/filter-effects/animation/css-filters-animation-blur.html	fail	animation
+css/filter-effects/animation/css-filters-animation-brightness.html	fail	animation
+css/filter-effects/animation/css-filters-animation-combined-001.html	fail	animation
+css/filter-effects/animation/css-filters-animation-contrast.html	fail	animation
+css/filter-effects/animation/css-filters-animation-drop-shadow.html	fail	animation
+css/filter-effects/animation/css-filters-animation-grayscale.html	fail	animation
+css/filter-effects/animation/css-filters-animation-hue-rotate.html	fail	animation
+css/filter-effects/animation/css-filters-animation-invert.html	fail	animation
+css/filter-effects/animation/css-filters-animation-opacity.html	fail	animation
+css/filter-effects/animation/css-filters-animation-saturate.html	fail	animation
+css/filter-effects/animation/css-filters-animation-sepia.html	fail	animation
+css/filter-effects/backdrop-filter-3d-transform-perspective.html	fail	unsorted
+css/filter-effects/backdrop-filter-backdrop-root-backdrop-filter.html	fail	unsorted
+css/filter-effects/backdrop-filter-backdrop-root-clip-path-2.html	fail	unsorted
+css/filter-effects/backdrop-filter-backdrop-root-clip-path.html	fail	unsorted
+css/filter-effects/backdrop-filter-backdrop-root-filter.html	fail	unsorted
+css/filter-effects/backdrop-filter-backdrop-root-mask.html	fail	unsorted
+css/filter-effects/backdrop-filter-backdrop-root-mix-blend-mode.html	fail	unsorted
+css/filter-effects/backdrop-filter-backdrop-root-opacity.html	fail	unsorted
+css/filter-effects/backdrop-filter-blur-large-value.html	fail	text at a fraction of a pixel
+css/filter-effects/backdrop-filter-nested-3d-transform-perspective.html	fail	unsorted
+css/filter-effects/backdrop-filter-nested-border-radius-clip-4.html	fail	unsorted
+css/filter-effects/backdrop-filter-nested-border-radius-clip.html	fail	unsorted
+css/filter-effects/backdrop-filter-plus-filter.html	fail	unsorted
+css/filter-effects/backdrop-filter-reference-filter.html	fail	svg in the page
+css/filter-effects/backdrop-filter-svg-displacement.html	fail	svg in the page
+css/filter-effects/backdrop-filter-svg-foreignObject.html	fail	svg in the page
+css/filter-effects/backdrop-filters-opacity.html	fail	unsorted
+css/filter-effects/drop-shadow-outsets-sample-composited-child-preserve-3d.html	fail	unsorted
+css/filter-effects/drop-shadow-outsets-sample-composited-child.html	fail	unsorted
+css/filter-effects/drop-shadow-scale.html	fail	unsorted
+css/filter-effects/drop-shadow-with-3d-transform.html	fail	unsorted
+css/filter-effects/effect-reference-feimage-001.html	fail	svg in the page
+css/filter-effects/effect-reference-feimage-002.html	fail	svg in the page
+css/filter-effects/effect-reference-feimage-004.html	fail	svg in the page
+css/filter-effects/feDropShadow-negative-deviation.svg	fail	svg in the page
+css/filter-effects/feGaussianBlur-negative-deviation.svg	fail	svg in the page
+css/filter-effects/feconvolve-region-001.html	fail	svg in the page
+css/filter-effects/feconvolve-region-002.html	fail	svg in the page
+css/filter-effects/feimage-svg-fragment.html	fail	svg in the page
+css/filter-effects/feimage-svg-root-preserveaspectratio.html	fail	svg in the page
+css/filter-effects/filter-function/filter-function-001.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-002.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-003.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-005.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-006.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-007.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-conic-gradient.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-linear-gradient.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-radial-gradient.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-repeating-conic-gradient.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-repeating-linear-gradient.html	fail	unsorted
+css/filter-effects/filter-function/filter-function-repeating-radial-gradient.html	fail	unsorted
+css/filter-effects/filter-in-3d-transformed-ancestor-child-crossing-eye-plane.html	fail	unsorted
+css/filter-effects/filter-in-3d-transformed-ancestor-child-near-eye-plane.html	fail	unsorted
+css/filter-effects/filter-outsets-clipped-by-document-edge.html	fail	unsorted
+css/filter-effects/filter-region-calc-001.html	fail	svg in the page
+css/filter-effects/filter-region-transformed-child-001.html	fail	svg in the page
+css/filter-effects/filter-region-transformed-composited-child-001.html	fail	svg in the page
+css/filter-effects/filters-drop-shadow-003.html	fail	unsorted
+css/filter-effects/fixed-pos-filter-clip-001.html	fail	unsorted
+css/filter-effects/fixed-pos-filter-clip-002.html	fail	unsorted
+css/filter-effects/svg-feimage-002.html	fail	svg in the page
+css/filter-effects/svg-relative-urls-002.html	fail	svg in the page
+css/filter-effects/will-change-blur-filter-under-clip.html	fail	unsorted
+css/mediaqueries/aspect-ratio-004.html	fail	@media
+css/mediaqueries/at-custom-media-basic.html	fail	@media
+css/mediaqueries/device-aspect-ratio-002.html	fail	@media
+css/mediaqueries/prefers-color-scheme-svg-image-normal-with-meta-dark.html	fail	svg in the page
+css/mediaqueries/scripting-print-noscript.html	fail	@media
+css/motion/offset-anchor-transform-box-fill-box-001.html	fail	motion of an svg element
+css/motion/offset-anchor-transform-box-fill-box-002.html	fail	motion of an svg element
+css/motion/offset-anchor-transform-box-fill-box-003.html	fail	motion of an svg element
+css/motion/offset-distance-001.html	fail	motion path
+css/motion/offset-distance-002.html	fail	motion path
+css/motion/offset-distance-003.html	fail	motion path
+css/motion/offset-distance-004.html	fail	motion path
+css/motion/offset-distance-005.html	fail	motion path
+css/motion/offset-distance-006.html	fail	motion path
+css/motion/offset-distance-007.html	fail	motion path
+css/motion/offset-distance-008.html	fail	motion path
+css/motion/offset-distance-009.html	fail	motion path
+css/motion/offset-path-ray-019.html	fail	motion path
+css/motion/offset-path-shape-polygon-003.html	fail	the edge of a path between pixels
+css/motion/offset-path-shape-rect-002.html	fail	motion path
+css/motion/offset-path-string-001.html	fail	motion path
+css/motion/offset-path-string-002.html	fail	motion path
+css/motion/offset-rotate-003.html	fail	motion path
+css/selectors/featureless-001.html	fail	shadow tree
+css/selectors/featureless-002.html	fail	shadow tree
+css/selectors/featureless-003.html	fail	shadow tree
+css/selectors/featureless-004.html	fail	shadow tree
+css/selectors/featureless-005.html	fail	shadow tree
+css/selectors/first-line-bidi-001.html	fail	the background of ::first-line
+css/selectors/first-line-bidi-002.html	fail	the background of ::first-line
+css/selectors/historical-xmlid.xht	fail	harness: XHTML without a doctype is read in quirks mode
+css/selectors/is-where-visited.html	fail	unsorted
+css/selectors/of-type-selectors.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
+mathml/relations/css-styling/table-width-3.html	fail	unsorted

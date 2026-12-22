@@ -886,7 +886,7 @@ fuzz-replay: $(APP_DIR)/fuzz-replay/fuzz_paint$(EXE_EXTENSION) $(APP_DIR)/fuzz-r
 
 .PHONY: fuzz fuzz-replay
 
-# The web-platform-tests reftests of the painting directories: a published score without a threshold, so not a test gate. The
+# The web-platform-tests reftests of tools/wpt/DIRS: they need a checkout, so this is no gate of `make test`. The
 # tests are fetched first (tools/wpt/fetch.sh).
 WPT_ROOT ?= third_party/wpt
 # WPT_PAGES, when set, limits a run to those tests or directories (paths under WPT_ROOT). Such a run says that it is
@@ -894,7 +894,7 @@ WPT_ROOT ?= third_party/wpt
 WPT_PAGES ?=
 WPT_RESULTS = $(BUILD_DIR)/wpt-results$(if $(WPT_PAGES),-partial).tsv
 
-check-wpt-runner: ## Prove the reftest runner finds planted wrong pictures, pages and page counts
+check-wpt-runner: ## Prove the reftest runner finds planted wrong pictures, pages, page counts, unnamed fails and stale entries
 	@python3 -B tools/wpt/wpt.py --selftest
 
 wpt-score: $(PIXEL_RENDER) check-fonts ## Score the painter on the web-platform-tests reftests (tools/wpt/fetch.sh first)
