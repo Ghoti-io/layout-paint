@@ -168,7 +168,7 @@ flatten-boundary-dropped	transform-3d-flat-ancestor-overflow	src/lower.c	  if (n
 highlight-order-reversed	highlight-order-spelling-over-grammar	src/highlight.c	return x->rank < y->rank ? -1 : 1;	return x->rank < y->rank ? 1 : -1;
 highlight-range-unmapped-bytes	highlight-custom-second-node	src/highlight.c	if (lr->glyphs[gi].cluster >= bs && lr->glyphs[gi].cluster < be) {	if (lr->glyphs[gi].cluster >= range->start && lr->glyphs[gi].cluster < range->end) {
 highlight-currentcolor-ignores-layer-below	highlight-currentcolor-takes-layer-below	src/highlight.c	if (plan->layers[i].cov[gi] && plan->layers[i].color_explicit) {	if (plan->layers[i].cov[gi]) {
-font-palette-always-dark	scheme-font-palette-normal-dark	src/colorglyph.c	base = glaypaint__dark(style) ? GLAYPAINT_PALETTE_BASE_DARK : GLAYPAINT_PALETTE_BASE_LIGHT;	base = GLAYPAINT_PALETTE_BASE_DARK;
+font-palette-normal-by-the-scheme	scheme-font-palette-normal-dark	src/colorglyph.c	int base = GLAYPAINT_PALETTE_BASE_NORMAL;	int base = glaypaint__dark(style) ? GLAYPAINT_PALETTE_BASE_DARK : GLAYPAINT_PALETTE_BASE_NORMAL;
 forced-color-not-applied	forced-colors-adjust	src/scheme.c	if (gmark_css_computed_forced_color(style, ua, property, &forced) == GMARK_CSS_OK && forced.forced) {	if (gmark_css_computed_forced_color(style, ua, property, &forced) == GMARK_CSS_OK && forced.forced && !property) {
 print-exact-ignored	print-color-adjust-exact	src/lower.c	return c->painter->print_economy && !glaypaint__is_keyword(	return c->painter->print_economy || !glaypaint__is_keyword(
 widget-picture-ignored	appearance-widget-painter	src/lower.c	*drawn = true;\n  return GLAYPAINT_OK;	*drawn = false;\n  return GLAYPAINT_OK;

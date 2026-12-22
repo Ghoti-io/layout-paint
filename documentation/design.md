@@ -819,10 +819,10 @@ All three are built from the shape waist's paths, clips, soft masks and group op
 ## 19. Color scheme, forced colors, highlights and widgets
 
 **Used color scheme.** Markup gives each element's used scheme. The painter reads it for what it draws itself: the canvas when
-neither the root nor the body gives a color (the system color `Canvas` of the root's scheme, white in the light one), the pair of a
-scrollbar whose `scrollbar-color` is `auto` (dark `#9f9f9f` on `#2c2c2c`, forced `CanvasText` on `Canvas`), and the palette of a color
-font whose `font-palette` is `normal` under a `color-scheme` that is not `normal` (the first palette the font marks for that scheme,
-as CSS Fonts 4 says a user agent should; neither pinned browser does). System colors in computed values are markup's to resolve
+neither the root nor the body gives a color (the system color `Canvas` of the root's scheme, white in the light one), and the pair of a
+scrollbar whose `scrollbar-color` is `auto` (dark `#9f9f9f` on `#2c2c2c`, forced `CanvasText` on `Canvas`). `font-palette: normal` is
+the font's default palette under any scheme, as in both pinned browsers, where CSS Fonts 4 says a user agent should take the first
+palette the font marks for the scheme (csswg-drafts issue 7783). System colors in computed values are markup's to resolve
 (its environment's palette or resolver); `GLAYPAINT_Platform::system_color` overrides the palette for what the painter draws itself.
 
 **Forced colors.** The used color of the background, borders, outline, decorations and highlights is taken from

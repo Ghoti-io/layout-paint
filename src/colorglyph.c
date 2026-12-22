@@ -156,15 +156,8 @@ static GLAYPAINT_Result named_palette(const PaletteFont * f, const GMARK_CSS_Val
       base_index = rule.base_index;
     }
   }
-  if (base == GLAYPAINT_PALETTE_BASE_NORMAL && style) {
-    /* CSS Fonts 4, `font-palette: normal`: "If the color-scheme property is set to a value other than normal, user-agents should select the
-       first light or dark palette as appropriate": the element's used scheme (a forced colors page computes `light dark`, so it is the preference's). */
-    const GMARK_CSS_Property_Id scheme = gmark_css_registry_find_property(t->h.painter->registry, "color-scheme", 12);
-    const GMARK_CSS_Value * cs = scheme ? gmark_css_computed_root(style, scheme) : NULL;
-    if (cs && !glaypaint__is_keyword(cs, "normal")) {
-      base = glaypaint__dark(style) ? GLAYPAINT_PALETTE_BASE_DARK : GLAYPAINT_PALETTE_BASE_LIGHT;
-    }
-  }
+  /* CSS Fonts 4, `font-palette: normal`: "If the color-scheme property is set to a value other than normal, user-agents should select the
+     first light or dark palette as appropriate". Neither pinned browser does (csswg-drafts issue 7783, open): it is the font's default one. */
   chosen = palette_index(f->face, f->palettes, base, base_index);
   for (size_t e = 0; e < f->entries; e++) {
     GFNT_Color c;

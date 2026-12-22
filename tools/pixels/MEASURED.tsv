@@ -801,7 +801,7 @@ ruby-paint-order-later-text	204	1800	64000	0
 ruby-text	0	0	36000	0
 scheme-dark-canvas-ref	0	0	30000	0
 scheme-dark-explicit-root-ref	0	0	30000	0
-scheme-font-palette-normal-dark-ref	0	0	24000	0
+scheme-font-palette-normal-dark	0	0	24000	0
 scheme-light-dark-function	0	0	30000	0
 scheme-light-forced-by-element	0	0	30000	0
 scroll-abspos-contained	0	0	40000	0

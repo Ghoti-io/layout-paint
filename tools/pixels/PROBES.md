@@ -765,7 +765,7 @@ Measured in the pinned Chromium and Firefox with `record.py` (the cases `highlig
   cannot be made to appear in a screenshot, so those cases are analytic, with spans for the reference.
 * **`currentColor` in a highlight.** Chromium takes the color of the layer below, as the draft says; Firefox keeps the element's own.
 * **`font-palette: normal` and the scheme.** Neither browser chooses a dark or light palette for `normal` under `color-scheme: dark`,
-  where the draft says a user agent should; the painter does, and `scheme-font-palette-normal-dark` is analytic.
+  where the draft says a user agent should; the painter follows them (`scheme-font-palette-normal-dark`).
 * **Cells.** At `line-height: 1` and an Ahem em box both browsers cover exactly the glyph cells; a highlight's cross extent in the
   painter is the line box (what the draft allows, and what Chromium does at a taller line).
 
