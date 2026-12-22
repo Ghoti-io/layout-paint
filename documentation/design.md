@@ -260,15 +260,16 @@ reorders: stacking is layout's, tested there.
   (Firefox: always the outer). In a border with a round corner the outer band's tone fills the whole width and the inner band
   is drawn over it, so that nothing shows through between them along the curve. A side of one device pixel is drawn in the border's own color, as in both. `dotted` and `dashed` follow Chromium's layout
   (`src/dash.c`; `tools/pixels/PROBES.md`, section 10): a dash is `3w` under a gap of `2w` for a width under 3 device
-  pixels and `2w` under `w` from 3 up, the gap changed so that whole dashes fill the side, and a side no longer than two
-  dashes is solid; a dot is a disc as wide as the border, centered half a width from each end, and under 3 pixels a
-  square on whole pixels; two sides alike in style and color run to the corner and its dot or dash is drawn twice; a
+  pixels and `2w` under `w` from 3 up, the gap changed so that whole dashes fill the side, a side no longer than two
+  dashes is solid, and one with no room for a whole gap has two dashes and a gap shorter in proportion; a dot is a disc as wide as the border,
+  centered half a width from each end, and up to 3 pixels a square on whole pixels (`glaypaint__dash_square_dot()`); two sides alike in style and color run to the corner and its dot or dash is drawn twice; a
   border with a radius is one closed line down its middle, laid out as a whole whatever the colors of the sides are, and
   clipped to each side's wedge. The line is measured as Chromium measures it (`closed_line()`: half of each side's width in from the
   edge in whole pixels, its curves along chords), since a pixel decides between two counts of dashes. Each side has the
-  pattern of its own width along it, cut to the border's band; a side between two square corners is a line of its own. The marks
+  pattern of its own width along it, cut to the border's band; a side is a line of its own where the border's inner edge is square at both of its ends
+  (`line_curved()`), which it is at a square corner and at one whose radii are not more than the border is wide, and the outer curve cuts it. The marks
   agree with Firefox only along a straight side, so these cases are `TEXTINK` against Chromium.
-* **Radii.** Eight radii from the longhands (physical or logical), percentages of the border box, and the scaling of
+* **Radii.** Eight radii from the longhands (physical or logical), percentages of the border box as laid out (not as snapped to device pixels), and the scaling of
   CSS Backgrounds 3, 5.5 when curves would overlap.
 * **Partial borders.** `border-limit` and `border-*-clip` (CSS Borders 4, "not ready for implementation", read here from its
   own examples) are drawn by cutting the border: a run of sides alike in style and color is one path, the union of the
@@ -284,7 +285,7 @@ reorders: stacking is layout's, tested there.
   flattened to 1/256 pixel. Concave corners also scale the radii so that two opposite ones do not overlap (the hull test of
   the draft). Backgrounds, borders (`solid` and `double`), outlines and the overflow clip follow it. Dots and dashes
   are laid along the contour down the middle of the border; a dashed contour starts with a gap, has dashes half a pixel
-  longer than a straight side's and is stroked at twice the width, and the stroke is cut to the border's area (fitted to
+  longer than a straight side's and is stroked at 2.2 times the width, and the stroke is cut to the border's area (fitted to
   Chromium, PROBES section 10). Partial borders cut a shaped box exactly as a round one: the corner areas are the radii's
   (`border-limit`, "as defined by the border radii") and the parts are measured along the side.
   `background-clip: border-area` takes the shaped border too, and cuts an image layer to it as `text` cuts to the glyphs.

@@ -127,7 +127,10 @@ border-corner-square	85	8336	50000	108
 border-currentcolor	3	12	40000	1
 border-dashed-one-side-ellipse	255	366	7500	-
 border-dashed-part-round	255	7593	72600	-
+border-dashed-percent-radius	255	14130	164025	-
 border-dashed-radius	204	1172	40000	-
+border-dashed-radius-within-width	255	71015	702576	-
+border-dashed-short	255	6310	216820	-
 border-dashed-thin	255	1164	40000	-
 border-dashed-transform	204	1379	40000	-
 border-dashed-uniform	204	1604	40000	-
@@ -137,6 +140,8 @@ border-dotted-alpha	29	1838	40000	1
 border-dotted-dashed-mixed	255	813	40000	-
 border-dotted-dpr2	204	2270	40000	-
 border-dotted-radius	204	1256	40000	-
+border-dotted-radius-within-width	255	23022	175644	-
+border-dotted-short	255	6006	196236	-
 border-dotted-thin	255	636	40000	-
 border-dotted-thin-round	255	1116	44000	-
 border-dotted-transform	116	528	40000	209

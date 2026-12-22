@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dashed-percent-radius</title>
+<meta name="spec" content="css-backgrounds-3 §border-style, §border-radius">
+<meta name="assert" content="A radius in percent is of the box as laid out: 71 by 55 pixels are 106.5 by 82.5 device pixels, whose half radii leave half a pixel of straight line in the box drawn 107 by 83, and the dashes run on along it.">
+<meta name="pixel-dpr" content="1.5">
+<meta name="pixel-viewport" content="450 162">
+<style>
+body { margin: 0; }
+i { position: absolute; box-sizing: border-box; border-color: #000; }
+</style>
+<i style="left:10px;top:10px;width:73px;height:54px;border:3px dashed #000;border-radius:50%"></i>
+<i style="left:98px;top:10px;width:70px;height:56px;border:4px dashed #000;border-radius:50%"></i>
+<i style="left:186px;top:10px;width:71px;height:55px;border:5px dashed #000;border-radius:50%"></i>
+<i style="left:274px;top:10px;width:72px;height:54px;border:6px dashed #000;border-radius:50%"></i>
+<i style="left:362px;top:10px;width:73px;height:56px;border:7px dashed #000;border-radius:50%"></i>
+<i style="left:10px;top:86px;width:70px;height:55px;border:8px dashed #000;border-radius:50%"></i>
+<i style="left:98px;top:86px;width:71px;height:54px;border:9px dashed #000;border-radius:50%"></i>
+<i style="left:186px;top:86px;width:72px;height:56px;border:10px dashed #000;border-radius:50%"></i>

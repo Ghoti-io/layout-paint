@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dotted-radius-within-width</title>
+<meta name="spec" content="css-backgrounds-3 §border-style, §border-radius">
+<meta name="assert" content="Dotted borders with corners whose radius is not more than the border is wide: a side between two such corners is a line of its own, with a dot at each end that the outer curve cuts, and the closed line along the other corners is cut along the diagonal beside it.">
+<meta name="pixel-dpr" content="1">
+<meta name="pixel-viewport" content="574 306">
+<style>
+body { margin: 0; }
+i { position: absolute; box-sizing: border-box; border-color: #000; }
+</style>
+<i style="left:10px;top:10px;width:80px;height:60px;border:5px dotted #000;border-radius:5px"></i>
+<i style="left:104px;top:10px;width:80px;height:60px;border:5px dotted #000;border-radius:5px 20px 20px 20px"></i>
+<i style="left:198px;top:10px;width:80px;height:60px;border:5px dotted #000;border-radius:20px 5px 20px 20px"></i>
+<i style="left:292px;top:10px;width:80px;height:60px;border:5px dotted #000;border-radius:5px 5px 20px 20px"></i>
+<i style="left:386px;top:10px;width:80px;height:60px;border:5px dotted #000;border-radius:20px 5px 5px 5px"></i>
+<i style="left:480px;top:10px;width:80px;height:60px;border:5px dotted #000;border-radius:0 5px 20px 5px"></i>
+<i style="left:10px;top:84px;width:80px;height:60px;border:5px dotted #000;border-radius:0 5px 0 5px"></i>
+<i style="left:104px;top:84px;width:80px;height:60px;border:5px dotted #000;border-radius:5px 0 0 0"></i>
+<i style="left:198px;top:84px;width:80px;height:60px;border:5px dotted #000;border-radius:0 20px 0 20px"></i>
+<i style="left:292px;top:84px;width:80px;height:60px;border:5px dotted #000;border-radius:20px 0 0 0"></i>
+<i style="left:386px;top:84px;width:80px;height:60px;border:8px dotted #000;border-radius:8px"></i>
+<i style="left:480px;top:84px;width:80px;height:60px;border:8px dotted #000;border-radius:8px 20px 20px 20px"></i>
+<i style="left:10px;top:158px;width:80px;height:60px;border:8px dotted #000;border-radius:20px 8px 20px 20px"></i>
+<i style="left:104px;top:158px;width:80px;height:60px;border:8px dotted #000;border-radius:20px 8px 8px 20px"></i>
+<i style="left:198px;top:158px;width:80px;height:60px;border:8px dotted #000;border-radius:8px 8px 20px 20px"></i>
+<i style="left:292px;top:158px;width:80px;height:60px;border:8px dotted #000;border-radius:20px 8px 8px 8px"></i>
+<i style="left:386px;top:158px;width:80px;height:60px;border:8px dotted #000;border-radius:0 8px 20px 8px"></i>
+<i style="left:480px;top:158px;width:80px;height:60px;border:8px dotted #000;border-radius:0 8px 0 8px"></i>
+<i style="left:10px;top:232px;width:80px;height:60px;border:8px dotted #000;border-radius:8px 0 0 0"></i>
+<i style="left:104px;top:232px;width:80px;height:60px;border:8px dotted #000;border-radius:0 20px 0 20px"></i>
+<i style="left:198px;top:232px;width:80px;height:60px;border:8px dotted #000;border-radius:20px 0 0 0"></i>

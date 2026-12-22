@@ -51,11 +51,13 @@ typedef struct GLAYPAINT_DashPlan {
  * as the border and its centers are about two widths apart; a dash is twice the width (three times under 3 device pixels)
  * and its gap is the width (twice under 3). The gap is then stretched or shrunk so that a whole number of dashes fills the
  * line exactly: of the count that fits and one more, the one whose gap is nearer the wanted gap wins, and a tie takes the
- * smaller gap. A line no longer than two dashes is solid.
+ * smaller gap. A line no longer than two dashes is solid. One with room for two dashes but not for the whole gap has the
+ * dashes and the gap shorter in proportion. Round dots end a hundredth of a pixel short of fitting for every gap. An open line of them has one
+ * dot, at its start, where its length is under the width, and is solid with round ends where it is just the width.
  *
  * Dots of 3 device pixels or less are square, as wide as the border and as far apart as they are wide, and are measured along the
- * whole length of the line, from one end of it to the other (`square` is then set). Along a closed line they keep that distance and
- * are not fitted to it.
+ * whole length of the line, from one end of it to the other (`square` is then set, and glaypaint__dash_square_dot() says where each
+ * is on an open line). Along a closed line they keep that distance and are not fitted to it.
  *
  * @param dotted Dots, not dashes.
  * @param width The border's width in device pixels, positive.
@@ -63,8 +65,23 @@ typedef struct GLAYPAINT_DashPlan {
  *   first and the last.
  * @param closed The line is a closed path (a border along a radius): as many gaps as dashes, not one fewer.
  */
-bool glaypaint__dash_square(bool dotted, double width);
 GLAYPAINT_DashPlan glaypaint__dash_plan(bool dotted, double width, double length, bool closed);
+
+/** @brief Whether a border side is of square dots: dotted, and 3 device pixels thick or less. */
+bool glaypaint__dash_square(bool dotted, double width);
+
+/**
+ * @brief Where square dot `k` of an open line is. Every dot is on whole pixels, and there is one at either end. The gaps are as wide as
+ *   the dots, but the first and the last, which share what the length has over or misses.
+ *
+ * @param width The border's width: 1, 2 or 3 device pixels.
+ * @param length The length of the line in whole device pixels, over two widths.
+ * @param k Which dot, from 0.
+ * @param[out] at Where it starts.
+ * @param[out] size How long it is.
+ * @return Whether there is such a dot.
+ */
+bool glaypaint__dash_square_dot(double width, double length, size_t k, double * at, double * size);
 
 /**
  * @brief The length of a round corner's quarter ellipse along chords whose middles are within `tolerance` of the curve on either

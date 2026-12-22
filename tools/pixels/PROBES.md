@@ -278,16 +278,17 @@ cases of that name:
 
 * **Dashes.** A dash is `3w` long under a gap of `2w` for a width under 3 device pixels, and `2w` under `w` from 3 up. The gap is then changed so that a whole number fills the side: of the count that fits and the next one
   up, the one whose gap is nearer the wanted gap (a tie goes to the larger count). A side no longer than two dashes is
-  solid. A dash starts flush at both ends of the side's whole outer length, down the middle of its own band: a 10 px
+  solid. One longer than that, but not by a whole gap, has two dashes and the gap between them, all three shorter in proportion. A dash starts flush at both ends of the side's whole outer length, down the middle of its own band: a 10 px
   dashed side of 120 has 4 dashes under gaps of 13.33, and one of 80 has 3.
 * **Dots.** A dot is a disc as wide as the border, the first and the last centered half a width from the side's ends, and
   the wanted distance between centers is two widths; the count of intervals is the one of the two nearest that gives
-  the period nearer two widths (110 gives 6 intervals, 18.33 apart; 70 gives 4, 17.5).
-* **Dots of 1 and 2 device pixels** are not discs: they are squares of `w` set on whole pixels (no anti-aliasing),
-  with a dash of `w` and a gap of `w` fitted to the whole outer length of the side like a dash, each dash at the
-  floor of its position (1 px on 62: dots at 13, 15, 17, ...; 2 px on 64: at 100, 103, 107, 111, ...). At 3 px Chromium sets
-  its squares one pixel in from each end and 6 apart, and then 7 apart at the last; that is not reproduced, the painter
-  sets them as it does 1 and 2 px, and no case holds a 3 px dotted side.
+  the period nearer two widths (110 gives 6 intervals, 18.33 apart; 70 gives 4, 17.5), less 0.01 px. Where the two would be less than a
+  width apart there is one dot, at the side's start; where they are just a width apart the side is solid with round ends.
+* **Dots of 1 to 3 device pixels** are not discs: they are squares of `w` set on whole pixels (no anti-aliasing), one flush at each end of
+  the side's whole outer length and the others `w` apart. The count is the one that fits best, and what the length has over or misses is
+  shared by the first and the last gap, the first taking the odd pixel. At 3 px, where that would be 3 px missing (half a period), there is one dot
+  fewer instead and the two at the ends are 4 px long. Swept over every length to 120 px at ratios of 1, 1.5 and 2. On a side
+  shorter than two widths Chromium's squares reach past the end of the box; the painter fills the side, and no case holds one.
 * **Corners.** Sides of the same style and color are not wedged at the corners: both sides run to the corner and the
   corner dot or dash is drawn twice (it has more ink, which confirms it). Sides that differ in style or color meet at
   the miter as any other border.
@@ -299,12 +300,22 @@ cases of that name:
   whole is rounded down; a dash falls where it does along those chords. So a 70 px box, 8 px dashed under a radius of 16, has
   a line of 226 and not 227.4, which is 9 dashes and not 10. The gap is then fitted as on a straight side.
   Round dots are 0.01 px closer than that; dots of 1 to 3 px are not fitted, but are one width apart as far as the line goes.
+  The last dash and the first are one, joined where the line starts, which shows where that is a square corner.
 * **Sides of unlike colors along a radius** are the same line: with sides of one width it differs from a border of one color
   only in the pixels the miter crosses (Firefox's own layout does not depend on the colors either). A side of another color or width is cut at the miter. Of several widths each side has the dash, the gap and the count of its own width
   along the whole line, and what it draws is cut to the band between the border's two curves: a dash fills the band where it grows
   wider round a corner, and beside a side of no width it thins out with the curve.
 * **Some corners round.** A side between two square corners is laid out as one of a square border; the others belong to the closed line. Two sides
-  of one color and style are not cut at a square corner.
+  of one color and style are not cut at a square corner, unless one belongs to the closed line and the other does not: the closed line is then cut
+  along the diagonal.
+* **A radius no more than the border is wide.** The inner edge has a square corner there, and a side between two such corners is laid out as one of
+  a square border too, cut by the outer curve (recorded for widths of 1 to 10 px at 1, 1.5 and 2, with one to four such corners).
+* **Where the line is not down the middle of the band** (an odd width, unlike widths, or a corner whose inner edge is square), it is stroked 2.2 times
+  as wide as the side and cut to the border's area. How such a stroke folds over itself inside a curve tighter than half its width is
+  Chromium's own (a radius of 14 by 6 px under a border of 8 px and more: up to 580 pixels of a 160 by 120 px box); the painter draws the stroke's whole
+  area there, and no case holds one.
+* **A radius in percent** is of the box as laid out, not as moved to whole pixels, in both browsers: a box of 71 px at 1.5 is drawn 107 px wide, half its
+  width as a radius is 53.25 px, and the half pixel between the curves is part of the line.
 * **A translucent color** is composited once for the whole border: where two dots or dashes overlap (at a corner) the color
   of one shows, not the color twice over (`border-dotted-alpha`, the corner dot has the color of the others); an opaque color
   shows only the double anti-aliasing there. The area `background-clip: border-area` clips to is the same one shape: the
@@ -337,7 +348,7 @@ cases of that name:
   lays dashes and rounded borders out differently. `MEASURED.tsv` has how far apart the two are per case.
 
 **Shaped corners.** Chromium strokes the middle contour with dashes of the whole path, cut to the border area. Swept
-against its pictures (bevel, scoop, notch): the pattern starts with the gap, the stroke is twice the width, and a dash is
+against its pictures (bevel, scoop, notch): the pattern starts with the gap, the stroke is 2.2 times the width, and a dash is
 about half a pixel longer than the straight side's (gap as much shorter). Dots need none of this. A dashed *outline* on a
 beveled box starts about 2 px further along the contour in Chromium than the same rule gives here (w = 6); the draft gives
 no phase, so no outline case is kept.
@@ -955,4 +966,5 @@ no outer shadow in Chromium.
 Chromium also cuts the row's background so behind such a cell; Firefox and the painter do not, since that background is under the borders.
 
 **Not in the cases.** At a ratio of 1.5 a border one device pixel wide is 42/64 px in layout's units, so an edge that lies on half a device pixel in
-Chromium, which lays out in device pixels, can fall just short of it here and round the other way.
+both browsers can fall just short of it here and round the other way. It is not a matter of tables: of 45 nests, stacks and flex containers of boxes with
+solid borders of 1 to 3 px, whole pixels in every other length, 30 have an edge one device pixel off at 1.5, and none at 1 or 2.

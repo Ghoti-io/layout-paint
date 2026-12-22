@@ -52,9 +52,18 @@ GLAYPAINT_DashPlan glaypaint__dash_plan(bool dotted, double width, double length
     dash = width * (width >= 3 ? 2.0 : 3.0);
     gap = width * (width >= 3 ? 1.0 : 2.0);
   }
-  if (length <= (dotted ? width : dash) * 2) {
+  if (dotted && !closed && length < width - 1.0e-9) { /* one dot, where the line starts */
+    plan.gap = 2 * width;
+    return plan;
+  }
+  if (dotted && !closed ? length <= width + 1.0e-9 : length <= (dotted ? width : dash) * 2 || (plan.square && dash > 2 && length < 8)) {
     plan.square = false;
     plan.solid = true;
+    return plan;
+  }
+  if (!plan.square && !dotted && !closed && length < 2 * dash + gap) { /* two dashes and the gap between them, all as much shorter */
+    plan.dash = dash * length / (2 * dash + gap);
+    plan.gap = gap * length / (2 * dash + gap);
     return plan;
   }
   {
@@ -70,7 +79,25 @@ GLAYPAINT_DashPlan glaypaint__dash_plan(bool dotted, double width, double length
     plan.dash = dash;
     plan.gap = more_gap <= 0 || d_fit < d_more ? fit_gap : more_gap;
   }
+  if (dotted) {
+    plan.gap -= 0.01; /* the pinned Chromium's, seen in how far apart the dots are */
+  }
   return plan;
+}
+
+bool glaypaint__dash_square_dot(double width, double length, size_t k, double * at, double * size) {
+  /* So many gaps as wide as a dot is as fits best, and what is over or missing shared by the first and the last of them. */
+  const double period = 2 * width, free = length - width;
+  double gaps = gmath_floor(free / period + 0.5), over = free - gaps * period, first;
+  *size = width;
+  if (width > 2 && over <= -width) { /* half a period off, at three pixels: the dots at both ends are a pixel longer as well */
+    gaps--;
+    *size = k == 0 || (double)k == gaps ? width + 1 : width;
+    over = 2;
+  }
+  first = over < 0 ? gmath_floor(over / 2) : gmath_ceil(over / 2);
+  *at = k == 0 ? 0 : (double)k == gaps ? length - *size : (double)k * period + first;
+  return (double)k <= gaps;
 }
 
 /** The point of a quarter ellipse with these radii at `t`, as a rational quadratic: from the end of the vertical radius to that of the horizontal one. */
