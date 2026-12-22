@@ -27,6 +27,7 @@
  * - repaint: a page changed and laid out again, painted by the same painter into the same store, gives the list a page built
  *   changed from the start gives, and not the list of before;
  * - angles past the range: an infinite or enormous angle gives the list 0deg gives;
+ * - runs of a line: text of one face, size and color paints the list it paints as one run, in however many boxes it is;
  * - the caller's locale: a page paints the same list where the decimal point of printf() is a comma, though numbers are written into CSS and SVG
  *   on the way;
  * - limits: each field of GLAYPAINT_Limits, and the step limit of a filter list, holds at its bound: the smallest value a page
@@ -240,6 +241,36 @@ static void angles_past_the_range(void) {
       r = paint_once(html, NULL, NULL, &hash);
       CHECK(r == GLAYPAINT_OK && hash == zero, "angle form %zu at %s: result %d, or not the list of 0deg", i, past[k], (int)r);
     }
+  }
+}
+
+/* ---- runs of one line ---- */
+
+/* Text of one face, size and color is one shape, however many boxes it is in: letters that join across them have no seam. What is drawn between
+   two runs is still drawn between them. */
+static void runs_of_a_line(void) {
+  static const struct {
+    const char * name, * whole, * parts;
+    bool same;
+  } lines[] = {
+      {"a span", "<p>XXXX", "<p>XX<span>XX</span>", true},
+      {"two boxes in each other", "<p>XXXX", "<p>X<b style=\"font-weight:400\"><i style=\"font-style:normal\">X</i>X</b>X", true},
+      {"a translucent color", "<p style=\"color:#0008\">XXXX", "<p style=\"color:#0008\">XX<span>XX</span>", true},
+      {"a turned line", "<p style=\"transform:matrix(0,1,-1,0,0,0)\">XXXX", "<p style=\"transform:matrix(0,1,-1,0,0,0)\">XX<span>XX</span>", true},
+      {"another color", "<p>XXXX", "<p>XX<span style=\"color:#00d\">XX</span>", false},
+      {"another size", "<p>XXXX", "<p>XX<span style=\"font-size:20px\">XX</span>", false},
+      {"a line over the first run", "<p>XXXX", "<p><s>XX</s>XX", false},
+      /* The second run's shadow lies over the first run and under the second. */
+      {"a shadow between two runs", "<p style=\"text-shadow:-5px 0 #d00\">XX<span>XX</span>", "<p style=\"text-shadow:-5px 0 #d00\">XXXX", false},
+  };
+  for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
+    char html[1024];
+    uint64_t whole = 0, parts = 1;
+    snprintf(html, sizeof html, HEAD "%s", lines[i].whole);
+    CHECK(paint_once(html, NULL, NULL, &whole) == GLAYPAINT_OK, "%s: the whole line is not painted", lines[i].name);
+    snprintf(html, sizeof html, HEAD "%s", lines[i].parts);
+    CHECK(paint_once(html, NULL, NULL, &parts) == GLAYPAINT_OK, "%s: the line in parts is not painted", lines[i].name);
+    CHECK((whole == parts) == lines[i].same, "%s: the two lists are %s", lines[i].name, lines[i].same ? "not one" : "one");
   }
 }
 
@@ -484,6 +515,7 @@ int main(int argc, char ** argv) {
   load_fonts(argv[1], argv[2]);
   determinism_and_repaint();
   angles_past_the_range();
+  runs_of_a_line();
   the_locale_of_the_caller();
   limits_hold();
   allocation_failure();

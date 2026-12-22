@@ -435,6 +435,9 @@ their clusters, the run's rectangle and the style of the box that owns it) and d
   turn or a skew has moved (vertical text, synthetic oblique) is drawn through the chain's map composed with that turn.
 * **Hinting.** Glyph outlines are given to the scene with its automatic light hinting, which both pinned browsers apply
   to a font with no hinting instructions of its own; `text-rendering: geometricPrecision` asks for none.
+* **One shape.** Runs that follow each other in a line and are of one face, size, color and place in the chain are filled as one
+  glyph run, unless something is drawn between them: their edges are then covered once, and letters that join from one box to the next
+  (Arabic with a `span` in the word) have no seam where they overlap.
 * **Color.** The fill is `-webkit-text-fill-color`, whose initial value is `currentcolor`. Any form of color is
   read (section 4).
 * **Synthesis.** When the font match has no bold (or no italic) face for the weight (or style) the box asks for, the glyphs

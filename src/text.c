@@ -209,6 +209,7 @@ void glaypaint__text_end(GLAYPAINT_Text * t) {
   }
   mem_free(t, t->faces);
   mem_free(t, t->taken);
+  mem_free(t, t->waiting.glyphs);
   mem_free(t, t);
 }
 
@@ -511,6 +512,103 @@ static GLAYPAINT_Result morphed_run(GLAYPAINT_Text * t, const TextFace * face, d
 }
 
 /** One run of glyphs of one scale, filled (and stroked, for a synthetic bold) in `rgba`. */
+/** Fill `count` glyphs in one solid color. */
+static GLAYPAINT_Result fill_glyphs(GLAYPAINT_Text * t, const GSHSCENE_Resource * face, double size, uint32_t hint, const GSHSCENE_Glyph * glyphs,
+    size_t count, TAff map, const double rgba[4]) {
+  GSHSCENE_Glyph_Run run;
+  const GSHSCENE_Resource * res = NULL;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map m = taff_map(map);
+  GSHSCENE_Result s;
+  GLAYPAINT_Result r;
+  memset(&run, 0, sizeof run);
+  run.source = GSHSCENE_GLYPHS_FROM_FONT;
+  run.face = face;
+  run.size = size;
+  run.hint_mode = hint;
+  run.glyph_count = count;
+  run.glyphs = glyphs;
+  if ((s = gshscene_store_intern_glyph_run(t->h.store, &run, &res)) != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  paint_of(t->h.painter, rgba, &paint);
+  if ((r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
+    r = from_scene(gshscene_list_fill(t->h.list, res, &m, GSHGEOM_FILL_NONZERO, &paint, 0, 0.0));
+  }
+  gshscene_resource_release(res);
+  return r;
+}
+
+GLAYPAINT_Result glaypaint__text_settle(GLAYPAINT_Text * t) {
+  size_t count;
+  if (!t || !t->waiting.count) {
+    return GLAYPAINT_OK;
+  }
+  count = t->waiting.count;
+  t->waiting.count = 0; /* counting the item settles, and there is nothing then */
+  return fill_glyphs(t, t->waiting.face, t->waiting.size, t->waiting.hint, t->waiting.glyphs, count, t->waiting.map, t->waiting.rgba);
+}
+
+GLAYPAINT_Result glaypaint__text_settle_before(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
+  if (item->kind == GLAY_PAINT_DECORATIONS || (item->kind == GLAY_PAINT_TEXT && t && item->fragment == t->waiting.line)) {
+    return t ? glaypaint__text_settle_at(t, item->node) : GLAYPAINT_OK;
+  }
+  return glaypaint__text_settle(t);
+}
+
+GLAYPAINT_Result glaypaint__text_settle_at(GLAYPAINT_Text * t, size_t node) {
+  return t && t->waiting.count && t->waiting.node != node ? glaypaint__text_settle(t) : GLAYPAINT_OK;
+}
+
+/** Add glyphs to the fill that waits where they are of the same face, size, color and place, else draw that one and let these wait. */
+static GLAYPAINT_Result wait_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count, TAff map,
+    const double rgba[4], const TextGlyphs * g) {
+  TextWaiting * w = &t->waiting;
+  const double det = map.a * map.d - map.b * map.c;
+  double dx = 0, dy = 0;
+  GLAYPAINT_Result r;
+  if (w->count && w->face == face->resource && w->size == size && w->hint == g->hint && w->node == g->node && w->line == g->line &&
+      !memcmp(w->rgba, rgba, sizeof w->rgba) && w->map.a == map.a && w->map.b == map.b && w->map.c == map.c && w->map.d == map.d && det != 0) {
+    const double ex = map.e - w->map.e, ey = map.f - w->map.f;
+    dx = (map.d * ex - map.c * ey) / det;
+    dy = (map.a * ey - map.b * ex) / det;
+  }
+  else {
+    if ((r = glaypaint__text_settle(t)) != GLAYPAINT_OK || (r = t->h.activate(t->h.user, g->node)) != GLAYPAINT_OK) {
+      return r;
+    }
+    w->face = face->resource;
+    w->size = size;
+    w->hint = g->hint;
+    w->node = g->node;
+    w->line = g->line;
+    w->map = map;
+    memcpy(w->rgba, rgba, sizeof w->rgba);
+  }
+  if (count > w->cap - w->count) {
+    size_t cap = w->cap ? w->cap : 32;
+    GSHSCENE_Glyph * more;
+    while (cap - w->count < count) {
+      if (cap > SIZE_MAX / 2 / sizeof *more) {
+        return GLAYPAINT_ERR_LIMIT;
+      }
+      cap *= 2;
+    }
+    if (!(more = mem_realloc(t, w->glyphs, cap * sizeof *more))) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    w->glyphs = more;
+    w->cap = cap;
+  }
+  for (size_t i = 0; i < count; i++) {
+    w->glyphs[w->count] = glyphs[i];
+    w->glyphs[w->count].x += dx;
+    w->glyphs[w->count].y += dy;
+    w->count++;
+  }
+  return GLAYPAINT_OK;
+}
+
 static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count,
     TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints) {
   GSHSCENE_Glyph_Run run;
@@ -527,6 +625,9 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
   bool filled;
   if (!(size > 0) || !(size - size == 0.0)) {
     return GLAYPAINT_OK; /* text of no size (`font-size: 0`, an initial letter of it) has no ink */
+  }
+  if (t->join_on && !bold && !t->shadow_on && !t->measure_on && !paints->active) {
+    return wait_run(t, face, size, glyphs, count, map, rgba, g);
   }
   memset(&run, 0, sizeof run);
   run.source = GSHSCENE_GLYPHS_FROM_FONT;
@@ -1087,6 +1188,9 @@ static GLAYPAINT_Result shadow_blur_begin(GLAYPAINT_Text * t, size_t node, doubl
   }
   if (b->skew) {
     GSHSCENE_List * content = NULL;
+    if ((r = glaypaint__text_settle(t)) != GLAYPAINT_OK) {
+      return r;
+    }
     if (gshscene_list_create(NULL, NULL, t->h.store, &content) != GSHSCENE_OK) {
       return GLAYPAINT_ERR_OOM;
     }
@@ -1166,6 +1270,9 @@ static GLAYPAINT_Result silhouette(GLAYPAINT_Text * t, const GLAY_PaintItem * it
   GSHSCENE_Mask m;
   GSHSCENE_Result sr;
   GLAYPAINT_Result r;
+  if ((r = glaypaint__text_settle(t)) != GLAYPAINT_OK) {
+    return r;
+  }
   if (gshscene_list_create(NULL, NULL, t->h.store, &content) != GSHSCENE_OK) {
     return GLAYPAINT_ERR_OOM;
   }
@@ -1428,7 +1535,9 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
     else if (r == GLAYPAINT_OK) {
       r = glaypaint__decor_draw(t, item, run, &g, false);
       if (r == GLAYPAINT_OK) {
+        t->join_on = !t->mask_on;
         r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+        t->join_on = false;
       }
       if (r == GLAYPAINT_OK) {
         r = glaypaint__marks_emphasis(t, item, run, &g);

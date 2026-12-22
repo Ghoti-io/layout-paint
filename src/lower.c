@@ -308,7 +308,12 @@ static GLAYPAINT_Result refuse(Ctx * c, const char * property, const char * owne
 /* Scene emission                                                                                                     */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
+/** Count an item that is about to be drawn; a run of text that waits for the next is drawn before it. */
 static GLAYPAINT_Result count_item(Ctx * c) {
+  GLAYPAINT_Result r = glaypaint__text_settle(c->text);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
   if (++c->items_made > c->painter->limits.max_items) {
     return GLAYPAINT_ERR_LIMIT;
   }
@@ -962,6 +967,9 @@ static GLAYPAINT_Result activate(Ctx * c, size_t node) {
   size_t b = c->is_clip[node] ? node : c->clip_parent[node]; /* 0: no clip */
   size_t db = c->clip_depth[node], da = c->open_count, pending = 0;
   GLAYPAINT_Result r;
+  if ((r = glaypaint__text_settle_at(c->text, node)) != GLAYPAINT_OK) {
+    return r;
+  }
   while (db > da) {
     c->pending[pending++] = b;
     b = c->clip_parent[b];
@@ -5083,7 +5091,8 @@ static GLAYPAINT_Result text_measure(void * user, const GLAY_Box * box, const vo
 }
 
 static GLAYPAINT_Result text_activate(void * user, size_t node) {
-  return activate((Ctx *)user, node);
+  GLAYPAINT_Result r = glaypaint__text_settle(((Ctx *)user)->text);
+  return r != GLAYPAINT_OK ? r : activate((Ctx *)user, node);
 }
 
 static void text_node_map(void * user, size_t node, double m[6]) {
@@ -5814,6 +5823,9 @@ static GLAYPAINT_Result walk(Ctx * c) {
   }
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    if ((r = glaypaint__text_settle_before(c->text, it)) != GLAYPAINT_OK) {
+      return r;
+    }
     if (hidden) {
       if (it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) {
         hidden++;
@@ -5960,6 +5972,9 @@ static GLAYPAINT_Result walk(Ctx * c) {
     if (r != GLAYPAINT_OK) {
       return r;
     }
+  }
+  if ((r = glaypaint__text_settle(c->text)) != GLAYPAINT_OK) {
+    return r;
   }
   /* A plane whose owner's end the list did not have (a list that ends inside it) is drawn here, and the device's plane is the last. */
   for (size_t i = 1; i < c->plane_count; i++) {

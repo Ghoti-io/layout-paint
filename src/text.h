@@ -81,6 +81,16 @@ typedef struct GLAYPAINT_Text GLAYPAINT_Text;
 /** The scene list the text is drawn into from now on (the walker draws the planes of a 3D rendering context into lists of their own). */
 void glaypaint__text_set_list(GLAYPAINT_Text * text, GSHSCENE_List * list);
 
+/**
+ * Draw the run whose fill waits for the next one of its line, if one does: before anything but that run is drawn, and before the clips
+ * or the list change.
+ */
+GLAYPAINT_Result glaypaint__text_settle(GLAYPAINT_Text * text);
+/** The same, unless `node` is the chain node it is drawn through. */
+GLAYPAINT_Result glaypaint__text_settle_at(GLAYPAINT_Text * text, size_t node);
+/** The same, unless `item` may be the next run or the decorations of the box it is in, which may draw nothing. */
+GLAYPAINT_Result glaypaint__text_settle_before(GLAYPAINT_Text * text, const GLAY_PaintItem * item);
+
 /** Measure instead of draw from here (see GLAYPAINT_Text::measure_on), and stop. */
 void glaypaint__text_measure_begin(GLAYPAINT_Text * text, const GLAY_Box * root, const void * line, bool stroke);
 void glaypaint__text_measure_end(GLAYPAINT_Text * text);

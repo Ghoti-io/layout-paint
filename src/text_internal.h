@@ -79,6 +79,19 @@ typedef struct TextTaken {
   size_t count;
 } TextTaken;
 
+/** A fill of glyphs that waits (GLAYPAINT_Text::waiting); none when `count` is 0. */
+typedef struct TextWaiting {
+  GSHSCENE_Glyph * glyphs;
+  size_t count, cap;
+  const GSHSCENE_Resource * face; ///< Held by the text's faces.
+  double size;
+  uint32_t hint;
+  TAff map;
+  double rgba[4];
+  size_t node;
+  const void * line;
+} TextWaiting;
+
 struct GLAYPAINT_Text {
   GLAYPAINT_TextHost h;
   TextProps p;
@@ -118,6 +131,13 @@ struct GLAYPAINT_Text {
   /** The box of the line's item being drawn: what a mark of the line takes its areas from. */
   const GLAY_Box * line_box;
   const void * line_fragment;
+  /**
+   * A run's fill that waits for the next run of its line: two runs side by side of one face, size and color are filled as one shape, so
+   * that letters that join across them (an Arabic word of two spans) have no seam where their edges overlap. `join_on` while a run is drawn
+   * that may wait; glaypaint__text_settle() draws what waits, before anything else is drawn.
+   */
+  bool join_on;
+  TextWaiting waiting;
 };
 
 /** What a run of glyphs is drawn from (a line's run, a mark, an annotation's run). */
