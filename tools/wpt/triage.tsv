@@ -19,6 +19,8 @@
 #   dots-rounding     the reference draws the rule as a border's right or bottom side, whose dots lie in the same places but for
 #                     the last bits of their centers, so some edge pixels differ by up to 2 levels
 #   no-history        the test wants a link of an empty href matched by :visited, and the harness has no history
+#   proportional-monospace  the reference relies on every letter of `monospace` being as wide as the next, and the harness's font for it
+#                     is proportional; in a font of equal advances the pair is identical
 #   stroke-limit      the scene refuses a stroke (resource-limit) that the geometry library cannot expand within its limits: the page
 #                     ends in an error here, not in a wrong picture
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
@@ -27,6 +29,7 @@ css/css-flexbox/flexbox-anonymous-items-001.html	text-fraction	42 pixels at up t
 css/css-flexbox/flexbox_first-line.html	text-fraction	1376 pixels at up to 5 levels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 48 and 66 pixels at up to 4 levels
 css/css-flexbox/css-box-justify-content.html	text-fraction	the flex row lies at x 636 units and the reference inline-blocks at 637, the width of an item holding a no-break space (a fractional advance); identical in Ahem at 10 px
 css/css-flexbox/flexbox-table-fixup-001.xhtml	xhtml-as-html	the table parts stand in a div, which the HTML parser drops; with divs of display: table-cell and the rest the page is identical to its reference
+css/css-align/content-distribution/baseline/grid-baseline-justify-001.html	wpt-wrong	expects vertical text of mixed orientation to be aligned across a column by its alphabetic baseline (a shift of 16px); both pinned browsers use the central one for `justify-self: baseline` (10px), and layout aligns content the same way
 css/css-align/abspos/align-self-static-position-003.html	static-position-inline-rect	start matches; end and center lie against the containing block's far edge (x 109 for 9)
 css/css-align/abspos/align-self-static-position-004.html	static-position-inline-rect	the same in other writing modes
 css/css-align/abspos/align-self-static-position-007.html	static-position-inline-rect	the same with the self- keywords
@@ -56,3 +59,13 @@ css/css-grid/alignment/grid-baseline-justify-001.html	wpt-wrong	expects an absol
 css/css-borders/border-shape/border-shape-outline-with-border-ellipse.html	stroke-limit	an outline 120px wide around ellipses 30 and 4px wide is a stroke past the work limit; with the limit raised it is drawn in half a minute, as the curve at that distance, which the reference's grown radii are not (9704 pixels)
 css/css-borders/border-shape/border-shape-outline-with-border-double-ellipse.html	stroke-limit	the same with a double outline of 30px at 15px (5162 pixels with the limit raised)
 css/css-borders/border-shape/border-shape-border-style.html	stroke-limit	the reference, not the test: a 10px dashed outline on a circle 80px across in the middle of its line has a piece the stroker cannot split further, whatever the work limit; the dotted and the double one are drawn
+css/css-grid/subgrid/grid-gap-001.html	proportional-monospace	the reference sizes a column that holds E and H by E alone
+css/css-grid/subgrid/grid-gap-002.html	browsers-against-text	css-grid-2 #subgrid-size-contribution and #subgrid-edge-placeholders: a subgrid's margin, border and padding are added to the items nearest each edge, and to an empty item over all its tracks; the page and both pinned browsers add them to the outer track by itself
+css/css-grid/subgrid/grid-gap-003.html	browsers-against-text	css-grid-2 #subgrid-size-contribution and #subgrid-edge-placeholders: a subgrid's margin, border and padding are added to the items nearest each edge, and to an empty item over all its tracks; the page and both pinned browsers add them to the outer track by itself
+css/css-grid/subgrid/grid-gap-007.html	vertical-text-fraction	72 pixels, one column at the end of three vertical glyphs, by up to 26 levels; every box is where the reference has it
+css/css-grid/subgrid/item-percentage-height-001.html	browsers-against-text	css-grid-2 #subgrid-size-contribution and #subgrid-edge-placeholders: a subgrid's margin, border and padding are added to the items nearest each edge, and to an empty item over all its tracks; the page and both pinned browsers add them to the outer track by itself, so the first row keeps its 5px where the text takes half the narrower gutter off them
+css/css-grid/subgrid/orthogonal-writing-mode-001.html	browsers-against-text	css-grid-2 #subgrid-size-contribution and #subgrid-edge-placeholders: a subgrid's margin, border and padding are added to the items nearest each edge, and to an empty item over all its tracks; the page and both pinned browsers add them to the outer track by itself
+css/css-grid/subgrid/orthogonal-writing-mode-002.html	browsers-against-text	css-grid-2 #subgrid-size-contribution and #subgrid-edge-placeholders: a subgrid's margin, border and padding are added to the items nearest each edge, and to an empty item over all its tracks; the page and both pinned browsers add them to the outer track by itself
+css/css-grid/subgrid/orthogonal-writing-mode-003.html	browsers-against-text	css-grid-2 #subgrid-size-contribution and #subgrid-edge-placeholders: a subgrid's margin, border and padding are added to the items nearest each edge, and to an empty item over all its tracks; the page and both pinned browsers add them to the outer track by itself
+css/css-grid/subgrid/orthogonal-writing-mode-004.html	browsers-against-text	css-grid-2 #subgrid-size-contribution and #subgrid-edge-placeholders: a subgrid's margin, border and padding are added to the items nearest each edge, and to an empty item over all its tracks; the page and both pinned browsers add them to the outer track by itself
+css/css-grid/subgrid/subgrid-item-with-margin-left-auto.html	wpt-wrong	the green squares are the same; the page's sentence ends before the reference's "and no red"
