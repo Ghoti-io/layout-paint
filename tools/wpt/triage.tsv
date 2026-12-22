@@ -40,9 +40,16 @@
 #                     up to 1/64 px larger or smaller than the box its reference draws
 #   default-font      the page is about the letters of the font a browser falls back to, and the harness's has no mathematical italic ones,
 #                     or it stretches or enlarges an operator of that font, and the harness's has no MATH table
+#                     or the reference sets its boxes on a line of text of the default font, which the test does not: in Ahem the pair is
+#                     identical
 #   owed              a defect or a gap of layout or of this library, which the entry describes
 #   stroke-limit      the scene refuses a stroke (resource-limit) that the geometry library cannot expand within its limits: the page
 #                     ends in an error here, not in a wrong picture
+css/CSS2/floats-clear/float-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
+css/CSS2/normal-flow/block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
+css/CSS2/normal-flow/inline-block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
+css/CSS2/normal-flow/inline-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
+css/CSS2/positioning/absolute-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
 css/css-flexbox/flexbox-anonymous-items-001.html	text-fraction	42 pixels at up to 4 levels, all text pixels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 17 pixels at up to 4 levels
 css/css-flexbox/css-box-justify-content.html	text-fraction	the flex row lies at x 636 units and the reference inline-blocks at 637, the width of an item holding a no-break space (a fractional advance); identical in Ahem at 10 px
