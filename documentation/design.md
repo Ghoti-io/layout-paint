@@ -943,7 +943,8 @@ renderer refuses a print until layout lays pages out, so each is counted under `
 `make test`, plants wrong pictures, pages and page counts and fails unless each is found.
 
 `make wpt-score WPT_PAGES='css/css-grid css/css-flexbox/x.html'` runs only those tests or directories: the run says that it
-is partial and writes `wpt-results-partial.tsv`, and its figures are not the score.
+is partial and writes `wpt-results-partial.tsv`, and its figures are not the score. A run fails on a page the harness could not
+draw and gave no refusal for (`error`, `crash`) until `tools/wpt/triage.tsv` rules its cause, and on a ruling whose test passes.
 
 The directories include `css-flexbox`, `css-grid`, `css-align`, `css-gaps` and `css-sizing`, for flex, grid and gap
 decorations; the figures below were measured before those five were added, and cover the others.

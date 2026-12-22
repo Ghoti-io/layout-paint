@@ -1,4 +1,4 @@
-# Reftests of the pinned web-platform-tests set that fail for a reason that is not the painter's or layout's, ruled here
+# Reftests of the pinned web-platform-tests set that fail, or end in an error, for a reason that is not the painter's or layout's, ruled here
 # (tools/wpt/wpt.py reads it; an entry whose test does not fail is stale and fails the run).
 # Columns, tab-separated: test, cause, why.
 #   caller-replaced   a replaced element (select, object, a form control) whose size the caller supplies, and the harness
@@ -23,6 +23,8 @@
 #   no-history        the test wants a link of an empty href matched by :visited, and the harness has no history
 #   rule-longhands-missing  `rule-inset-junction`, `rule-inset-cap` and `rule-visibility-items` set the column property only: the
 #                     property data the CSS parser is generated from leaves the row property out of their longhands
+#   stroke-limit      the scene refuses a stroke (resource-limit) that the geometry library cannot expand within its limits: the page
+#                     ends in an error here, not in a wrong picture
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
 css/css-flexbox/select-element-zero-height-002.html	caller-replaced	a select
 css/css-flexbox/flexbox-anonymous-items-001.html	text-fraction	42 pixels at up to 4 levels, all text pixels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 17 pixels at up to 4 levels
@@ -55,4 +57,10 @@ css/css-gaps/grid/grid-gap-decorations-025.html	no-history	the visited list is n
 css/css-gaps/grid/grid-gap-decorations-027.html	no-history	currentcolor for a visited link; with :link in its place the pages are identical
 css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html	no-history	blue for a visited link
 css/css-gaps/grid/grid-gap-decorations-069.html	rule-longhands-missing	the row rule keeps `all` and an inset of 0; with both properties written out for the rows it is identical
+css/css-gaps/grid/grid-gap-decorations-078.html	rule-longhands-missing	156 pixels, the 26 by 6 the row rule is short of the crossings: it keeps an inset of 0; with the three properties written out for both axes it is identical
+css/css-gaps/grid/grid-gap-decorations-079.html	rule-longhands-missing	156 pixels, the 26 by 6 the row rule is short of the crossings: it keeps an inset of 0; with the three properties written out for both axes it is identical
+css/css-gaps/grid/grid-gap-decorations-080.html	rule-longhands-missing	156 pixels, the 26 by 6 the row rule is short of the crossings: it keeps an inset of 0; with the three properties written out for both axes it is identical
 css/css-grid/alignment/grid-baseline-justify-001.html	wpt-wrong	expects an absolutely positioned item with `justify-self: baseline` to stretch between its insets; css-position-3 stretches only `stretch` and `normal`, and both pinned browsers give it its fit-content width too
+css/css-borders/border-shape/border-shape-outline-with-border-ellipse.html	stroke-limit	an outline 120px wide around ellipses 30 and 4px wide is a stroke past the work limit; with the limit raised it is drawn in half a minute, as the curve at that distance, which the reference's grown radii are not (9704 pixels)
+css/css-borders/border-shape/border-shape-outline-with-border-double-ellipse.html	stroke-limit	the same with a double outline of 30px at 15px (5162 pixels with the limit raised)
+css/css-borders/border-shape/border-shape-border-style.html	stroke-limit	the reference, not the test: a 10px dashed outline on a circle 80px across in the middle of its line has a piece the stroker cannot split further, whatever the work limit; the dotted and the double one are drawn

@@ -18,7 +18,8 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """The web-platform-tests reftests of the painting directories, run through the whole stack: each test and its reference are
 rendered by the harness's renderer at 800 by 600 and compared pixel for pixel (with the test's `fuzzy` allowance). It reports a
-score and sets no threshold. A test that cannot be run here stays in the denominator, under its cause.
+score and sets no threshold, but a page the harness could not draw and gave no refusal for (`error`, `crash`) fails the run
+until its cause is fixed or ruled. A test that cannot be run here stays in the denominator, under its cause.
 
     wpt.py --render PROGRAM --fonts DIR [--root third_party/wpt] [--out FILE] [--jobs N] [PATH...]
     wpt.py --selftest
@@ -28,9 +29,10 @@ its reference are printed instead: on pages of 5 by 3 inches with margins of hal
 may change, and compared page by page, each with the test's `fuzzy` allowance. Another number of pages is a difference. `reftest-pages` limits the pages compared.
 
 --selftest runs the comparison on pages of its own with a renderer that draws what they say, and fails unless each planted
-wrong picture, page and count is found, and each right one passes.
+wrong picture, page and count is found, and each right one passes; and unless each planted stale ruling and error with no
+ruling is found.
 
-Two rulings give a failing test the cause that is not the painter's or layout's: an XHTML test whose markup has a self-closing
+Two rulings give a failing test, or one that ends in an error, the cause that is not the painter's or layout's: an XHTML test whose markup has a self-closing
 element that is not void (`<div/>`), which this harness parses as HTML and so nests (`xhtml-as-html`); and the tests of
 tools/wpt/triage.tsv (test, cause, why), read at each run. An entry whose test does not fail is stale, and fails the run.
 """
@@ -230,23 +232,29 @@ def read_triage(path):
     return table
 
 
+RULED = ("fail", "timeout", "error", "crash")  # the verdicts a ruling may explain; the last two fail a run without one
+
+
 def rule(args, results, table, paths):
-    """(results, [stale rulings]): a failing or timed-out test takes its ruled cause."""
-    out, stale, seen = [], [], {}
+    """(results, [what fails the run]): a test that fails or could not be drawn takes its ruled cause; stale rulings, and
+    pages that could not be drawn and have none."""
+    out, wrong, seen = [], [], {}
     for path, verdict, detail in results:
         seen[path] = verdict
-        if verdict in ("fail", "timeout") and path in table:
+        if verdict in RULED and path in table:
             out.append((path, table[path][0], "%s (%s)" % (table[path][1], detail)))
-        elif verdict in ("fail", "timeout") and xhtml_as_html(path, read(os.path.join(args.root, path))):
+        elif verdict in ("fail", "timeout") and path.endswith((".xht", ".xhtml")) and xhtml_as_html(path, read(os.path.join(args.root, path))):
             out.append((path, "xhtml-as-html", "%s (%s)" % (verdict, detail)))
         else:
             out.append((path, verdict, detail))
+            if verdict in ("error", "crash"):
+                wrong.append("%s ends in %s and has no ruling: %s" % (path, verdict, detail))
     for test, (cause, _) in sorted(table.items()):
-        if test in seen and seen[test] not in ("fail", "timeout"):
-            stale.append("%s is ruled %s and is %s" % (test, cause, seen[test]))
+        if test in seen and seen[test] not in RULED:
+            wrong.append("stale ruling: %s is ruled %s and is %s" % (test, cause, seen[test]))
         elif test not in seen and any(test == t or test.startswith(t.rstrip("/") + "/") for t in paths):
-            stale.append("%s is ruled %s and was not found" % (test, cause))
-    return out, stale
+            wrong.append("stale ruling: %s is ruled %s and was not found" % (test, cause))
+    return out, wrong
 
 
 def run_test(args, path, tmp):
@@ -347,6 +355,33 @@ SELFTEST = [
 ]
 
 
+# (page, verdict, whether it is ruled, the verdict it takes, whether it fails the run)
+RULINGS = [
+    ("d/passes.html", "pass", False, "pass", False),
+    ("d/passes-ruled.html", "pass", True, "pass", True),
+    ("d/refused-ruled.html", "refused-layout", True, "refused-layout", True),
+    ("d/fails.html", "fail", False, "fail", False),
+    ("d/fails-ruled.html", "fail", True, "cause", False),
+    ("d/errs.html", "error", False, "error", True),
+    ("d/errs-ruled.html", "error", True, "cause", False),
+    ("d/crashes.html", "crash", False, "crash", True),
+    ("d/crashes-ruled.html", "crash", True, "cause", False),
+    ("d/missing-ruled.html", None, True, None, True),
+    ("elsewhere/not-run-ruled.html", None, True, None, False),
+]
+
+
+def ruling_failures():
+    """What rule() gets wrong of RULINGS, each page alone."""
+    failures = []
+    for page, verdict, ruled, want, fails in RULINGS:
+        results, wrong = rule(None, [(page, verdict, "")] if verdict else [], {page: ("cause", "why")} if ruled else {}, ["d"])
+        got = results[0][1] if results else None
+        if got != want or bool(wrong) != fails:
+            failures.append("%s: %s, %s, not %s, %s" % (page, got, wrong, want, "failing the run" if fails else "nothing wrong"))
+    return failures
+
+
 def selftest():
     with tempfile.TemporaryDirectory(prefix="wpt-selftest.") as tmp:
         root, work = os.path.join(tmp, "root"), os.path.join(tmp, "work")
@@ -366,7 +401,7 @@ def selftest():
                 handle.write("<!-- draw %s -->" % reference)
         args = argparse.Namespace(render=stub, fonts=".", root=root)
         found = [p for p in discover(root, ["."]) if references(read(os.path.join(root, p)))]
-        failures = []
+        failures = ruling_failures()
         if sorted(os.path.normpath(p) for p in found) != sorted(page for page, *_ in SELFTEST):
             failures.append("the tests found are %s" % sorted(found))
         for page, _, _, _, want in SELFTEST:
@@ -378,7 +413,8 @@ def selftest():
     if failures:
         sys.exit("wpt self-test: FAILED (%d)" % len(failures))
     wrong = sum(1 for row in SELFTEST if not row[4].startswith("pass"))
-    print("wpt self-test: %d wrong results of screens and pages found, %d right ones passed" % (wrong, len(SELFTEST) - wrong))
+    print("wpt self-test: %d wrong results of screens and pages found, %d right ones passed; %d results ruled"
+          % (wrong, len(SELFTEST) - wrong, len(RULINGS)))
 
 
 def main():
@@ -408,9 +444,9 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
             results = list(pool.map(lambda p: run_test(args, p, tmp), tests))
-    results, stale = rule(args, results, read_triage(os.path.join(HERE, "triage.tsv")), paths)
-    for why in stale:
-        print("wpt: stale ruling: %s" % why, file=sys.stderr)
+    results, wrong = rule(args, results, read_triage(os.path.join(HERE, "triage.tsv")), paths)
+    for why in wrong:
+        print("wpt: %s" % why, file=sys.stderr)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as handle:
             handle.writelines("%s\t%s\t%s\n" % (r[1], r[0], r[2].replace("\t", " ")) for r in results)
@@ -425,7 +461,7 @@ def main():
           ", ".join("%d %s" % (v, k) for k, v in total.most_common() if k != "pass")))
     if args.paths:
         print("wpt: PARTIAL run, only %s: not the score of the directories" % " ".join(args.paths))
-    if stale:
+    if wrong:
         sys.exit(1)
 
 
