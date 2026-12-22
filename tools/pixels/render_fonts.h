@@ -59,6 +59,9 @@ typedef struct WebList {
   size_t * feature_counts;
   GFNT_Variation * located;
   GFNT_F2Dot14 * coords;
+  const GFNT_F16Dot16 ** axes;           ///< Each face's place in user coordinates.
+  GFNT_F16Dot16 * user;
+  bool * opsz;                           ///< Whether the rule sets `opsz`.
 } WebList;
 
 /** The fonts of one document. The last rule is the first face, because the later of two alike wins. */
@@ -365,43 +368,28 @@ static bool wf_match(const WebFonts * wf, const char * family, const GFNT_FontQu
 }
 
 /** Where on its axes a described face is set for `query`: matching's values, then the rule's `font-variation-settings`. */
-static void wf_locate(const WebFace * w, const GFNT_FontQuery * query, GFNT_F2Dot14 * coords, size_t axes) {
+static void wf_locate(const WebFace * w, const GFNT_FontQuery * query, GFNT_F16Dot16 * user, GFNT_F2Dot14 * coords, size_t axes, bool * opsz) {
   GFNT_FontMatch m;
-  GFNT_F16Dot16 user[64];
-  GFNT_F2Dot14 own[64];
   size_t count = 0;
   gfnt_face_match(w->face, query, &m);
-  if (gfnt_fontmatch_location(w->face, &m, coords, axes, &count, NULL) != GFNT_OK) {
-    die(w->family, "the location of a variable face");
+  if (gfnt_fontmatch_axes(w->face, &m, user, axes, &count, NULL) != GFNT_OK) {
+    die(w->family, "the place of a variable face on its axes");
   }
-  if (!w->variation_count) {
-    return;
-  }
-  for (size_t i = 0; i < axes; i++) {
+  for (size_t i = 0; w->variation_count && i < axes; i++) {
     GFNT_Axis axis;
     if (gfnt_face_axis_at(w->face, i, &axis, NULL) != GFNT_OK) {
       die(w->family, "an axis of a variable face");
     }
-    user[i] = axis.def;
     for (size_t k = 0; k < w->variation_count; k++) {
       const char * t = w->variations[k].tag;
       if (GFNT_TAG(t[0], t[1], t[2], t[3]) == axis.tag) {
         user[i] = wf_fixed(w->variations[k].value);
+        *opsz = *opsz || axis.tag == GFNT_TAG('o', 'p', 's', 'z');
       }
     }
   }
-  if (gfnt_face_normalize(w->face, user, axes, own, axes, NULL) != GFNT_OK) {
-    die(w->family, "font-variation-settings of @font-face");
-  }
-  for (size_t i = 0; i < axes; i++) {
-    GFNT_Axis axis;
-    (void)gfnt_face_axis_at(w->face, i, &axis, NULL);
-    for (size_t k = 0; k < w->variation_count; k++) {
-      const char * t = w->variations[k].tag;
-      if (GFNT_TAG(t[0], t[1], t[2], t[3]) == axis.tag) {
-        coords[i] = own[i];
-      }
-    }
+  if (gfnt_face_normalize(w->face, user, axes, coords, axes, NULL) != GFNT_OK) {
+    die(w->family, "the location of a variable face");
   }
 }
 
@@ -412,6 +400,9 @@ static void wf_list_free(WebList * list) {
   free(list->feature_counts);
   free(list->located);
   free(list->coords);
+  free(list->axes);
+  free(list->user);
+  free(list->opsz);
   free(list);
 }
 
@@ -433,6 +424,9 @@ static void wf_give(WebFonts * wf, const GFNT_FontQuery * query, const GFNT_Face
   list->variations = (const GFNT_Variation **)xrealloc(NULL, n * sizeof *list->variations);
   list->located = (GFNT_Variation *)xrealloc(NULL, n * sizeof *list->located);
   list->coords = (GFNT_F2Dot14 *)xrealloc(NULL, (total ? total : 1) * sizeof *list->coords);
+  list->user = (GFNT_F16Dot16 *)xrealloc(NULL, (total ? total : 1) * sizeof *list->user);
+  list->axes = (const GFNT_F16Dot16 **)xrealloc(NULL, n * sizeof *list->axes);
+  list->opsz = (bool *)xrealloc(NULL, n * sizeof *list->opsz);
   list->features = (const GFNT_ShapeFeature **)xrealloc(NULL, n * sizeof *list->features);
   list->feature_counts = (size_t *)xrealloc(NULL, n * sizeof *list->feature_counts);
   for (size_t i = 0; i < n; i++) {
@@ -441,8 +435,11 @@ static void wf_give(WebFonts * wf, const GFNT_FontQuery * query, const GFNT_Face
     featured += list->feature_counts[i];
     list->faces[i] = faces[i];
     list->variations[i] = NULL;
+    list->axes[i] = NULL;
+    list->opsz[i] = false;
     if (axes[i]) {
-      wf_locate(webs[i], query, &list->coords[at], axes[i]);
+      wf_locate(webs[i], query, &list->user[at], &list->coords[at], axes[i], &list->opsz[i]);
+      list->axes[i] = &list->user[at];
       memset(&list->located[i], 0, sizeof list->located[i]);
       list->located[i].coords = &list->coords[at];
       list->located[i].count = axes[i];
@@ -456,11 +453,15 @@ static void wf_give(WebFonts * wf, const GFNT_FontQuery * query, const GFNT_Face
     bool same = l->count == n;
     for (size_t i = 0; same && i < n; i++) {
       const GFNT_Variation * a = l->variations[i], * b = list->variations[i];
-      same = l->faces[i] == list->faces[i] && !a == !b && (!a || memcmp(a->coords, b->coords, a->count * sizeof *a->coords) == 0);
+      same = l->faces[i] == list->faces[i] && l->opsz[i] == list->opsz[i] && !a == !b &&
+          (!a || (memcmp(a->coords, b->coords, a->count * sizeof *a->coords) == 0 &&
+                  memcmp(l->axes[i], list->axes[i], a->count * sizeof *list->user) == 0));
     }
     if (same) {
       out->faces = l->faces;
       out->variations = total ? l->variations : NULL;
+      out->axes = total ? l->axes : NULL;
+      out->optical_size_set = l->opsz;
       out->features = featured ? l->features : NULL;
       out->feature_counts = featured ? l->feature_counts : NULL;
       out->count = n;
@@ -472,6 +473,8 @@ static void wf_give(WebFonts * wf, const GFNT_FontQuery * query, const GFNT_Face
   wf->lists = list;
   out->faces = list->faces;
   out->variations = total ? list->variations : NULL;
+  out->axes = total ? list->axes : NULL;
+  out->optical_size_set = list->opsz;
   out->features = featured ? list->features : NULL;
   out->feature_counts = featured ? list->feature_counts : NULL;
   out->count = n;
