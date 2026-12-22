@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>flex-item-paint-order</title>
+<meta name="spec" content="css-flexbox-1 §painting; css-flexbox-1 §order-property; css-position-4 §painting-order">
+<meta name="assert" content="Flex items paint in order-modified document order, each whole before the next as an inline block does, so that what overflows an item lies under the item after it; z-index applies to an item that is not positioned, negative ones under the others, zero and positive ones over them.">
+<meta name="pixel-viewport" content="600 200">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+i { display: block; }
+.r { background: #cc3333; }
+.g { background: #33aa55; }
+.b { background: #3366cc; }
+.y { background: #ffaa00; }
+.k { background: rgba(0, 0, 0, .5); }
+.f { position: absolute; display: flex; width: 160px; height: 60px; background: #eee; }
+.f > i { width: 60px; height: 40px; margin-right: -20px; flex: none; }
+.f > i:nth-child(2n) { margin-top: 15px; }
+.in { width: 90px; height: 12px; margin-top: 10px; }
+#a { left: 20px; top: 20px; }
+#b { left: 220px; top: 20px; }
+#c { left: 420px; top: 20px; }
+#d { left: 20px; top: 110px; }
+#e { left: 220px; top: 110px; flex-direction: row-reverse; }
+#f { left: 420px; top: 110px; }
+
+</style>
+<div class=f id=a><i class=r><i class="k in"></i></i><i class=g><i class="k in"></i></i><i class=b></i></div>
+<div class=f id=b><i class=r style="order:1"></i><i class=g></i><i class=b style="order:-1"></i></div>
+<div class=f id=c><i class=r style="z-index:2"></i><i class=g style="z-index:0"></i><i class=b></i></div>
+<div class=f id=d style="z-index:0"><i class=r></i><i class=g style="z-index:-1"></i><i class=b style="z-index:-1;order:-1"></i></div>
+<div class=f id=e><i class=r></i><i class=g></i><i class=b></i></div>
+<div class=f id=f><i class=r style="z-index:1"><i class="k in" style="position:relative;z-index:9"></i></i><i class=g style="z-index:1"></i><i class=y style="position:absolute;left:10px;top:20px;z-index:1"></i></div>

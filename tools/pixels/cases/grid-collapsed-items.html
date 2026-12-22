@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>grid-collapsed-items</title>
+<meta name="spec" content="css-grid-2 §grid-items; css-display-4 §visibility">
+<meta name="assert" content="Collapse has no meaning for a grid item, which is as if hidden: it keeps its cell and sizes its tracks, is not painted, and a visible box in it is.">
+<meta name="pixel-viewport" content="600 200">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+i { display: block; }
+.r { background: #cc3333; }
+.g { background: #33aa55; }
+.b { background: #3366cc; }
+.y { background: #ffaa00; }
+.k { background: rgba(0, 0, 0, .5); }
+.f { position: absolute; display: grid; grid-auto-flow: column; justify-content: start; gap: 5px; border: 4px solid #000; background: #eee; }
+.f i { min-width: 40px; min-height: 20px; }
+.c { visibility: collapse; border: 3px solid #cc3333; }
+#a { left: 20px; top: 20px; }
+#b { left: 220px; top: 20px; }
+#c { left: 420px; top: 20px; grid-template: auto auto / auto auto; grid-auto-flow: row; }
+
+</style>
+<div class=f id=a><i class=r></i><i class="g c" style="width:50px;height:60px"></i><i class=b></i></div>
+<div class=f id=b><i class=r></i><i class="g c" style="width:50px;height:60px"><i class=y style="visibility:visible"></i></i><i class=b></i></div>
+<div class=f id=c><i class=r></i><i class="g c"></i><i class="y c" style="grid-column:1/3;height:30px"></i><i class=b></i></div>

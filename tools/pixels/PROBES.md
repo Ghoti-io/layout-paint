@@ -861,6 +861,13 @@ The corpus was first recorded in Chromium 156.0.8078.47 and Firefox 158.0.1 and 
 
 ## 33. The content edge, and flex and grid items
 
+`flex-item-paint-order` and `grid-item-paint-order`: the browsers draw both cases alike, items whole and in order-modified document
+order, `z-index` on an item that is not positioned included.
+
+`flex-collapsed-items`: Chromium draws a flex item that says `visibility: collapse` as a hidden one, which keeps its room along the
+line; Firefox takes the room away and leaves the line as tall as the item makes it, which is what css-flexbox-1 asks for. In a grid
+(`grid-collapsed-items`) both hide it, as the text says.
+
 `percentage-padding-content-edge`: both browsers put the content edge on the device pixel it rounds to as laid out, for a background's
 color, for its image and for a replaced element, and take a zoomed padding or margin as zoomed once.
 

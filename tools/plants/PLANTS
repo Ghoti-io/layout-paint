@@ -324,5 +324,9 @@ border-dash-square-corner-cut	border-dashed-part-round	src/lower.c	if ((side->st
 border-thin-dots-fitted-to-closed-line	border-dotted-thin-round	src/dash.c	if (closed && length > 2 * dash) {	if (closed && length < 0) {
 border-dash-line-at-half-pixel	border-dotted-thin-round	src/lower.c	  return gmath_floor(w / 2);	  return w / 2;
 border-dash-curves-unmeasured	border-dashed-unlike-widths	src/lower.c	return out + at * (line->length[k] / line->measured[k]);	return out + at;
+item-under-the-one-before-it	flex-item-paint-order	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);\n        break;	{\n          static const GLAY_PaintItem * held;\n          const GLAY_PaintItem * now = held;\n          held = it;\n          r = now ? draw_decorations(c, now) : GLAYPAINT_OK;\n        }\n        break;
+grid-item-under-the-one-before-it	grid-item-paint-order	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);\n        break;	{\n          static const GLAY_PaintItem * held;\n          const GLAY_PaintItem * now = held;\n          held = it;\n          r = now ? draw_decorations(c, now) : GLAYPAINT_OK;\n        }\n        break;
+collapsed-flex-item-drawn	flex-collapsed-items	src/lower.c	  return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");	  return !glaypaint__is_keyword(v, "hidden");
+collapsed-grid-item-drawn	grid-collapsed-items	src/lower.c	  return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");	  return !glaypaint__is_keyword(v, "hidden");
 content-edge-between-pixels	percentage-padding-content-edge	src/lower.c	    pad[k] = dmax(0, in * (glaypaint__snap(from + in * (bw[k] + exact[k])) - drawn[k]) - bw[k]);	    pad[k] = dmax(0, in * (from + in * (bw[k] + exact[k]) - drawn[k]) - bw[k]);
 svg-image-lowered-at-the-rounded-size	image-svg-fractional-size	src/layer.c	    pic.view_w = vb_ok ? 0 : ow;	    pic.view_w = 0;

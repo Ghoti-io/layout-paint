@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>flex-collapsed-items</title>
+<meta name="spec" content="css-flexbox-1 §visibility-collapse">
+<meta name="assert" content="A collapsed flex item is not painted, its outline neither, and takes no room along the line, which stays as tall as the item makes it: a border shows the strut, in one line, in several and in a column; the items beside it close up.">
+<meta name="pixel-viewport" content="600 200">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+i { display: block; }
+.r { background: #cc3333; }
+.g { background: #33aa55; }
+.b { background: #3366cc; }
+.y { background: #ffaa00; }
+.k { background: rgba(0, 0, 0, .5); }
+.f { position: absolute; display: flex; border: 4px solid #000; background: #eee; }
+.f > i { width: 40px; height: 20px; flex: none; }
+.f > .t { height: 60px; }
+.c { visibility: collapse; }
+#a { left: 20px; top: 20px; }
+.c { outline: 3px solid #cc33cc; }
+#b { left: 180px; top: 20px; width: 100px; flex-wrap: wrap; }
+#c { left: 320px; top: 20px; width: 80px; flex-direction: column; align-items: start; }
+#d { left: 440px; top: 20px; gap: 10px; }
+#d > i { flex: 1 0 20px; }
+#d { width: 120px; }
+
+</style>
+<div class=f id=a><i class=r></i><i class="g t c"></i><i class=b></i></div>
+<div class=f id=b><i class=r></i><i class="g t c"></i><i class=b></i><i class=y></i></div>
+<div class=f id=c><i class=r></i><i class="g t c" style="width:70px"></i><i class=b></i></div>
+<div class=f id=d><i class=r></i><i class="g t c"></i><i class=b></i></div>
