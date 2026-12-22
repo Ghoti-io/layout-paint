@@ -115,6 +115,10 @@ block-ellipsis-line-clamp-ref	0	0	39000	0
 body-background-contained-body	0	0	10000	0
 body-background-contained-html	0	0	10000	0
 border-alpha	0	0	40000	0
+border-boundary-inline-ref	0	0	38400	0
+border-boundary-parent-ref	0	0	90000	0
+border-boundary-round-ref	73	473	22500	2
+border-boundary-scrolled-ref	0	0	22400	0
 border-clip-leading-zero-ref	0	0	40000	0
 border-clip-logical-ref	0	0	40000	0
 border-clip-no-fr-ref	0	0	40000	0

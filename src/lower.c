@@ -143,6 +143,7 @@ typedef struct Piece {
   double offset;        ///< The inline extents of the pieces the walk has passed.
   double before;        ///< `offset` before the piece being drawn.
   bool bordered;        ///< It is a table's grid whose collapsed borders the walk has drawn.
+  size_t first, last;   ///< The first and the last of its DECORATIONS items, plus 1; Ctx::item_next has those between them.
 } Piece;
 
 /** One plane of a paint (see chain_make): what is drawn in it, the clips open in its list, and how far its ink reaches. */
@@ -229,6 +230,7 @@ typedef struct Ctx {
   GLAYPAINT_Partial partial_data;    ///< What `partial` points at, released when the next box is drawn.
   const GLAYPAINT_Partial * partial; ///< The stretches of each border side that are drawn (border-limit, border-clip); NULL when the whole border is.
   size_t piece_cap;
+  size_t * item_next;       ///< Per DECORATIONS item, the next one of its box, plus 1; 0 for the last.
 
   /* The canvas. */
   const GLAY_Box * body;         ///< The box whose background the canvas took, or NULL.
@@ -2241,7 +2243,8 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
   }
   c->piece_cap = want;
   c->pieces = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, want, sizeof *c->pieces);
-  if (!c->pieces) {
+  c->item_next = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, n + 1, sizeof *c->item_next);
+  if (!c->pieces || !c->item_next) {
     return GLAYPAINT_ERR_OOM;
   }
   for (size_t i = 0; i < n; i++) {
@@ -2255,6 +2258,13 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
         return GLAYPAINT_ERR_INTERNAL;
       }
       p->count++;
+      if (p->last) {
+        c->item_next[p->last - 1] = i + 1;
+      }
+      else {
+        p->first = i + 1;
+      }
+      p->last = i + 1;
       {
         const GMARK_CSS_Computed_Style * st = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
         if (st) {
@@ -3124,6 +3134,102 @@ static GLAYPAINT_Result draw_frame_borders(Ctx * c, const GLAY_PaintItem * it) {
   return r;
 }
 
+/* What the chain of `node` shifts its content by, in CSS px. */
+static GLAYPAINT_Result chain_shifted(Ctx * c, size_t node, double at[2]) {
+  at[0] = at[1] = 0;
+  for (; node; node = glay_paint_list_node(c->plist, node)->parent) {
+    if (++c->rule_work > c->painter->limits.max_items) {
+      return GLAYPAINT_ERR_LIMIT;
+    }
+    at[0] += c->shift_x[node];
+    at[1] += c->shift_y[node];
+  }
+  return GLAYPAINT_OK;
+}
+
+/* The padding edge of the piece `it` of a box, moved by `dx`, `dy` CSS px. */
+static GLAYPAINT_Result padding_edge(Ctx * c, const GLAY_PaintItem * it, double dx, double dy, RRect * out) {
+  const GMARK_CSS_Computed_Style * style = item_style(c, it);
+  const GLAYPAINT_Props * P = &c->painter->props;
+  const GLAY_FragmentTable * table = item_table(it);
+  const double zoom = glaypaint__used_zoom(style);
+  const double x = unit_px(it->rect.x) + dx, y = unit_px(it->rect.y) + dy, w = unit_px(it->rect.width), h = unit_px(it->rect.height);
+  Rect border = snapped(c, x, y, w, h), gap;
+  double bw[4];
+  GLAYPAINT_Result r;
+  (void)fieldset_legend(c, it, &border, &gap);
+  for (int k = 0; k < 4; k++) {
+    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw[k])) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if ((table && table->collapsed) || !style_has_width(read_border_style(gmark_css_computed_root(style, P->border_style[k])))) {
+      bw[k] = 0;
+    }
+  }
+  if (table && table->has_border) {
+    const double edge[4] = {y, x + w, y + h, x};
+    collapsed_widths(c, table->border, edge, &border, bw);
+  }
+  if ((r = style_radii(c, style, border, w * c->dpr, h * c->dpr, out)) == GLAYPAINT_OK) {
+    *out = rrect_inset(out, bw);
+  }
+  return r;
+}
+
+/**
+ * `border-boundary: parent` (CSS Round Display 1, 5): "additional borders of the element could be drawn where the element's area and
+ * the borders of its parent are met". The element's border once more, along the padding edge of its parent and inward from it, as far
+ * as the element's own padding edge: within its own border there is a line already. An inline or broken parent has an edge for each piece.
+ *
+ * Both boxes are taken where layout and scrolling put them, so the lines go through the transforms of the element with the rest of it.
+ */
+static GLAYPAINT_Result draw_boundary(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, Aff map, const RRect * outer,
+    const double bw[4], const Side sides[4]) {
+  const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(c->painter->registry, "border-boundary", 15);
+  const GLAY_Box * parent = glay_box_parent(it->box);
+  const RRect own = rrect_inset(outer, bw);
+  GSHGEOM_Path * path = NULL;
+  double from[2], to[2];
+  const Piece * piece;
+  GLAYPAINT_Result r;
+  if (!id || !glaypaint__is_keyword(gmark_css_computed_root(style, id), "parent")) {
+    return GLAYPAINT_OK;
+  }
+  while (parent && !glay_box_node(parent)) {
+    parent = glay_box_parent(parent); /* a box of no element */
+  }
+  if (!parent || !(piece = piece_find(c, parent, false)) || !piece->first || !(own.r.w > 0) || !(own.r.h > 0)) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = chain_shifted(c, it->node, from)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = path_add_rrect(path, &own)) != GLAYPAINT_OK) {
+    gshgeom_path_destroy(path);
+    return r;
+  }
+  if ((r = clip_push_path(c, path, map)) != GLAYPAINT_OK) {
+    return r;
+  }
+  for (size_t i = piece->first; i && r == GLAYPAINT_OK; i = c->item_next[i - 1]) {
+    const GLAY_PaintItem * at = glay_paint_list_item(c->plist, i - 1);
+    RRect edge;
+    if (++c->rule_work > c->painter->limits.max_items) {
+      return GLAYPAINT_ERR_LIMIT;
+    }
+    if (!item_style(c, at)) {
+      continue;
+    }
+    if ((r = chain_shifted(c, at->node, to)) != GLAYPAINT_OK || (r = padding_edge(c, at, to[0] - from[0], to[1] - from[1], &edge)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (edge.r.x < own.r.x + own.r.w && own.r.x < edge.r.x + edge.r.w && edge.r.y < own.r.y + own.r.h && own.r.y < edge.r.y + edge.r.h) {
+      r = draw_border(c, map, &edge, sides);
+    }
+  }
+  return r == GLAYPAINT_OK ? clip_pop(c) : r;
+}
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
   const GMARK_CSS_Computed_Style * style = item_style(c, it);
@@ -3539,7 +3645,10 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         return r;
       }
     }
-    c->partial = NULL; /* an outline is drawn whole whatever the border is */
+    c->partial = NULL; /* an outline is drawn whole whatever the border is, and so are the lines at the parent's */
+    if (!image_drawn && !collapsed && (r = draw_boundary(c, it, style, map, &outer, bw, sides)) != GLAYPAINT_OK) {
+      return r;
+    }
   }
   if ((r = draw_scrollbars(c, it->fragment, style, map, &outer, bw)) != GLAYPAINT_OK) {
     return r;
@@ -5992,6 +6101,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.frames);
     a->free_fn(a->ctx, c.fflags);
     a->free_fn(a->ctx, c.pieces);
+    a->free_fn(a->ctx, c.item_next);
     glaypaint__partial_free(painter, &c.partial_data);
     a->free_fn(a->ctx, c.checked);
     a->free_fn(a->ctx, c.groups);

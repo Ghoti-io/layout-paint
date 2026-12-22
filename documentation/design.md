@@ -289,6 +289,13 @@ reorders: stacking is layout's, tested there.
   percentage from the corner of the border box. Dots and dashes are cut by the same clip, not re-laid out to end on a whole
   dot, so a dotted border limited to `sides` has a cut dot at each end. The pinned browsers draw neither property, so each
   case is a page that draws the whole border and masks what the property leaves out.
+* **`border-boundary`.** With `parent` an element's border is drawn once more along the padding edge of its parent, inward from
+  it, and cut to the element's padding box: where the element crosses the edge, or a round corner of the parent cuts it, there is
+  a line, and where the two edges meet its own border is that line. The draft (CSS Round Display 1, 5) says only that such borders
+  "could be drawn". The parent is that of the box tree, less boxes of no element; one that is broken has an edge for each piece.
+  Both boxes are where layout and scrolling put them, before the transforms, which move the lines with the element. An element
+  whose border is an image, or follows a `border-shape`, has no such lines. `display` asks for the same along the edge of the
+  display. The painter takes that for a rectangle that holds the viewport, which nothing drawn crosses, so it draws nothing.
 * **Corner shapes.** `corner-*-shape` (every superellipse parameter: `round`, `bevel`, `scoop`, `notch`, `square`,
   `squircle`, `superellipse(K)`) makes the outline of a box from the border contour path of CSS Borders 4: each corner is cut
   from the box its radii were measured in, the edge of a border or of the padding box is that box inset, and the corner

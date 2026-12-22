@@ -393,3 +393,7 @@ border-square-dots-from-one-end	border-dotted-short	src/dash.c	(double)k == gaps
 border-square-dots-end-no-longer	border-dotted-short	src/dash.c	if (width > 2 && over <= -width) {	if (false) {
 one-axis-clip-in-both	float-line-clamp	src/clip.c	    if (!n->clip_x) {\n      out->x = -far;	    if (n->clip_x) {\n      out->x = -far;
 marks-of-a-line-without-text	block-ellipsis-alone	src/text.c	    if (want || !line.run_count ||	    if (item->fragment || want || !line.run_count ||
+boundary-over-its-own-border	border-boundary-parent	src/lower.c	const RRect own = rrect_inset(outer, bw);	const RRect own = *outer;\n  (void)bw;
+boundary-not-scrolled	border-boundary-scrolled	src/lower.c	padding_edge(c, at, to[0] - from[0], to[1] - from[1], &edge)	padding_edge(c, at, 0, 0, &edge)
+boundary-of-one-piece	border-boundary-inline	src/lower.c	i = c->item_next[i - 1]) {	i = 0) {
+boundary-at-the-border-edge	border-boundary-parent	src/lower.c	    *out = rrect_inset(out, bw);	    (void)bw;

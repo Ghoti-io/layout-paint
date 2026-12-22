@@ -166,6 +166,14 @@ block-ellipsis-line-clamp-ref	8da03c7a143a9b2b	1a7814e7caf0cf45
 body-background-contained-body	276ab0c74718b87b	a2d4299df7200b25
 body-background-contained-html	b6ce12b30540a0d4	a2d4299df7200b25
 border-alpha	ab90fd558725df83	8dcfb1cce59b91e5
+border-boundary-inline	caaf003f27d36a01	d0e79350a596d405
+border-boundary-inline-ref	54b0f7dd28cf9163	d0e79350a596d405
+border-boundary-parent	bb77217ba42a0bab	889ca826bf88cb3d
+border-boundary-parent-ref	a7d20c9b9cf25ca2	889ca826bf88cb3d
+border-boundary-round	196d8aa8e380eba4	de18da96f3bfbac9
+border-boundary-round-ref	ae8a2190bd80f19f	de18da96f3bfbac9
+border-boundary-scrolled	ec8d27b3cffadcdd	8cfbd5cb567e2c15
+border-boundary-scrolled-ref	bcce020789378882	8cfbd5cb567e2c15
 border-clip-leading-zero	11430ebfedd7751e	78276b1ec3f09565
 border-clip-leading-zero-ref	7b2669bd6e9f914c	78276b1ec3f09565
 border-clip-logical	4d73ef0c6740183b	8cbd4d19c1269c35
