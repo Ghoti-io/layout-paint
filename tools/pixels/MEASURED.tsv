@@ -267,7 +267,10 @@ canvas-root-keeps-body	0	0	40000	0
 clip-abspos-inside-cb	0	0	40000	0
 clip-abspos-outside-cb	0	0	40000	0
 clip-fixed-escapes	0	0	40000	0
+clip-legacy-descendants	0	0	60000	0
+clip-legacy-nested	0	0	60000	0
 clip-legacy-rect	0	0	49400	0
+clip-legacy-units	0	0	49400	0
 clip-nested	0	0	40000	0
 clip-overflow-hidden-radius	55	211	40000	2
 clip-path-circle	70	696	49400	6
@@ -695,6 +698,7 @@ list-marker-types	0	0	36000	0
 list-style-image-gradient-reference	1	228	40000	1
 list-style-image-inside-reference	0	0	40000	0
 list-style-image-url-reference	0	0	40000	0
+longhands-of-outline-and-repeat	0	0	40000	0
 mask-border-source-url	0	0	7000	0
 mask-clip-text	0	0	8400	0
 mask-composite	3	29	49400	1

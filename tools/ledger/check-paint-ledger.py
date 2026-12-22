@@ -23,14 +23,15 @@ tools/ledger/paint-state.tsv has one row per property layout's ledger gives a pa
 -): name, the ledger's paint_steps, the state, drawn or refused, and the owner (the slice of the build plan that draws a
 refused row; - for a drawn one). `check` fails when the ledger has such a
 property the table lacks, when the table has a row the ledger does not, when a row's steps differ from the ledger's,
-when a state is neither word, and when a row says drawn and no pixel case or test names the property (so nothing
-claims a drawing nothing checks). The painter reports a property it does not draw from src/refused.inc, which `check`
+when a state is neither word, and when a row says drawn and no pixel case or test declares the property, as `name:` in a style
+(so nothing claims a drawing nothing checks: `overflow: clip` is no evidence for `clip`). The painter reports a property it does not draw from src/refused.inc, which `check`
 requires to be exactly what the table gives (`emit` rewrites it). `regenerate` rewrites the table from the ledger,
 keeping the states it has and marking a new property refused; `selftest` plants each defect and requires check to name it.
 """
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -41,8 +42,8 @@ TABLE = os.path.join(HERE, "paint-state.tsv")
 INC = os.path.join(ROOT, "src", "refused.inc")
 EVIDENCE = [os.path.join(ROOT, "tools", "pixels", "cases"), os.path.join(ROOT, "tests")]
 HEADER = ("# The painter's drawn-state table (documentation/design.md, section 7): every property the layout ledger gives a\n"
-          "# painting share, with the ledger's paint_steps and whether the painter draws it. A drawn row is named by a pixel\n"
-          "# case or a test. Columns: name, the ledger's paint_steps, drawn or refused, the owner of a refused row (the slice that\n"
+          "# painting share, with the ledger's paint_steps and whether the painter draws it. A drawn row is declared in a\n"
+          "# pixel case or a test. Columns: name, the ledger's paint_steps, drawn or refused, the owner of a refused row (the slice that\n"
           "# draws it; - for a drawn one). Rewritten by check-paint-ledger.py regenerate; a state and an owner are edited by hand.\n")
 
 
@@ -95,13 +96,15 @@ def inc_problems(table, have):
     return []
 
 
-def named(name, roots):
+def declared(name, roots):
+    """Whether a file under `roots` has a declaration of the property: its name, whole, before a colon."""
+    declaration = re.compile(r"(?<![\w-])" + re.escape(name) + r"\s*:")
     for root in roots:
         for base, _, files in os.walk(root):
             for f in files:
                 try:
                     with open(os.path.join(base, f), encoding="utf-8", errors="replace") as handle:
-                        if name in handle.read():
+                        if declaration.search(handle.read()):
                             return True
                 except OSError:
                     continue
@@ -118,8 +121,8 @@ def problems_of(want, table, roots):
     for name in sorted(table):
         if name not in want:
             out.append("the table has a row for %s, which the ledger gives no painting share" % name)
-        elif table[name][1] == "drawn" and not named(name, roots):
-            out.append("%s is drawn and no pixel case or test names it" % name)
+        elif table[name][1] == "drawn" and not declared(name, roots):
+            out.append("%s is drawn and no pixel case or test declares it" % name)
     return out
 
 
@@ -161,10 +164,10 @@ def main(argv):
         return 0
     # selftest
     table = {n: (s, "refused", "5.2") for n, s in want.items()}
-    some = sorted(want)[0]
+    some, other = sorted(want)[:2]
     with tempfile.TemporaryDirectory() as tmp:
         with open(os.path.join(tmp, "named.txt"), "w", encoding="utf-8") as handle:
-            handle.write(some + "\n")
+            handle.write("a { %s: x; y: %s; x-%s: %s }\n" % (some, other, other, other))
         failures = []
         if problems_of(want, table, [tmp]):
             failures.append("the clean table was refused")
@@ -172,13 +175,13 @@ def main(argv):
             "a property the table lacks": (dict((k, v) for k, v in table.items() if k != some), "no row for it"),
             "a row the ledger lacks": (dict(table, **{"no-such-property": ("5", "refused", "5.2")}), "gives no painting share"),
             "steps that differ": (dict(table, **{some: ("9", "refused", "5.2")}), "the ledger says"),
-            "a drawn row nothing names": (dict(table, **{sorted(want)[1]: (want[sorted(want)[1]], "drawn", "-")}), "no pixel case or test names it"),
+            "a drawn row that is only a value and part of a name": (dict(table, **{other: (want[other], "drawn", "-")}), "no pixel case or test declares it"),
         }
         for label, (t, needle) in plants.items():
             if not any(needle in p for p in problems_of(want, t, [tmp])):
                 failures.append("planted %s: not reported" % label)
         if problems_of(want, dict(table, **{some: (want[some], "drawn", "-")}), [tmp]):
-            failures.append("a drawn row that a file names was refused")
+            failures.append("a drawn row that a file declares was refused")
         if inc_problems(table, inc_text(table)):
             failures.append("the inc that the table gives was refused")
         flipped = dict(table, **{some: (want[some], "drawn", "-")})
@@ -201,7 +204,7 @@ def main(argv):
         print("check-paint-ledger selftest: %s" % f, file=sys.stderr)
     if failures:
         return 1
-    print("check-paint-ledger selftest: each planted defect (a missing row, an extra row, other steps, a drawn row nothing names, "
+    print("check-paint-ledger selftest: each planted defect (a missing row, an extra row, other steps, a drawn row nothing declares, "
           "a bad state, a repeated name, a short row) was reported and the clean table passed")
     return 0
 

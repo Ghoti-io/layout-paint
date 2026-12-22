@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-legacy-descendants</title>
+<meta name="spec" content="css-masking-1 §clip-property; css-masking-1 §clipping-paths">
+<meta name="assert" content="clip: rect() clips every descendant of the box, in whatever step of the painting order it is drawn.">
+<meta name="pixel-viewport" content="300 200">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 60px; height: 60px; background: #2060d0; }
+.c { clip: rect(10px, 50px, 50px, 10px); }
+i { position: absolute; left: 30px; top: 30px; width: 60px; height: 20px; background: #d04020; }
+</style>
+<div class=c style="left:10px;top:10px"><i></i></div>
+<div class=c style="left:110px;top:10px"><i style="z-index:1"></i></div>
+<div class=c style="left:190px;top:10px"><i style="z-index:-1;top:0"></i></div>
+<div class=c style="left:10px;top:110px"><i style="position:fixed;left:40px;top:140px"></i></div>
+<div class=c style="left:110px;top:110px;z-index:0"><i style="position:fixed;left:140px;top:140px"></i></div>
+<div class=c style="left:190px;top:110px;transform:translate(10px,0)"><i></i></div>

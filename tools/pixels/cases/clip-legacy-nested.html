@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-legacy-nested</title>
+<meta name="spec" content="css-masking-1 §clip-property; css-masking-1 §clipping-paths">
+<meta name="assert" content="A clip inside a clip, a scroller or a clipped relative box is the intersection of the two.">
+<meta name="pixel-viewport" content="300 200">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 60px; height: 60px; background: #2060d0; }
+.c { clip: rect(10px, 50px, 50px, 10px); }
+i { position: absolute; left: 30px; top: 30px; width: 60px; height: 20px; background: #d04020; }
+</style>
+<div class=c style="left:10px;top:10px"><i class=c style="clip:rect(0,40px,10px,0)"></i></div>
+<div style="left:110px;top:10px;overflow:hidden"><i class=c style="clip:rect(5px,100px,100px,5px)"></i></div>
+<div class=c style="left:190px;top:10px;filter:opacity(0.5)"><i></i></div>
+<div class=c style="left:10px;top:110px;filter:drop-shadow(8px 8px 0 #000)"><i></i></div>
+<div class=c style="left:110px;top:110px"><i style="position:relative;display:block"></i></div>
+<div class=c style="left:190px;top:110px;overflow:hidden;width:55px"><p style="position:relative;margin:0;height:200px;background:#0a0"></p></div>

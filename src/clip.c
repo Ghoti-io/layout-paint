@@ -105,6 +105,14 @@ GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const 
       bottom += gutter[GMARK_CSS_SIDE_BOTTOM];
     }
   }
+  if (n->kind == GLAY_PAINT_NODE_CLIP_RECT) {
+    /* `clip`: the rectangle where it is, as `rect()` gives it to a stacking context (clippath.c). */
+    out->x = left * dpr;
+    out->y = top * dpr;
+    out->w = (right - left) * dpr;
+    out->h = (bottom - top) * dpr;
+    return GLAYPAINT_OK;
+  }
   if (n->kind == GLAY_PAINT_NODE_CLIP && n->clip_x != n->clip_y) {
     both = false;
   }

@@ -837,6 +837,12 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
         c->is_clip[i] = true;
         c->clip_depth[i]++;
         break;
+      case GLAY_PAINT_NODE_CLIP_RECT:
+        if (!n->grouped) { /* a stacking context's goes round its group: clip_frame_begin() */
+          c->is_clip[i] = true;
+          c->clip_depth[i]++;
+        }
+        break;
       case GLAY_PAINT_NODE_TRANSFORM:
         chain_transform(c, i, p, n);
         break;
@@ -938,7 +944,7 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
     gshgeom_path_destroy(path);
     return r;
   }
-  return clip_push_path(c, path, c->map[n->parent]);
+  return clip_push_path(c, path, c->map[n->kind == GLAY_PAINT_NODE_CLIP_RECT ? n->space : n->parent]);
 }
 
 /** Put the scene list in the clip state of `node`: pop the clips it is not inside and push the ones it is. */
@@ -4602,7 +4608,8 @@ static GLAYPAINT_Result box_surface(Ctx * c, const GLAY_PaintItem * it, const GM
 /**
  * `clip-path` and `clip` of the box that has just begun: a scene clip around the whole of what it draws (its own group's result
  * included), so that the group's filter is applied first, then the clip, then the mask and the opacity (CSS Masking 1, "Order of
- * Operations"). The chain's own clips are closed first, as before a group, so that the two nest.
+ * Operations"). The chain's own clips are closed first, as before a group, so that the two nest. The `clip` of a box that is no
+ * stacking context is a node of the chain of all that is under it, some of which is drawn after the box.
  */
 static GLAYPAINT_Result clip_frame_begin(Ctx * c, const GLAY_PaintItem * it) {
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
@@ -4615,7 +4622,7 @@ static GLAYPAINT_Result clip_frame_begin(Ctx * c, const GLAY_PaintItem * it) {
     GLAYPAINT_BoxGeometry geometry;
     GLAYPAINT_Result r;
     unsigned pushed = 0;
-    if (!glaypaint__clip_path_active(c->painter, style, kinds[k])) {
+    if ((kinds[k] && it->kind != GLAY_PAINT_CONTEXT_BEGIN) || !glaypaint__clip_path_active(c->painter, style, kinds[k])) {
       continue;
     }
     if ((r = clips_close(c)) != GLAYPAINT_OK || (r = box_surface(c, it, style, &surface, &geometry)) != GLAYPAINT_OK ||

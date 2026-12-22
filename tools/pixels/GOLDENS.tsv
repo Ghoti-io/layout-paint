@@ -321,8 +321,8 @@ box-shadow-inset-spread	0e8694a748bafd5c	feb9c5665d934fa5
 box-shadow-inset-spread-covers	dcc0d1de5d5ae551	af4b0fc608c16aa5
 box-shadow-inset-transparent-bg	c1654736cd98b7ce	f7a374f191ec08a5
 box-shadow-inset-under-content	210acedeb401e99e	b0cf1cf4448c4d75
-box-shadow-longhands	41097ac5134aa1f8	6e2d97cec63d3015
-box-shadow-longhands-reference	41097ac5134aa1f8	6e2d97cec63d3015
+box-shadow-longhands	555479e2de2818c7	578d72049c0a50b5
+box-shadow-longhands-reference	555479e2de2818c7	578d72049c0a50b5
 box-shadow-multiple	c4811e639a247830	5eea4cbb1d7c53a5
 box-shadow-multiple-blur	d678a0c236e77c2e	2f0e487e4fbdff96
 box-shadow-offset	c98bf959985c741c	6361f0c3350fcd25
@@ -351,7 +351,10 @@ canvas-root-keeps-body	c93aa79455344bfa	893859461a00cd15
 clip-abspos-inside-cb	d29057c405c28585	3f85bc846437ef65
 clip-abspos-outside-cb	5035b96c1ea3af27	2a220639c7e7fa65
 clip-fixed-escapes	242e6e8e46454e86	aee26ed2489b2465
-clip-legacy-rect	50763b4307bf2b5b	185edfa6365701c5
+clip-legacy-descendants	a006c3f3d7883b28	3364d5502e7176a5
+clip-legacy-nested	a0266b2cfd5ba5de	1373d7101362ad05
+clip-legacy-rect	dc52b850b6529a1a	185edfa6365701c5
+clip-legacy-units	0c9c799beea64877	411c2a7fcd9134f5
 clip-nested	c80d0327a0b0947c	ad174138f58e2a85
 clip-overflow-hidden-radius	aaaa347e491b805a	4f5550c6d0b6aea9
 clip-path-circle	06bec64c8383959b	6647706154acdc53
@@ -907,6 +910,7 @@ list-style-image-inside	fbc908d74063d83f	07b52d2556acc013
 list-style-image-inside-reference	f428cb3d378758be	07b52d2556acc013
 list-style-image-url	9ef00fa0059154c4	0ea0cf93ae989241
 list-style-image-url-reference	c7548cc6971dcbaa	0ea0cf93ae989241
+longhands-of-outline-and-repeat	bb945a9a0eb6d2c2	1d1530e9c7617a55
 mask-border	abce7176ee929e62	aac3ccf712882f89
 mask-border-reference	fab14b9fdad4340d	aac3ccf712882f89
 mask-border-source-url	de6a1a2d46ea6544	6815f8507077c245

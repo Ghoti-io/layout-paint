@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>longhands-of-outline-and-repeat</title>
+<meta name="spec" content="css-ui-4 §outline-width; css-backgrounds-4 §background-repeat">
+<meta name="assert" content="outline-width and outline-color paint as in the shorthand, and background-repeat-x and background-repeat-y each set one axis.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 50px; height: 30px; background-color: #ffe9a8; }
+.a { left: 20px; top: 20px; outline-style: solid; outline-width: 6px; outline-color: #336699; }
+.b { left: 120px; top: 20px; background-image: url(/images/tile-4x4.png); image-rendering: pixelated; background-repeat: no-repeat; background-repeat-x: repeat; }
+.c { left: 20px; top: 100px; background-image: url(/images/tile-4x4.png); image-rendering: pixelated; background-repeat: no-repeat; background-repeat-y: repeat; }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

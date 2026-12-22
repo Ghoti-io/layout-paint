@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-legacy-units</title>
+<meta name="spec" content="css-masking-1 §clip-property; css-values-4 §absolute-lengths">
+<meta name="assert" content="The offsets of clip: rect() are lengths of any unit, and an inherited one is the length of the element it was given to: its em is not the child's.">
+<meta name="pixel-viewport" content="260 190">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; font-size: 10px; }
+div { position: absolute; width: 60px; height: 60px; background: #2060d0; }
+div div { font-size: 20px; clip: inherit; left: 0; top: 40px; height: 50px; background: #d04020; }
+</style>
+<div style="left:10px;top:10px;clip:rect(7.5pt,30pt,2pc,7.5pt)"></div>
+<div style="left:90px;top:10px;clip:rect(0pt,0pt,0pt,0pt)"></div>
+<div style="left:170px;top:10px;clip:rect(1em,calc(4em + 10px),5em,auto)"></div>
+<div style="left:10px;top:100px;height:80px;clip:rect(auto,3em,7em,1em)"><div></div></div>
+<div style="left:90px;top:100px;clip:rect(0.0625in,0.5in,0.5in,0)"></div>
