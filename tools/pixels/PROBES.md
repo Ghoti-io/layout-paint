@@ -911,3 +911,8 @@ drawn, since css-backgrounds-3 applies it to every element, and the border is no
 
 `table-separated`: both browsers draw a table's background and border once, round its cells, and no border of a row, a row group, a column
 or a column group in the separated model; a cell's background and border are as tall as its row, with its content where `vertical-align` puts it.
+
+`table-collapsed-tracks`: a cell that begins in a collapsed row, or all of whose columns are collapsed, is not drawn at all in either browser,
+not even one with `visibility: visible`; one that spans a collapsed track and others is drawn whole and is clipped nowhere. Chromium lays such a
+cell out again in what is left of it and Firefox leaves its content as it was. In a table that is `rtl` or vertical Firefox draws the cells away
+from the table once a track is collapsed.

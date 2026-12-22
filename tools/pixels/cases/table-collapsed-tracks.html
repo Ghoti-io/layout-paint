@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-collapsed-tracks</title>
+<meta name="spec" content="css-tables-3 §visibility-collapse-rendering">
+<meta name="assert" content="The tracks with visibility: collapse take no room. A cell that is in them alone, or that begins in a collapsed row, is not drawn at all, not even one that is visible; a cell that spans one and others is laid out again in what is left and drawn whole.">
+<meta name="pixel-viewport" content="400 380">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 110px; }
+table { border-spacing: 4px; background: #ddd; border: 2px solid #333; }
+td { padding: 0; background: #fc9; border: 3px solid #393; } i { display: block; width: 14px; height: 14px; background: #c33; }
+b { display: block; width: 50px; height: 50px; background: #36c; }
+.c { visibility: collapse; } .v { visibility: visible; background: #9cf; }
+</style>
+<div style="left:10px;top:10px"><table><tr><td rowspan=2><b></b><td><i></i><tr class=c><td><i></i><tr><td><i></i><td><i></i></table></div>
+<div style="left:140px;top:10px"><table><col><col class=c><col><tr><td colspan=2><b></b><td><i></i><tr><td><i></i><td><b></b><td><i></i></table></div>
+<div style="left:270px;top:10px"><table><tr class=c><td class=v><b></b><td><i></i><tr><td><i></i><td><i></i></table></div>
+<div style="left:10px;top:130px"><table><col class=c><col><tr><td class=v><b></b><td><i></i><tr><td><i></i><td><i></i></table></div>
+<div style="left:140px;top:130px;direction:rtl"><table><col><col class=c><col><tr><td colspan=2><i></i><td><i></i><tr><td><i></i><td><b></b><td><i></i></table></div>
+<div style="left:270px;top:130px"><table><tr><td><i></i><tr class=c><td class=v><b></b></table></div>
+<div style="left:10px;top:260px"><table><tr class=c><td class=v rowspan=2><b></b><td><i></i><tr><td><i></i></table></div>
+<div style="left:140px;top:260px;writing-mode:vertical-rl"><table><tr><td><i></i><td><i></i><tr class=c><td class=v><b></b><td><i></i><tr><td><i></i><td><i></i></table></div>
