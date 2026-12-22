@@ -150,6 +150,8 @@ GMARK_CSS_Gamut glaypaint__gamut(const GLAYPAINT_Painter * painter);
 void glaypaint__label_space(const GLAYPAINT_Painter * painter, GSHSCENE_Color_Space * space);
 /** Gives a paint color in extended sRGB coordinates with a channel outside 0 to 1 as linear sRGB, which the scene reads as meant. */
 void glaypaint__extended_to_linear(double rgba[4], GSHSCENE_Color_Space * space);
+/** The relative luminance of a color in sRGB coordinates: 0 for black, 1 for white. */
+double glaypaint__luminance(const double rgb[3]);
 /** label_space and extended_to_linear, for a solid paint or a gradient's stop. */
 void glaypaint__label_paint(const GLAYPAINT_Painter * painter, double rgba[4], GSHSCENE_Color_Space * space);
 

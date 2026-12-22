@@ -133,6 +133,9 @@ partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 6
   bottom and right), and in a border with any round corner to the inner band of all four; Firefox to the outer band of all four,
   round or not. A side of one device pixel is drawn in the color itself by both. An outline is drawn as a border, and `double` is the same
   in both.
+* `border-shaded-dark`: Chromium lightens a color before it takes its two tones when the color is black or nearly, so that the light tone is lightened
+  twice and the dark one once. What decides is the relative luminance (WCAG's), between 0.014443844 (`rgb(32 32 32)` still is) and
+  0.01451038, found with 190 colors over all three channels. Firefox does so for black alone.
 * Where two sides of a border meet, the pixels on the slanted line between them (probed with 8 pixel red top and bottom, green left and
   right, over blue; all pairs of the eight drawn styles, square and round, opaque, translucent alike and unalike):
   - Chromium, square corner: the mean of the two colors, with none of the blue, for colors of any alpha (`rgb(127 128 0)`; at slopes of 4

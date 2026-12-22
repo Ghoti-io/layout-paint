@@ -345,3 +345,4 @@ table-part-as-a-box	table-separated	src/lower.c	r = outside(c, it->box) ? GLAYPA
 clip-text-floats-left-out	background-clip-text-floats	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed") || (glay_box_parent(b) && !glaypaint__is_keyword(gmark_css_computed_root(s, gmark_css_registry_find_property(t->h.painter->registry, "float", 5)), "none"))) {
 local-origin-turned-round	background-attachment-local-no-room-chromium	src/layer.c	  origin->r.w = origin->r.w > 0 ? origin->r.w : 0;	  ;
 local-clip-turned-round	background-attachment-local-no-room-firefox	src/layer.c	  clip->r.w = clip->r.w > 0 ? clip->r.w : 0;	  ;
+dark-color-not-lightened	border-shaded-dark	src/lower.c	  if (glaypaint__luminance(in) <= 0.01444385) {	  if (false) {

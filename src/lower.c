@@ -1135,9 +1135,21 @@ static GLAYPAINT_Result ring(Ctx * c, Aff map, const RRect * outer, const double
    Chromium's (the pinned references split from each other here, tools/pixels/rulings.tsv). */
 static void shade(const double in[4], bool darker, double out[4]) {
   /* Chromium's Color::Dark() and Color::Light(): the largest channel v, scaled by (v - 0.33) / v, or by min(1, v + 0.33) / v,
-     and each channel cut off at a byte of 255.99997 steps. Black goes to a fixed gray when lightened. */
-  double v = dmax(in[0], dmax(in[1], in[2]));
+     and each channel cut off at a byte of 255.99997 steps. Black goes to a fixed gray when lightened. A color as dark as #202020 or
+     darker, by its luminance, is lightened before either, so that the two tones of a black border differ. */
+  double base[3] = {in[0], in[1], in[2]}, v = dmax(in[0], dmax(in[1], in[2]));
   out[3] = in[3];
+  if (glaypaint__luminance(in) <= 0.01444385) {
+    const double mult = v > 0 ? (v + 0.33) / v : 0;
+    for (int k = 0; k < 3; k++) {
+      base[k] = v > 0 ? gmath_trunc(mult * in[k] * 255.99997) / 255.0 : 0x54 / 255.0;
+    }
+    if (darker) {
+      memcpy(out, base, sizeof base);
+      return;
+    }
+    v = dmax(base[0], dmax(base[1], base[2]));
+  }
   if (v == 0) {
     out[0] = out[1] = out[2] = darker ? 0 : 0x54 / 255.0;
     return;
@@ -1145,7 +1157,7 @@ static void shade(const double in[4], bool darker, double out[4]) {
   {
     double mult = darker ? dmax(0, (v - 0.33) / v) : dmin(1.0, v + 0.33) / v;
     for (int k = 0; k < 3; k++) {
-      out[k] = gmath_trunc(mult * in[k] * 255.99997) / 255.0;
+      out[k] = gmath_trunc(mult * base[k] * 255.99997) / 255.0;
     }
   }
 }

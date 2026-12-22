@@ -64,6 +64,10 @@ static double to_linear(double v) {
   return v < 0 ? -linear : linear;
 }
 
+double glaypaint__luminance(const double rgb[3]) {
+  return 0.2126 * to_linear(rgb[0]) + 0.7152 * to_linear(rgb[1]) + 0.0722 * to_linear(rgb[2]);
+}
+
 void glaypaint__extended_to_linear(double rgba[4], GSHSCENE_Color_Space * space) {
   if (space->primaries != GCOL_PRIMARIES_SRGB || space->transfer != GCOL_TRANSFER_SRGB ||
       (rgba[0] >= 0 && rgba[0] <= 1 && rgba[1] >= 0 && rgba[1] <= 1 && rgba[2] >= 0 && rgba[2] <= 1)) {

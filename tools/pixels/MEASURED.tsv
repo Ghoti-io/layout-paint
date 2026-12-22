@@ -190,6 +190,7 @@ border-none-hidden	0	0	40000	0
 border-outset	85	2816	40000	39
 border-radius-inner-longer-than-box	255	503	40000	2
 border-ridge	85	2816	40000	39
+border-shaded-dark	169	10080	100800	754
 border-shaded-odd-dpr2	136	19392	473600	77
 border-shaded-odd-mixed	136	4704	47500	84
 border-shaded-odd-radius	136	2160	43500	96
