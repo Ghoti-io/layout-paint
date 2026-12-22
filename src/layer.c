@@ -879,7 +879,7 @@ static bool read_view_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeomet
  * box by `object-position`, and everything outside the content box clipped.
  */
 GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo,
-    size_t content_image) {
+    size_t content_image, const GMARK_CSS_Computed_Style * content_style) {
   const char * missing = NULL;
   const GLAYPAINT_ImageProps * P = glaypaint__image_props(s->painter, &missing);
   const GLAYPAINT_Content * content = s->painter->content;
@@ -910,11 +910,11 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     }
     return glaypaint__draw_nested(s, g, element, &box, g->zoom);
   }
-  generated = glaypaint__generated_image(P, g->style, pseudo, content_image);
+  generated = glaypaint__generated_image(P, content_style, pseudo, content_image);
   if (generated) {
     /* The anonymous replaced box layout made for a marker image or for a generated image shows the image the style holds, which the
        content table is asked for as it is for any CSS image (`url()` through its `image` callback), and not for the box. */
-    if ((r = glaypaint__picture_resolve(s, g->style, g->zoom, generated, &pic)) != GLAYPAINT_OK) {
+    if ((r = glaypaint__picture_resolve(s, content_style, g->zoom, generated, &pic)) != GLAYPAINT_OK) {
       return r;
     }
   }

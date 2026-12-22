@@ -323,6 +323,6 @@ GLAYPAINT_Result glaypaint__draw_border_image_of(const GLAYPAINT_Surface * s, co
 
 /** Draw a replaced element's picture in its content box, with `object-fit`, `object-position` and the box's radii. */
 GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo,
-    size_t content_image);
+    size_t content_image, const GMARK_CSS_Computed_Style * content_style);
 
 #endif // GHOTI_IO_GLAYPAINT_PAINTIMG_H

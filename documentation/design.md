@@ -315,7 +315,8 @@ reorders: stacking is layout's, tested there.
   takes the content box for its object size, which is how a gradient marker is 1em square. The marker image of a list item
   (`list-style-image`, the anonymous replaced box layout makes) is the image its style holds, asked of the content table as a
   CSS `url()` is; the pinned browsers put a fixed gap after it where Lists 3 gives a space, so the cases are analytic. Where a
-  pseudo-element's `content` has several images, the box says which it is (`glay_box_content_image()`).
+  pseudo-element's `content` has several images, the box says which it is (`glay_box_content_image()`), and which style that
+  `content` is of (`glay_box_content_style()`): an image that is a flex or grid item is an anonymous box with a style of its own.
 * **Animated images.** The painter draws the picture it is handed and the caller keeps the clock: before each call to the
   content table it sets `GLAYPAINT_ContentImage::animation` to the element's computed `image-animation`, which affects every
   declarative image of the element (a replaced picture, backgrounds, a border image, a marker). Only the root element's value

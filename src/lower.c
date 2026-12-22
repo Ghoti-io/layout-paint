@@ -3173,7 +3173,8 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   }
   surface_make(c, map, &surface);
   geometry_make(c, it, style, &outer, bw, zoom, &geometry);
-  if ((r = glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box), glay_box_content_image(box))) != GLAYPAINT_OK ||
+  if ((r = glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box), glay_box_content_image(box),
+           (const GMARK_CSS_Computed_Style *)glay_box_content_style(box))) != GLAYPAINT_OK ||
       glay_box_pseudo(box) != 0) {
     return r;
   }

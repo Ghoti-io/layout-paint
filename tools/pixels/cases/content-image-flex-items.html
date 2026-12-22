@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>content-image-flex-items</title>
+<meta name="spec" content="css-content-3 §content-property">
+<meta name="assert" content="Each image of the content of a pseudo-element that is a flex or grid container is drawn in its own item, and the offset and background of the pseudo-element apply once">
+<meta name="pixel-viewport" content="60 50">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #ffffff; font: 0/0 Ahem; }
+div { margin: 10px; }
+div::before { content: url(/images/quad-8x6.png) url(/images/linear-8x6.png); display: flex; width: 20px; padding: 2px; background: #ffff00; position: relative; left: 3px; image-rendering: pixelated; }
+.g::before { display: grid; grid-auto-flow: column; justify-content: start; }
+</style>
+<div></div>
+<div class=g></div>

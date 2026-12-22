@@ -308,6 +308,7 @@ contain-content-clips	0	0	40000	0
 contain-paint-clips	48	250	40000	1
 contain-paint-margin	0	0	40000	0
 contain-strict-clips	0	0	40000	0
+content-image-flex-items	2	96	3000	1
 content-image-list	0	0	6000	0
 content-url-after-with-text-reference	0	0	40000	0
 content-url-before	255	25	40000	0
