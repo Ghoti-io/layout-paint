@@ -64,3 +64,4 @@ css/css-gaps/grid/grid-gap-decorations-025.html	no-history	the visited list is n
 css/css-gaps/grid/grid-gap-decorations-027.html	no-history	currentcolor for a visited link; with :link in its place the pages are identical
 css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html	no-history	blue for a visited link
 css/css-gaps/grid/grid-gap-decorations-069.html	rule-longhands-missing	the row rule keeps `all` and an inset of 0; with both properties written out for the rows it is identical
+css/css-grid/alignment/grid-baseline-justify-001.html	wpt-wrong	expects an absolutely positioned item with `justify-self: baseline` to stretch between its insets; css-position-3 stretches only `stretch` and `normal`, and both pinned browsers give it its fit-content width too
