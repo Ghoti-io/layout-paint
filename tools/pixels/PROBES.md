@@ -663,7 +663,7 @@ distance, in either browser: the line height of neither box is read.
 * **Emphasis marks** are painted by both over their own text and its underlines and under its line-throughs and the text after them, as
   css-text-decor-4 §painting-order says (`text-emphasis-paint-order`). A mark's shadow is under the text in Firefox, as that list has
   it, and over it in Chromium (`text-emphasis-over-text`); on selected text Chromium draws the mark in the selection's color and
-  Firefox in its own (`highlight-emphasis`).
+  Firefox in its own (`highlight-emphasis`); where the highlight sets no color, both draw it alike (`highlight-emphasis-drawn`).
 
 ## 23. 3D rendering contexts, drawn
 

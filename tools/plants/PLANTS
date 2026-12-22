@@ -301,3 +301,5 @@ rule-overlap-swapped	gap-rule-overlap	src/lower.c	"column-over-row") ? GLAY_GAP_
 rule-groove-narrow-half-first	gap-rule-styles	src/lower.c	const double first = gmath_ceil((horizontal ? rect.h : rect.w) / 2);	const double first = gmath_floor((horizontal ? rect.h : rect.w) / 2);
 rule-inline-direction-ignored	gap-rule-flow	src/lower.c	rule.inline_reversed = is == GMARK_CSS_SIDE_RIGHT || is == GMARK_CSS_SIDE_BOTTOM;	rule.inline_reversed = false;
 rule-not-snapped	gap-rule-fractions	src/lower.c	r.x = glaypaint__snap(g->x + px[0]);	r.x = g->x + px[0];
+highlight-marks-over-line-through	highlight-emphasis	src/highlight.c	  /* A layer's inner shadows are over its text	  r = r == GLAYPAINT_OK ? glaypaint__marks_emphasis(t, item, run, g) : r;\n  /* A layer's inner shadows are over its text
+highlight-marks-not-drawn	highlight-emphasis-drawn	src/highlight.c	    r = glaypaint__marks_emphasis(t, item, run, g);	    r = GLAYPAINT_OK;
