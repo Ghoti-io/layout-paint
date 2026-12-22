@@ -45,7 +45,6 @@
 #                     ends in an error here, not in a wrong picture
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
 css/css-flexbox/flexbox-anonymous-items-001.html	text-fraction	42 pixels at up to 4 levels, all text pixels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 17 pixels at up to 4 levels
-css/css-flexbox/flexbox_first-line.html	text-fraction	1376 pixels at up to 5 levels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 48 and 66 pixels at up to 4 levels
 css/css-flexbox/css-box-justify-content.html	text-fraction	the flex row lies at x 636 units and the reference inline-blocks at 637, the width of an item holding a no-break space (a fractional advance); identical in Ahem at 10 px
 css/css-flexbox/flexbox-table-fixup-001.xhtml	xhtml-as-html	the table parts stand in a div, which the HTML parser drops; with divs of display: table-cell and the rest the page is identical to its reference
 css/css-align/content-distribution/baseline/grid-baseline-justify-001.html	wpt-wrong	expects vertical text of mixed orientation to be aligned across a column by its alphabetic baseline (a shift of 16px); both pinned browsers use the central one for `justify-self: baseline` (10px), and layout aligns content the same way
@@ -119,11 +118,7 @@ css/filter-effects/filter-url-cross-origin-iframe-015.tentative.sub.html	caller-
 css/filter-effects/filter-url-cross-origin-object-001.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-same-origin-iframe-001.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/feGaussianBlur-edgeMode-duplicate.svg	filter-canvas	9509 pixels: the edge copies of a blur with edgeMode=duplicate stop at the 150px viewport
-css/css-flexbox/flexbox-align-self-baseline-horiz-006.xhtml	text-fraction	330 pixels at up to 4 levels (text made transparent: identical; set in Ahem: identical)
 css/css-sizing/aspect-ratio/grid-aspect-ratio-027.html	browsers-against-text	css-grid-2 #algo-single-span-items: under a min-content constraint an auto track takes its items' limited min-content contributions; the page and both pinned browsers take the automatic minimum
-css/css-sizing/stretch/block-height-003.html	owed	a height of stretch in a block child that adjoins the edge of an ancestor with no border or padding there: its margins count as zero (css-sizing-3 #stretch-fit-sizing), and layout subtracts them
-css/css-sizing/stretch/block-height-009.html	owed	a height of stretch in a block child that adjoins the edge of an ancestor with no border or padding there: its margins count as zero (css-sizing-3 #stretch-fit-sizing), and layout subtracts them
-css/css-sizing/stretch/block-height-010.html	owed	a height of stretch in a block child that adjoins the edge of an ancestor with no border or padding there: its margins count as zero (css-sizing-3 #stretch-fit-sizing), and layout subtracts them
 css/css-borders/border-shape/border-shape-backdrop-filter.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
 css/css-borders/border-shape/border-shape-background-clip.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
 css/css-borders/border-shape/border-shape-background-extents.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
