@@ -24,7 +24,7 @@ set -eu
 here=$(dirname "$0")
 want=$(cat "$here/COMMIT")
 wpt=third_party/wpt
-dirs="$(cat "$here/DIRS") css/reference css/support css/fonts common fonts images"
+dirs="$(cat "$here/DIRS") css/reference css/support css/fonts css/CSS2/reference css/CSS2/support common fonts images"
 
 if [ -d "$wpt/.git" ] && [ "$(git -C "$wpt" rev-parse HEAD 2>/dev/null)" = "$want" ]; then
 	# shellcheck disable=SC2086
