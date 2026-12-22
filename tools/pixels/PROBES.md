@@ -86,7 +86,8 @@ partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 6
   magenta; `longer hue` in oklch goes through green.
 * A tagged PNG is converted to sRGB by both: an ICC Display P3 profile with gamma 2.2 turns (200, 80, 40) into `#da4303`
   in both; `cHRM` with P3 primaries and `gAMA` 0.45455 likewise `#da4303`; `gAMA` 1.0 (linear) turns 128 gray into
-  `#bcbcbc` (Chromium) and `#bababa` (Firefox); an `sRGB` chunk changes nothing.
+  `#bcbcbc` (Chromium) and `#bababa` (Firefox); an `sRGB` chunk changes nothing. `gAMA` alone changes nothing in either from about 0.432
+  to 0.477, within a twentieth of 0.45455, and is applied outside that.
 * `light-dark()` and `color-scheme` agree (light for `normal`; dark picks the second argument). The canvas for
   `color-scheme: dark` on the root is `#121212` in Chromium and `#1c1b22` in Firefox: the used UA palette differs.
 * Gradients: `in oklab`, `in oklch`, `in srgb-linear`, `in display-p3`, `in lab`, `in hsl` with every hue method agree within
@@ -873,3 +874,6 @@ color, for its image and for a replaced element, and take a zoomed padding or ma
 
 `image-svg-fractional-size`: an SVG image in a content box between device pixels is sized by the box as laid out and then fitted to the
 pixels the object's edges round to; its `preserveAspectRatio` leaves no strip where the rounded sides have another ratio.
+
+`filter-url-broken-inline`: both browsers take the filter region of an inline box broken over lines from all of its pieces; Firefox then filters
+the first piece twice.

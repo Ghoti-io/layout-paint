@@ -259,7 +259,7 @@ inner-curve-uncut	border-radius-inner-longer-than-box	src/lower.c	for (int end =
 infinite-stop-kept	gradient-radial-infinite-radius	src/gradient.c	r[i].pos = r[i].pos > 1.0e9 ? 1.0e9 :	r[i].pos = r[i].pos > 1.0e9 ? r[i].pos :
 one-texel-tiled	background-repeat-one-texel	src/layer.c	xn = yn = 1;	yn = 0;
 backdrop-canvas-left-out	backdrop-filter-default-canvas	src/lower.c	|| backdrop_reads_canvas(c));	|| (0 && backdrop_reads_canvas(c)));
-empty-root-picture-dropped	canvas-image-empty-root	src/layer.c	&& !g->canvas)) {	)) {
+empty-root-picture-dropped	canvas-image-empty-root	src/layer.c	  if (!(tw > 0 && th > 0)) {	  if (!(tw > 0 && th > 0) || (g->canvas && !(aw > 0 && ah > 0))) {
 position-negative-space-unknown	background-position-min-max	src/image.c	if (basis != basis &&	if (!(basis >= 0) &&
 image-set-type-ignored	image-set-type	src/image.c	&& !typed_out) {	&& !(typed_out && 0)) {
 first-line-box-in-own-style	first-line-box	src/lower.c	return (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(it->box);	break;
@@ -330,3 +330,6 @@ collapsed-flex-item-drawn	flex-collapsed-items	src/lower.c	  return !glaypaint__
 collapsed-grid-item-drawn	grid-collapsed-items	src/lower.c	  return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");	  return !glaypaint__is_keyword(v, "hidden");
 content-edge-between-pixels	percentage-padding-content-edge	src/lower.c	    pad[k] = dmax(0, in * (glaypaint__snap(from + in * (bw[k] + exact[k])) - drawn[k]) - bw[k]);	    pad[k] = dmax(0, in * (from + in * (bw[k] + exact[k]) - drawn[k]) - bw[k]);
 svg-image-lowered-at-the-rounded-size	image-svg-fractional-size	src/layer.c	    pic.view_w = vb_ok ? 0 : ow;	    pic.view_w = 0;
+layer-of-an-area-with-no-height-dropped	background-size-no-area	src/layer.c	  if (!(tw > 0 && th > 0)) {	  if (!(tw > 0 && th > 0 && aw > 0 && ah > 0)) {
+gama-of-srgb-converted	image-gama-srgb	src/image.c	info->gamma_value > 2.2 * 0.95 &&	info->gamma_value > 2.2 * 1.04 &&
+filter-region-of-the-first-piece	filter-url-broken-inline	src/lower.c	    Rect border = device_bounding_box(c, it);	    Rect border = device_bounding_box(c, it);\n    border = device_border_box(c, it);

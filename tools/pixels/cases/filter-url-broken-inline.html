@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-url-broken-inline</title>
+<meta name="spec" content="filter-effects-1 §supported-filter-functions">
+<meta name="assert" content="The filter region of an inline box broken over two lines is a share of the rectangle that holds both pieces.">
+<meta name="pixel-viewport" content="200 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: white; }
+div { font: 20px/40px Ahem; margin: 10px; color: silver; }
+span { color: black; filter: url(#f); }
+svg { position: absolute; }
+</style>
+<svg width="0" height="0"><filter id="f" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feFlood flood-color="blue" flood-opacity=".3" result="w"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="w"/></feMerge></filter></svg>
+<div>XX<span>XXX<br>XXXX</span>X</div>

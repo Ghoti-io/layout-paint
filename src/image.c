@@ -696,6 +696,12 @@ static int read_orientation(const GLAYPAINT_Surface * s, const GMARK_CSS_Compute
 
 /* Whether the raster says its samples are something other than sRGB. */
 static bool is_tagged(const GCOL_Color_Info * info) {
+  if (info && !info->icc_size && !info->primaries_stated && info->transfer == GCOL_TRANSFER_GAMMA && info->gamma_value > 2.2 * 0.95 &&
+      info->gamma_value < 2.2 * 1.05) {
+    /* A PNG's gAMA alone, within a twentieth of 1/2.2, is how a file says sRGB to a reader that knows no sRGB: both pinned browsers
+       show its samples as they are (tools/pixels/PROBES.md, section 4). */
+    return false;
+  }
   return info && (info->icc_size > 0 || (info->primaries_stated && gcol_gamut_identify(&info->gamut, 1e-3) != GCOL_PRIMARIES_SRGB) ||
                      (info->transfer != GCOL_TRANSFER_UNKNOWN && info->transfer != GCOL_TRANSFER_SRGB));
 }

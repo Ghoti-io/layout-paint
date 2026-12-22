@@ -305,6 +305,7 @@ MAKERS.update({
     "p3-chrm-8x6.png": lambda: patches(extra=(gama_chunk(45455), (b"cHRM", struct.pack(
         ">8I", 31270, 32900, 68000, 32000, 26500, 69000, 15000, 6000)))),
     "linear-8x6.png": lambda: patches(extra=(gama_chunk(100000),)),
+    "gama-srgb-8x6.png": lambda: patches(extra=(gama_chunk(45455),)),
     "srgb-8x6.png": lambda: patches(extra=((b"sRGB", b"\0"),)),
     # A gray of code 192 in PQ (cICP: BT.2020 primaries, ST 2084, full range): about 1000 cd/m2, five times HDR reference white.
     "pq-8x8.png": lambda: png(8, 8, [[(192, 192, 192)] * 8 for _ in range(8)], extra=((b"cICP", bytes((9, 16, 0, 1))),)),

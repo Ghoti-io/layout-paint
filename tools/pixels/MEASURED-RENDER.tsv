@@ -36,6 +36,7 @@ background-repeat-space-border	ENVELOPE	0	0	40000
 background-repeat-space-fits	ENVELOPE	0	0	40000
 background-repeat-space-one	ENVELOPE	0	0	40000
 background-size-enlarge-bilinear	FILTER	1	758	40000
+background-size-no-area	ENVELOPE	0	0	17600
 bdb-clone-image	ENVELOPE	1	1320	40000
 bdb-slice-image	ENVELOPE	1	1200	40000
 border-corner-part-round	ENVELOPE	1	28	20000
@@ -74,6 +75,7 @@ filter-nested	ENVELOPE	0	0	13000
 filter-opacity-with-opacity	ENVELOPE	1	1600	13000
 filter-sepia	ENVELOPE	0	0	12800
 filter-sepia-half	ENVELOPE	0	0	12800
+filter-url-broken-inline	ENVELOPE	1	2000	20000
 filter-webkit-prefix	ENVELOPE	0	0	12800
 font-palette-clip-text	ENVELOPE	1	120	10800
 font-palette-opacity	ENVELOPE	1	6480	19800

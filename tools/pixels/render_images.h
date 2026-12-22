@@ -438,7 +438,33 @@ static bool ri_value_url(const GMARK_CSS_Value * v, const char ** url, size_t * 
   return true;
 }
 
-/** layout's `image`: a url() in generated content or a marker image is measured; any other image function has no size. */
+/** The leaves of one `image-set()` option: its `url()` (one) and its resolution. */
+static bool ri_set_option(const GMARK_CSS_Value * v, int depth, const char ** url, size_t * length, double * resolution) {
+  if (v->kind == GMARK_CSS_VAL_LIST && depth < 4 && !(v->separator == GMARK_CSS_SEP_COMMA && v->child_count > 1)) {
+    for (size_t i = 0; i < v->child_count; i++) {
+      if (!ri_set_option(&v->children[i], depth + 1, url, length, resolution)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (v->kind == GMARK_CSS_VAL_DIMENSION && (v->unit == GMARK_CSS_UNIT_X || v->unit == GMARK_CSS_UNIT_DPPX)) {
+    *resolution = v->number;
+    return true;
+  }
+  return !*url && v->kind == GMARK_CSS_VAL_URL && ri_value_url(v, url, length);
+}
+
+/** The `url()` of an `image-set()` with one option, and that option's resolution; false for any other value. */
+static bool ri_image_set(const GMARK_CSS_Value * v, const char ** url, size_t * length, double * resolution) {
+  *url = NULL;
+  *resolution = 1;
+  return v && v->kind == GMARK_CSS_VAL_FUNCTION && v->text.length == 9 && memcmp(v->text.data, "image-set", 9) == 0 && v->child_count == 1 &&
+      ri_set_option(&v->children[0], 0, url, length, resolution) && *url;
+}
+
+/** layout's `image`: a url() in generated content or a marker image is measured, alone or the one option of an image-set(); any other
+    image function has no size. */
 static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_Pseudo pseudo, const GMARK_CSS_Value * image, bool * valid,
     GLAY_Replaced * out, GLAY_Error * error) {
   const char * url;
@@ -448,10 +474,16 @@ static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_P
   (void)element;
   (void)pseudo;
   (void)error;
+  double resolution = 0;
   *valid = true;
-  if (ri_value_url(image, &url, &length)) {
+  if (ri_value_url(image, &url, &length) || ri_image_set(image, &url, &length, &resolution)) {
     if ((ri = ri_find(url, length))) {
       ri_describe(ri, out);
+      /* The resolution is a raster's; an SVG image keeps its dimensions (CSS Images 4, "image-set()"). */
+      if (resolution > 0 && !ri->svg) {
+        out->has_resolution = true;
+        out->resolution = resolution;
+      }
     }
     else {
       *valid = false;

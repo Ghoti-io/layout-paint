@@ -66,7 +66,8 @@ sink converts to the surface's. A solid paint or stop outside sRGB is given in l
 continues below zero. A translucent color composites as `shape-scene` states: to nearest, where the browsers truncate, one
 level at some alphas (`alpha-rounding-sweep`).
 
-**Images.** An untagged raster is sRGB. A tagged one (ICC profile, `cICP`, `cHRM`, `gAMA`) is converted by `image`'s color transform
+**Images.** An untagged raster is sRGB. A `gAMA` alone within a twentieth of 0.45455 is
+sRGB too. A tagged one (ICC profile, `cICP`, `cHRM`, another `gAMA`) is converted by `image`'s color transform
 to the target's space, relative colorimetric, before it reaches the scene, which carries no profile; for a wider target a space the
 scene names (Display P3, BT.2020, A98) is carried to the sink instead. `image`'s converted integer samples are clipped, as both
 browsers clip.

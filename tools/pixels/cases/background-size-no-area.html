@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-size-no-area</title>
+<meta name="spec" content="css-backgrounds-3 §background-size; css-backgrounds-3 §background-origin">
+<meta name="assert" content="A positioning area of no width or no height still shows a layer whose tile has a size: a length with a ratio gives the other side, and a picture's own size needs no area; a percentage of nothing draws nothing.">
+<meta name="pixel-image" content="ratio.svg c2dae866b68854f7479f46eabbdd10e3ab5eb7f79271f193208fb949abecdb1c">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="pixel-viewport" content="160 110">
+<style>
+html, body { margin: 0; background: white; }
+div { position: absolute; background: silver no-repeat content-box border-box; }
+.h { width: 40px; height: 0; padding-bottom: 40px; }
+.w { width: 0; height: 40px; padding-right: 40px; }
+</style>
+<div class=h style="left:10px;top:10px;background-image:url(/images/ratio.svg);background-size:40px auto"></div>
+<div class=w style="left:60px;top:10px;background-image:url(/images/ratio.svg);background-size:auto 20px"></div>
+<div class=h style="left:110px;top:10px;background-image:url(/images/quad-8x6.png)"></div>
+<div class=w style="left:10px;top:60px;background-image:url(/images/quad-8x6.png);background-repeat:repeat-y"></div>
+<div class=h style="left:60px;top:60px;background-image:linear-gradient(red,blue);background-size:20px 30px"></div>
+<div class=h style="left:110px;top:60px;background-image:url(/images/quad-8x6.png);background-size:20px 50%"></div>

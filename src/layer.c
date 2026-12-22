@@ -549,8 +549,8 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
      "Numeric Data Types"). */
   tw = tw > SIZE_LIMIT ? SIZE_LIMIT : tw;
   th = th > SIZE_LIMIT ? SIZE_LIMIT : th;
-  /* A root of no height still has its picture, at its own size, repeated over the canvas. */
-  if (!(tw > 0 && th > 0) || (!(aw > 0 && ah > 0) && !g->canvas)) {
+  /* A positioning area of no width or no height still has a picture that a size of its own or `background-size` makes a tile of. */
+  if (!(tw > 0 && th > 0)) {
     goto done;
   }
 

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-gama-srgb</title>
+<meta name="spec" content="css-color-4 §predefined">
+<meta name="assert" content="A gAMA of 0.45455 and nothing else is how a file says sRGB: its samples are shown as they are.">
+<meta name="pixel-image" content="gama-srgb-8x6.png c28b6e2517c8a910838a567deac6b17a954d77e311849a097f4b673a22508981">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; background: white; }
+.b { position: absolute; left: 20px; top: 20px; width: 64px; height: 48px; image-rendering: pixelated; }
+</style>
+<img class=b src="/images/gama-srgb-8x6.png">

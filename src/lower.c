@@ -4120,6 +4120,35 @@ static Rect device_border_box(const Ctx * c, const GLAY_PaintItem * it) {
   return b;
 }
 
+/**
+ * What a filter's units are of: the border box of the box `it` begins, or for an inline box broken over lines the smallest
+ * rectangle holding every piece's border box (Filter Effects 1, `filterUnits`: fractions "of the bounding box on the referencing
+ * element").
+ */
+static Rect device_bounding_box(Ctx * c, const GLAY_PaintItem * it) {
+  Rect b = device_border_box(c, it);
+  const Piece * pieces = it->box ? piece_find(c, it->box, false) : NULL;
+  double x1, y1;
+  if (!pieces || pieces->count < 2) {
+    return b;
+  }
+  x1 = b.x + b.w;
+  y1 = b.y + b.h;
+  for (size_t i = 0; i < glay_paint_list_count(c->plist); i++) {
+    const GLAY_PaintItem * k = glay_paint_list_item(c->plist, i);
+    if (k->kind == GLAY_PAINT_DECORATIONS && k->box == it->box) {
+      const Rect p = device_border_box(c, k);
+      x1 = dmax(x1, p.x + p.w);
+      y1 = dmax(y1, p.y + p.h);
+      b.x = dmin(b.x, p.x);
+      b.y = dmin(b.y, p.y);
+    }
+  }
+  b.w = x1 - b.x;
+  b.h = y1 - b.y;
+  return b;
+}
+
 /** The surface and the geometry of the box `it` begins, for the files that draw what its `clip-path` and `mask` ask for. */
 static GLAYPAINT_Result box_surface(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, GLAYPAINT_Surface * surface,
     GLAYPAINT_BoxGeometry * geometry) {
@@ -4234,7 +4263,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   }
   if (e.filtered) {
     GLAYPAINT_Surface surface;
-    Rect border = device_border_box(c, it);
+    Rect border = device_bounding_box(c, it);
     GLAYPAINT_Rect box = {border.x, border.y, border.w, border.h};
     surface_make(c, c->map[it->node], &surface);
     if ((r = glaypaint__filter_read(&surface, style, gmark_css_computed_effective_zoom(style), false, &box, &chain)) != GLAYPAINT_OK) {
