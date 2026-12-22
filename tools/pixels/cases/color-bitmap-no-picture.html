@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>color-bitmap-no-picture</title>
+<meta name="spec" content="css-fonts-4 §color-font-support">
+<meta name="assert" content="In a face of pictures alone, the glyph for a character no face has is blank when it has no picture, and the picture beside it is drawn.">
+<meta name="pixel-viewport" content="260 100">
+<meta name="oracle" content="chromium Firefox will not load this subset, which has no outline table">
+<style>
+@font-face { font-family: EmojiCbdt; src: url(/fonts/NotoColorEmoji-subset.ttf); }
+html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+.b { position: absolute; left: 20px; top: 10px; font: 60px/70px EmojiCbdt; }
+</style>
+<div class=b>&#x1F600;&#xE000;</div>

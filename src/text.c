@@ -629,6 +629,15 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
 }
 
 /**
+ * Whether the face has a table of outlines, of whatever kind. In a face of pictures alone a glyph without a picture - the missing glyph,
+ * a joiner - is blank. A face whose outlines font does not read is not that: its glyph is asked for, and refused by the scene.
+ */
+static bool has_outline_table(const GFNT_Face * face) {
+  return gfnt_face_has_table(face, GFNT_TAG('g', 'l', 'y', 'f')) || gfnt_face_has_table(face, GFNT_TAG('C', 'F', 'F', ' ')) ||
+      gfnt_face_has_table(face, GFNT_TAG('C', 'F', 'F', '2'));
+}
+
+/**
  * The glyphs of a run of a face with a `COLR` table, one at a time: a glyph the table describes is drawn in color (colorglyph.c), any other as
  * its outline in the text color. `map` is the run's, glyph `k` stands at `glyphs[k]` in it. A shadow or the mask of `background-clip: text` is
  * the silhouette of the colors, in the color of the shadow or in black.
@@ -659,6 +668,9 @@ static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, con
     if (!drawn && glaypaint__text_bitmap_face(face->face) &&
         (r = glaypaint__text_bitmap_glyph(t, face, glyphs[k].id, size, g->node, &gm, tint, &drawn, &outline)) != GLAYPAINT_OK) {
       return r;
+    }
+    if (!drawn && !has_outline_table(face->face)) {
+      continue;
     }
     if (!drawn || outline) {
       one.x = 0;
