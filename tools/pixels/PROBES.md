@@ -127,6 +127,11 @@ partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 6
   outside, one inside) in near-black (`#101010`, black when unfocused) and honors `outline-color`; Firefox draws a two-pixel
   ring wholly outside in `#0060df` whatever the color says, one pixel further out than Chromium. `outline-offset` and
   a border radius are followed by both. These cases are `SPLIT`.
+* `groove` and `ridge` are two bands of whole device pixels in both browsers, at every width, ratio and side. Where the width is odd
+  Chromium gives the extra pixel to the upper or left band of a side (the outer one of the top and left sides, the inner one of the
+  bottom and right), and in a border with any round corner to the inner band of all four; Firefox to the outer band of all four,
+  round or not. A side of one device pixel is drawn in the color itself by both. An outline is drawn as a border, and `double` is the same
+  in both.
 
 ## 6. Scrollbars
 

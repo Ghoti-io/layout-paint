@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-shaded-odd-radius</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="In a groove or ridge border with a round corner the inner band of every side is the wider where the width is odd; the corners themselves are covered, because their curves are anti-aliased differently.">
+<meta name="pixel-viewport" content="290 150">
+<style>
+body { margin: 0; background: #fff; }
+div { position: absolute; box-sizing: content-box; width: 24px; height: 24px; border: 0 solid #996633; }
+div { width: 40px; height: 40px; }
+i { position: absolute; background: #fff; }
+</style>
+<div style="left:10px;top:10px;border:5px groove #996633;border-radius:12px"></div><i style="left:9px;top:9px;width:18px;height:18px"></i><i style="left:9px;top:43px;width:18px;height:18px"></i><i style="left:43px;top:9px;width:18px;height:18px"></i><i style="left:43px;top:43px;width:18px;height:18px"></i>
+<div style="left:80px;top:10px;border:5px ridge #996633;border-radius:12px"></div><i style="left:79px;top:9px;width:18px;height:18px"></i><i style="left:79px;top:43px;width:18px;height:18px"></i><i style="left:113px;top:9px;width:18px;height:18px"></i><i style="left:113px;top:43px;width:18px;height:18px"></i>
+<div style="left:150px;top:10px;border:3px groove #996633;border-radius:12px"></div><i style="left:149px;top:9px;width:16px;height:16px"></i><i style="left:149px;top:41px;width:16px;height:16px"></i><i style="left:181px;top:9px;width:16px;height:16px"></i><i style="left:181px;top:41px;width:16px;height:16px"></i>
+<div style="left:220px;top:10px;border:7px ridge #996633;border-radius:12px"></div><i style="left:219px;top:9px;width:20px;height:20px"></i><i style="left:219px;top:45px;width:20px;height:20px"></i><i style="left:255px;top:9px;width:20px;height:20px"></i><i style="left:255px;top:45px;width:20px;height:20px"></i>
+<div style="left:10px;top:80px;border:1px groove #996633;border-radius:12px"></div><i style="left:9px;top:79px;width:14px;height:14px"></i><i style="left:9px;top:109px;width:14px;height:14px"></i><i style="left:39px;top:79px;width:14px;height:14px"></i><i style="left:39px;top:109px;width:14px;height:14px"></i>
+<div style="left:80px;top:80px;border:5px groove #996633;border-top-left-radius:12px"></div><i style="left:79px;top:79px;width:18px;height:18px"></i><i style="left:79px;top:113px;width:18px;height:18px"></i><i style="left:113px;top:79px;width:18px;height:18px"></i><i style="left:113px;top:113px;width:18px;height:18px"></i>
+<div style="left:150px;top:80px;border:5px ridge #996633;border-radius:12px;border-left-style:none"></div><i style="left:149px;top:79px;width:18px;height:18px"></i><i style="left:149px;top:113px;width:18px;height:18px"></i><i style="left:183px;top:79px;width:18px;height:18px"></i><i style="left:183px;top:113px;width:18px;height:18px"></i>
+<div style="left:220px;top:80px;border:0;margin:5px;outline:5px groove #996633;border-radius:12px"></div><i style="left:219px;top:79px;width:18px;height:18px"></i><i style="left:219px;top:113px;width:18px;height:18px"></i><i style="left:253px;top:79px;width:18px;height:18px"></i><i style="left:253px;top:113px;width:18px;height:18px"></i>

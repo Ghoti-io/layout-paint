@@ -236,7 +236,10 @@ reorders: stacking is layout's, tested there.
   rounded corner's material is covered, and the ring is filled in it. Where the neighbor draws nothing (style `none` or
   `hidden`, or no width) the side takes the whole corner; a neighbor with a width and a style in a transparent color still takes its half (the classic border triangle). A double border is three parts, `floor((w + 1) / 3)` each, and
   solid under 3 device pixels; groove, ridge, inset and outset use Chromium's darkening and lightening of the color (the
-  pinned browsers split here, `tools/pixels/rulings.tsv`). `dotted` and `dashed` follow Chromium's layout
+  pinned browsers split here, `tools/pixels/rulings.tsv`). The two bands of a groove or ridge are whole device pixels
+  (`outer_band()`), and where the width is odd the browsers split again: the painter gives the extra pixel to the band
+  Chromium does, the upper or left one of a side of a square border, the inner one of a border with a round corner
+  (Firefox: always the outer). A side of one device pixel is drawn in the border's own color, as in both. `dotted` and `dashed` follow Chromium's layout
   (`src/dash.c`; `tools/pixels/PROBES.md`, section 10): a dash is `3w` under a gap of `2w` for a width under 3 device
   pixels and `2w` under `w` from 3 up, the gap changed so that whole dashes fill the side, and a side no longer than two
   dashes is solid; a dot is a disc as wide as the border, centered half a width from each end, and under 3 pixels a
@@ -350,9 +353,8 @@ knowing nothing of the one before it but its result:
   *the* crossing gap: pieces of a line's rule meet at its middle. What is looked at counts against `max_items`, because a
   grid's rules broken at every crossing are as many as its cells.
 * **The rule** (`draw_rule()` in `src/lower.c`). A rectangle, a direction, a border style and a color, whatever laid it
-  out. Its edges are snapped to whole device pixels around the middle of the gap. Dots, dashes and double lines are a border side's; `inset` is drawn as
-  `ridge` and `outset` as `groove`, and the first of the two bands of a groove or ridge is the wider where the width is odd; one device pixel is drawn in the
-  rule's own color.
+  out. Its edges are snapped to whole device pixels around the middle of the gap. Dots, dashes, double lines and the bands of a groove or ridge are those of a square
+  border's top or left side; `inset` is drawn as `ridge` and `outset` as `groove`.
 
 Of the two pinned browsers only Chromium draws rules in flex and grid containers, so the cases (`gap-rule-*`) have its recordings alone.
 

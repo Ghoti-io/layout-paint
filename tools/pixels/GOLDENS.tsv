@@ -241,6 +241,10 @@ border-none-hidden	3749e5e0577382c3	346d1a4744e33025
 border-outset	5df4ce2ef991c20e	be09a1b378d2f725
 border-radius-inner-longer-than-box	e7d9aacc7eee97d8	6269cdadd564ed2a
 border-ridge	917f9487f255f8a2	1bde35decad5f095
+border-shaded-odd-dpr2	d83b6b08fa14a907	0eed2f0b03c1dea5
+border-shaded-odd-mixed	5d8ca6ac4db5aeed	b600b0d8f1a8fd25
+border-shaded-odd-radius	40f37429fcb41f0f	112d3c419a1914b5
+border-shaded-odd-sides	98745ec90da2c81f	eeddcbb0e55a4da5
 border-shape-box-shadow	949330617ba874c9	8af3478206c41f60
 border-shape-empty-clips	fda9fc2a5e81a004	69352ea725791665
 border-shape-empty-clips-ref	5cd09ad21f8e87e9	69352ea725791665
@@ -600,7 +604,7 @@ gap-rule-insets	c24d50d29c373ace	a4b30af2294e8d9d
 gap-rule-lists	5e68a109099e9f69	7d1daef70dc2395d
 gap-rule-overlap	0fdacbde8670f898	97cbcac1a2f3eb65
 gap-rule-painting	24a7c55c3710ce6d	c74170100dacbec9
-gap-rule-styles	6539b3ee13e46536	0d2dab836575b805
+gap-rule-styles	cfff595593e8a868	0d2dab836575b805
 gap-rule-visibility	23f227e07bae8d90	44b7d973575aa845
 gradient-alpha-oklab	49f69c56bae1f649	2cefeceed0edcc65
 gradient-conic-calc-stop	38d61e6533da307f	37368315c5a7563d
@@ -933,13 +937,13 @@ outline-currentcolor	c2d9df19df792774	0cb5e845a7996df5
 outline-dashed	82220afae1fee9d3	8fd0927320797135
 outline-dotted	6048abddd1a596d0	5f78a571f1a0b865
 outline-double	a139568f7531e850	e0d0694a48701ac5
-outline-groove	e6c5975490a41aad	3169a3c5438e8639
+outline-groove	b1cbfa70078b8d8e	b33dd9f438510dc5
 outline-inset	cf1f1c00400a760d	58d504f269057416
 outline-offset	546decd07253d9eb	85877cd4ea03e975
 outline-outset	6e8b644bb961d331	2bc10843f02c54d6
 outline-over-later-sibling	98149ce805ecd956	c120c126c5c21975
 outline-radius	8e21ff46f5bbeb7d	d581a84c4f0ffc8d
-outline-ridge	44f91c1fc30cc9ef	7dcb79f312ef147d
+outline-ridge	b232c0d8c1339fb1	35b7142506978df5
 outline-solid	8fa35438cc2fd909	99d265ca7b8c0c55
 overflow-block-inline	9249cc8f88f266c6	4f30a7f2c1675c25
 overflow-clip-computes-hidden	6e8c32c4ea624b46	42db01250ca549cf

@@ -18,11 +18,7 @@
 #                     page of absolutely positioned vertical blocks, no grid, differs by the same pixels
 #   dots-rounding     the reference draws the rule as a border's right or bottom side, whose dots lie in the same places but for
 #                     the last bits of their centers, so some edge pixels differ by up to 2 levels
-#   odd-shaded-border  the reference draws a groove or a ridge as one border side 5px wide, whose middle row this painter blends
-#                     from the two tones; the rule under test gives it the first tone, as Chromium draws both
 #   no-history        the test wants a link of an empty href matched by :visited, and the harness has no history
-#   rule-longhands-missing  `rule-inset-junction`, `rule-inset-cap` and `rule-visibility-items` set the column property only: the
-#                     property data the CSS parser is generated from leaves the row property out of their longhands
 #   stroke-limit      the scene refuses a stroke (resource-limit) that the geometry library cannot expand within its limits: the page
 #                     ends in an error here, not in a wrong picture
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
@@ -50,16 +46,12 @@ compat/webkit-box-rtl-flex.html	wpt-wrong	a legacy box grows its items from thei
 css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-008.html	vertical-text-fraction	194 pixels: such rows, and space-evenly puts the columns at thirds of a pixel
 css/css-gaps/flex/flex-gap-decorations-005.html	dots-rounding	156 pixels at up to 2 levels
 css/css-gaps/grid/grid-gap-decorations-003.html	dots-rounding	2 pixels at up to 2 levels
-css/css-gaps/grid/grid-gap-decorations-016.html	odd-shaded-border	the 5px groove and ridge rows; written as solid in both pages, only the dots differ, 117 pixels at up to 2 levels
-css/css-gaps/grid/grid-gap-decorations-017.html	odd-shaded-border	the same in lists with auto repeaters; written as solid, 377 pixels of dots at up to 2 levels
+css/css-gaps/grid/grid-gap-decorations-016.html	dots-rounding	117 pixels at up to 2 levels
+css/css-gaps/grid/grid-gap-decorations-017.html	dots-rounding	377 pixels at up to 2 levels
 css/css-gaps/grid/grid-gap-decorations-024.html	no-history	yellow for a visited link; with :link in its place the pages are identical
 css/css-gaps/grid/grid-gap-decorations-025.html	no-history	the visited list is not used, and the text color is
 css/css-gaps/grid/grid-gap-decorations-027.html	no-history	currentcolor for a visited link; with :link in its place the pages are identical
 css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html	no-history	blue for a visited link
-css/css-gaps/grid/grid-gap-decorations-069.html	rule-longhands-missing	the row rule keeps `all` and an inset of 0; with both properties written out for the rows it is identical
-css/css-gaps/grid/grid-gap-decorations-078.html	rule-longhands-missing	156 pixels, the 26 by 6 the row rule is short of the crossings: it keeps an inset of 0; with the three properties written out for both axes it is identical
-css/css-gaps/grid/grid-gap-decorations-079.html	rule-longhands-missing	156 pixels, the 26 by 6 the row rule is short of the crossings: it keeps an inset of 0; with the three properties written out for both axes it is identical
-css/css-gaps/grid/grid-gap-decorations-080.html	rule-longhands-missing	156 pixels, the 26 by 6 the row rule is short of the crossings: it keeps an inset of 0; with the three properties written out for both axes it is identical
 css/css-grid/alignment/grid-baseline-justify-001.html	wpt-wrong	expects an absolutely positioned item with `justify-self: baseline` to stretch between its insets; css-position-3 stretches only `stretch` and `normal`, and both pinned browsers give it its fit-content width too
 css/css-borders/border-shape/border-shape-outline-with-border-ellipse.html	stroke-limit	an outline 120px wide around ellipses 30 and 4px wide is a stroke past the work limit; with the limit raised it is drawn in half a minute, as the curve at that distance, which the reference's grown radii are not (9704 pixels)
 css/css-borders/border-shape/border-shape-outline-with-border-double-ellipse.html	stroke-limit	the same with a double outline of 30px at 15px (5162 pixels with the limit raised)

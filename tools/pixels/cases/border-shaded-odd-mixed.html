@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-shaded-odd-mixed</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="A groove or ridge border divides each odd side by its own width beside sides of other widths, colors and styles, turned with its box, and as an outline; the corners are covered, because the slanted line between two sides is anti-aliased differently.">
+<meta name="pixel-viewport" content="250 190">
+<style>
+body { margin: 0; background: #fff; }
+div { position: absolute; box-sizing: content-box; width: 24px; height: 24px; border: 0 solid #996633; }
+i { position: absolute; background: #fff; }
+</style>
+<div style="left:8px;top:8px;border:5px groove #996633"></div><i style="left:8px;top:8px;width:5px;height:5px"></i><i style="left:8px;top:37px;width:5px;height:5px"></i><i style="left:37px;top:8px;width:5px;height:5px"></i><i style="left:37px;top:37px;width:5px;height:5px"></i>
+<div style="left:68px;top:8px;border:3px ridge #996633"></div><i style="left:68px;top:8px;width:3px;height:3px"></i><i style="left:68px;top:35px;width:3px;height:3px"></i><i style="left:95px;top:8px;width:3px;height:3px"></i><i style="left:95px;top:35px;width:3px;height:3px"></i>
+<div style="left:128px;top:8px;border:7px groove #996633"></div><i style="left:128px;top:8px;width:7px;height:7px"></i><i style="left:128px;top:39px;width:7px;height:7px"></i><i style="left:159px;top:8px;width:7px;height:7px"></i><i style="left:159px;top:39px;width:7px;height:7px"></i>
+<div style="left:188px;top:8px;border:1px groove #996633"></div><i style="left:188px;top:8px;width:1px;height:1px"></i><i style="left:188px;top:33px;width:1px;height:1px"></i><i style="left:213px;top:8px;width:1px;height:1px"></i><i style="left:213px;top:33px;width:1px;height:1px"></i>
+<div style="left:8px;top:68px;border-style:groove;border-width:5px 7px 3px 9px"></div><i style="left:8px;top:68px;width:9px;height:5px"></i><i style="left:8px;top:97px;width:9px;height:3px"></i><i style="left:41px;top:68px;width:7px;height:5px"></i><i style="left:41px;top:97px;width:7px;height:3px"></i>
+<div style="left:68px;top:68px;border-style:ridge;border-width:1px 5px 3px 5px"></div><i style="left:68px;top:68px;width:5px;height:1px"></i><i style="left:68px;top:93px;width:5px;height:3px"></i><i style="left:97px;top:68px;width:5px;height:1px"></i><i style="left:97px;top:93px;width:5px;height:3px"></i>
+<div style="left:128px;top:68px;border:5px groove #996633;border-right-color:#336699"></div><i style="left:128px;top:68px;width:5px;height:5px"></i><i style="left:128px;top:97px;width:5px;height:5px"></i><i style="left:157px;top:68px;width:5px;height:5px"></i><i style="left:157px;top:97px;width:5px;height:5px"></i>
+<div style="left:188px;top:68px;border:5px ridge #996633;border-left-style:solid"></div><i style="left:188px;top:68px;width:5px;height:5px"></i><i style="left:188px;top:97px;width:5px;height:5px"></i><i style="left:217px;top:68px;width:5px;height:5px"></i><i style="left:217px;top:97px;width:5px;height:5px"></i>
+<div style="left:8px;top:128px;border:3px groove #996633;border-bottom-style:double"></div><i style="left:8px;top:128px;width:3px;height:3px"></i><i style="left:8px;top:155px;width:3px;height:3px"></i><i style="left:35px;top:128px;width:3px;height:3px"></i><i style="left:35px;top:155px;width:3px;height:3px"></i>
+<div style="left:68px;top:128px;border:0;margin:5px;outline:5px groove #996633"></div><i style="left:68px;top:128px;width:5px;height:5px"></i><i style="left:68px;top:157px;width:5px;height:5px"></i><i style="left:97px;top:128px;width:5px;height:5px"></i><i style="left:97px;top:157px;width:5px;height:5px"></i>
+<div style="left:128px;top:128px;border:5px ridge #996633;border-top-style:none"></div><i style="left:128px;top:152px;width:5px;height:5px"></i><i style="left:157px;top:152px;width:5px;height:5px"></i>
+<div style="left:188px;top:128px;border:5px groove #996633;transform:rotate(90deg)"></div><i style="left:188px;top:128px;width:5px;height:5px"></i><i style="left:188px;top:157px;width:5px;height:5px"></i><i style="left:217px;top:128px;width:5px;height:5px"></i><i style="left:217px;top:157px;width:5px;height:5px"></i>

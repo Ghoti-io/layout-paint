@@ -348,6 +348,15 @@ static void radii_moved(const RRect * o, int k, double dx, double dy, double * r
   *ry = dmax(0, o->c[k].ry + dy);
 }
 
+static bool rrect_is_round(const RRect * rr) {
+  for (int k = 0; k < 4; k++) {
+    if (rr->c[k].rx > 0 && rr->c[k].ry > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** The rounded rectangle inset by `ins` (top, right, bottom, left), its radii reduced by the same: the padding edge of a border edge. */
 static RRect rrect_inset(const RRect * o, const double ins[4]) {
   RRect i = *o;
@@ -1204,6 +1213,20 @@ static GLAYPAINT_Result run_path(Ctx * c, const Rect * o, const Rect * in, int f
   return GLAYPAINT_OK;
 }
 
+/** The style a side `w` device pixels wide is drawn in: a groove or ridge of one pixel is too thin for two tones and is drawn in its own color. */
+static BorderStyle drawn_style(BorderStyle style, double w) {
+  return (style == BS_GROOVE || style == BS_RIDGE) && w <= 1 ? BS_SOLID : style;
+}
+
+/**
+ * The outer band of side `s` of a groove or ridge `w` device pixels wide: whole pixels, so an odd width has one band a pixel wider than the
+ * other. CSS Backgrounds 3 leaves that to the user agent. As in Chromium, the wider is the upper or left band of a side of a square border
+ * (on the bottom and right sides that is the inner one), and the inner band of every side of a border with a round corner.
+ */
+static double outer_band(double w, int s, bool round) {
+  return !round && (s == GLAYPAINT_TOP || s == GLAYPAINT_LEFT) ? gmath_ceil(w / 2.0) : gmath_floor(w / 2.0);
+}
+
 /** One side's own drawing: the ring of the whole border in the side's style, to be clipped to the side's wedge. */
 static GLAYPAINT_Result side_ring(Ctx * c, Aff map, const RRect * outer, const Side sides[4], int s) {
   static const double zero[4] = {0, 0, 0, 0};
@@ -1235,9 +1258,9 @@ static GLAYPAINT_Result side_ring(Ctx * c, Aff map, const RRect * outer, const S
          and an outset's inner half, a ridge the other way round. */
       bool tl = s == GLAYPAINT_TOP || s == GLAYPAINT_LEFT;
       GLAYPAINT_Result r;
-      double half[4];
+      double band[4];
       for (int k = 0; k < 4; k++) {
-        half[k] = w[k] / 2.0;
+        band[k] = outer_band(w[k], s, rrect_is_round(outer)); /* the side's own rule for all four, so that its band ends on the diagonal of a corner */
       }
       if (sides[s].style == BS_INSET || sides[s].style == BS_OUTSET) {
         bool dark = tl == (sides[s].style == BS_INSET);
@@ -1247,11 +1270,11 @@ static GLAYPAINT_Result side_ring(Ctx * c, Aff map, const RRect * outer, const S
       {
         bool outer_dark = tl == (sides[s].style == BS_GROOVE);
         shade(sides[s].rgba, outer_dark, col);
-        if ((r = ring(c, map, outer, zero, half, col)) != GLAYPAINT_OK) {
+        if ((r = ring(c, map, outer, zero, band, col)) != GLAYPAINT_OK) {
           return r;
         }
         shade(sides[s].rgba, !outer_dark, col);
-        return ring(c, map, outer, half, w, col);
+        return ring(c, map, outer, band, w, col);
       }
     }
     default:
@@ -1352,15 +1375,6 @@ static GLAYPAINT_Result stroke_squares(Ctx * c, Aff map, double x0, double y0, d
     }
   }
   return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, map);
-}
-
-static bool rrect_is_round(const RRect * rr) {
-  for (int k = 0; k < 4; k++) {
-    if (rr->c[k].rx > 0 && rr->c[k].ry > 0) {
-      return true;
-    }
-  }
-  return false;
 }
 
 /** The dots or dashes of one straight side, as closed shapes added to `path` (the area a border paints, when it is a clip). */
@@ -1689,12 +1703,15 @@ static GLAYPAINT_Result draw_border_partial(Ctx * c, Aff map, const RRect * oute
 }
 
 /** A border (or an outline, as one uniform border) around `outer`, each side in its own style, width and color. */
-static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const Side sides[4]) {
+static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const Side given[4]) {
   double w[4];
   RRect inner;
+  Side sides[4];
   bool any = false, plain = true;
   GLAYPAINT_Result r;
   for (int k = 0; k < 4; k++) {
+    sides[k] = given[k];
+    sides[k].style = drawn_style(sides[k].style, sides[k].w); /* before the sides are compared: a thin one is alike with a solid one */
     w[k] = sides[k].w;
     any = any || side_visible(&sides[k]);
   }
@@ -1764,36 +1781,9 @@ static GLAYPAINT_Result draw_rule(Ctx * c, Aff map, Rect rect, bool horizontal, 
   if (rect.w <= 0 || rect.h <= 0) {
     return GLAYPAINT_OK;
   }
-  if ((style == BS_GROOVE || style == BS_RIDGE) && (horizontal ? rect.h : rect.w) <= 1) {
-    style = BS_SOLID; /* too thin for two tones: its own color */
-  }
-  if (style == BS_GROOVE || style == BS_RIDGE) {
-    /* Two bands of whole pixels, the first the wider where the width is odd. */
-    const double first = gmath_ceil((horizontal ? rect.h : rect.w) / 2);
-    Rect band[2] = {rect, rect};
-    if (horizontal) {
-      band[0].h = first;
-      band[1].y += first;
-      band[1].h -= first;
-    }
-    else {
-      band[0].w = first;
-      band[1].x += first;
-      band[1].w -= first;
-    }
-    for (int k = 0; k < 2; k++) {
-      double tone[4];
-      GLAYPAINT_Result r;
-      shade(rgba, (style == BS_GROOVE) == (k == 0), tone);
-      if ((r = draw_rule(c, map, band[k], horizontal, BS_SOLID, tone)) != GLAYPAINT_OK) {
-        return r;
-      }
-    }
-    return GLAYPAINT_OK;
-  }
   outer.r = rect;
-  sides[s].style = style;
   sides[s].w = horizontal ? rect.h : rect.w;
+  sides[s].style = drawn_style(style, sides[s].w);
   memcpy(sides[s].rgba, rgba, sizeof sides[s].rgba);
   if (!side_visible(&sides[s])) {
     return GLAYPAINT_OK;

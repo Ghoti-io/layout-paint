@@ -298,7 +298,11 @@ rule-join-without-the-crossing-rule	gap-rule-insets	src/gaps.c	-(across + crossi
 rule-intersection-not-broken	gap-rule-break	src/gaps.c	const bool broken = used_break(in, axis) == GLAYPAINT_BREAK_INTERSECTION;	const bool broken = in->spec[axis].brk > GLAYPAINT_BREAK_INTERSECTION;
 rule-between-as-around	gap-rule-visibility	src/gaps.c	return (flags & GLAY_GAP_BEFORE) && (flags & GLAY_GAP_AFTER);	return (flags & GLAY_GAP_BEFORE) || (flags & GLAY_GAP_AFTER);
 rule-overlap-swapped	gap-rule-overlap	src/lower.c	"column-over-row") ? GLAY_GAP_ROW : GLAY_GAP_COLUMN;	"column-over-row") ? GLAY_GAP_COLUMN : GLAY_GAP_ROW;
-rule-groove-narrow-half-first	gap-rule-styles	src/lower.c	const double first = gmath_ceil((horizontal ? rect.h : rect.w) / 2);	const double first = gmath_floor((horizontal ? rect.h : rect.w) / 2);
+rule-groove-narrow-half-first	gap-rule-styles	src/lower.c	gmath_ceil(w / 2.0) : gmath_floor(w / 2.0);	gmath_floor(w / 2.0) : gmath_floor(w / 2.0);
+border-odd-groove-blended	border-shaded-odd-sides	src/lower.c	gmath_ceil(w / 2.0) : gmath_floor(w / 2.0);	w / 2.0 : w / 2.0;
+border-odd-groove-lower-band-wider	border-shaded-odd-sides	src/lower.c	gmath_ceil(w / 2.0) : gmath_floor(w / 2.0);	gmath_ceil(w / 2.0) : gmath_ceil(w / 2.0);
+border-odd-groove-round-as-square	border-shaded-odd-radius	src/lower.c	return !round && (s == 	(void)round;\n  return (s == 
+border-one-pixel-groove-shaded	border-shaded-odd-sides	src/lower.c	(style == BS_GROOVE || style == BS_RIDGE) && w <= 1 ?	(style == BS_GROOVE || style == BS_RIDGE) && w <= 0 ?
 rule-inline-direction-ignored	gap-rule-flow	src/lower.c	rule.inline_reversed = is == GMARK_CSS_SIDE_RIGHT || is == GMARK_CSS_SIDE_BOTTOM;	rule.inline_reversed = false;
 rule-not-snapped	gap-rule-fractions	src/lower.c	r.x = glaypaint__snap(g->x + px[0]);	r.x = g->x + px[0];
 highlight-marks-over-line-through	highlight-emphasis	src/highlight.c	  /* A layer's inner shadows are over its text	  r = r == GLAYPAINT_OK ? glaypaint__marks_emphasis(t, item, run, g) : r;\n  /* A layer's inner shadows are over its text
