@@ -883,3 +883,26 @@ the first piece twice.
 `frameset-decorations`: Firefox draws the background CSS gives a frameset, and its outline and shadow; Chromium draws none of them. Neither
 draws a CSS border on one or leaves room for one or for its padding. Both draw a `frame`'s background and borders. The background is
 drawn, since css-backgrounds-3 applies it to every element, and the border is not.
+
+## 35. Formulas
+
+`math-fraction-*`, `math-radical`, `math-operator-*`: what a formula draws besides its text, in STIX Two Math and in bars alone.
+
+* **Color.** mathml-core paints a fraction bar with "the color of the `<mfrac>` element", and so for radicals and stretched operators.
+  Chromium takes `color`; Firefox takes `-webkit-text-fill-color` where that is set. `color` it is. Neither browser gives them a
+  shadow, a stroke, a decoration or the highlight of a selection, and neither cuts a `background-clip: text` to them.
+* **Bars between pixels.** No text says how a bar is drawn whose edges fall between device pixels, and the browsers differ. In Chromium
+  the ends go to the nearest pixel, and the thickness is that of a line: the middle goes to the nearest edge of a pixel, or to the
+  middle of the pixel after it where the thickness covers an odd number of pixels from there, and then each edge to the nearest; at
+  least one pixel is drawn. 72 of 72 bars read from its pictures (six thicknesses, offsets of quarters of a pixel, ratios of 1, 1.5
+  and 2) are so, and `math-fraction-bars` and `math-fraction-bars-dpr` are identical to its recordings.
+* **Hinting.** Both browsers draw a sign from its unhinted outlines, also where they hint the text beside it: with hinted ones the
+  parentheses of `math-operator-color` differed from Chromium by up to 202 levels, with unhinted ones by up to 79.
+* **The radical.** The text puts the ascent of the surd at the line-over edge of the overbar, so that their tops are one line. Firefox
+  does that; Chromium has the overbar half its thickness lower and the surd about a thickness lower. `math-radical` is judged by
+  `math-radical-ref`, which sets the same outlines as text and the bars as boxes, by the numbers of the font.
+* **Columns.** MathML Core's user-agent sheet gives every element `writing-mode: horizontal-tb !important`, and both browsers have it, so
+  no page has a formula in a column. `math-radical-turned` is drawn without that sheet (`user-agent-sheet`, a declaration of the
+  harness) and is judged by the same picture under a rotation.
+* **Not in the cases.** Under `direction: rtl` Firefox mirrors the surd by the font's `rtlm` feature and Chromium does not. Chromium
+  stretches `|` by itself beside a tall box, Firefox does not.

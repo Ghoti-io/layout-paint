@@ -334,3 +334,10 @@ layer-of-an-area-with-no-height-dropped	background-size-no-area	src/layer.c	  if
 gama-of-srgb-converted	image-gama-srgb	src/image.c	info->gamma_value > 2.2 * 0.95 &&	info->gamma_value > 2.2 * 1.04 &&
 filter-region-of-the-first-piece	filter-url-broken-inline	src/lower.c	    Rect border = device_bounding_box(c, it);	    Rect border = device_bounding_box(c, it);\n    border = device_border_box(c, it);
 frameset-css-border-drawn	frameset-decorations	src/lower.c	sides[k].style = BS_NONE; /* a frameset has no border of CSS, as in both pinned browsers */	sides[k].style = sides[k].style;
+math-bar-as-a-box	math-fraction-bars	src/math.c	  *at = glaypaint__snap(p - w / 2);	  *at = glaypaint__snap(from * dpr);
+math-bar-may-vanish	math-fraction-bars	src/math.c	  *length = most(glaypaint__snap(p + w / 2) - *at, 1);	  *length = glaypaint__snap(p + w / 2) - *at;
+math-visibility-ignored	math-radical	src/math.c	if (!glaypaint__text_visible(t, style)) {	if (0) {
+math-clips-a-background	math-fraction-clip-text	src/lower.c	    if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_ANNOTATION &&	    if (it->kind == GLAY_PAINT_MODE && it->box && glaypaint__text_in_mask(c->text, it->box) && glaypaint__text_math(c->text, it) == GLAYPAINT_OK) {\n      continue;\n    }\n    if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_ANNOTATION &&
+math-in-fill-color	golden:math-operator-color	src/math.c	t->h.painter->props.color)	t->p.fill_color)
+math-sign-from-the-top	golden:math-radical	src/math.c	    p->y = p->pen_y = at.y;	    p->y = p->pen_y = at.y + 1;
+math-sign-not-turned	math-radical-turned	src/math.c	  g.quarter_turns = walk.quarter_turns;	  g.quarter_turns = 0;

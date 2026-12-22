@@ -40,6 +40,7 @@ typedef struct RoOptions {
   bool economy;      /* the output is a print without background graphics */
   bool backplate;    /* the forced colors backplate is drawn */
   bool widget;       /* the test widget painter is installed */
+  bool no_ua;        /* the document has no style sheet of the user agent */
   GLAYPAINT_HighlightSet sets[RO_MAX_SETS];
   size_t set_count;
   GLAYPAINT_HighlightRange ranges[RO_MAX_SETS][RO_MAX_RANGES];
@@ -164,6 +165,9 @@ static void ro_read(GMARK_Tree_Document * markup, const char * file) {
     }
     else if (name.value_length == 14 && memcmp(name.value, "widget-painter", 14) == 0) {
       g_ro.widget = true;
+    }
+    else if (name.value_length == 16 && memcmp(name.value, "user-agent-sheet", 16) == 0) {
+      g_ro.no_ua = true;
     }
     else if (name.value_length == 9 && memcmp(name.value, "highlight", 9) == 0) {
       ro_highlight(markup, text, file);

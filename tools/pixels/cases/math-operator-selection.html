@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>math-operator-selection</title>
+<meta name="spec" content="mathml-core §layout-of-operators">
+<meta name="spec" content="css-pseudo-4 §highlight-painting">
+<meta name="assert" content="A stretched operator is no text that a selection highlights.">
+<meta name="highlight" content="selection t 0 1">
+<meta name="pixel-viewport" content="80 120">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+math { position: absolute; font: 24px/1 STIXTwoMath; color: #00f; }
+::selection { background: #fc0; color: #c00; }
+</style>
+<math style="left:5px;top:5px" display="block"><mrow><mo id="t" stretchy="true">(</mo><mspace width="10px" height="60px"></mspace></mrow></math>

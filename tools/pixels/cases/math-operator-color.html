@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>math-operator-color</title>
+<meta name="spec" content="mathml-core §layout-of-operators">
+<meta name="assert" content="Stretched parentheses take the color of their element and its visibility, and no fill color, shadow, decoration or stroke of text.">
+<meta name="pixel-viewport" content="200 190">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+math { position: absolute; font: 24px/1 STIXTwoMath; color: #00f; }
+</style>
+<math  style="left:5px;top:5px"><mrow><mo  style="">(</mo><mspace width="8px" height="30px" depth="30px"></mspace></mrow></math>
+<math  style="left:45px;top:5px"><mrow><mo  style="color:#f00">(</mo><mspace width="8px" height="30px" depth="30px"></mspace></mrow></math>
+<math  style="left:85px;top:5px"><mrow><mo  style="-webkit-text-fill-color:#f00">(</mo><mspace width="8px" height="30px" depth="30px"></mspace></mrow></math>
+<math  style="left:125px;top:5px"><mrow><mo  style="visibility:hidden">(</mo><mspace width="8px" height="30px" depth="30px"></mspace></mrow></math>
+<math  style="left:5px;top:90px"><mrow><mo  style="color:rgba(0,128,0,0.5)">(</mo><mspace width="8px" height="30px" depth="30px"></mspace></mrow></math>
+<math  style="left:45px;top:90px"><mrow><mo  style="text-shadow:3px 3px #0a0">(</mo><mspace width="8px" height="30px" depth="30px"></mspace></mrow></math>
+<math  style="left:85px;top:90px"><mrow><mo  style="text-decoration:underline #f00">(</mo><mspace width="8px" height="30px" depth="30px"></mspace></mrow></math>
+<math  style="left:125px;top:90px"><mrow><mo  style="-webkit-text-stroke:1px #f00">(</mo><mspace width="8px" height="30px" depth="30px"></mspace></mrow></math>

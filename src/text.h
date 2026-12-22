@@ -93,6 +93,9 @@ GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAIN
 /** Draw the item of a ::GLAY_PAINT_ANNOTATION: one ruby annotation of a line. */
 GLAYPAINT_Result glaypaint__text_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item);
 
+/** Draw the item of a ::GLAY_PAINT_MODE: one graphical item of a math box (math.c). */
+GLAYPAINT_Result glaypaint__text_math(GLAYPAINT_Text * t, const GLAY_PaintItem * item);
+
 /** Draw the item of a ::GLAY_PAINT_TEXT: one run of a line, with what is drawn with it. */
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * text, const GLAY_PaintItem * item);
 /**

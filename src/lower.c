@@ -5372,6 +5372,9 @@ static GLAYPAINT_Result walk(Ctx * c) {
       case GLAY_PAINT_ANNOTATION:
         r = outside(c, it->box) ? GLAYPAINT_OK : glaypaint__text_annotation(c->text, it);
         break;
+      case GLAY_PAINT_MODE:
+        r = outside(c, it->box) ? GLAYPAINT_OK : glaypaint__text_math(c->text, it);
+        break;
       case GLAY_PAINT_OUTLINES: {
         size_t from = c->frame_count ? c->frames[c->frame_count - 1] : 0;
         r = GLAYPAINT_OK;
@@ -5391,8 +5394,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
       case GLAY_PAINT_TABLE_BORDERS:
       case GLAY_PAINT_FIRST_LINE:
       case GLAY_PAINT_FRAME_BORDERS:
-      case GLAY_PAINT_PAGE_MARKS:
-      case GLAY_PAINT_MODE: {
+      case GLAY_PAINT_PAGE_MARKS: {
         const char * feature = NULL, * owner = NULL;
         r = !glaypaint__later_item(it->kind, &feature, &owner) ? GLAYPAINT_ERR_INTERNAL
             : outside(c, it->box)                              ? GLAYPAINT_OK

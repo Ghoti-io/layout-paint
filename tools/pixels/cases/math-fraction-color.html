@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>math-fraction-color</title>
+<meta name="spec" content="mathml-core §fractions-mfrac">
+<meta name="assert" content="A bar takes the color of its element and its visibility, and no fill color, shadow, decoration or stroke of text.">
+<meta name="pixel-viewport" content="160 110">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+math { position: absolute; font: 24px/1 STIXTwoMath; color: #00f; }
+</style>
+<math  style="left:5px;top:5px"><mfrac  style=""><mspace width="20px" height="4px"></mspace><mspace width="12px" height="4px"></mspace></mfrac></math>
+<math  style="left:55px;top:5px"><mfrac  style="color:#f00"><mspace width="20px" height="4px"></mspace><mspace width="12px" height="4px"></mspace></mfrac></math>
+<math  style="left:105px;top:5px"><mfrac  style="-webkit-text-fill-color:#f00"><mspace width="20px" height="4px"></mspace><mspace width="12px" height="4px"></mspace></mfrac></math>
+<math  style="left:5px;top:33px"><mfrac  style="visibility:hidden"><mspace width="20px" height="4px"></mspace><mspace width="12px" height="4px"></mspace></mfrac></math>
+<math  style="left:55px;top:33px"><mfrac  style="opacity:0.5"><mspace width="20px" height="4px"></mspace><mspace width="12px" height="4px"></mspace></mfrac></math>
+<math  style="left:105px;top:33px"><mfrac  style="color:rgba(0,128,0,0.5)"><mspace width="20px" height="4px"></mspace><mspace width="12px" height="4px"></mspace></mfrac></math>
+<math  style="left:5px;top:61px"><mfrac  style="text-shadow:3px 3px #0a0"><mspace width="20px" height="4px"></mspace><mspace width="12px" height="4px"></mspace></mfrac></math>
+<math  style="left:55px;top:61px"><mfrac  style="text-decoration:underline #f00"><mspace width="20px" height="4px"></mspace><mspace width="12px" height="4px"></mspace></mfrac></math>
+<math  style="left:105px;top:61px"><mfrac  style="-webkit-text-stroke:2px #f00"><mspace width="20px" height="4px"></mspace><mspace width="12px" height="4px"></mspace></mfrac></math>

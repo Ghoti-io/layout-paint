@@ -582,8 +582,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   }
   pg->config.environment = &pg->cenv;
   if (gmark_cssom_document_new(&pg->config, &pg->doc) != GMARK_CSS_OK ||
-      gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
-      gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK ||
+      (!g_ro.no_ua && (gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
+          gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK)) ||
       (pg->mode == GMARK_TREE_MODE_QUIRKS &&
           gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_QUIRKS, NULL, NULL) != GMARK_CSS_OK) ||
       gmark_cssom_document_register_html_presentational_hints(pg->doc, NULL, NULL) != GMARK_CSS_OK ||
