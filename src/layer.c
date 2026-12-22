@@ -912,6 +912,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   GLAYPAINT_ContentImage ci;
   GLAYPAINT_Picture pic;
   GLAYPAINT_RoundRect box;
+  GLAYPAINT_Rect real;
   GLAYPAINT_Tok * toks = NULL;
   GLAYPAINT_Axis posn[2];
   GLAYPAINT_Result r;
@@ -1020,9 +1021,18 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     nat_ratio = pic.ratio;
   }
   fit = read_fit(gmark_css_computed_root(g->style, P->object_fit));
+  /* The object is sized and placed in the content box as laid out; only its own edges are then rounded, once. */
+  real = box.r;
+  if (g->unsnapped.w > 0 && g->unsnapped.h > 0) {
+    const double * exact = g->pad_used ? g->pad_exact : g->pad;
+    real.x += g->unsnapped.x - g->border.r.x + exact[GLAYPAINT_LEFT] - g->pad[GLAYPAINT_LEFT];
+    real.y += g->unsnapped.y - g->border.r.y + exact[GLAYPAINT_TOP] - g->pad[GLAYPAINT_TOP];
+    real.w += g->unsnapped.w - g->border.r.w - (exact[GLAYPAINT_LEFT] + exact[GLAYPAINT_RIGHT] - g->pad[GLAYPAINT_LEFT] - g->pad[GLAYPAINT_RIGHT]);
+    real.h += g->unsnapped.h - g->border.r.h - (exact[GLAYPAINT_TOP] + exact[GLAYPAINT_BOTTOM] - g->pad[GLAYPAINT_TOP] - g->pad[GLAYPAINT_BOTTOM]);
+  }
   if (fit == FIT_SCALE_DOWN) {
     /* The smaller of `none` and `contain`. */
-    fit = nat_w <= box.r.w && nat_h <= box.r.h ? FIT_NONE : FIT_CONTAIN;
+    fit = nat_w <= real.w && nat_h <= real.h ? FIT_NONE : FIT_CONTAIN;
   }
   switch (fit) {
     case FIT_NONE:
@@ -1031,24 +1041,24 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
       break;
     case FIT_CONTAIN:
     case FIT_COVER: {
-      bool by_height = (box.r.w > box.r.h * nat_ratio) == (fit == FIT_CONTAIN);
+      bool by_height = (real.w > real.h * nat_ratio) == (fit == FIT_CONTAIN);
       if (by_height) {
-        oh = box.r.h;
+        oh = real.h;
         ow = oh * nat_ratio;
       }
       else {
-        ow = box.r.w;
+        ow = real.w;
         oh = ow / nat_ratio;
       }
       break;
     }
     default:
-      ow = box.r.w;
-      oh = box.r.h;
+      ow = real.w;
+      oh = real.h;
       break;
   }
-  basis[0] = box.r.w - ow;
-  basis[1] = box.r.h - oh;
+  basis[0] = real.w - ow;
+  basis[1] = real.h - oh;
   posn[0].pct = posn[1].pct = 0.5;
   posn[0].len = posn[1].len = 0;
   if (!gmark_css_computed_is_initial(g->style, P->object_position)) {
@@ -1063,11 +1073,15 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     }
     glaypaint__toks_free(s->painter, toks);
   }
-  ox = box.r.x + basis[0] * posn[0].pct + posn[0].len;
-  oy = box.r.y + basis[1] * posn[1].pct + posn[1].len;
+  ox = real.x + basis[0] * posn[0].pct + posn[0].len;
+  oy = real.y + basis[1] * posn[1].pct + posn[1].len;
   /* The object's edges are put on device pixels, as the boxes' are: it covers the pixels its edges round to. */
   {
     double x1 = glaypaint__snap(ox + ow), y1 = glaypaint__snap(oy + oh);
+    /* An SVG image is drawn at the size the object has and then fitted to those pixels, so that its `preserveAspectRatio` leaves
+       no strip at an edge that rounding alone made. */
+    pic.view_w = vb_ok ? 0 : ow;
+    pic.view_h = vb_ok ? 0 : oh;
     ox = glaypaint__snap(ox);
     oy = glaypaint__snap(oy);
     ow = x1 - ox;

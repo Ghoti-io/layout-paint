@@ -112,7 +112,8 @@ typedef struct GLAYPAINT_BoxGeometry {
   GLAYPAINT_Rect whole;        ///< When `sliced`: the border box of the unbroken box, in the same space as `border`.
   double bw_full[4];           ///< The border widths of the unbroken box (the same as `bw` unless `sliced`).
   bool pad_used;               ///< `pad` is what layout used.
-  double pad[4];               ///< The used padding in device pixels, top, right, bottom, left; layout's, so a percentage is already resolved.
+  double pad[4];               ///< The used padding in device pixels, top, right, bottom, left; layout's, so a percentage is already resolved. The content edge it gives is on a device pixel.
+  double pad_exact[4];         ///< The same before its edge is put on a device pixel.
   bool scroll_container;       ///< The box clips and scrolls its content.
   bool local_ok;               ///< `scrollport` and `scroll_area` are set (the box is a scroll container, drawn at its position).
   double scrollport[4];        ///< The scrollport (x, y, width, height) in device px, in the box's own unscrolled space.
@@ -124,6 +125,7 @@ typedef struct GLAYPAINT_BoxGeometry {
   bool cut[4];                      ///< When `sliced`: the sides of `border` that are a cut, physical.
   bool margin_used;                 ///< `margin` is what layout used.
   double margin[4];                 ///< The used margins in device pixels, top, right, bottom, left.
+  GLAYPAINT_Rect unsnapped;         ///< The border box in device pixels, before its edges are put on them; of no size: `border`.
 } GLAYPAINT_BoxGeometry;
 
 /* ---- pictures: a CSS <image> made ready to draw ---------------------------------------------------------------- */
@@ -157,6 +159,7 @@ typedef struct GLAYPAINT_Picture {
   double rgba[4];                  ///< A flat color.
   int rendering;                   ///< The `image-rendering` mode: 0 auto, 1 smooth, 2 pixelated, 3 crisp-edges.
   const GSHSCENE_Resource * prep;  ///< The gradient made for `prep_w` by `prep_h`, kept while tiles are drawn.
+  double view_w, view_h;           ///< An SVG image: the size in device px it is lowered at, then scaled to the size drawn; 0: that size.
   double prep_w, prep_h;
   unsigned char * svg;             ///< An SVG image: a copy of its bytes.
   size_t svg_length;

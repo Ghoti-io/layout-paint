@@ -1470,20 +1470,22 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
   GLAYPAINT_Result r;
   GSHSCENE_Result sr;
   GLAYPAINT_RoundRect edge;
+  const bool viewed = pic->view_w > 0 && pic->view_h > 0;
+  const double view_w = viewed ? pic->view_w : size_w, view_h = viewed ? pic->view_h : size_h;
   if (!(size_w > 0 && size_h > 0 && pic->unit > 0)) {
     return GLAYPAINT_OK;
   }
-  if (pic->kind == GLAYPAINT_PIC_SVG && (!pic->prep || pic->prep_w != size_w || pic->prep_h != size_h)) {
+  if (pic->kind == GLAYPAINT_PIC_SVG && (!pic->prep || pic->prep_w != view_w || pic->prep_h != view_h)) {
     if (pic->prep) {
       gshscene_resource_release(pic->prep);
       pic->prep = NULL;
     }
-    if ((r = glaypaint__svg_image(s, pic->style, pic->svg, pic->svg_length, pic->fragment, size_w / pic->unit, size_h / pic->unit,
+    if ((r = glaypaint__svg_image(s, pic->style, pic->svg, pic->svg_length, pic->fragment, view_w / pic->unit, view_h / pic->unit,
              pic->natural_w, pic->natural_h, &pic->prep)) != GLAYPAINT_OK) {
       return r;
     }
-    pic->prep_w = size_w;
-    pic->prep_h = size_h;
+    pic->prep_w = view_w;
+    pic->prep_h = view_h;
   }
   if (!pic->prep) {
     return GLAYPAINT_OK;
@@ -1503,9 +1505,9 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
       return GLAYPAINT_OK;
     }
   }
-  /* An SVG image is lowered at the size drawn; an element's painting is scaled to it. */
+  /* An SVG image is lowered at its own size, the size drawn but for its rounding; an element's painting is scaled to it. */
   m = glaypaint__aff_map(glaypaint__aff_compose(fill_map, glaypaint__aff_compose(to_local, pic->kind == GLAYPAINT_PIC_SVG
-      ? glaypaint__aff_scale(pic->unit, pic->unit) : glaypaint__aff_scale(size_w / pic->w, size_h / pic->h))));
+      ? glaypaint__aff_scale(pic->unit * size_w / view_w, pic->unit * size_h / view_h) : glaypaint__aff_scale(size_w / pic->w, size_h / pic->h))));
   if ((r = glaypaint__clip_round_rect(s, fill_map, &edge)) != GLAYPAINT_OK) {
     return r;
   }

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-svg-fractional-size</title>
+<meta name="spec" content="css-images-3 §sizing; css-images-3 §the-object-fit">
+<meta name="assert" content="An SVG image in a content box whose edges lie between device pixels fills the pixels the box covers, with no strip of the background at an edge.">
+<meta name="pixel-viewport" content="120 200">
+<style>
+html, body { margin: 0; background: white; }
+img { display: block; background: red; }
+.a { height: 12.5px; } .b { width: 40.5px; margin-left: 20.5px; } .c { height: 20.5px; object-fit: contain; width: 60px; background: silver; }
+</style>
+<body>
+<img class="a" src="/images/ratio.svg"><img class="a" src="/images/ratio.svg"><img class="a" src="/images/ratio.svg"><img class="a" src="/images/ratio.svg">
+<img class="b" src="/images/ratio.svg"><img class="b" src="/images/ratio.svg">
+<img class="c" src="/images/ratio.svg">

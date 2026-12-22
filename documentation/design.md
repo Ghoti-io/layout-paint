@@ -43,7 +43,8 @@ What a browser snaps was measured in both pinned browsers (`tools/pixels/PROBES.
 one place: every box edge, border edge and image destination edge is rounded to the nearest device pixel, a half up; the
 used border width is drawn as computed (computed `border-width` is already floored to whole device pixels, and layout's
 geometry is never snapped: it compares exactly); a text baseline is rounded to a whole device pixel and the pen's
-horizontal position is not. These are used-value rules and live here, never in layout.
+horizontal position is not. The content edge is put on the pixel it rounds to as laid out, from layout's own used padding, so a
+percentage is resolved and a zoom is counted once. These are used-value rules and live here, never in layout.
 
 ## 4. Color
 
@@ -326,7 +327,9 @@ reorders: stacking is layout's, tested there.
   corner's line runs from that corner to the opposite one, without the `to` forms' magic angle, as both browsers draw it.
 * **Replaced content.** A box that layout gives as replaced content takes its picture from the content table, sizes it by
   `object-fit` (CSS Images 3, 5.5; `scale-down` is the smaller of `none` and `contain`), places it by `object-position` in
-  the content box, puts its edges on device pixels, and clips it to the content box (rounded by the inner radii). With no
+  the content box, both in the box as laid out, then puts its edges on device pixels, and clips it to the content box (rounded by the
+  inner radii). An SVG image is lowered at the size before that rounding and fitted to the pixels, so that its
+  `preserveAspectRatio` leaves no strip at an edge. With no
   table, or no picture for the element, it is an empty box and a diagnostic. `object-view-box` (CSS Images 5, 4), which
   markup computes to an `inset()`, is read against the picture's natural size; the view box it gives replaces the natural size
   and the ratio for `object-fit` and `object-position`, and the whole picture is drawn scaled so that the view box fills the

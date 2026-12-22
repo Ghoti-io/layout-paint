@@ -371,13 +371,12 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
     double w = 0, h = 0, ratio = 0;
     *is_replaced = true;
     ri_svg_natural(element, &w, &h, &ratio);
-    /* One of no size only holds what `url(#id)` names: its natural size is 0 by 0. */
+    ri_describe_natural(w, h, ratio, out);
+    /* `width="0"` is a natural width of 0, with the height it has beside it or none: one of no size only holds what `url(#id)`
+       names. */
     if ((src = ri_attribute(element, "width", &length)) && length == 1 && *src == '0') {
       out->has_natural_width = out->has_natural_height = true;
-      out->version = 1;
-      return GLAY_OK;
     }
-    ri_describe_natural(w, h, ratio, out);
     return GLAY_OK;
   }
   if (local && strcmp(local, "iframe") == 0) {
@@ -416,7 +415,12 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
     return GLAY_OK;
   }
   *is_replaced = true;
-  if ((src = ri_attribute(element, "src", &length)) && (ri = ri_find(src, length))) {
+  if (!(src = ri_attribute(element, "src", &length))) {
+    /* It represents nothing (HTML, "Images" in the rendering): it takes no room of its own. */
+    out->has_natural_width = out->has_natural_height = true;
+    out->version = 1;
+  }
+  else if ((ri = ri_find(src, length))) {
     ri_describe(ri, out);
   }
   return GLAY_OK;

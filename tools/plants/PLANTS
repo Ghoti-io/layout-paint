@@ -50,7 +50,7 @@ image-orientation-applied-twice	background-image-turned	src/image.c	glaypaint__a
 gradient-straight-not-premultiplied	gradient-smooth-linear-alpha	src/gradient.c	  sg.premultiplied = 1;	  sg.premultiplied = 0;
 gradient-hint-ignored	gradient-smooth-linear-hint	src/gradient.c	        else if (span > 0 && !(hp > 0.4999999999 && hp < 0.5000000001)) {	        else if (0 && span > 0 && !(hp > 0.4999999999 && hp < 0.5000000001)) {
 gradient-space-dropped	gradient-smooth-in-srgb-linear	src/gradient.c	  sg.space = g->space;\n	  memset(&sg.space, 0, sizeof sg.space);\n
-object-fit-contain-and-cover-swapped	object-fit-contain	src/layer.c	bool by_height = (box.r.w > box.r.h * nat_ratio) == (fit == FIT_CONTAIN);	bool by_height = (box.r.w > box.r.h * nat_ratio) == (fit != FIT_CONTAIN);
+object-fit-contain-and-cover-swapped	object-fit-contain	src/layer.c	bool by_height = (real.w > real.h * nat_ratio) == (fit == FIT_CONTAIN);	bool by_height = (real.w > real.h * nat_ratio) == (fit != FIT_CONTAIN);
 border-image-round-floors	border-image-round	src/borderimage.c	      double k = round_d(rl / t);	      double k = floor_d(rl / t);
 nearest-tie-goes-later	object-fit-fill	src/image.c	    m.e += 1.0 / 4096;\n    m.f += 1.0 / 4096;	    m.e -= 1.0 / 4096;\n    m.f -= 1.0 / 4096;
 corner-concave-centered-on-the-box	corner-shape-scoop	src/contour.c	const double * cc = K < 0 ? outer : center;	const double * cc = K < 0 ? center : outer;
@@ -59,7 +59,7 @@ corner-opposite-scale-dropped	corner-shape-opposite	src/contour.c	return a < b ?
 corner-clip-edge-ignores-the-shape	corner-shape-overflow-bevel	src/clip.c	      memcpy(out->c, base, sizeof out->c);	memset(out->c, 0, sizeof out->c);
 corner-notch-and-square-swapped	corner-shape-notch	src/style.c	return a->text.data[0] == '-' ? -1e308 : 1e308;	return a->text.data[0] == '-' ? 1e308 : -1e308;
 corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[0] = sN[0] * wx;      adjS[1] = er + sN[1] * wx;	adjS[0] = wx;              adjS[1] = er;
-padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	            pad[k] = unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];	            pad[k] = 0 * unit_px(used[k]) * zoom * c->dpr;\n            ins[k] += pad[k];
+padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	    exact[k] = unit_px(used[k]) * c->dpr;	    exact[k] = 0 * unit_px(used[k]) * c->dpr;
 slice-positioned-in-the-piece	bdb-slice-image	src/lower.c	whole->x = forward ? piece->x - offset	whole->x = forward ? piece->x - 0 * offset
 padding-percent-ignored-by-the-layers	background-origin-content-percent	src/layer.c	        px = g->pad[k];	        px = 0 * g->pad[k];
 local-layer-not-moved-by-the-offset	background-attachment-local-gradient-block	src/layer.c	glaypaint__aff_translate(g->scroll_dx, g->scroll_dy));	glaypaint__aff_translate(0 * g->scroll_dx, 0 * g->scroll_dy));
@@ -204,7 +204,7 @@ text-shadow-spread-ignored	text-shadow-spread	src/text.c	t->shadow_spread = sh->
 text-shadow-spread-alpha-twice	text-shadow-spread	src/text.c	const bool alpha = sh->spread > 0 && sh->rgba[3] < 1.0;	const bool alpha = false;
 inner-text-shadow-not-shrunk	text-shadow-inset	src/text.c	t->shadow_erode = sh->spread;	t->shadow_erode = 0;
 emphasis-marks-cast-nothing	text-shadow-emphasis	src/text.c	  if (r == GLAYPAINT_OK && decorations) {\n    r = glaypaint__marks_emphasis(	  if (r == GLAYPAINT_OK && !decorations) {\n    r = glaypaint__marks_emphasis(
-margin-box-without-used-margins	clip-path-margin-box-used	src/lower.c	geometry->margin[k] = unit_px(it->margin[k]) * zoom * c->dpr;	geometry->margin[k] = 0 * unit_px(it->margin[k]) * zoom * c->dpr;
+margin-box-without-used-margins	clip-path-margin-box-used	src/lower.c	geometry->margin[k] = unit_px(it->margin[k]) * c->dpr;	geometry->margin[k] = 0 * unit_px(it->margin[k]) * c->dpr;
 border-shape-shadow-from-the-center-line	border-shape-box-shadow	src/bordershape.c	return region(s, moved, path, rule, half + sh->spread, solid);	return region(s, moved, path, rule, sh->spread, solid);
 border-shape-overflow-to-the-center-line	border-shape-overflow-rect	src/bordershape.c	rules[0], -width / 2, white)	rules[0], 0 * width, white)
 shadow-offset-in-the-page-axes	box-shadow-rotated-parent	src/shadow.c	GLAYPAINT_RoundRect shape = outer_shape(&g->border, sh);	GLAYPAINT_Shadow turned = *sh;\n  turned.dx = s->map.a * sh->dx + s->map.b * sh->dy;\n  turned.dy = s->map.c * sh->dx + s->map.d * sh->dy;\n  GLAYPAINT_RoundRect shape = outer_shape(&g->border, &turned);
@@ -324,3 +324,5 @@ border-dash-square-corner-cut	border-dashed-part-round	src/lower.c	if ((side->st
 border-thin-dots-fitted-to-closed-line	border-dotted-thin-round	src/dash.c	if (closed && length > 2 * dash) {	if (closed && length < 0) {
 border-dash-line-at-half-pixel	border-dotted-thin-round	src/lower.c	  return gmath_floor(w / 2);	  return w / 2;
 border-dash-curves-unmeasured	border-dashed-unlike-widths	src/lower.c	return out + at * (line->length[k] / line->measured[k]);	return out + at;
+content-edge-between-pixels	percentage-padding-content-edge	src/lower.c	    pad[k] = dmax(0, in * (glaypaint__snap(from + in * (bw[k] + exact[k])) - drawn[k]) - bw[k]);	    pad[k] = dmax(0, in * (from + in * (bw[k] + exact[k]) - drawn[k]) - bw[k]);
+svg-image-lowered-at-the-rounded-size	image-svg-fractional-size	src/layer.c	    pic.view_w = vb_ok ? 0 : ow;	    pic.view_w = 0;

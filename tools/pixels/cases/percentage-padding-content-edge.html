@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>percentage-padding-content-edge</title>
+<meta name="spec" content="css-backgrounds-3 §background-clip; css-backgrounds-3 §background-origin; css-flexbox-1 §item-margins; css-grid-2 §item-margins">
+<meta name="assert" content="The content edge a background, a mask and a replaced element's picture are held to is the one a percentage padding makes, for flex and grid containers, for their items and for a replaced one, zoomed or not; the margin edge a clip path is measured from is zoomed once too.">
+<meta name="pixel-viewport" content="400 220">
+<style>
+html, body { margin: 0; background: white; }
+i { display: block; }
+.f { position: absolute; top: 10px; width: 100px; height: 60px; padding: 5% 2% 3% 4%; border: 2px solid; background: #fc0 content-box; }
+.f > * { background: #06c content-box; padding: 10% 5%; min-width: 0; min-height: 0; }
+.f > img { background: #ccc; padding: 5% 20% 10% 10%; width: 40px; height: 30px; }
+.z { zoom: 1.5; }
+</style>
+<div class=f style="display:flex;left:10px"><i style="flex:1"></i><img src="/images/both.svg"></div>
+<div class=f style="display:grid;left:140px;grid:60px / 50px 50px"><i></i><img src="/images/both.svg"></div>
+<div class=f style="display:flex;left:10px;top:110px" id=z><i class=z style="flex:1"></i><img class=z src="/images/both.svg" style="width:20px;height:16px"></div>
+<div class=f style="left:270px"><img src="/images/both.svg" style="display:block;mask:linear-gradient(#000,#000) content-box"></div>
+<div style="position:absolute;left:180px;top:80px;zoom:1.5;margin:10px;width:60px;height:40px;background:#909;clip-path:inset(16px) margin-box"></div>
+<div style="position:absolute;left:105px;top:76px;zoom:1.5;padding:4px 6px 8px 2px;width:20px;height:10px;background:#0aa content-box;outline:1px solid"></div>
+<div style="position:absolute;left:105px;top:110px;zoom:1.5"><div style="padding:4px 6px 8px 2px;width:20px;height:10px;background:linear-gradient(#0aa,#0aa) content-box;outline:1px solid"></div></div>

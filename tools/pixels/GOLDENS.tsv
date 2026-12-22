@@ -847,6 +847,7 @@ image-rendering-pixelated-reduce	1647d8e0717a525f	afac29ab480f5571
 image-set-type	513f6afa2abd7781	4331119e19ddca9d
 image-set-type-ref	513f6afa2abd7781	4331119e19ddca9d
 image-srgb-chunk	78b2b0f48367acd3	3529aa770b79d4a5
+image-svg-fractional-size	eb9b1df7b01c8e18	a84817a8da61c4a1
 initial-letter-sink	934e0f3580febd4d	915096f91e6f8f28
 inline-svg-basic	039435f548d7b37a	32a10bc6b968f0e5
 inline-svg-clip	671a2e02fb2e5e4c	35a5fc6239b8b5e5
@@ -987,6 +988,7 @@ overflow-corner-percent	d035c7bf3cc89f58	d9ba5de40fa7463f
 overflow-hidden-padding-edge	2fd4c9420a61988b	a6e515c18f872715
 overflow-nested-clips	1843c6f0a27fd4fd	b24369c2a77cdc0f
 overflow-visible-computes-auto	035f03cf8f794d6a	fc6105d080598025
+percentage-padding-content-edge	747c4a9334df8b9f	1ee62e651b4d6fef
 position-fixed-relative	689af67085abf62a	946506a3816e901d
 position-visibility-always	1672578a5df7cdef	8c26819f994dbb25
 position-visibility-anchor-visible	e769b65626a29eee	402cb7fd1dc6c5a5

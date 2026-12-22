@@ -2328,6 +2328,28 @@ static void piece_whole(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Comp
 }
 
 /** What the box is: its border box (rounded), its border widths, its scroll offset. */
+/**
+ * The padding layout used, in device pixels: `exact` as it is, and `pad` so that the content edge, like the border edge, is on
+ * a device pixel, the one the edge as laid out rounds to. False where the fragment recorded none.
+ */
+static bool used_padding(const Ctx * c, const GLAY_PaintItem * it, const RRect * outer, const double bw[4], double pad[4], double exact[4]) {
+  const double edge[4] = {unit_px(it->rect.y) * c->dpr, (unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr,
+      (unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr, unit_px(it->rect.x) * c->dpr};
+  const double drawn[4] = {outer->r.y, outer->r.x + outer->r.w, outer->r.y + outer->r.h, outer->r.x};
+  GLAY_Unit used[4];
+  if (!it->fragment || !glay_fragment_padding(it->fragment, used)) {
+    return false;
+  }
+  for (int k = 0; k < 4; k++) {
+    const double in = k == GMARK_CSS_SIDE_TOP || k == GMARK_CSS_SIDE_LEFT ? 1 : -1;
+    /* An edge that is not the box's own (a cut of a sliced box, a fieldset's border) is where it is drawn. */
+    const double from = glaypaint__snap(edge[k]) == drawn[k] ? edge[k] : drawn[k];
+    exact[k] = unit_px(used[k]) * c->dpr;
+    pad[k] = dmax(0, in * (glaypaint__snap(from + in * (bw[k] + exact[k])) - drawn[k]) - bw[k]);
+  }
+  return true;
+}
+
 static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, const RRect * outer, const double bw[4],
     double zoom, GLAYPAINT_BoxGeometry * geometry) {
   const GLAY_FragmentScroll * sc = it->fragment ? glay_fragment_scroll(it->fragment) : NULL;
@@ -2357,10 +2379,11 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
   }
   geometry->scroll_container = sc && sc->scroll_container;
   geometry->zoom = zoom;
+  geometry->pad_used = used_padding(c, it, outer, bw, geometry->pad, geometry->pad_exact);
   if (it->has_margin) {
     geometry->margin_used = true;
     for (int k = 0; k < 4; k++) {
-      geometry->margin[k] = unit_px(it->margin[k]) * zoom * c->dpr;
+      geometry->margin[k] = unit_px(it->margin[k]) * c->dpr;
     }
   }
   if (it->fragment) {
@@ -2901,10 +2924,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         }
         if (glaypaint__is_keyword(lastv, "content-box")) {
           /* The padding layout used, so that a percentage (of the containing block's width) is already a length. */
-          GLAY_Unit used[4];
-          pad_ok = it->fragment && glay_fragment_padding(it->fragment, used);
+          double exact[4];
+          pad_ok = used_padding(c, it, &outer, bw, pad, exact);
           for (int k = 0; pad_ok && k < 4; k++) {
-            pad[k] = unit_px(used[k]) * zoom * c->dpr;
             ins[k] += pad[k];
           }
           if (!pad_ok) {
@@ -2962,15 +2984,6 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         geometry.whole.y = whole.y;
         geometry.whole.w = whole.w;
         geometry.whole.h = whole.h;
-      }
-      {
-        GLAY_Unit used[4];
-        if (it->fragment && glay_fragment_padding(it->fragment, used)) {
-          geometry.pad_used = true;
-          for (int k = 0; k < 4; k++) {
-            geometry.pad[k] = unit_px(used[k]) * zoom * c->dpr;
-          }
-        }
       }
       geometry.is_root = box == c->root_box;
       if (canvas) {
@@ -3499,6 +3512,10 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   }
   surface_make(c, map, &surface);
   geometry_make(c, it, style, &outer, bw, zoom, &geometry);
+  geometry.unsnapped.x = unit_px(it->rect.x) * c->dpr;
+  geometry.unsnapped.y = unit_px(it->rect.y) * c->dpr;
+  geometry.unsnapped.w = unit_px(it->rect.width) * c->dpr;
+  geometry.unsnapped.h = unit_px(it->rect.height) * c->dpr;
   if ((r = glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box), glay_box_content_image(box),
            (const GMARK_CSS_Computed_Style *)glay_box_content_style(box))) != GLAYPAINT_OK ||
       glay_box_pseudo(box) != 0) {
@@ -4110,7 +4127,6 @@ static GLAYPAINT_Result box_surface(Ctx * c, const GLAY_PaintItem * it, const GM
   Rect border;
   RRect outer;
   double bw[4], zoom = gmark_css_computed_effective_zoom(style);
-  GLAY_Unit used[4];
   GLAYPAINT_Result r;
   border = device_border_box(c, it);
   if ((r = style_radii(c, style, border, &outer)) != GLAYPAINT_OK) {
@@ -4125,12 +4141,6 @@ static GLAYPAINT_Result box_surface(Ctx * c, const GLAY_PaintItem * it, const GM
   }
   surface_make(c, c->map[it->node], surface);
   geometry_make(c, it, style, &outer, bw, zoom, geometry);
-  if (it->fragment && glay_fragment_padding(it->fragment, used)) {
-    geometry->pad_used = true;
-    for (int s = 0; s < 4; s++) {
-      geometry->pad[s] = unit_px(used[s]) * zoom * c->dpr;
-    }
-  }
   return GLAYPAINT_OK;
 }
 

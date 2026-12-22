@@ -858,3 +858,11 @@ The corpus was first recorded in Chromium 156.0.8078.47 and Firefox 158.0.1 and 
 * **One level** in nine `colrv1-*` cases, at most 9 in `colrv1-clip-box` and 21 on 32 pixels of `colrv1-transforms`, and at most 4 in
   `filter-url-transform`: Firefox's rasterizer. Not reduced further.
 * `group-blend-color`, `colrv1-composite-blend` and `transform-3d-text` differ by one level between two hosts with the same browser.
+
+## 33. The content edge, and flex and grid items
+
+`percentage-padding-content-edge`: both browsers put the content edge on the device pixel it rounds to as laid out, for a background's
+color, for its image and for a replaced element, and take a zoomed padding or margin as zoomed once.
+
+`image-svg-fractional-size`: an SVG image in a content box between device pixels is sized by the box as laid out and then fitted to the
+pixels the object's edges round to; its `preserveAspectRatio` leaves no strip where the rounded sides have another ratio.
