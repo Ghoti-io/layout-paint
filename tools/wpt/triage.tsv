@@ -42,6 +42,7 @@
 #                     or it stretches or enlarges an operator of that font, and the harness's has no MATH table
 #                     or the reference sets its boxes on a line of text of the default font, which the test does not: in Ahem the pair is
 #                     identical
+#                     or what the reference reaches by it depends on the descent or the space of a usual serif font
 #   owed              a defect or a gap of layout or of this library, which the entry describes
 #   stroke-limit      the scene refuses a stroke (resource-limit) that the geometry library cannot expand within its limits: the page
 #                     ends in an error here, not in a wrong picture
@@ -113,6 +114,9 @@ css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-name-change.html
 css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-remove.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
 css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-write.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
 css/css-sizing/responsive-iframe/responsive-iframe-request-resize.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
+css/css-writing-modes/box-offsets-rel-pos-vlr-005.xht	default-font	the reference centers its image by the descent of the default font, which it takes to be 4px at 16px; with the harness's the image stands half a pixel lower
+css/css-writing-modes/box-offsets-rel-pos-vrl-004.xht	default-font	the reference centers its image by the descent of the default font, which it takes to be 4px at 16px; with the harness's the image stands half a pixel lower
+css/css-writing-modes/table-cell-align-006.html	default-font	the space between its tables is one of the default font, which is no whole number of px wide in the harness's: the edges of the glyphs then let through a little of the red behind them
 css/filter-effects/filter-function-cross-origin-iframe-001.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-001.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-002.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
