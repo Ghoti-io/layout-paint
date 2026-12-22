@@ -230,8 +230,6 @@ css/CSS2/bidi-text/bidi-001.xht	default-font	the padded edge between F and G bre
 css/CSS2/bidi-text/bidi-002.xht	default-font	as bidi-001: in Ahem the pair is identical; set in Lato both browsers fail it too; in its own default font Chromium fails it and Firefox passes
 css/css-display/run-in/run-in-breaking-002.xht	default-font	a bordered edge breaks shaping in one of the pair only; in Ahem the pair is identical; neither browser has display: run-in, and both fail it
 css/css-fonts/font-face-unicode-range-nbsp.html	text-fraction	304 pixels at up to 4 levels: the advances of Gentium Plus are fractional; with Ahem for that face the pair is identical; Chromium fails it by 60 pixels and Firefox passes
-css/css-overflow/text-overflow-string-009.html	text-fraction	the string stands at a fraction of a pixel; at 25 px, where the advances are whole, the pair is identical; Chromium passes it and Firefox fails
-css/css-overflow/text-overflow-string-012.html	text-fraction	as text-overflow-string-009; Chromium passes it and Firefox fails
 css/css-fonts/italic-oblique-fallback.html	browsers-split	wants what Firefox does and Chromium does not; css-fonts-4 #font-style-matching decides as layout has it
 css/css-fonts/font-variant-emoji-003.html	browsers-split	wants an emoji presentation of a character that has no emoji presentation sequence, as Chromium does and Firefox does not
 css/css-fonts/font-variant-emoji-004.html	browsers-split	as font-variant-emoji-003: Chromium passes it and Firefox fails
