@@ -77,7 +77,6 @@ compat/webkit-box-blockify.html	wpt-wrong	both pinned browsers leave an inline c
 compat/webkit-box-rtl-flex.html	wpt-wrong	a legacy box grows its items from their content widths, as both pinned browsers do, so the glyphs A and B give unequal halves where the reference has equal ones (with one glyph in both, the pair matches)
 css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-008.html	vertical-text-fraction	194 pixels: such rows, and space-evenly puts the columns at thirds of a pixel
 css/css-gaps/flex/flex-gap-decorations-005.html	dots-rounding	156 pixels at up to 2 levels
-css/css-gaps/grid/grid-gap-decorations-003.html	dots-rounding	2 pixels at up to 2 levels
 css/css-gaps/grid/grid-gap-decorations-016.html	dots-rounding	117 pixels at up to 2 levels
 css/css-gaps/grid/grid-gap-decorations-017.html	dots-rounding	377 pixels at up to 2 levels
 css/css-gaps/grid/grid-gap-decorations-024.html	no-history	yellow for a visited link; with :link in its place the pages are identical
