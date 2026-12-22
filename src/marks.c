@@ -74,7 +74,7 @@ static const GMARK_CSS_Computed_Style * block_style(GLAYPAINT_Text * t, const GL
 
 /** One run of a line, or of a track or a mark, drawn in `style`'s font settings and the straight color `rgba`, `(x, y)` added to its glyphs. */
 static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineRun * run, double x,
-    double y, size_t node, const double rgba[4], bool snap_origin, bool shadows) {
+    double y, size_t node, const double rgba[4], bool shadows) {
   TextGlyphs g;
   TextSynth synth;
   if (!run->glyph_count || !run->face || run->object) {
@@ -93,11 +93,6 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
   g.snap_baseline = run->orientation == GLAYINLINE_ORIENT_RUN_HORIZONTAL;
   g.x = x;
   g.y = y;
-  if (snap_origin) {
-    /* A mark that stands apart from the text's run is painted by the pinned browsers from a whole device pixel. */
-    const double at = x + run->glyphs[0].x;
-    g.x = glaypaint__snap(at * t->h.dpr) / t->h.dpr - run->glyphs[0].x;
-  }
   g.node = node;
   g.paint_style = style;
   g.box = t->line_box;
@@ -155,7 +150,7 @@ static GLAYPAINT_Result draw_track(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
       return r;
     }
     for (size_t i = 0; i < a->run_count; i++) {
-      if ((r = draw_run(t, style, &a->runs[i], x, y, node, rgba, false, !emphasis)) != GLAYPAINT_OK) {
+      if ((r = draw_run(t, style, &a->runs[i], x, y, node, rgba, !emphasis)) != GLAYPAINT_OK) {
         return r;
       }
     }
@@ -189,7 +184,7 @@ static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_C
     if (!run->glyph_count) {
       continue;
     }
-    if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, true, true)) != GLAYPAINT_OK) {
+    if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, true)) != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -208,7 +203,7 @@ GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Com
     return r;
   }
   for (size_t i = 0; i < line->run_count; i++) {
-    if ((r = draw_run(t, style, &line->runs[i], x, y, node, rgba, false, true)) != GLAYPAINT_OK) {
+    if ((r = draw_run(t, style, &line->runs[i], x, y, node, rgba, true)) != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -311,7 +306,7 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
       return r;
     }
-    if ((r = draw_run(t, style, run.run, tx, ty, item->node, rgba, true, true)) != GLAYPAINT_OK) {
+    if ((r = draw_run(t, style, run.run, tx, ty, item->node, rgba, true)) != GLAYPAINT_OK) {
       return r;
     }
   }

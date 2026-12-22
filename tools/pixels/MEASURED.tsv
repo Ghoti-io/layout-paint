@@ -701,6 +701,10 @@ list-style-image-gradient-reference	1	228	40000	1
 list-style-image-inside-reference	0	0	40000	0
 list-style-image-url-reference	0	0	40000	0
 marks-baseline	82	6115	78600	26
+marks-fraction-recorded	79	6175	291100	38
+marks-fraction-recorded-vertical	128	1800	262700	7
+marks-fraction-ref	251	7976	404700	38
+marks-fraction-vertical-ref	128	7000	1001100	9
 longhands-of-outline-and-repeat	0	0	40000	0
 mask-border-source-url	0	0	7000	0
 mask-clip-text	0	0	8400	0

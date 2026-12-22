@@ -69,6 +69,7 @@ emphasis-mark-in-text-color	text-emphasis-marks	src/marks.c	emphasis ? style_col
 overflow-mark-at-line-start	text-overflow-marks	src/marks.c	const double dx = vertical ? across : m->pos,	const double dx = vertical ? across : 0.0,
 overflow-mark-on-its-own-baseline	marks-baseline	src/marks.c	ov.high.line ? line->line->baseline - ov.high.line->baseline : 0	ov.high.line ? 0.0 : 0
 overflow-mark-on-the-first-runs-baseline	marks-baseline	src/marks.c	ov.high.line ? line->line->baseline - ov.high.line->baseline : 0	ov.high.line ? line->line->runs[0].glyphs[0].pen_y - ov.high.line->baseline : 0
+marks-on-whole-pixels	golden:marks-fraction	src/marks.c	g.x = x;	g.x = glaypaint__snap(x + run->glyphs[0].x) - run->glyphs[0].x;
 hyphen-not-drawn	text-hyphen-marks	src/marks.c	    if (run.kind != GLAY_TEXT_RUN_HYPHEN && run.kind != GLAY_TEXT_RUN_TRUNCATION	    if (run.kind != GLAY_TEXT_RUN_TRUNCATION
 block-ellipsis-not-drawn	block-ellipsis-line-clamp	src/marks.c	 && run.kind != GLAY_TEXT_RUN_BLOCK_ELLIPSIS) {	 ) {
 inset-end-not-trimmed	text-decoration-inset	src/decor.c	    k1 = rtl ? hi - trim_s : hi - trim_e;	    k1 = hi;

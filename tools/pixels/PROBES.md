@@ -998,3 +998,14 @@ whole pixels, so that the text beside a letter begins up to one pixel later (68p
 letter the space that the first line has over its capitals (6.5px at 16px/24px), where CSS Inline 3 has the letter's margin edge at the block's
 content edge. The reference `initial-letter-lato-ref` therefore has each letter, its background and each line of text absolutely positioned at
 the numbers that the face gives, and both browsers draw that alike.
+
+## 38. The marks of a line, at a fraction of a pixel
+
+`marks-fraction` and `marks-fraction-vertical`: an ellipsis and a string of `text-overflow`, a block ellipsis, a hyphen and the copies of a
+leader, after content that ends at a fraction of a pixel, in both directions. Each is the picture of the same characters written out in the text, in
+both browsers, for as much as they draw of it (`marks-fraction-recorded`, `-recorded-vertical`): neither has `line-clamp`'s newer form or
+`leader()`. So a mark begins at its fraction. A rule that put it on a whole device pixel had been read from `text-overflow-marks` when the
+advances of the text before it were still rounded; without it the marks there end where they do in both browsers, a pixel further.
+Vertical text in Chromium is on whole pixels along the line, marks and words alike, and `text-overflow` in it hides the first character
+too. Firefox does not clamp in `sideways-lr`. The vertical cases are in Ahem: both browsers keep the light hinter for a glyph that is turned
+a quarter, and the painter does not (§15).

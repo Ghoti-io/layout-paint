@@ -913,7 +913,13 @@ list-style-image-inside	fbc908d74063d83f	07b52d2556acc013
 list-style-image-inside-reference	f428cb3d378758be	07b52d2556acc013
 list-style-image-url	9ef00fa0059154c4	0ea0cf93ae989241
 list-style-image-url-reference	c7548cc6971dcbaa	0ea0cf93ae989241
-marks-baseline	c42cb478efe0608f	17adc61bd88d160a
+marks-baseline	787e0d702b505315	a7e693283cbc1fcf
+marks-fraction	8323589c3097b3ad	8bf5d07b30feba48
+marks-fraction-recorded	9898b6da2d5981e1	01031ab69a97aaa2
+marks-fraction-recorded-vertical	9e7686bcfea61c65	1d11f32a2050063d
+marks-fraction-ref	7ca12900e43e8d28	8bf5d07b30feba48
+marks-fraction-vertical	74476058dbfb8d6f	576b61f354b4cd8d
+marks-fraction-vertical-ref	fbcc1066f411128a	576b61f354b4cd8d
 longhands-of-outline-and-repeat	bb945a9a0eb6d2c2	1d1530e9c7617a55
 mask-border	abce7176ee929e62	aac3ccf712882f89
 mask-border-reference	fab14b9fdad4340d	aac3ccf712882f89
@@ -1348,7 +1354,7 @@ text-emphasis-vertical-side	1ba5ed86ac376483	bde950137da91085
 text-fill-color	57c3c6c1caecb094	5ceed0d1e2def4a5
 text-hyphen-marks	89782203f4e6670a	a089df9a9d9c7aa5
 text-lato	74eb951c424dc6ec	fa06a5b555710549
-text-overflow-marks	47cb2c119070321b	52da682d9b78e6a9
+text-overflow-marks	fdf74d3601fe3430	753f4935dda5fe9e
 text-preserved-controls	e8f0cb1ab80dec44	f407bc38cb39e215
 text-relative-offset	d201f0fe68ac5653	fbcb474943d5e30a
 text-rendering	e90701256704acdc	09cd32ead9f769a0

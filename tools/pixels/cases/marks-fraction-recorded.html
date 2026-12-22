@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>marks-fraction-recorded</title>
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="spec" content="css-overflow-4 §text-overflow">
+<meta name="spec" content="css-text-4 §hyphenate-character">
+<meta name="assert" content="A block ellipsis (after text of another size too), an ellipsis and a string of text-overflow and a hyphen that follow content ending at a fraction of a pixel are drawn from there, as the same characters written out are, in horizontal text, left to right and right to left">
+<meta name="pixel-viewport" content="710 410">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; inline-size: 120px; block-size: 40px; overflow: hidden; font: 24px/40px Lato; font-kerning: none; color: #000; white-space: pre; }
+.vertical-rl { writing-mode: vertical-rl; }
+.vertical-lr { writing-mode: vertical-lr; }
+.sideways-lr { writing-mode: sideways-lr; }
+.rtl { direction: rtl; unicode-bidi: bidi-override; }
+i { display: inline-block; block-size: 5px; }
+s { font-size: 15px; text-decoration: none; }
+.webkit, .small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.dots { text-overflow: ellipsis; }
+.over { text-overflow: "++"; }
+.hyphen { white-space: normal; }
+</style>
+<div class="webkit horizontal-tb" style="left:10px;top:5px"><i style="inline-size:60px"></i>
+x</div>
+<div class="webkit horizontal-tb" style="left:150px;top:5px"><i style="inline-size:60.25px"></i>
+x</div>
+<div class="webkit horizontal-tb" style="left:290px;top:5px"><i style="inline-size:60.4px"></i>
+x</div>
+<div class="webkit horizontal-tb" style="left:430px;top:5px"><i style="inline-size:60.5px"></i>
+x</div>
+<div class="webkit horizontal-tb" style="left:570px;top:5px"><i style="inline-size:60.75px"></i>
+x</div>
+<div class="small horizontal-tb" style="left:10px;top:45px"><i style="inline-size:60px"></i><s>M</s>
+x</div>
+<div class="small horizontal-tb" style="left:150px;top:45px"><i style="inline-size:60.25px"></i><s>M</s>
+x</div>
+<div class="small horizontal-tb" style="left:290px;top:45px"><i style="inline-size:60.4px"></i><s>M</s>
+x</div>
+<div class="small horizontal-tb" style="left:430px;top:45px"><i style="inline-size:60.5px"></i><s>M</s>
+x</div>
+<div class="small horizontal-tb" style="left:570px;top:45px"><i style="inline-size:60.75px"></i><s>M</s>
+x</div>
+<div class="dots horizontal-tb" style="left:10px;top:85px"><i style="inline-size:60px"></i>WWWWWWWW</div>
+<div class="dots horizontal-tb" style="left:150px;top:85px"><i style="inline-size:60.25px"></i>WWWWWWWW</div>
+<div class="dots horizontal-tb" style="left:290px;top:85px"><i style="inline-size:60.4px"></i>WWWWWWWW</div>
+<div class="dots horizontal-tb" style="left:430px;top:85px"><i style="inline-size:60.5px"></i>WWWWWWWW</div>
+<div class="dots horizontal-tb" style="left:570px;top:85px"><i style="inline-size:60.75px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb" style="left:10px;top:125px"><i style="inline-size:60px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb" style="left:150px;top:125px"><i style="inline-size:60.25px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb" style="left:290px;top:125px"><i style="inline-size:60.4px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb" style="left:430px;top:125px"><i style="inline-size:60.5px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb" style="left:570px;top:125px"><i style="inline-size:60.75px"></i>WWWWWWWW</div>
+<div class="hyphen horizontal-tb" style="left:10px;top:165px"><i style="inline-size:60px"></i>M&shy;MMMMMM</div>
+<div class="hyphen horizontal-tb" style="left:150px;top:165px"><i style="inline-size:60.25px"></i>M&shy;MMMMMM</div>
+<div class="hyphen horizontal-tb" style="left:290px;top:165px"><i style="inline-size:60.4px"></i>M&shy;MMMMMM</div>
+<div class="hyphen horizontal-tb" style="left:430px;top:165px"><i style="inline-size:60.5px"></i>M&shy;MMMMMM</div>
+<div class="hyphen horizontal-tb" style="left:570px;top:165px"><i style="inline-size:60.75px"></i>M&shy;MMMMMM</div>
+<div class="webkit horizontal-tb rtl" style="left:10px;top:205px"><i style="inline-size:60px"></i>
+x</div>
+<div class="webkit horizontal-tb rtl" style="left:150px;top:205px"><i style="inline-size:60.25px"></i>
+x</div>
+<div class="webkit horizontal-tb rtl" style="left:290px;top:205px"><i style="inline-size:60.4px"></i>
+x</div>
+<div class="webkit horizontal-tb rtl" style="left:430px;top:205px"><i style="inline-size:60.5px"></i>
+x</div>
+<div class="webkit horizontal-tb rtl" style="left:570px;top:205px"><i style="inline-size:60.75px"></i>
+x</div>
+<div class="small horizontal-tb rtl" style="left:10px;top:245px"><i style="inline-size:60px"></i><s>M</s>
+x</div>
+<div class="small horizontal-tb rtl" style="left:150px;top:245px"><i style="inline-size:60.25px"></i><s>M</s>
+x</div>
+<div class="small horizontal-tb rtl" style="left:290px;top:245px"><i style="inline-size:60.4px"></i><s>M</s>
+x</div>
+<div class="small horizontal-tb rtl" style="left:430px;top:245px"><i style="inline-size:60.5px"></i><s>M</s>
+x</div>
+<div class="small horizontal-tb rtl" style="left:570px;top:245px"><i style="inline-size:60.75px"></i><s>M</s>
+x</div>
+<div class="dots horizontal-tb rtl" style="left:10px;top:285px"><i style="inline-size:60px"></i>WWWWWWWW</div>
+<div class="dots horizontal-tb rtl" style="left:150px;top:285px"><i style="inline-size:60.25px"></i>WWWWWWWW</div>
+<div class="dots horizontal-tb rtl" style="left:290px;top:285px"><i style="inline-size:60.4px"></i>WWWWWWWW</div>
+<div class="dots horizontal-tb rtl" style="left:430px;top:285px"><i style="inline-size:60.5px"></i>WWWWWWWW</div>
+<div class="dots horizontal-tb rtl" style="left:570px;top:285px"><i style="inline-size:60.75px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb rtl" style="left:10px;top:325px"><i style="inline-size:60px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb rtl" style="left:150px;top:325px"><i style="inline-size:60.25px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb rtl" style="left:290px;top:325px"><i style="inline-size:60.4px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb rtl" style="left:430px;top:325px"><i style="inline-size:60.5px"></i>WWWWWWWW</div>
+<div class="over horizontal-tb rtl" style="left:570px;top:325px"><i style="inline-size:60.75px"></i>WWWWWWWW</div>
+<div class="hyphen horizontal-tb rtl" style="left:10px;top:365px"><i style="inline-size:60px"></i>M&shy;MMMMMM</div>
+<div class="hyphen horizontal-tb rtl" style="left:150px;top:365px"><i style="inline-size:60.25px"></i>M&shy;MMMMMM</div>
+<div class="hyphen horizontal-tb rtl" style="left:290px;top:365px"><i style="inline-size:60.4px"></i>M&shy;MMMMMM</div>
+<div class="hyphen horizontal-tb rtl" style="left:430px;top:365px"><i style="inline-size:60.5px"></i>M&shy;MMMMMM</div>
+<div class="hyphen horizontal-tb rtl" style="left:570px;top:365px"><i style="inline-size:60.75px"></i>M&shy;MMMMMM</div>

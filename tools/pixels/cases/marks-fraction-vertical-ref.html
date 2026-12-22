@@ -1,0 +1,197 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>marks-fraction-vertical-ref</title>
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="spec" content="css-overflow-4 §text-overflow">
+<meta name="spec" content="css-text-4 §hyphenate-character">
+<meta name="assert" content="The reference of marks-fraction-vertical: the marks written out as text">
+<meta name="pixel-viewport" content="1410 710">
+<style>
+@font-face { font-family: Ahem; src: url(/fonts/Ahem.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; inline-size: 120px; block-size: 40px; overflow: hidden; font: 20px/40px Ahem; font-kerning: none; color: #000; white-space: pre; }
+.vertical-rl { writing-mode: vertical-rl; }
+.vertical-lr { writing-mode: vertical-lr; }
+.sideways-lr { writing-mode: sideways-lr; }
+.rtl { direction: rtl; unicode-bidi: bidi-override; }
+i { display: inline-block; block-size: 5px; }
+s { font-size: 10px; text-decoration: none; }
+.leader-text { font-size: 20px; }
+em { font-style: normal; }
+u { position: absolute; inset-block-start: 0; inset-inline-end: 0; text-decoration: none; }
+</style>
+<div class="webkit-text vertical-rl" style="left:5px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="webkit-text vertical-rl" style="left:5px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="webkit-text vertical-rl" style="left:5px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="webkit-text vertical-rl" style="left:5px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="webkit-text vertical-rl" style="left:5px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="small-text vertical-rl" style="left:45px;top:10px"><i style="inline-size:55px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-rl" style="left:45px;top:150px"><i style="inline-size:55.25px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-rl" style="left:45px;top:290px"><i style="inline-size:55.4px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-rl" style="left:45px;top:430px"><i style="inline-size:55.5px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-rl" style="left:45px;top:570px"><i style="inline-size:55.75px"></i><s>M</s><em>…</em></div>
+<div class="dots-text vertical-rl" style="left:85px;top:10px"><i style="inline-size:55px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-rl" style="left:85px;top:150px"><i style="inline-size:55.25px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-rl" style="left:85px;top:290px"><i style="inline-size:55.4px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-rl" style="left:85px;top:430px"><i style="inline-size:55.5px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-rl" style="left:85px;top:570px"><i style="inline-size:55.75px"></i>WW<em>…</em></div>
+<div class="over-text vertical-rl" style="left:125px;top:10px"><i style="inline-size:55px"></i>W<em>++</em></div>
+<div class="over-text vertical-rl" style="left:125px;top:150px"><i style="inline-size:55.25px"></i>W<em>++</em></div>
+<div class="over-text vertical-rl" style="left:125px;top:290px"><i style="inline-size:55.4px"></i>W<em>++</em></div>
+<div class="over-text vertical-rl" style="left:125px;top:430px"><i style="inline-size:55.5px"></i>W<em>++</em></div>
+<div class="over-text vertical-rl" style="left:125px;top:570px"><i style="inline-size:55.75px"></i>W<em>++</em></div>
+<div class="hyphen-text vertical-rl" style="left:165px;top:10px"><i style="inline-size:55px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-rl" style="left:165px;top:150px"><i style="inline-size:55.25px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-rl" style="left:165px;top:290px"><i style="inline-size:55.4px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-rl" style="left:165px;top:430px"><i style="inline-size:55.5px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-rl" style="left:165px;top:570px"><i style="inline-size:55.75px"></i>M<em>‐</em></div>
+<div class="clamp-text vertical-rl" style="left:205px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="clamp-text vertical-rl" style="left:205px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="clamp-text vertical-rl" style="left:205px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="clamp-text vertical-rl" style="left:205px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="clamp-text vertical-rl" style="left:205px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="leader-text vertical-rl" style="left:245px;top:10px"><i style="inline-size:55px"></i><u>...</u></div>
+<div class="leader-text vertical-rl" style="left:245px;top:150px"><i style="inline-size:55.25px"></i><u>...</u></div>
+<div class="leader-text vertical-rl" style="left:245px;top:290px"><i style="inline-size:55.4px"></i><u>...</u></div>
+<div class="leader-text vertical-rl" style="left:245px;top:430px"><i style="inline-size:55.5px"></i><u>...</u></div>
+<div class="leader-text vertical-rl" style="left:245px;top:570px"><i style="inline-size:55.75px"></i><u>...</u></div>
+<div class="webkit-text vertical-rl rtl" style="left:285px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="webkit-text vertical-rl rtl" style="left:285px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="webkit-text vertical-rl rtl" style="left:285px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="webkit-text vertical-rl rtl" style="left:285px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="webkit-text vertical-rl rtl" style="left:285px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="small-text vertical-rl rtl" style="left:325px;top:10px"><i style="inline-size:55px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-rl rtl" style="left:325px;top:150px"><i style="inline-size:55.25px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-rl rtl" style="left:325px;top:290px"><i style="inline-size:55.4px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-rl rtl" style="left:325px;top:430px"><i style="inline-size:55.5px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-rl rtl" style="left:325px;top:570px"><i style="inline-size:55.75px"></i><s>M</s><em>…</em></div>
+<div class="dots-text vertical-rl rtl" style="left:365px;top:10px"><i style="inline-size:55px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-rl rtl" style="left:365px;top:150px"><i style="inline-size:55.25px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-rl rtl" style="left:365px;top:290px"><i style="inline-size:55.4px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-rl rtl" style="left:365px;top:430px"><i style="inline-size:55.5px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-rl rtl" style="left:365px;top:570px"><i style="inline-size:55.75px"></i>WW<em>…</em></div>
+<div class="over-text vertical-rl rtl" style="left:405px;top:10px"><i style="inline-size:55px"></i>W<em>++</em></div>
+<div class="over-text vertical-rl rtl" style="left:405px;top:150px"><i style="inline-size:55.25px"></i>W<em>++</em></div>
+<div class="over-text vertical-rl rtl" style="left:405px;top:290px"><i style="inline-size:55.4px"></i>W<em>++</em></div>
+<div class="over-text vertical-rl rtl" style="left:405px;top:430px"><i style="inline-size:55.5px"></i>W<em>++</em></div>
+<div class="over-text vertical-rl rtl" style="left:405px;top:570px"><i style="inline-size:55.75px"></i>W<em>++</em></div>
+<div class="hyphen-text vertical-rl rtl" style="left:445px;top:10px"><i style="inline-size:55px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-rl rtl" style="left:445px;top:150px"><i style="inline-size:55.25px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-rl rtl" style="left:445px;top:290px"><i style="inline-size:55.4px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-rl rtl" style="left:445px;top:430px"><i style="inline-size:55.5px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-rl rtl" style="left:445px;top:570px"><i style="inline-size:55.75px"></i>M<em>‐</em></div>
+<div class="clamp-text vertical-rl rtl" style="left:485px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="clamp-text vertical-rl rtl" style="left:485px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="clamp-text vertical-rl rtl" style="left:485px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="clamp-text vertical-rl rtl" style="left:485px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="clamp-text vertical-rl rtl" style="left:485px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="leader-text vertical-rl rtl" style="left:525px;top:10px"><i style="inline-size:55px"></i><u>...</u></div>
+<div class="leader-text vertical-rl rtl" style="left:525px;top:150px"><i style="inline-size:55.25px"></i><u>...</u></div>
+<div class="leader-text vertical-rl rtl" style="left:525px;top:290px"><i style="inline-size:55.4px"></i><u>...</u></div>
+<div class="leader-text vertical-rl rtl" style="left:525px;top:430px"><i style="inline-size:55.5px"></i><u>...</u></div>
+<div class="leader-text vertical-rl rtl" style="left:525px;top:570px"><i style="inline-size:55.75px"></i><u>...</u></div>
+<div class="webkit-text vertical-lr" style="left:565px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="webkit-text vertical-lr" style="left:565px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="webkit-text vertical-lr" style="left:565px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="webkit-text vertical-lr" style="left:565px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="webkit-text vertical-lr" style="left:565px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="small-text vertical-lr" style="left:605px;top:10px"><i style="inline-size:55px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-lr" style="left:605px;top:150px"><i style="inline-size:55.25px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-lr" style="left:605px;top:290px"><i style="inline-size:55.4px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-lr" style="left:605px;top:430px"><i style="inline-size:55.5px"></i><s>M</s><em>…</em></div>
+<div class="small-text vertical-lr" style="left:605px;top:570px"><i style="inline-size:55.75px"></i><s>M</s><em>…</em></div>
+<div class="dots-text vertical-lr" style="left:645px;top:10px"><i style="inline-size:55px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-lr" style="left:645px;top:150px"><i style="inline-size:55.25px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-lr" style="left:645px;top:290px"><i style="inline-size:55.4px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-lr" style="left:645px;top:430px"><i style="inline-size:55.5px"></i>WW<em>…</em></div>
+<div class="dots-text vertical-lr" style="left:645px;top:570px"><i style="inline-size:55.75px"></i>WW<em>…</em></div>
+<div class="over-text vertical-lr" style="left:685px;top:10px"><i style="inline-size:55px"></i>W<em>++</em></div>
+<div class="over-text vertical-lr" style="left:685px;top:150px"><i style="inline-size:55.25px"></i>W<em>++</em></div>
+<div class="over-text vertical-lr" style="left:685px;top:290px"><i style="inline-size:55.4px"></i>W<em>++</em></div>
+<div class="over-text vertical-lr" style="left:685px;top:430px"><i style="inline-size:55.5px"></i>W<em>++</em></div>
+<div class="over-text vertical-lr" style="left:685px;top:570px"><i style="inline-size:55.75px"></i>W<em>++</em></div>
+<div class="hyphen-text vertical-lr" style="left:725px;top:10px"><i style="inline-size:55px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-lr" style="left:725px;top:150px"><i style="inline-size:55.25px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-lr" style="left:725px;top:290px"><i style="inline-size:55.4px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-lr" style="left:725px;top:430px"><i style="inline-size:55.5px"></i>M<em>‐</em></div>
+<div class="hyphen-text vertical-lr" style="left:725px;top:570px"><i style="inline-size:55.75px"></i>M<em>‐</em></div>
+<div class="clamp-text vertical-lr" style="left:765px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="clamp-text vertical-lr" style="left:765px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="clamp-text vertical-lr" style="left:765px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="clamp-text vertical-lr" style="left:765px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="clamp-text vertical-lr" style="left:765px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="leader-text vertical-lr" style="left:805px;top:10px"><i style="inline-size:55px"></i><u>...</u></div>
+<div class="leader-text vertical-lr" style="left:805px;top:150px"><i style="inline-size:55.25px"></i><u>...</u></div>
+<div class="leader-text vertical-lr" style="left:805px;top:290px"><i style="inline-size:55.4px"></i><u>...</u></div>
+<div class="leader-text vertical-lr" style="left:805px;top:430px"><i style="inline-size:55.5px"></i><u>...</u></div>
+<div class="leader-text vertical-lr" style="left:805px;top:570px"><i style="inline-size:55.75px"></i><u>...</u></div>
+<div class="webkit-text sideways-lr" style="left:845px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="webkit-text sideways-lr" style="left:845px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="webkit-text sideways-lr" style="left:845px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="webkit-text sideways-lr" style="left:845px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="webkit-text sideways-lr" style="left:845px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="small-text sideways-lr" style="left:885px;top:10px"><i style="inline-size:55px"></i><s>M</s><em>…</em></div>
+<div class="small-text sideways-lr" style="left:885px;top:150px"><i style="inline-size:55.25px"></i><s>M</s><em>…</em></div>
+<div class="small-text sideways-lr" style="left:885px;top:290px"><i style="inline-size:55.4px"></i><s>M</s><em>…</em></div>
+<div class="small-text sideways-lr" style="left:885px;top:430px"><i style="inline-size:55.5px"></i><s>M</s><em>…</em></div>
+<div class="small-text sideways-lr" style="left:885px;top:570px"><i style="inline-size:55.75px"></i><s>M</s><em>…</em></div>
+<div class="dots-text sideways-lr" style="left:925px;top:10px"><i style="inline-size:55px"></i>WW<em>…</em></div>
+<div class="dots-text sideways-lr" style="left:925px;top:150px"><i style="inline-size:55.25px"></i>WW<em>…</em></div>
+<div class="dots-text sideways-lr" style="left:925px;top:290px"><i style="inline-size:55.4px"></i>WW<em>…</em></div>
+<div class="dots-text sideways-lr" style="left:925px;top:430px"><i style="inline-size:55.5px"></i>WW<em>…</em></div>
+<div class="dots-text sideways-lr" style="left:925px;top:570px"><i style="inline-size:55.75px"></i>WW<em>…</em></div>
+<div class="over-text sideways-lr" style="left:965px;top:10px"><i style="inline-size:55px"></i>W<em>++</em></div>
+<div class="over-text sideways-lr" style="left:965px;top:150px"><i style="inline-size:55.25px"></i>W<em>++</em></div>
+<div class="over-text sideways-lr" style="left:965px;top:290px"><i style="inline-size:55.4px"></i>W<em>++</em></div>
+<div class="over-text sideways-lr" style="left:965px;top:430px"><i style="inline-size:55.5px"></i>W<em>++</em></div>
+<div class="over-text sideways-lr" style="left:965px;top:570px"><i style="inline-size:55.75px"></i>W<em>++</em></div>
+<div class="hyphen-text sideways-lr" style="left:1005px;top:10px"><i style="inline-size:55px"></i>M<em>‐</em></div>
+<div class="hyphen-text sideways-lr" style="left:1005px;top:150px"><i style="inline-size:55.25px"></i>M<em>‐</em></div>
+<div class="hyphen-text sideways-lr" style="left:1005px;top:290px"><i style="inline-size:55.4px"></i>M<em>‐</em></div>
+<div class="hyphen-text sideways-lr" style="left:1005px;top:430px"><i style="inline-size:55.5px"></i>M<em>‐</em></div>
+<div class="hyphen-text sideways-lr" style="left:1005px;top:570px"><i style="inline-size:55.75px"></i>M<em>‐</em></div>
+<div class="clamp-text sideways-lr" style="left:1045px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="clamp-text sideways-lr" style="left:1045px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="clamp-text sideways-lr" style="left:1045px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="clamp-text sideways-lr" style="left:1045px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="clamp-text sideways-lr" style="left:1045px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="leader-text sideways-lr" style="left:1085px;top:10px"><i style="inline-size:55px"></i><u>...</u></div>
+<div class="leader-text sideways-lr" style="left:1085px;top:150px"><i style="inline-size:55.25px"></i><u>...</u></div>
+<div class="leader-text sideways-lr" style="left:1085px;top:290px"><i style="inline-size:55.4px"></i><u>...</u></div>
+<div class="leader-text sideways-lr" style="left:1085px;top:430px"><i style="inline-size:55.5px"></i><u>...</u></div>
+<div class="leader-text sideways-lr" style="left:1085px;top:570px"><i style="inline-size:55.75px"></i><u>...</u></div>
+<div class="webkit-text sideways-lr rtl" style="left:1125px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="webkit-text sideways-lr rtl" style="left:1125px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="webkit-text sideways-lr rtl" style="left:1125px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="webkit-text sideways-lr rtl" style="left:1125px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="webkit-text sideways-lr rtl" style="left:1125px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="small-text sideways-lr rtl" style="left:1165px;top:10px"><i style="inline-size:55px"></i><s>M</s><em>…</em></div>
+<div class="small-text sideways-lr rtl" style="left:1165px;top:150px"><i style="inline-size:55.25px"></i><s>M</s><em>…</em></div>
+<div class="small-text sideways-lr rtl" style="left:1165px;top:290px"><i style="inline-size:55.4px"></i><s>M</s><em>…</em></div>
+<div class="small-text sideways-lr rtl" style="left:1165px;top:430px"><i style="inline-size:55.5px"></i><s>M</s><em>…</em></div>
+<div class="small-text sideways-lr rtl" style="left:1165px;top:570px"><i style="inline-size:55.75px"></i><s>M</s><em>…</em></div>
+<div class="dots-text sideways-lr rtl" style="left:1205px;top:10px"><i style="inline-size:55px"></i>WW<em>…</em></div>
+<div class="dots-text sideways-lr rtl" style="left:1205px;top:150px"><i style="inline-size:55.25px"></i>WW<em>…</em></div>
+<div class="dots-text sideways-lr rtl" style="left:1205px;top:290px"><i style="inline-size:55.4px"></i>WW<em>…</em></div>
+<div class="dots-text sideways-lr rtl" style="left:1205px;top:430px"><i style="inline-size:55.5px"></i>WW<em>…</em></div>
+<div class="dots-text sideways-lr rtl" style="left:1205px;top:570px"><i style="inline-size:55.75px"></i>WW<em>…</em></div>
+<div class="over-text sideways-lr rtl" style="left:1245px;top:10px"><i style="inline-size:55px"></i>W<em>++</em></div>
+<div class="over-text sideways-lr rtl" style="left:1245px;top:150px"><i style="inline-size:55.25px"></i>W<em>++</em></div>
+<div class="over-text sideways-lr rtl" style="left:1245px;top:290px"><i style="inline-size:55.4px"></i>W<em>++</em></div>
+<div class="over-text sideways-lr rtl" style="left:1245px;top:430px"><i style="inline-size:55.5px"></i>W<em>++</em></div>
+<div class="over-text sideways-lr rtl" style="left:1245px;top:570px"><i style="inline-size:55.75px"></i>W<em>++</em></div>
+<div class="hyphen-text sideways-lr rtl" style="left:1285px;top:10px"><i style="inline-size:55px"></i>M<em>‐</em></div>
+<div class="hyphen-text sideways-lr rtl" style="left:1285px;top:150px"><i style="inline-size:55.25px"></i>M<em>‐</em></div>
+<div class="hyphen-text sideways-lr rtl" style="left:1285px;top:290px"><i style="inline-size:55.4px"></i>M<em>‐</em></div>
+<div class="hyphen-text sideways-lr rtl" style="left:1285px;top:430px"><i style="inline-size:55.5px"></i>M<em>‐</em></div>
+<div class="hyphen-text sideways-lr rtl" style="left:1285px;top:570px"><i style="inline-size:55.75px"></i>M<em>‐</em></div>
+<div class="clamp-text sideways-lr rtl" style="left:1325px;top:10px"><i style="inline-size:55px"></i>…</div>
+<div class="clamp-text sideways-lr rtl" style="left:1325px;top:150px"><i style="inline-size:55.25px"></i>…</div>
+<div class="clamp-text sideways-lr rtl" style="left:1325px;top:290px"><i style="inline-size:55.4px"></i>…</div>
+<div class="clamp-text sideways-lr rtl" style="left:1325px;top:430px"><i style="inline-size:55.5px"></i>…</div>
+<div class="clamp-text sideways-lr rtl" style="left:1325px;top:570px"><i style="inline-size:55.75px"></i>…</div>
+<div class="leader-text sideways-lr rtl" style="left:1365px;top:10px"><i style="inline-size:55px"></i><u>...</u></div>
+<div class="leader-text sideways-lr rtl" style="left:1365px;top:150px"><i style="inline-size:55.25px"></i><u>...</u></div>
+<div class="leader-text sideways-lr rtl" style="left:1365px;top:290px"><i style="inline-size:55.4px"></i><u>...</u></div>
+<div class="leader-text sideways-lr rtl" style="left:1365px;top:430px"><i style="inline-size:55.5px"></i><u>...</u></div>
+<div class="leader-text sideways-lr rtl" style="left:1365px;top:570px"><i style="inline-size:55.75px"></i><u>...</u></div>
