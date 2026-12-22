@@ -25,7 +25,7 @@ Usage:
   sections.py locate DRAFT REGEX     the section of each line of a pinned draft that REGEX matches
 
 A citation is `DRAFT §SECTION`: DRAFT is the name a pinned text has in tools/specs/DRAFTS_SHA256 or
-tools/specs/OTHER_SHA256 without its `.bs` (css-inline-3, css2, quirks), or `design.md`, this library's design
+tools/specs/OTHER_SHA256 without its `.bs` (css-inline-3, css2, quirks, mathml-core), or `design.md`, this library's design
 document; SECTION is a section number (7.2, 10.6.1) or a heading's id (first-line-inheritance). A `§SECTION` that
 no draft name precedes (`... and §7.5`) cites the draft last named in the same reason; one that no draft name
 precedes at all, a draft that is not pinned, and a section that is not a heading of the draft each fail the check.
@@ -249,6 +249,10 @@ def design_sections(path=DESIGN):
     return by_number, by_id
 
 
+# ReSpec's sections carry the id that Bikeshed's headings do: moved to the heading that opens the section.
+RESPEC = re.compile(r"""<section\b[^>]*\bid="([^"]+)"[^>]*>\s*<h([2-6])(?=[\s>])""")
+
+
 class Drafts:
     def __init__(self, specs=SPECS, manifests=MANIFESTS, design=DESIGN):
         self.specs = specs
@@ -273,7 +277,7 @@ class Drafts:
                     data = handle.read()
                 if hashlib.sha256(data).hexdigest() != self.hashes[self.names[draft]]:
                     raise SectionError("%s does not hash as pinned: run tools/specs/fetch.sh" % path)
-                self.cache[draft] = number_headings(bikeshed_headings(data.decode("utf-8")))
+                self.cache[draft] = number_headings(bikeshed_headings(RESPEC.sub(r'<h\2 id="\1"', data.decode("utf-8"))))
         return self.cache[draft]
 
     def resolve(self, draft, section):
@@ -292,15 +296,15 @@ class Drafts:
 # sentence's closing period are not part of it).
 REF = r"(?:§\s?(?:\d+(?:\.\d+)*|[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9])|#[a-z][a-z0-9-]*[a-z0-9]|\d+(?:\.\d+)*(?![\d.]*\s?(?:px|em|%)))"
 # What names a draft: a CSS shortname with its level (css-inline-3, cssom-view-1, motion-1), css2 (and its older
-# spellings CSS2, CSS 2, CSS 2.2, which the check refuses), a chapter of SVG 2 (svg2-paths), and html, quirks and
+# spellings CSS2, CSS 2, CSS 2.2, which the check refuses), a chapter of SVG 2 (svg2-paths), mathml-core, and html, quirks and
 # design.md when a reference follows.
-DRAFT = r"(?P<draft>\b(?:css[a-z0-9]*(?:-[a-z0-9]+)*-\d+|filter-effects-\d+|compositing-\d+|fill-stroke-\d+|motion-\d+|svg2-[a-z]+|css2|CSS ?2(?:\.[12])?|html|HTML|quirks|design\.md)\b)"
+DRAFT = r"(?P<draft>\b(?:css[a-z0-9]*(?:-[a-z0-9]+)*-\d+|filter-effects-\d+|compositing-\d+|fill-stroke-\d+|motion-\d+|svg2-[a-z]+|mathml-core|css2|CSS ?2(?:\.[12])?|html|HTML|quirks|design\.md)\b)"
 # A draft and the references that follow it, joined by `and`, `or` and commas: `css-inline-3 #a and #b`, `css2 §9.1.1
 # and §10.1`.
 CHAIN = re.compile(DRAFT + r"(?P<refs>(?:[ ,]+(?:and |or )?" + REF + r"(?=[\s,.;:)'\"]|$))*)")
 ONE_REF = re.compile(r"[ ,]*(?:and |or )?(" + REF + r")")
 BARE = re.compile(r"(?<![\w#])§\s?(\d+(?:\.\d+)*|[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9])")
-NEEDS_REF = re.compile(r"^(?:css[a-z0-9]*(?:-[a-z0-9]+)*-\d+|filter-effects-\d+|compositing-\d+|fill-stroke-\d+|motion-\d+|css2)$")
+NEEDS_REF = re.compile(r"^(?:css[a-z0-9]*(?:-[a-z0-9]+)*-\d+|filter-effects-\d+|compositing-\d+|fill-stroke-\d+|motion-\d+|mathml-core|css2)$")
 
 
 def citations(reason):
@@ -372,10 +376,11 @@ def selftest(drafts):
     """Plant each kind of bad citation in a one-ruling file and require the check to fail on it; the control, a
     citation of each form that resolves, must pass. Returns the failures of the self-test itself."""
     good = ("css-backgrounds-3 §2.4 and §background-repeat; css-pseudo-4 §highlight-painting; "
-            "filter-effects-2 §backdrop-filter-operation; css-color-4 §14.2.1; design.md §2's rule")
+            "filter-effects-2 §backdrop-filter-operation; css-color-4 §14.2.1; design.md §2's rule; mathml-core §fractions-mfrac")
     plants = {
         "a section number past the draft's": "css-backgrounds-3 §97.2: no such section",
         "a heading id the draft lacks": "css-pseudo-4 §highlight-paintin: misspelled",
+        "a heading id MathML Core lacks": "mathml-core §fractions-mfracs: misspelled",
         "a draft that is not pinned": "css-values-3 §5: an older level",
         "a draft named with no section": "filter-effects-2: the backdrop",
         "a bare § with no draft before it": "the line height, §10.6.1",
@@ -392,7 +397,7 @@ def selftest(drafts):
             return check_rulings(path, drafts)
 
         count, problems = run(good)
-        if count != 6 or problems:
+        if count != 7 or problems:
             failures.append("the control (%d citations) was refused: %s" % (count, "; ".join(problems) or "too few"))
         for name, reason in plants.items():
             _, problems = run(reason)
