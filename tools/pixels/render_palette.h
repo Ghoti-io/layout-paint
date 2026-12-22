@@ -78,7 +78,8 @@ static GLAYPAINT_Result rp_palette_values(void * user, const GFNT_Face * face, c
     return GLAYPAINT_OK;
   }
   key_length = gmark_css_atrule_set_family_key(family, strlen(family), key, sizeof key);
-  if (!key_length || !(pv = gmark_css_atrule_set_palette_values_in(set, name, length, key, key_length, NULL))) {
+  /* A name of no characters is a name. */
+  if ((!key_length && *family) || !(pv = gmark_css_atrule_set_palette_values_in(set, name, length, key, key_length, NULL))) {
     return GLAYPAINT_OK;
   }
   memset(out, 0, sizeof *out);
