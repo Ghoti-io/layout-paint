@@ -27,6 +27,8 @@
  * - repaint: a page changed and laid out again, painted by the same painter into the same store, gives the list a page built
  *   changed from the start gives, and not the list of before;
  * - angles past the range: an infinite or enormous angle gives the list 0deg gives;
+ * - the caller's locale: a page paints the same list where the decimal point of printf() is a comma, though numbers are written into CSS and SVG
+ *   on the way;
  * - limits: each field of GLAYPAINT_Limits, and the step limit of a filter list, holds at its bound: the smallest value a page
  *   passes with succeeds and one less is GLAYPAINT_ERR_LIMIT;
  * - allocation failure: the painter's allocations failed in turn (all of the first 400, then every 97th) are each GLAYPAINT_ERR_OOM, and nothing is left allocated.
@@ -36,8 +38,13 @@
  * Run from the library's root (a page's pictures are those of the pixel corpus).
  */
 
+#ifndef _WIN32
+#define _DEFAULT_SOURCE /* mkdtemp() and setenv() */
+#endif
+
 #include "page.h"
 
+#include <locale.h>
 #include <stddef.h>
 
 static const char * g_fonts_dir;
@@ -236,6 +243,85 @@ static void angles_past_the_range(void) {
   }
 }
 
+/* ---- the caller's locale ---- */
+
+/** Whether printf() writes `0,5` now. */
+static bool comma_here(void) {
+  char text[16];
+  snprintf(text, sizeof text, "%.1f", 0.5);
+  return strcmp(text, "0,5") == 0;
+}
+
+/** Puts LC_NUMERIC in a locale whose decimal point is a comma: an installed one, or one made with localedef in `dir`. */
+static bool comma_locale(char * dir) {
+  static const char * const names[] = {"de_DE.UTF-8", "fr_FR.UTF-8", "de-DE", "German_Germany.1252"};
+  for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+    if (setlocale(LC_NUMERIC, names[i]) && comma_here()) {
+      return true;
+    }
+  }
+#ifndef _WIN32
+  {
+    char command[256];
+    if (!mkdtemp(dir)) {
+      *dir = 0;
+      return false;
+    }
+    /* Under a sanitizer the runtime is preloaded, and localedef would fail on leaks of its own. */
+    snprintf(command, sizeof command, "env -u LD_PRELOAD -u LD_LIBRARY_PATH localedef -i de_DE -f UTF-8 '%s/de_DE.UTF-8' >/dev/null 2>&1", dir);
+    if (system(command) != 0 || setenv("LOCPATH", dir, 1) != 0) {
+      return false;
+    }
+    return setlocale(LC_NUMERIC, "de_DE.UTF-8") && comma_here();
+  }
+#else
+  return false;
+#endif
+}
+
+/* A number the painter writes into CSS or SVG is read as the same number in every locale. */
+static void the_locale_of_the_caller(void) {
+  static const struct {
+    const char * name, * body;
+  } pages[] = {
+      /* the width is a percentage, so that of the size the drawing is told is not the size it would find for itself */
+      {"an inline svg", "<div style=\"width:101px\"><svg style=\"display:block;width:50%;height:90.25px\" viewBox=\"0 0 10 10\">"
+                        "<rect width=\"7.5\" height=\"5\" fill=\"#00d\"/></svg></div>"},
+      {"an svg image with no viewBox", "<img style=\"display:block;width:60px;height:40px\" src=\"data:image/svg+xml,"
+                                       "<svg xmlns='http://www.w3.org/2000/svg' width='40.5' height='20.25'><rect width='20' height='10' fill='blue'/></svg>\">"},
+  };
+  enum { PAGES = sizeof pages / sizeof pages[0] };
+  uint64_t point[PAGES], comma[PAGES];
+  GLAYPAINT_Result before[PAGES], after[PAGES];
+  char dir[] = "/tmp/pagecheck-locale-XXXXXX", html[1024];
+  const char * root = g_wpt_root;
+  bool made;
+  g_wpt_root = "."; /* a `data:` picture is read in a test of the web platform's only */
+  for (size_t i = 0; i < PAGES; i++) {
+    snprintf(html, sizeof html, HEAD "%s", pages[i].body);
+    before[i] = paint_once(html, NULL, NULL, &point[i]);
+  }
+  made = comma_locale(dir);
+  for (size_t i = 0; made && i < PAGES; i++) {
+    snprintf(html, sizeof html, HEAD "%s", pages[i].body);
+    after[i] = paint_once(html, NULL, NULL, &comma[i]);
+  }
+  setlocale(LC_NUMERIC, "C");
+  g_wpt_root = root;
+  CHECK(made, "there is no locale with a decimal comma and localedef made none, so nothing is shown of it");
+  for (size_t i = 0; made && i < PAGES; i++) {
+    CHECK(before[i] == GLAYPAINT_OK && after[i] == GLAYPAINT_OK && point[i] == comma[i], "%s: results %d and %d, or the list is another where the decimal point is a comma",
+        pages[i].name, (int)before[i], (int)after[i]);
+  }
+#ifndef _WIN32
+  if (strstr(dir, "XXXXXX") == NULL && *dir) {
+    char command[128];
+    snprintf(command, sizeof command, "rm -rf '%s'", dir);
+    CHECK(system(command) == 0, "the locale's directory is not removed");
+  }
+#endif
+}
+
 /* ---- limits ---- */
 
 typedef struct Bound {
@@ -397,6 +483,7 @@ int main(int argc, char ** argv) {
   load_fonts(argv[1], argv[2]);
   determinism_and_repaint();
   angles_past_the_range();
+  the_locale_of_the_caller();
   limits_hold();
   allocation_failure();
   unload_fonts();

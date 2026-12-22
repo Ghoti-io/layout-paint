@@ -32,6 +32,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "number.h"
 #include "svgdoc.h"
 #include "text_internal.h"
 
@@ -47,6 +48,7 @@
 #include <ghoti.io/shape-scene/resource.h>
 #include <ghoti.io/image/ops.h>
 #include <ghoti.io/image/raster.h>
+#include <ghoti.io/math/decimal.h>
 #include <ghoti.io/shape-scene/image.h>
 
 #include <math.h>
@@ -923,16 +925,16 @@ static GLAYPAINT_Result tinted(GLAYPAINT_Text * t, const GSHSCENE_Resource * pic
 static void glyph_document(GLAYPAINT_Text * t, Buffer * b, const char * text, size_t length, uint32_t glyph, double upem,
     const double rgba[4], const TextPalette * pal) {
   size_t start = 0, end = 0;
-  char id[32], mine[32], box[128];
+  char id[32], mine[32], box[128], n[3][NUMBER_TEXT];
   if (!root_tag(text, length, &start, &end)) {
     return;
   }
-  putf(t, b, "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"%.9g %.9g %.9g %.9g\"", -upem,
-      -2 * upem, 3 * upem, 3 * upem);
+  putf(t, b, "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"%s %s %s %s\"",
+      glaypaint__format_number(n[0], -upem, 9), glaypaint__format_number(n[1], -2 * upem, 9), glaypaint__format_number(n[2], 3 * upem, 9), n[2]);
   putf(t, b, " color=\"rgb(%u,%u,%u)\" style=\"", byte_of(rgba[0]), byte_of(rgba[1]), byte_of(rgba[2]));
   for (size_t i = 0; pal && i < pal->count; i++) {
     const double * c = pal->rgba[i];
-    putf(t, b, "--color%u:rgba(%u,%u,%u,%.6g);", (unsigned)i, byte_of(c[0]), byte_of(c[1]), byte_of(c[2]), unit01(c[3]));
+    putf(t, b, "--color%u:rgba(%u,%u,%u,%s);", (unsigned)i, byte_of(c[0]), byte_of(c[1]), byte_of(c[2]), glaypaint__format_number(n[0], unit01(c[3]), 6));
   }
   putf(t, b, "\"><defs>");
   tag_attribute(text + start, end - start, "id", id, sizeof id);
@@ -946,26 +948,26 @@ static void glyph_document(GLAYPAINT_Text * t, Buffer * b, const char * text, si
   tag_attribute(text + start, end - start, "viewBox", box, sizeof box);
   {
     double v[4];
-    char * at = box;
+    const char * at = box;
     int got = 0;
     for (; got < 4; got++) {
-      char * next;
-      while (*at == ' ' || *at == ',') {
+      size_t used = 0;
+      while (*at == ' ' || *at == ',' || (*at >= '\t' && *at <= '\r')) {
         at++;
       }
-      v[got] = strtod(at, &next); /* the C locale's decimal point, which these numbers have */
-      if (next == at) {
+      if (gmath_decimal_parse(at, strlen(at), &v[got], &used, NULL) != GMATH_OK) {
         break;
       }
-      at = next;
+      at += used;
     }
     if (got == 4 && v[2] > 0 && v[3] > 0 && strcmp(id, mine)) {
       const double scale = upem / (v[2] > v[3] ? v[2] : v[3]);
-      putf(t, b, "<g transform=\"scale(%.9g) translate(%.9g %.9g)\"><use xlink:href=\"#%s\"/></g></svg>", scale, -v[0], -v[1], mine);
+      putf(t, b, "<g transform=\"scale(%s) translate(%s %s)\"><use xlink:href=\"#%s\"/></g></svg>", glaypaint__format_number(n[0], scale, 9),
+          glaypaint__format_number(n[1], -v[0], 9), glaypaint__format_number(n[2], -v[1], 9), mine);
       return;
     }
   }
-  putf(t, b, "<use xlink:href=\"#%s\" width=\"%.9g\" height=\"%.9g\"/></svg>", mine, upem, upem);
+  putf(t, b, "<use xlink:href=\"#%s\" width=\"%s\" height=\"%s\"/></svg>", mine, glaypaint__format_number(n[0], upem, 9), n[0]);
 }
 
 GLAYPAINT_Result glaypaint__text_svg_glyph(GLAYPAINT_Text * t, const TextFace * face, const GMARK_CSS_Computed_Style * style, uint32_t glyph,

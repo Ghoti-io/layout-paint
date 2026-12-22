@@ -190,7 +190,8 @@ How each is held:
 
 Those checked over the finished list count what was made, so the walk that made it is bounded by `max_items` and `max_depth`.
 Clip paths and masks are each counted against `max_mask_depth` and not against each other. `make check-page` holds every
-field and the step limit at its bound, fails the painter's allocations in turn, and repaints changed pages.
+field and the step limit at its bound, fails the painter's allocations in turn, repaints changed pages, and paints
+in a locale with a decimal comma.
 
 **Hostile input.** `tests/fuzz/fuzz_paint.c` takes an HTML page through style, layout, painting under small limits and
 rendering; a painting that fails with anything but a limit, a refusal or out of memory, or that differs from a second one, is a

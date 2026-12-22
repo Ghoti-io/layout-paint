@@ -28,6 +28,7 @@
 
 #include "svgdoc.h"
 #include "internal.h"
+#include "number.h"
 
 #include <ghoti.io/markup/css/css_computed.h>
 #include <ghoti.io/markup/css/css_style.h>
@@ -165,7 +166,9 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
                                   "scale:none!important;filter:none!important;clip-path:none!important;mask-image:none!important;"
                                   "mix-blend-mode:normal!important;display:inline!important;";
     char size[128];
-    int n = snprintf(size, sizeof size, "width:%.6fpx!important;height:%.6fpx!important;", h->viewport_width, h->viewport_height);
+    char w[NUMBER_TEXT], tall[NUMBER_TEXT];
+    int n = snprintf(size, sizeof size, "width:%spx!important;height:%spx!important;", glaypaint__format_number(w, h->viewport_width, 17),
+        glaypaint__format_number(tall, h->viewport_height, 17));
     (void)text_add(h, neutral, sizeof neutral - 1);
     if (h->viewport_width > 0 && n > 0 && (size_t)n < sizeof size) {
       (void)text_add(h, size, (size_t)n);
@@ -433,7 +436,8 @@ static GMARK_Tree_Document * image_tree(const void * bytes, size_t length, doubl
   }
   if (!gmark_tree_element_get_attribute(root, NULL, "viewBox", &a) && natural_width > 0 && natural_height > 0) {
     (void)gmark_tree_element_set_attribute(root, NULL, NULL, "preserveAspectRatio", "none", 4);
-    int n = snprintf(box, sizeof box, "0 0 %.9g %.9g", natural_width, natural_height);
+    char w[NUMBER_TEXT], h[NUMBER_TEXT];
+    int n = snprintf(box, sizeof box, "0 0 %s %s", glaypaint__format_number(w, natural_width, 9), glaypaint__format_number(h, natural_height, 9));
     if (n > 0 && (size_t)n < sizeof box) {
       (void)gmark_tree_element_set_attribute(root, NULL, NULL, "viewBox", box, (size_t)n);
     }

@@ -35,6 +35,7 @@
 #include <ghoti.io/image/ops.h>
 #include <ghoti.io/image/stream.h>
 #include <ghoti.io/layout/markup_tree.h>
+#include <ghoti.io/math/decimal.h>
 
 #define RI_MAX 32
 
@@ -120,15 +121,13 @@ static const char * ri_attribute(const GMARK_Tree_Node * e, const char * name, s
 static double ri_svg_length(const GMARK_Tree_Node * e, const char * name) {
   size_t length = 0;
   const char * v = ri_attribute(e, name, &length);
-  char text[32], * end = NULL;
+  size_t used = 0;
   double d;
-  if (!v || !length || length >= sizeof text) {
+  /* not strtod(), whose decimal point is the locale's */
+  if (!v || gmath_decimal_parse(v, length, &d, &used, NULL) != GMATH_OK) {
     return 0;
   }
-  memcpy(text, v, length);
-  text[length] = '\0';
-  d = strtod(text, &end);
-  return d > 0 && (!*end || strcmp(end, "px") == 0) ? d : 0;
+  return d > 0 && (used == length || (length - used == 2 && memcmp(v + used, "px", 2) == 0)) ? d : 0;
 }
 
 /** The natural dimensions of an `svg` element (SVG 2, 8.2; CSS Images 3, 4.2): its `width` and `height`, and the ratio of the two or
@@ -136,19 +135,22 @@ static double ri_svg_length(const GMARK_Tree_Node * e, const char * name) {
 static void ri_svg_natural(const GMARK_Tree_Node * e, double * w, double * h, double * ratio) {
   size_t length = 0;
   const char * v = ri_attribute(e, "viewBox", &length);
-  char text[128];
-  double x, y, vw, vh;
+  double box[4];
+  int got = 0;
   *w = ri_svg_length(e, "width");
   *h = ri_svg_length(e, "height");
   *ratio = *w > 0 && *h > 0 ? *w / *h : 0;
-  if (*ratio == 0 && v && length < sizeof text) {
-    memcpy(text, v, length);
-    text[length] = '\0';
-    for (char * c = text; *c; c++) {
-      *c = *c == ',' ? ' ' : *c;
+  if (*ratio == 0 && v) {
+    for (size_t at = 0, used = 0; got < 4; got++, at += used) {
+      while (at < length && strchr(" \t\r\n\f,", v[at])) {
+        at++;
+      }
+      if (gmath_decimal_parse(v + at, length - at, &box[got], &used, NULL) != GMATH_OK) {
+        break;
+      }
     }
-    if (sscanf(text, "%lf %lf %lf %lf", &x, &y, &vw, &vh) == 4 && vw > 0 && vh > 0) {
-      *ratio = vw / vh;
+    if (got == 4 && box[2] > 0 && box[3] > 0) {
+      *ratio = box[2] / box[3];
     }
   }
 }
