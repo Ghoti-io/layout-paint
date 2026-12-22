@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-taper-coverage</title>
+<meta name="spec" content="css-backgrounds-3 §corner-shaping">
+<meta name="assert" content="Where the curve of a side thins out beside a side of no width, a pixel that both edges of the border cross shows only the part between them, however thin: the thin end does not darken again.">
+<meta name="pixel-viewport" content="440 210">
+<style>
+body { margin: 0; }
+div { position: absolute; box-sizing: border-box; width: 200px; border: solid #000; }
+</style>
+<div style="left:5px;top:5px;height:60px;border-width:4px 0 0 0;border-radius:200px 0 0 0/60px 0 0 0"></div>
+<div style="left:225px;top:5px;height:60px;border-width:8px 0 0 0;border-radius:100px 0 0 0/60px 0 0 0"></div>
+<div style="left:5px;top:75px;height:60px;border-width:0 0 0 4px;border-radius:100px 0 0 0/100px 0 0 0"></div>
+<div style="left:225px;top:75px;height:60px;border-width:4px 0 0 0;border-radius:100px 0 0 0/100px 0 0 0"></div>
+<div style="left:5px;top:145px;height:60px;border-width:0 0 0 8px;border-radius:200px 0 0 0/100px 0 0 0"></div>
+<div style="left:225px;top:145px;height:60px;border-width:16px 0 0 0;border-radius:100px 0 0 0/100px 0 0 0"></div>

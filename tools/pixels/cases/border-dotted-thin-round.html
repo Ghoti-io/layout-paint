@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dotted-thin-round</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="The square dots of a thin dotted border with round corners are one width apart along the whole border, not fitted to its length. The dots of the corners are covered.">
+<meta name="pixel-viewport" content="220 200">
+<style>
+body { margin: 0; }
+div { position: absolute; box-sizing: border-box; width: 100px; height: 90px; border: 3px dotted #000; border-radius: 24px; }
+i { position: absolute; background: #fff; }
+</style>
+<div style="left:5px;top:5px;"></div>
+<div style="left:115px;top:5px;border-radius:12px"></div>
+<div style="left:5px;top:105px;height:80px"></div>
+<div style="left:115px;top:105px;width:91px;border-radius:16px"></div>
+<i style="left:5px;top:5px;width:34px;height:14px"></i>
+<i style="left:5px;top:5px;width:14px;height:33px"></i>
+<i style="left:75px;top:5px;width:30px;height:14px"></i>
+<i style="left:91px;top:5px;width:14px;height:31px"></i>
+<i style="left:5px;top:81px;width:33px;height:14px"></i>
+<i style="left:5px;top:62px;width:14px;height:33px"></i>
+<i style="left:74px;top:81px;width:31px;height:14px"></i>
+<i style="left:91px;top:65px;width:14px;height:30px"></i>
+<i style="left:8px;top:8px;width:94px;height:84px"></i>
+<i style="left:115px;top:5px;width:34px;height:14px"></i>
+<i style="left:115px;top:5px;width:14px;height:31px"></i>
+<i style="left:185px;top:5px;width:30px;height:14px"></i>
+<i style="left:201px;top:5px;width:14px;height:31px"></i>
+<i style="left:115px;top:81px;width:32px;height:14px"></i>
+<i style="left:115px;top:60px;width:14px;height:35px"></i>
+<i style="left:183px;top:81px;width:32px;height:14px"></i>
+<i style="left:201px;top:60px;width:14px;height:35px"></i>
+<i style="left:118px;top:8px;width:94px;height:84px"></i>
+<i style="left:5px;top:105px;width:34px;height:14px"></i>
+<i style="left:5px;top:105px;width:14px;height:31px"></i>
+<i style="left:75px;top:105px;width:30px;height:14px"></i>
+<i style="left:91px;top:105px;width:14px;height:31px"></i>
+<i style="left:5px;top:171px;width:35px;height:14px"></i>
+<i style="left:5px;top:154px;width:14px;height:31px"></i>
+<i style="left:70px;top:171px;width:35px;height:14px"></i>
+<i style="left:91px;top:154px;width:14px;height:31px"></i>
+<i style="left:8px;top:108px;width:94px;height:74px"></i>
+<i style="left:115px;top:105px;width:32px;height:14px"></i>
+<i style="left:115px;top:105px;width:14px;height:34px"></i>
+<i style="left:172px;top:105px;width:34px;height:14px"></i>
+<i style="left:192px;top:105px;width:14px;height:34px"></i>
+<i style="left:115px;top:181px;width:36px;height:14px"></i>
+<i style="left:115px;top:163px;width:14px;height:32px"></i>
+<i style="left:175px;top:181px;width:31px;height:14px"></i>
+<i style="left:192px;top:163px;width:14px;height:32px"></i>
+<i style="left:118px;top:108px;width:85px;height:84px"></i>

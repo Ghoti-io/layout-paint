@@ -357,6 +357,16 @@ static bool rrect_is_round(const RRect * rr) {
   return false;
 }
 
+/** Whether a corner of the border is round. */
+static bool corner_round(const RRect * outer, int corner) {
+  return outer->c[corner].rx > 0 && outer->c[corner].ry > 0;
+}
+
+/** Whether a corner at either end of side `s` is round. */
+static bool side_curved(const RRect * outer, int s) {
+  return corner_round(outer, s) || corner_round(outer, (s + 1) & 3);
+}
+
 /** The rounded rectangle inset by `ins` (top, right, bottom, left), its radii reduced by the same: the padding edge of a border edge. */
 static RRect rrect_inset(const RRect * o, const double ins[4]) {
   RRect i = *o;
@@ -1325,8 +1335,12 @@ static GLAYPAINT_Result side_ring(Ctx * c, Aff map, const RRect * outer, const S
   }
 }
 
-/** Adjacent sides that are one run: alike in style and color, and a style whose pieces do not depend on the side. */
-static bool side_merges(const Side sides[4], int a, int b);
+/**
+ * Adjacent sides that are one run: alike in style and color, and a style whose pieces do not depend on the side. Along a radius the dots and
+ * dashes of two widths are two patterns, each cut at the corner, so those sides are not alike; nor is a side that no curve touches like one
+ * that is part of the closed line (see run_stroke).
+ */
+static bool side_merges(const Side sides[4], const RRect * outer, int a, int b);
 
 static bool side_visible(const Side * s) {
   return s->w > 0 && s->style != BS_NONE && s->style != BS_HIDDEN && s->rgba[3] > 0;
@@ -1341,7 +1355,7 @@ static WedgeEnd side_end(const Side * s) {
   return s->w <= 0 ? END_TAPER : s->style == BS_NONE || s->style == BS_HIDDEN ? END_SQUARE : END_MITER;
 }
 
-static bool side_merges(const Side sides[4], int ia, int ib) {
+static bool side_merges(const Side sides[4], const RRect * outer, int ia, int ib) {
   const Side * a = &sides[ia], * b = &sides[ib];
   bool shaded = a->style >= BS_GROOVE;
   if (!side_visible(a) || !side_visible(b) || a->style != b->style || memcmp(a->rgba, b->rgba, sizeof a->rgba) != 0) {
@@ -1352,7 +1366,11 @@ static bool side_merges(const Side sides[4], int ia, int ib) {
     bool tla = ia == GLAYPAINT_TOP || ia == GLAYPAINT_LEFT, tlb = ib == GLAYPAINT_TOP || ib == GLAYPAINT_LEFT;
     return tla == tlb;
   }
-  return a->style == BS_SOLID || a->style == BS_DOUBLE || a->style == BS_DOTTED || a->style == BS_DASHED;
+  if (a->style == BS_DOTTED || a->style == BS_DASHED) {
+    bool curved = side_curved(outer, ia);
+    return curved == side_curved(outer, ib) && (!curved || a->w == b->w);
+  }
+  return a->style == BS_SOLID || a->style == BS_DOUBLE;
 }
 
 /** Stroke `path` (which is then destroyed) as a line of dots or dashes `width` wide: dots are zero length dashes under round caps. */
@@ -1372,8 +1390,8 @@ static GLAYPAINT_Result stroke_dashed(Ctx * c, Aff map, GSHGEOM_Path * path, dou
   if (!plan.solid) {
     dashes[0] = plan.dash;
     dashes[1] = plan.gap;
-    style.dash_count = 2;
-    style.dashes = dashes;
+    style.dash_count = plan.each ? plan.count : 2;
+    style.dashes = plan.each ? plan.each : dashes;
     style.dash_offset = plan.offset;
   }
   memset(&paint, 0, sizeof paint);
@@ -1460,50 +1478,142 @@ static GLAYPAINT_Result add_side_shapes(GSHGEOM_Path * path, const RRect * outer
 }
 
 /**
+ * A closed line round a box: its four straight parts and its four corners by turns, from the end of the top left corner clockwise. Chromium
+ * lays dots and dashes out along its curves as if they were chords (PROBES.md section 10), so each part has the length measured so and its own.
+ */
+typedef struct ClosedLine {
+  double measured[8];
+  double length[8];
+  double total; ///< Of `measured`.
+} ClosedLine;
+
+static ClosedLine closed_line(const RRect * mid) {
+  ClosedLine line;
+  line.total = 0;
+  for (int s = 0; s < 4; s++) {
+    int next = (s + 1) & 3;
+    bool horizontal = s == GLAYPAINT_TOP || s == GLAYPAINT_BOTTOM;
+    double straight = horizontal ? mid->r.w : mid->r.h;
+    for (int k = 0; k < 2; k++) {
+      int corner = k == 0 ? s : next;
+      straight -= corner_round(mid, corner) ? horizontal ? mid->c[corner].rx : mid->c[corner].ry : 0;
+    }
+    line.measured[2 * s] = line.length[2 * s] = dmax(0, straight);
+    line.measured[2 * s + 1] = corner_round(mid, next) ? glaypaint__dash_corner_length(mid->c[next].rx, mid->c[next].ry, 0.5) : 0;
+    line.length[2 * s + 1] = corner_round(mid, next) ? glaypaint__dash_corner_length(mid->c[next].rx, mid->c[next].ry, 1.0 / 1024) : 0;
+    line.total += line.measured[2 * s] + line.measured[2 * s + 1];
+  }
+  return line;
+}
+
+/** Where along the line itself the measured position `at` is. */
+static double closed_line_at(const ClosedLine * line, double at) {
+  double out = 0;
+  for (int k = 0; k < 8; k++) {
+    if (at < line->measured[k]) {
+      return out + at * (line->length[k] / line->measured[k]);
+    }
+    at -= line->measured[k];
+    out += line->length[k];
+  }
+  return out;
+}
+
+/** Stroke the closed line `mid` with `plan` laid out along its measured length: every dash and gap has a length of its own. */
+static GLAYPAINT_Result stroke_closed_line(Ctx * c, Aff map, const RRect * mid, const ClosedLine * line, double width, bool dotted,
+    GLAYPAINT_DashPlan plan, const double rgba[4]) {
+  GSHGEOM_Path * path = NULL;
+  double * each = NULL;
+  double period = plan.dash + plan.gap;
+  const GLAYPAINT_Allocator * al = &c->painter->allocator;
+  GLAYPAINT_Result r;
+  if (!plan.solid && line->total / period < GSHSCENE_STROKE_DASHES_MAX / 2 - 2) { /* past the scene's limit: the plain pattern */
+    size_t room = (size_t)(line->total / period) + 2;
+    if (!(each = al->malloc_fn(al->ctx, room * 2 * sizeof *each))) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    for (size_t k = 0; k < room && (double)k * period <= line->total; k++) {
+      double start = closed_line_at(line, (double)k * period), end = closed_line_at(line, (double)k * period + plan.dash);
+      double next = closed_line_at(line, (double)(k + 1) * period);
+      each[plan.count++] = end - start;
+      each[plan.count++] = (double)(k + 1) * period <= line->total ? next - end : line->total; /* past the end of the line: no dash follows */
+    }
+    plan.each = each;
+  }
+  if ((r = path_new(c, &path)) == GLAYPAINT_OK) {
+    if ((r = path_add_rrect(path, mid)) != GLAYPAINT_OK) {
+      gshgeom_path_destroy(path);
+    }
+    else {
+      r = stroke_dashed(c, map, path, width, dotted, plan, rgba);
+    }
+  }
+  if (each) {
+    al->free_fn(al->ctx, each);
+  }
+  return r;
+}
+
+/** How far inside the border's edge the closed line of its dots or dashes is: half the side's width, in whole pixels. */
+static double line_inset(double w) {
+  return gmath_floor(w / 2);
+}
+
+/** Clip to the band between `outer` and the inner edge of a border with these sides. */
+static GLAYPAINT_Result clip_push_band(Ctx * c, Aff map, const RRect * outer, const Side sides[4]) {
+  double w[4];
+  RRect inner;
+  GSHGEOM_Path * band = NULL;
+  const GSHSCENE_Resource * res = NULL;
+  GSHGEOM_Map m = aff_to_map(map);
+  GSHGEOM_Fill_Rule rule;
+  GSHSCENE_Result s;
+  GLAYPAINT_Result r;
+  for (int k = 0; k < 4; k++) {
+    w[k] = sides[k].w;
+  }
+  inner = rrect_inset(outer, w);
+  if ((r = path_new(c, &band)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = path_add_band(band, outer, &inner, &rule)) != GLAYPAINT_OK) {
+    gshgeom_path_destroy(band);
+    return r;
+  }
+  s = gshscene_store_intern_path(c->store, band, &res);
+  gshgeom_path_destroy(band);
+  if (s != GSHSCENE_OK) {
+    return from_scene(s);
+  }
+  if ((r = count_item(c)) != GLAYPAINT_OK) {
+    gshscene_resource_release(res);
+    return r;
+  }
+  s = gshscene_list_clip_push(c->list, res, &m, rule, 0, 0.0);
+  gshscene_resource_release(res);
+  return from_scene(s);
+}
+
+/**
  * The dots or dashes of `n` adjacent sides from `first` that are alike. Along a radius the border is one closed line down the
- * middle of the first side's width, laid out as a whole (the pattern runs on round the corners); otherwise each side is its own
- * line, from corner to corner (dots from the middle of the first dot to the middle of the last), and the lines overlap at the
- * corners where two sides meet, as both pinned browsers draw them.
+ * middle of every side, laid out as a whole in the first side's width (the pattern runs on round the corners, whatever the colors of
+ * the other sides are); a side between two square corners is its own line, from corner to corner (dots from the middle of the first dot to the middle
+ * of the last), and the lines overlap at the corners where two sides meet, as both pinned browsers draw them.
  */
 static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const Side sides[4], int first, int n) {
   bool dotted = sides[first].style == BS_DOTTED;
   /* A translucent border is one layer, composited once (Chromium opens a layer for it), so what its sides overlap shows once. */
   bool once = c->border_once || sides[first].rgba[3] < 1;
   GLAYPAINT_Result r;
-  if (outer->shaped && !dotted && !c->ring_clipped) {
-    /* Along a shaped corner Chromium strokes the contour down the middle of the border and cuts the stroke to the border's own
-       area, so a dash that turns a corner is cut by the outer and the inner contours. */
-    double w[4];
-    RRect inner;
-    GSHGEOM_Path * band = NULL;
-    for (int k = 0; k < 4; k++) {
-      w[k] = sides[k].w;
-    }
-    inner = rrect_inset(outer, w);
-    if ((r = path_new(c, &band)) != GLAYPAINT_OK) {
+  bool uneven = false; /* a side of another width, an odd one, or a square corner: the line is not down the middle of a smooth band */
+  for (int k = 0; k < 4; k++) {
+    uneven = uneven || sides[k].w != sides[first].w || line_inset(sides[k].w) != sides[k].w / 2 || !corner_round(outer, k);
+  }
+  if (((outer->shaped && !dotted) || (uneven && !outer->shaped && side_curved(outer, first))) && !c->ring_clipped) {
+    /* Along a shaped corner, and where the line is not down the middle of the band, Chromium strokes the line wider than the border and cuts
+       the stroke to the border's own area, so a dash that turns a corner is cut by the outer and the inner contours. */
+    if ((r = clip_push_band(c, map, outer, sides)) != GLAYPAINT_OK) {
       return r;
-    }
-    if ((r = path_add_rrect(band, outer)) != GLAYPAINT_OK || (r = path_add_rrect(band, &inner)) != GLAYPAINT_OK) {
-      gshgeom_path_destroy(band);
-      return r;
-    }
-    {
-      const GSHSCENE_Resource * res = NULL;
-      GSHGEOM_Map m = aff_to_map(map);
-      GSHSCENE_Result s = gshscene_store_intern_path(c->store, band, &res);
-      gshgeom_path_destroy(band);
-      if (s != GSHSCENE_OK) {
-        return from_scene(s);
-      }
-      if ((r = count_item(c)) != GLAYPAINT_OK) {
-        gshscene_resource_release(res);
-        return r;
-      }
-      s = gshscene_list_clip_push(c->list, res, &m, GSHGEOM_FILL_EVEN_ODD, 0, 0.0);
-      gshscene_resource_release(res);
-      if (s != GSHSCENE_OK) {
-        return from_scene(s);
-      }
     }
     c->ring_clipped = true;
     r = run_stroke(c, map, outer, sides, first, n);
@@ -1513,30 +1623,44 @@ static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const 
       return r != GLAYPAINT_OK ? r : q;
     }
   }
-  if (rrect_is_round(outer)) {
-    double w = sides[first].w, ins[4] = {w / 2, w / 2, w / 2, w / 2};
-    RRect mid = rrect_inset(outer, ins);
-    GSHGEOM_Path * path = NULL, * probe = NULL;
-    GSHGEOM_Measured * measured = NULL;
+  if (outer->shaped ? rrect_is_round(outer) : side_curved(outer, first)) {
+    double w = sides[first].w, ins[4];
+    RRect mid;
+    GSHGEOM_Path * path = NULL;
     GLAYPAINT_DashPlan plan;
     double length;
-    if ((r = path_new(c, &probe)) != GLAYPAINT_OK) {
+    for (int k = 0; k < 4; k++) {
+      ins[k] = outer->shaped ? w / 2 : line_inset(sides[k].w);
+    }
+    mid = rrect_inset(outer, ins);
+    if (!outer->shaped) {
+      ClosedLine line = closed_line(&mid);
+      plan = glaypaint__dash_plan(dotted, w, gmath_floor(line.total + 1.0e-9), true);
+      if (dotted && !plan.square && !plan.solid) {
+        plan.gap -= 0.01; /* the pinned Chromium's, seen in how far apart the dots are */
+      }
+      return stroke_closed_line(c, map, &mid, &line, c->ring_clipped && !(dotted && !plan.square) ? 2 * w : w, dotted && !plan.square, plan,
+          sides[first].rgba);
+    }
+    if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
       return r;
     }
-    if ((r = path_add_rrect(probe, &mid)) != GLAYPAINT_OK) {
-      gshgeom_path_destroy(probe);
+    if ((r = path_add_rrect(path, &mid)) != GLAYPAINT_OK) {
+      gshgeom_path_destroy(path);
       return r;
     }
-    GSHGEOM_Result g = gshgeom_measured_create(NULL, NULL, probe, 0, &measured);
-    if (g != GSHGEOM_OK) {
-      gshgeom_path_destroy(probe);
-      return from_geom(g);
+    {
+      GSHGEOM_Measured * measured = NULL;
+      GSHGEOM_Result g = gshgeom_measured_create(NULL, NULL, path, 0, &measured);
+      if (g != GSHGEOM_OK) {
+        gshgeom_path_destroy(path);
+        return from_geom(g);
+      }
+      length = gshgeom_measured_length(measured);
+      gshgeom_measured_destroy(measured);
     }
-    length = gshgeom_measured_length(measured);
-    gshgeom_measured_destroy(measured);
-    path = probe;
     plan = glaypaint__dash_plan(dotted, w, length, true);
-    if (c->ring_clipped && !dotted && !plan.solid) {
+    if (!dotted && !plan.solid) {
       /* Fitted to the pinned Chromium on the shaped corners (PROBES.md section 10): a shaped contour's dashes start with a gap, each
          dash is half a pixel longer than the straight side's and its gap as much shorter, and the stroke is twice the width, which
          the ring clip trims. */
@@ -1544,23 +1668,7 @@ static GLAYPAINT_Result run_stroke(Ctx * c, Aff map, const RRect * outer, const 
       plan.dash += 0.5;
       plan.gap -= 0.5;
     }
-    if ((r = stroke_dashed(c, map, path, c->ring_clipped && !dotted ? 2 * w : w, dotted, plan, sides[first].rgba)) != GLAYPAINT_OK || !dotted || plan.solid ||
-        once || outer->shaped) {
-      return r;
-    }
-    /* The pattern ends where it began and Chromium puts a dot at both ends: the dot at the start of the line is drawn twice. */
-    if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
-      return r;
-    }
-    {
-      GSHGEOM_Point start = {mid.r.x + mid.c[0].rx, mid.r.y, 0};
-      GLAYPAINT_DashPlan whole = {true, false, 0, 0, 0};
-      if (gshgeom_path_move_to(path, start) != GSHGEOM_OK || gshgeom_path_line_to(path, start) != GSHGEOM_OK) {
-        gshgeom_path_destroy(path);
-        return GLAYPAINT_ERR_INTERNAL;
-      }
-      return stroke_dashed(c, map, path, w, true, whole, sides[first].rgba);
-    }
+    return stroke_dashed(c, map, path, c->ring_clipped && !dotted ? 2 * w : w, dotted && !plan.square, plan, sides[first].rgba);
   }
   if (once) {
     /* As an area the dots and dashes are one shape, whatever they overlap at the corners: painted once, they do not darken a
@@ -1709,11 +1817,6 @@ static int style_rank(BorderStyle style) {
   return style_has_gaps(style) ? 0 : style == BS_SOLID ? 2 : 1;
 }
 
-/** Whether a corner of the border is round. */
-static bool corner_round(const RRect * outer, int corner) {
-  return outer->c[corner].rx > 0 && outer->c[corner].ry > 0;
-}
-
 /** The runs of alike sides a border is drawn as, and what their order is decided from. */
 typedef struct BorderRuns {
   const Side * sides;     ///< The four sides, their alpha relative to the group they are drawn in (see draw_border_runs).
@@ -1765,9 +1868,15 @@ static bool stretch_reaches(const Ctx * c, const BorderRuns * p, int s, bool nea
  * border through in the pixels the diagonal crosses: half of one, then half of the other over it, is three quarters. So where the neighbor
  * is drawn later and covers its half without a gap, and `s` has no round corner, `s` is not cut there but drawn under it (PROBES.md section 5).
  * A side of two bands is cut all the same when any corner of the border is round.
+ * Two sides of alike dots or dashes that are not one run (see side_merges) both run to a square corner between them, as they do in a square border.
  */
 static WedgeEnd run_end(const Ctx * c, const BorderRuns * p, int s, int neighbor) {
   WedgeEnd end = side_end(&p->sides[neighbor]);
+  const Side * side = &p->sides[s], * next = &p->sides[neighbor];
+  if ((side->style == BS_DOTTED || side->style == BS_DASHED) && side_visible(next) && next->style == side->style &&
+      memcmp(next->rgba, side->rgba, sizeof side->rgba) == 0 && !corner_round(p->outer, neighbor == ((s + 1) & 3) ? neighbor : s)) {
+    return END_SQUARE;
+  }
   if (end == END_MITER && side_visible(&p->sides[neighbor]) && !style_has_gaps(p->sides[neighbor].style) && !corner_round(p->outer, s) &&
       !corner_round(p->outer, (s + 1) & 3) && !(rrect_is_round(p->outer) && style_is_banded(p->sides[s].style)) && side_under(p, s, neighbor) &&
       stretch_reaches(c, p, neighbor, s == GLAYPAINT_TOP || s == GLAYPAINT_LEFT)) {
@@ -1895,12 +2004,12 @@ static GLAYPAINT_Result draw_border_runs(Ctx * c, Aff map, const RRect * outer, 
   p.box.o = outer->r;
   p.box.in = rrect_inset(outer, w).r;
   /* A side starts a run when the one before it is not alike; four alike are one run from the top. */
-  while (end < 4 && side_merges(sides, (end + 3) & 3, end)) {
+  while (end < 4 && side_merges(sides, outer, (end + 3) & 3, end)) {
     end++;
   }
   for (int k = 0, s = end & 3; k < 4; k++, s = (s + 1) & 3) {
     if (side_visible(&sides[s])) {
-      p.run[s] = k > 0 && side_merges(sides, (s + 3) & 3, s) ? p.run[(s + 3) & 3] : s;
+      p.run[s] = k > 0 && side_merges(sides, outer, (s + 3) & 3, s) ? p.run[(s + 3) & 3] : s;
       runs += p.run[s] == s;
     }
   }
@@ -1985,7 +2094,7 @@ static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const
     return side_ring(c, map, outer, sides, 0);
   }
   /* Four sides alike in dots or dashes are one line, laid out without a cut at the corners. */
-  if (side_merges(sides, 0, 1) && side_merges(sides, 1, 2) && side_merges(sides, 2, 3) && side_merges(sides, 3, 0) &&
+  if (side_merges(sides, outer, 0, 1) && side_merges(sides, outer, 1, 2) && side_merges(sides, outer, 2, 3) && side_merges(sides, outer, 3, 0) &&
       (sides[0].style == BS_DOTTED || sides[0].style == BS_DASHED)) {
     return run_stroke(c, map, outer, sides, 0, 4);
   }

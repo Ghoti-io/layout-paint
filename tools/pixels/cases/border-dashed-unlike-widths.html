@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dashed-unlike-widths</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="Each side of a border with round corners is dashed in its own width along the one line down the middle of all the sides, and its dashes are cut to the border where it grows wider or narrower round a corner.">
+<meta name="pixel-viewport" content="440 200">
+<style>
+body { margin: 0; }
+div { position: absolute; box-sizing: border-box; width: 100px; height: 90px; border: dashed #000; border-radius: 24px; }
+i { position: absolute; background: #fff; }
+</style>
+<div style="left:5px;top:5px;border-width:8px 4px"></div>
+<div style="left:115px;top:5px;border-width:4px 8px 12px 6px"></div>
+<div style="left:225px;top:5px;border-width:8px 16px"></div>
+<div style="left:335px;top:5px;border-width:8px 0 0 8px"></div>
+<div style="left:5px;top:105px;border-width:8px 0"></div>
+<div style="left:115px;top:105px;border-width:0 0 0 8px"></div>
+<div style="left:225px;top:105px;border-width:8px 4px;border-radius:40px/20px"></div>
+<div style="left:335px;top:105px;border-width:8px 4px;border-color:#000 #888 #000 #888"></div>
+<i style="left:227px;top:113px;width:8px;height:8px"></i>
+<i style="left:351px;top:92px;width:7px;height:4px"></i>
+<i style="left:4px;top:124px;width:3px;height:5px"></i>
+<i style="left:103px;top:171px;width:3px;height:5px"></i>
+<i style="left:130px;top:191px;width:9px;height:4px"></i>

@@ -258,7 +258,10 @@ reorders: stacking is layout's, tested there.
   pixels and `2w` under `w` from 3 up, the gap changed so that whole dashes fill the side, and a side no longer than two
   dashes is solid; a dot is a disc as wide as the border, centered half a width from each end, and under 3 pixels a
   square on whole pixels; two sides alike in style and color run to the corner and its dot or dash is drawn twice; a
-  border with a radius is one closed line down its middle, laid out as a whole and clipped to each side's wedge. The marks
+  border with a radius is one closed line down its middle, laid out as a whole whatever the colors of the sides are, and
+  clipped to each side's wedge. The line is measured as Chromium measures it (`closed_line()`: half of each side's width in from the
+  edge in whole pixels, its curves along chords), since a pixel decides between two counts of dashes. Each side has the
+  pattern of its own width along it, cut to the border's band; a side between two square corners is a line of its own. The marks
   agree with Firefox only along a straight side, so these cases are `TEXTINK` against Chromium.
 * **Radii.** Eight radii from the longhands (physical or logical), percentages of the border box, and the scaling of
   CSS Backgrounds 3, 5.5 when curves would overlap.

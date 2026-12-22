@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dashed-unlike-colors</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="The dashes of a border with round corners are laid out once along the whole border, in the same places whether its sides have one color or several; a side of another color only cuts them at the corners.">
+<meta name="pixel-viewport" content="360 160">
+<style>
+body { margin: 0; }
+div { position: absolute; box-sizing: border-box; border: 8px dashed #000; border-radius: 16px; }
+</style>
+<div style="left:5px;top:5px;width:40px;height:40px;"></div>
+<div style="left:95px;top:5px;width:70px;height:70px;"></div>
+<div style="left:185px;top:5px;width:80px;height:60px;"></div>
+<div style="left:275px;top:5px;width:70px;height:70px;border-radius:12px;"></div>
+<div style="left:5px;top:85px;width:40px;height:40px;border-color:#000 #888 #000 #888"></div>
+<div style="left:95px;top:85px;width:70px;height:70px;border-color:#000 #888 #000 #888"></div>
+<div style="left:185px;top:85px;width:80px;height:60px;border-color:#000 #888 #000 #888"></div>
+<div style="left:275px;top:85px;width:70px;height:70px;border-radius:12px;border-color:#000 #888 #000 #888"></div>

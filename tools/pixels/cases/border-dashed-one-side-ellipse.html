@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dashed-one-side-ellipse</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="A dashed side of an ellipse whose other sides have no width is drawn, thinning out with the curve at both ends.">
+<meta name="pixel-viewport" content="150 50">
+<style>
+body { margin: 0; }
+div { position: absolute; box-sizing: border-box; box-sizing: content-box; width: 30px; height: 30px; border: dashed #000; border-radius: 50%; }
+i { position: absolute; background: #fff; }
+</style>
+<div style="left:5px;top:5px;border-width:0 0 0 5px"></div>
+<div style="left:55px;top:5px;border-width:5px 0 0"></div>
+<div style="left:105px;top:5px;border-width:0 0 0 5px;border-style:dotted"></div>
+<i style="left:54px;top:16px;width:4px;height:6px"></i>
+<i style="left:80px;top:12px;width:6px;height:9px"></i>
+<i style="left:118px;top:4px;width:4px;height:3px"></i>

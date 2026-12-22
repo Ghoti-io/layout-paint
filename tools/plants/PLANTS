@@ -29,8 +29,7 @@ hinting-ignores-text-rendering	text-rendering	src/text.c	"geometricprecision") ?
 dash-gap-picks-the-farther-count	border-dashed-uniform	src/dash.c	plan.gap = more_gap <= 0 || d_fit < d_more ? fit_gap : more_gap;	plan.gap = more_gap <= 0 || d_fit > d_more ? fit_gap : more_gap;
 dot-without-round-cap	border-dotted-uniform	src/lower.c	style.cap = dotted ? GSHSCENE_STROKE_CAP_ROUND : GSHSCENE_STROKE_CAP_BUTT;	style.cap = dotted ? GSHSCENE_STROKE_CAP_BUTT : GSHSCENE_STROKE_CAP_BUTT;
 thin-dots-round	border-dotted-thin	src/dash.c	return dotted && width <= 3;	return dotted && width <= 0;
-dotted-seam-dot-single	border-dotted-radius	src/lower.c	!= GLAYPAINT_OK || !dotted || plan.solid ||	!= GLAYPAINT_OK || 1 || plan.solid ||
-radius-border-not-one-line	border-dashed-radius	src/lower.c	  if (rrect_is_round(outer)) {\n    double w = sides[first].w,	  if (0) {\n    double w = sides[first].w,
+radius-border-not-one-line	border-dashed-radius	src/lower.c	  if (outer->shaped ? rrect_is_round(outer) : side_curved(outer, first)) {	  if (0) {
 clip-from-previous-node	clip-sibling-containers	src/lower.c	    c->clip_parent[i] = c->is_clip[p] ? p : c->clip_parent[p];\n    c->clip_depth[i] = c->clip_depth[p];	    c->clip_parent[i] = c->is_clip[i - 1] ? i - 1 : c->clip_parent[i - 1];\n    c->clip_depth[i] = c->clip_depth[i - 1];
 sticky-at-the-start	sticky-top	src/scroll.c	if (glay_fragment_sticky_shifts(container, have ? &state : NULL, buf, count, &count, NULL) != GLAY_OK) {	if (glay_fragment_sticky_shifts(container, NULL, buf, count, &count, NULL) != GLAY_OK) {
 root-chain-moved-by-the-viewport-scroll	scroll-viewport	src/lower.c	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));\n      }	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr) - 70 * c->dpr);\n      }
@@ -315,3 +314,13 @@ border-shaded-over-solid	border-corner-round	src/lower.c	style == BS_SOLID ? 2 :
 border-round-groove-bands-apart	border-corner-round-groove	src/lower.c	ring(c, map, outer, zero, rrect_is_round(outer) ? w : band, col)	ring(c, map, outer, zero, band, col)
 border-hidden-side-has-width	border-zero-width-curve	src/lower.c	return style != BS_NONE && style != BS_HIDDEN;\n}\n	return style != BS_NONE;\n}\n
 border-part-round-bands-covered	border-corner-part-round	src/lower.c	 && !(rrect_is_round(p->outer) && style_is_banded(p->sides[s].style))	 && true
+border-thin-band-folded	border-taper-coverage	src/lower.c	if (outer->shaped || inner->shaped ||	if (outer || inner->shaped ||
+border-dash-line-measured-true	border-dashed-unlike-colors	src/lower.c	gmath_floor(line.total + 1.0e-9), true)	line.total + 1.4, true)
+border-dash-line-in-first-width	border-dashed-unlike-widths	src/lower.c	outer->shaped ? w / 2 : line_inset(sides[k].w);	outer->shaped ? w / 2 : line_inset(w);
+border-dash-not-cut-to-band	border-dotted-unlike-widths	src/lower.c	(uneven && !outer->shaped && side_curved(outer, first))	(uneven && false)
+border-dash-widths-one-run	border-dashed-unlike-widths	src/lower.c	(!curved || a->w == b->w)	(!curved || a->w == a->w)
+border-dash-straight-side-on-closed-line	border-dashed-part-round	src/lower.c	: side_curved(outer, first)) {\n    double w	: rrect_is_round(outer)) {\n    double w
+border-dash-square-corner-cut	border-dashed-part-round	src/lower.c	if ((side->style == BS_DOTTED || side->style == BS_DASHED) && side_visible(next)	if (false && side_visible(next)
+border-thin-dots-fitted-to-closed-line	border-dotted-thin-round	src/dash.c	if (closed && length > 2 * dash) {	if (closed && length < 0) {
+border-dash-line-at-half-pixel	border-dotted-thin-round	src/lower.c	  return gmath_floor(w / 2);	  return w / 2;
+border-dash-curves-unmeasured	border-dashed-unlike-widths	src/lower.c	return out + at * (line->length[k] / line->measured[k]);	return out + at;

@@ -147,6 +147,10 @@ partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 6
   the whole width of the side and the inner band is drawn over it.
 * Beside a side of no width (or `none`, `hidden`) the curve of a round corner is drawn whole by both, thinning out to nothing along that
   edge, and past the middle of the box when the radius is that long.
+* The thin end itself, against the area between the two curves computed by 576 samples a pixel (sides of 4 to 16 px, radii of 60 to
+  200 by 30 to 100): the painter is within 9 levels of it, Firefox within 78 and Chromium within 71, whose ink there breaks into spots. Filled
+  even-odd with both curves turning one way, the painter was up to 245 levels off, since a pixel that both edges cross sums the two areas.
+  Firefox's ink ends where the painter's does, so `border-taper-coverage` follows it.
 
 ## 6. Scrollbars
 
@@ -280,11 +284,20 @@ cases of that name:
 * **Corners.** Sides of the same style and color are not wedged at the corners: both sides run to the corner and the
   corner dot or dash is drawn twice (it has more ink, which confirms it). Sides that differ in style or color meet at
   the miter as any other border.
-* **A radius** turns the four sides into one closed line down the middle of the border (the border edge inset by half
-  the width, its radii less half the width), laid out as a whole from the end of the top-left arc along the top
-  side, clockwise: a 100 by 60 box, 6 px dashed under a radius of 30, has a line of 297.65 and 17 dashes of 12
-  under gaps of 5.51. Each side is clipped to its miter wedge, with the pattern running on across the corners. A
-  dotted line has a dot at both ends of the closed line, which meet: that dot is drawn twice.
+* **A radius** turns the four sides into one closed line down the middle of the border, laid out as a whole from the end
+  of the top-left arc along the top side, clockwise, with the pattern running on across the corners. Measured on 184
+  boxes at six times their size (widths 2 to 20, radii 6 to 68, one property changed at a time), which these rules give to the pixel:
+  the line is the border edge inset on each side by half of *that side's* width, rounded down to a whole pixel. Its length is
+  that of its straight parts and of its corners along chords that are within half a pixel of the curve on each axis, and the
+  whole is rounded down; a dash falls where it does along those chords. So a 70 px box, 8 px dashed under a radius of 16, has
+  a line of 226 and not 227.4, which is 9 dashes and not 10. The gap is then fitted as on a straight side.
+  Round dots are 0.01 px closer than that; dots of 1 to 3 px are not fitted, but are one width apart as far as the line goes.
+* **Sides of unlike colors along a radius** are the same line: with sides of one width it differs from a border of one color
+  only in the pixels the miter crosses (Firefox's own layout does not depend on the colors either). A side of another color or width is cut at the miter. Of several widths each side has the dash, the gap and the count of its own width
+  along the whole line, and what it draws is cut to the band between the border's two curves: a dash fills the band where it grows
+  wider round a corner, and beside a side of no width it thins out with the curve.
+* **Some corners round.** A side between two square corners is laid out as one of a square border; the others belong to the closed line. Two sides
+  of one color and style are not cut at a square corner.
 * **A translucent color** is composited once for the whole border: where two dots or dashes overlap (at a corner) the color
   of one shows, not the color twice over (`border-dotted-alpha`, the corner dot has the color of the others); an opaque color
   shows only the double anti-aliasing there. The area `background-clip: border-area` clips to is the same one shape: the

@@ -30,6 +30,7 @@
 #include <ghoti.io/layout-paint/macros.h>
 
 #include <stdbool.h>
+#include <stddef.h>
 
 /** How a line of dots or dashes is laid out. */
 typedef struct GLAYPAINT_DashPlan {
@@ -38,6 +39,8 @@ typedef struct GLAYPAINT_DashPlan {
   double dash; ///< The length of a dash; 0 for a dot (a zero length dash under a round cap).
   double gap;  ///< From the end of a dash to the start of the next; for a dot, from one center to the next.
   double offset; ///< Where in the pattern the line starts (the contour of a shaped corner starts with a gap).
+  const double * each; ///< When not NULL, the lengths of every dash and gap along the line in turn, which `dash` and `gap` then only sum up.
+  size_t count;        ///< The lengths `each` holds.
 } GLAYPAINT_DashPlan;
 
 /**
@@ -51,7 +54,8 @@ typedef struct GLAYPAINT_DashPlan {
  * smaller gap. A line no longer than two dashes is solid.
  *
  * Dots of 3 device pixels or less are square, as wide as the border and as far apart as they are wide, and are measured along the
- * whole length of the line, from one end of it to the other (`square` is then set).
+ * whole length of the line, from one end of it to the other (`square` is then set). Along a closed line they keep that distance and
+ * are not fitted to it.
  *
  * @param dotted Dots, not dashes.
  * @param width The border's width in device pixels, positive.
@@ -61,5 +65,15 @@ typedef struct GLAYPAINT_DashPlan {
  */
 bool glaypaint__dash_square(bool dotted, double width);
 GLAYPAINT_DashPlan glaypaint__dash_plan(bool dotted, double width, double length, bool closed);
+
+/**
+ * @brief The length of a round corner's quarter ellipse along chords whose middles are within `tolerance` of the curve on either
+ *   axis. Chromium lays dashes out along chords of half a pixel, which come out up to half a pixel shorter than the curve.
+ *
+ * @param rx The horizontal radius of the line, positive.
+ * @param ry The vertical one.
+ * @param tolerance How far off the curve a chord may be, positive.
+ */
+double glaypaint__dash_corner_length(double rx, double ry, double tolerance);
 
 #endif // GHOTI_IO_GLAYPAINT_DASH_H

@@ -49,6 +49,21 @@ TEST(Dash, ClosedLineHasAsManyGapsAsDashes) {
   EXPECT_NEAR(plan.gap, (297.65 - 17 * 12) / 17, 1e-9);
 }
 
+TEST(Dash, ACornerIsMeasuredAlongChords) {
+  /* The line of an 8 px border under a radius of 16 has corners of 12, measured 0.12 px short of the curve's 18.85. */
+  EXPECT_NEAR(glaypaint__dash_corner_length(12, 12, 1.0 / 1024), 18.8496, 0.01);
+  EXPECT_NEAR(glaypaint__dash_corner_length(12, 12, 0.5), 18.7281, 0.001);
+  EXPECT_NEAR(glaypaint__dash_corner_length(20, 12, 0.5), glaypaint__dash_corner_length(12, 20, 0.5), 1e-9);
+}
+
+TEST(Dash, ThinDotsKeepTheirDistanceAlongAClosedLine) {
+  GLAYPAINT_DashPlan plan = glaypaint__dash_plan(true, 3, 331, true);
+  EXPECT_TRUE(plan.square);
+  EXPECT_DOUBLE_EQ(plan.dash, 3);
+  EXPECT_DOUBLE_EQ(plan.gap, 3);
+  EXPECT_TRUE(glaypaint__dash_plan(true, 3, 6, true).solid);
+}
+
 TEST(Dash, ThinDotsAreSquaresOverTheWholeLine) {
   EXPECT_TRUE(glaypaint__dash_square(true, 1));
   EXPECT_TRUE(glaypaint__dash_square(true, 3));

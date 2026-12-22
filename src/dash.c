@@ -23,6 +23,7 @@
 #include "dash.h"
 
 #include <ghoti.io/math/basic.h>
+#include <ghoti.io/math/elementary.h>
 
 #include <stddef.h>
 
@@ -31,12 +32,17 @@ bool glaypaint__dash_square(bool dotted, double width) {
 }
 
 GLAYPAINT_DashPlan glaypaint__dash_plan(bool dotted, double width, double length, bool closed) {
-  GLAYPAINT_DashPlan plan = {false, false, 0, 0, 0};
+  GLAYPAINT_DashPlan plan = {false, false, 0, 0, 0, NULL, 0};
   double dash, gap;
   if (glaypaint__dash_square(dotted, width)) {
     plan.square = true;
     dotted = false;
     dash = gap = width;
+    if (closed && length > 2 * dash) { /* the pinned Chromium does not fit these to a closed line: the last may touch the first */
+      plan.dash = dash;
+      plan.gap = gap;
+      return plan;
+    }
   }
   else if (dotted) {
     dash = 0;
@@ -65,4 +71,29 @@ GLAYPAINT_DashPlan glaypaint__dash_plan(bool dotted, double width, double length
     plan.gap = more_gap <= 0 || d_fit < d_more ? fit_gap : more_gap;
   }
   return plan;
+}
+
+/** The point of a quarter ellipse with these radii at `t`, as a rational quadratic: from the end of the vertical radius to that of the horizontal one. */
+static void corner_point(double rx, double ry, double t, double out[2]) {
+  double a = (1 - t) * (1 - t), b = 1.4142135623730951 * t * (1 - t), c = t * t; /* the middle weight is the cosine of 45 degrees */
+  out[0] = rx * (b + c) / (a + b + c);
+  out[1] = ry * (a + b) / (a + b + c);
+}
+
+/** The length of the chords from `t0` to `t1`: halved until the curve's middle is within `tol` of the chord's on both axes. */
+static double corner_chords(double rx, double ry, double tol, double t0, double t1, int depth) {
+  double a[2], b[2], m[2], dx, dy, t = (t0 + t1) / 2;
+  corner_point(rx, ry, t0, a);
+  corner_point(rx, ry, t1, b);
+  corner_point(rx, ry, t, m);
+  dx = m[0] - (a[0] + b[0]) / 2;
+  dy = m[1] - (a[1] + b[1]) / 2;
+  if (depth < 16 && (dx > tol || dx < -tol || dy > tol || dy < -tol)) {
+    return corner_chords(rx, ry, tol, t0, t, depth + 1) + corner_chords(rx, ry, tol, t, t1, depth + 1);
+  }
+  return gmath_hypot(b[0] - a[0], b[1] - a[1]);
+}
+
+double glaypaint__dash_corner_length(double rx, double ry, double tolerance) {
+  return corner_chords(rx, ry, tolerance, 0, 1, 0);
 }

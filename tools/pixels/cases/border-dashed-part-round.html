@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dashed-part-round</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="In a border with some round corners a side between two square ones is dashed as a side of a square border is, from corner to corner; the sides a curve joins are dashed along the one line round the whole border.">
+<meta name="pixel-viewport" content="330 220">
+<style>
+body { margin: 0; }
+div { position: absolute; box-sizing: border-box; width: 100px; height: 100px; border: 8px dashed #000; }
+</style>
+<div style="left:5px;top:5px;border-radius:24px 0 0 0"></div>
+<div style="left:115px;top:5px;border-radius:0 24px 0 0"></div>
+<div style="left:225px;top:5px;border-radius:0 0 24px 0"></div>
+<div style="left:5px;top:115px;border-radius:24px 0 0 0;border-color:#000 #888 #000 #888"></div>
+<div style="left:115px;top:115px;border-radius:0 0 0 24px;border-color:#000 #888 #000 #888"></div>

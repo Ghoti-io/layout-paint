@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-dotted-unlike-widths</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="Each side of a border with round corners is dotted in its own width along the one line down the middle of all the sides, and its dots are cut to the border where it grows wider or narrower round a corner.">
+<meta name="pixel-viewport" content="450 260">
+<style>
+body { margin: 0; }
+div { position: absolute; box-sizing: border-box; width: 140px; height: 120px; border: dotted #000; border-radius: 40px; }
+i { position: absolute; background: #fff; }
+</style>
+<div style="left:5px;top:5px;border-width:16px 8px"></div>
+<div style="left:155px;top:5px;border-width:8px 12px 16px 10px"></div>
+<div style="left:305px;top:5px;border-width:8px 16px"></div>
+<div style="left:5px;top:135px;border-width:16px 8px;border-color:#000 #888 #000 #888"></div>
+<div style="left:155px;top:135px;border-width:12px 0"></div>
+<div style="left:305px;top:135px;border-width:0 0 0 12px"></div>
+<i style="left:170px;top:17px;width:5px;height:4px"></i>
+<i style="left:293px;top:170px;width:3px;height:5px"></i>
+<i style="left:336px;top:134px;width:9px;height:3px"></i>
+<i style="left:154px;top:215px;width:3px;height:6px"></i>
