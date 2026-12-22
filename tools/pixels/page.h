@@ -399,6 +399,39 @@ static void load_fonts(const char * table, const char * dir) {
   }
 }
 
+/* The math fonts of the checkout that the page's own @font-face rules name (`url("/fonts/math/NAME")`), each under the family the rule
+   gives it: a formula's constructions are its font's, so no other face can stand for one. A rule is read as those pages write it. */
+static void load_page_fonts(const char * root, const char * html, size_t length, const char * case_path) {
+  static const char src[] = "/fonts/math/";
+  char * text = (char *)xrealloc(NULL, length + 1);
+  memcpy(text, html, length);
+  text[length] = '\0';
+  for (const char * at = strstr(text, "@font-face"); at; at = strstr(at + 1, "@font-face")) {
+    const char * end = strchr(at, '}'), * family = strstr(at, "font-family:"), * url = strstr(at, src);
+    char path[4096];
+    size_t n, name;
+    if (!end || !family || family > end || !url || url > end) {
+      continue;
+    }
+    family += strlen("font-family:");
+    family += strspn(family, " \"'");
+    url += sizeof src - 1;
+    n = strcspn(family, ";\"'\n}");
+    name = strcspn(url, "\"')");
+    if (g_font_count == MAX_FAMILIES || !n || n >= sizeof g_fonts[0].family || memchr(url, '/', name) ||
+        (size_t)snprintf(path, sizeof path, "%s%s%.*s", root, src, (int)name, url) >= sizeof path) {
+      die(case_path, "a @font-face rule that render cannot keep");
+    }
+    if (gfnt_blob_create_file(path, NULL, NULL, &g_fonts[g_font_count].blob, NULL) != GFNT_OK ||
+        gfnt_face_load(g_fonts[g_font_count].blob, 0, NULL, NULL, &g_fonts[g_font_count].face, NULL) != GFNT_OK) {
+      die(path, "cannot be loaded as a font (tools/wpt/fetch.sh puts it there)");
+    }
+    memcpy(g_fonts[g_font_count].family, family, n);
+    g_fonts[g_font_count++].family[n] = '\0';
+  }
+  free(text);
+}
+
 /* Whether an element whose `content-visibility` is `auto` is relevant to the user: the cases put every such element
    inside the viewport, as layout's own corpus does. */
 static bool on_screen(void * user, const void * element, int pseudo) {
@@ -576,6 +609,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->bo = gmark_cssom_markup_options_default();
   if (g_wpt_root) {
     const char * slash = strrchr(case_path, '/');
+    load_page_fonts(g_wpt_root, pg->html, pg->html_length, case_path);
     snprintf(g_wpt_dir, sizeof g_wpt_dir, "%.*s", slash ? (int)(slash - case_path) : 1, slash ? case_path : ".");
     pg->bo.link = wpt_link;
   }

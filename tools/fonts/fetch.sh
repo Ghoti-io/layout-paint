@@ -71,8 +71,12 @@ grep -v '^#' "$root/tools/fonts/FONTS" | grep -v '^$' | while IFS='	' read -r na
 		printf 'fetch   %s @ %s\n' "$name" "$gfcf"
 		curl -fsSL -o "$file.partial" "https://raw.githubusercontent.com/googlefonts/color-fonts/$gfcf/${source#gfcf:}"
 		;;
+	https:*)
+		printf 'fetch   %s\n' "$name"
+		curl -fsSL -o "$file.partial" "$source"
+		;;
 	*)
-		printf '%s: the source %s is not wpt:, gfcf: or repo:\n' "$name" "$source" >&2
+		printf '%s: the source %s is not wpt:, gfcf:, repo: or https:\n' "$name" "$source" >&2
 		exit 1
 		;;
 	esac

@@ -4,7 +4,7 @@
 #   family   the family a case's @font-face gives it; `-` for a style sheet
 #   sha256   its SHA-256
 #   source   where it comes from: `wpt:PATH`, PATH in web-platform-tests/wpt at the commit in tools/fonts/WPT_COMMIT,
-#            or `repo:PATH`, PATH in this repository
+#            `repo:PATH`, PATH in this repository, or an https: address that names a commit
 #   license  its license, as its file or its source states it
 #
 # Ahem makes every glyph a full em box, so text is exact at integer positions; Lato and the variable Roboto subset
@@ -24,3 +24,5 @@ samples-glyf_colr_1.ttf	SamplesColr	dd87e9b9c2da1ff54b28e1ea0caecf9e57cca0e7873f
 samples-sbix.ttf	SamplesSbix	0fd0a23379b0e982db8bef5f9a50cf7960a6ee3504778a9a9c039bde4d2f573d	gfcf:fonts/samples-sbix.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)
 samples-untouchedsvg.ttf	SamplesSvg	ab86aec653bdd9d412e2d6670ba9485fd56a4e89dcd3c034ae43abca921c7e25	gfcf:fonts/samples-untouchedsvg.ttf	Apache License 2.0 (googlefonts/color-fonts LICENSE)
 CanvasTest-ascent256.ttf	CanvasTestAscent256	38fc9063def3c271324ba72625436aa3484849483592c656e2a37c9c64217cc5	wpt:fonts/CanvasTest-ascent256.ttf	3-Clause BSD (wpt LICENSE.md)
+# A math font: radical signs of every construction, and italic letters.
+STIXTwoMath-Regular.otf	STIXTwoMath	3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c	https://raw.githubusercontent.com/stipub/stixfonts/744a22a4dd626cd14d75728aef34fc8ad7c85db0/fonts/static_otf/STIXTwoMath-Regular.otf	SIL Open Font License 1.1 (OFL.txt of the same commit: The STIX Fonts Project Authors)
