@@ -167,7 +167,6 @@ mask-border-reference	ENVELOPE	1	3660	49400
 mask-image-gradients	ENVELOPE	1	4040	49400
 mask-image-url	ENVELOPE	1	420	22400
 mask-origin-clip	ENVELOPE	1	240	49400
-math-fraction-clip-text	ENVELOPE	0	0	7000
 object-fit-filter-fill	FILTER	21	375	40000
 offset-path-shape	ENVELOPE	0	0	40000
 text-shadow-spread-color-glyph-reference	ENVELOPE	0	0	16000
