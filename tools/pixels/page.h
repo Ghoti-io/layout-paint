@@ -240,6 +240,11 @@ static GMARK_CSS_Status wpt_link(void * user, const GMARK_CSSOM_Link_Request * r
 
 #include "render_images.h"
 
+/* render_alpha.h, which draws pages itself and so comes last. */
+static GLAY_Result ra_image_alpha(void * user, const GMARK_Tree_Node * element, GLAY_Pseudo pseudo, const GMARK_CSS_Value * image,
+    uint32_t width, uint32_t height, const uint8_t ** alpha, size_t * stride, bool * valid, GLAY_Error * error);
+static void ra_free(void);
+
 #include "render_nested.h"
 
 #include "render_options.h"
@@ -287,6 +292,7 @@ static struct {
   GFNT_Face * face;
 } g_fonts[MAX_FAMILIES];
 static size_t g_font_count;
+static const char * g_fonts_dir; ///< Where they were loaded from.
 /* A Japanese face of the fetched web-platform-tests checkout, listed after whatever a test names: a browser's system has a face
    for these characters, and without one they are all one missing glyph of a fractional advance, which ruby columns and a run of
    text place a fraction of a pixel apart. */
@@ -364,6 +370,7 @@ static void load_cjk(const char * root) {
 }
 
 static void load_fonts(const char * table, const char * dir) {
+  g_fonts_dir = dir;
   FILE * f = fopen(table, "r");
   char line[2048], path[4096];
   if (!f) {
@@ -498,6 +505,8 @@ typedef struct Page {
   GLAYPAINT_Content content;
 } Page;
 
+static const char * g_case_path; ///< The page's, for what is drawn for it (render_alpha.h).
+
 /**
  * Parses, styles and lays out `length` bytes of HTML, which the page takes (they are freed with it). `case_path` is where its pictures
  * are found from, `browser` whose scrollbars it has. A `plain` page reads no case declarations: what a hostile input says in a `meta`
@@ -510,6 +519,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->html = html;
   pg->html_length = length;
   pg->dpr = dpr;
+  g_case_path = case_path;
   (void)clamped_size;
   if (width <= 0 || height <= 0 || !glay_unit_from_px((double)width, &pg->vw, &clamped_size) ||
       !glay_unit_from_px((double)height, &pg->vh, &clamped_size)) {
@@ -624,6 +634,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   ri_set_directory(case_path);
   pg->to.replaced = &ri_replaced;
   pg->to.image = &ri_image;
+  pg->to.image_alpha = &ra_image_alpha;
   pg->to.top_layer = top_element;
   if (glay_markup_tree_create(&pg->to, &pg->adapter, &pg->error) != GLAY_OK) {
     die(case_path, pg->error.message);
@@ -906,6 +917,7 @@ static void page_close(Page * pg) {
   gmark_tree_document_free(pg->markup);
   free(pg->html);
   ri_free();
+  ra_free();
   g_ri_count = 0;
   for (size_t i = 0; i < g_list_count; i++) {
     free(g_lists[i]);
@@ -920,5 +932,7 @@ static void page_close(Page * pg) {
   g_target = GLAYPAINT_TARGET_SRGB;
   memset(pg, 0, sizeof *pg);
 }
+
+#include "render_alpha.h"
 
 #endif

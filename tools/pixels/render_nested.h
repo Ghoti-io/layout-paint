@@ -149,6 +149,7 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   to.tree = g_rf[i].markup;
   to.replaced = &ri_replaced;
   to.image = &ri_image;
+  to.image_alpha = &ra_image_alpha;
   if (glay_markup_tree_create(&to, &g_rf[i].adapter, &error) != GLAY_OK) {
     die("the adapter of a srcdoc", error.message);
   }
