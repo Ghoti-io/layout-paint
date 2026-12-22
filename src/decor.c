@@ -751,6 +751,7 @@ typedef struct Face {
   double post_position;      ///< Device px below the baseline of the face's underline position; valid with `has_post`.
   double post_thickness;     ///< Device px; valid with `has_post`.
   bool has_post;
+  double text_asc, text_desc, text_size; ///< `asc`, `desc` and `size` of the text itself, for what stands off its em box or crosses it: an initial letter's are its own.
   double typo_desc;          ///< Device px, positive: the descender the font's OS/2 gives for its typographic metrics (hhea's without one); not rounded.
 } Face;
 
@@ -761,6 +762,9 @@ static void face_of(const GLAY_TextRun * run, double dpr, double scale, Face * f
   f->size = f->em = run->run->size * dpr * scale;
   f->asc = rnd(run->run->ascent * dpr * scale);
   f->desc = rnd(run->run->descent * dpr * scale);
+  f->text_asc = f->asc;
+  f->text_desc = f->desc;
+  f->text_size = f->size;
   f->typo_desc = run->run->descent * dpr * scale;
   if (gfnt_face_units_per_em(run->run->face, &upm, NULL) == GFNT_OK && upm) {
     const GFNT_Os2 * os2 = NULL;
@@ -955,7 +959,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
          about the central baseline, which is half the difference of the rounded ascent and descent from the alphabetic one (CSS Text
          Decoration 4: "aligned as for under"; `auto` may be any place at or under the alphabetic baseline, and both pinned browsers put it
          there, on the left). The pinned Chromium leaves a pixel beyond the edge's whole pixels (tools/pixels/PROBES.md, section 19). */
-      const double edge = d->side_right ? f->size / 2.0 + (f->asc - f->desc) / 2.0 : f->size / 2.0 - (f->asc - f->desc) / 2.0;
+      const double edge = d->side_right ? f->text_size / 2.0 + (f->text_asc - f->text_desc) / 2.0 : f->text_size / 2.0 - (f->text_asc - f->text_desc) / 2.0;
       const double off = d->offset_auto ? 0.0 : offset;
       top_f = d->side_right ? baseline - (floor(edge + 1.0) + off) - rows : baseline + floor(edge + 1.0) + off;
     }
@@ -977,21 +981,21 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
   else if (kind == K_OVER) {
     if (fr->typographic && d->side_right) {
       /* The underline took the over side, so the overline is drawn on the under side. */
-      top_f = baseline + floor(f->size / 2.0 - (f->asc - f->desc) / 2.0 + 1.0);
+      top_f = baseline + floor(f->text_size / 2.0 - (f->text_asc - f->text_desc) / 2.0 + 1.0);
     }
     else {
-      top_f = baseline - f->asc - rows;
+      top_f = baseline - f->text_asc - rows;
     }
     top = rnd(top_f);
   }
   else {
-    top_f = baseline - f->asc / 3.0 - t_f / 2.0;
+    top_f = baseline - f->text_asc / 3.0 - t_f / 2.0;
     top = rnd(top_f);
   }
   /* Dots and dashes are a stroke about a whole pixel, the one at or above the line's middle, or half a pixel below it where the thickness
      rounds to an odd number; the stroke is as wide as the thickness was before it was rounded (PROBES.md, sections 12 and 20). */
   dashes = rnd(t_f);
-  dashes_top = floor(kind == K_THROUGH ? baseline - f->asc / 3.0 : top_f + t_f / 2.0) + (((long)dashes % 2) != 0 ? 0.5 : 0.0) - t_f / 2.0;
+  dashes_top = floor(kind == K_THROUGH ? baseline - f->text_asc / 3.0 : top_f + t_f / 2.0) + (((long)dashes % 2) != 0 ? 0.5 : 0.0) - t_f / 2.0;
   if (!((top - baseline) - (top - baseline) == 0.0) || !(rows - rows == 0.0)) {
     return GLAYPAINT_OK; /* a face of no size has no place for a line */
   }
@@ -1314,6 +1318,7 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
   GLAYPAINT_Result r;
   double own_size;
   unsigned spaces;
+  bool letter;
   Frame fr;
   if (!run->decoration_count || !run->run->glyph_count) {
     return GLAYPAINT_OK;
@@ -1336,6 +1341,10 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
     }
   }
   own_size = font_px(t, (const GMARK_CSS_Computed_Style *)run->style);
+  letter = glay_text_letter(item->fragment, NULL, NULL, NULL);
+  if (letter && run->zoom > 0) {
+    own_size = run->run->size / run->zoom; /* the size the alignment gave an initial letter, whatever its `font-size` */
+  }
   spaces = spaces_mode(t, (const GMARK_CSS_Computed_Style *)run->style);
   /* `decorations` is innermost first; the outermost is painted first. */
   for (size_t n = run->decoration_count; n-- > 0;) {
@@ -1383,6 +1392,17 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
     face_of(run, t->h.dpr, own_size > 0 && size > 0 ? size / own_size : 1.0, &face);
     if (size > 0) {
       face.em = size * run->zoom * t->h.dpr; /* a percentage is of the computed size, not the one `font-size-adjust` uses */
+    }
+    if (letter) {
+      /* An overline is over the letter and a line-through crosses the letter (CSS Text Decoration 4, "Determining the Position and
+         Thickness of Line Decorations": the first is at the highest over edge of the text, the second is placed anew in text of another
+         size, that it "remains effectively crossed out"), and a column's lines stand off its em box; the rest is the decorating box's
+         font's, from the letter's own baseline. */
+      Face own;
+      face_of(run, t->h.dpr, 1.0, &own);
+      face.text_asc = own.asc;
+      face.text_desc = own.desc;
+      face.text_size = own.size;
     }
     displacement_of(item, &line, td, &dx, &dy);
     /* The text's own stretch moves with it; only the line's place across is the decorating box's. */

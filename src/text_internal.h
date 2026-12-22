@@ -258,7 +258,7 @@ GLAYPAINT_Result glaypaint__text_backplate(GLAYPAINT_Text * t, const GLAY_PaintI
 void glaypaint__hl_free(GLAYPAINT_Text * t, HlPlan * plan);
 
 GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem * item);
-GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_Line * line, double x, double y,
+GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineRun * run, double x, double y,
     size_t node);
 GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty);
 

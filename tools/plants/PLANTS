@@ -18,11 +18,11 @@ dpr-applied-twice	box-dpr-2	src/lower.c	? environment->device_pixel_ratio : 1.0;
 alpha-not-quantized	bg-color-alpha	src/style.c	double a8 = gmath_trunc(raw[3] * 255.0 + 0.5);	double a8 = raw[3] * 255.0;
 canvas-not-painted	canvas-root-color	src/lower.c	  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under */	  gshgeom_path_destroy(path);\n  return GLAYPAINT_OK;
 underline-without-gap	text-decoration-thickness	src/decor.c	      top_f = baseline + (d->offset_auto ? gap : offset);	      top_f = baseline + (d->offset_auto ? 0.0 : offset);
-line-through-at-half-ascent	text-decoration-lines	src/decor.c	    top_f = baseline - f->asc / 3.0 - t_f / 2.0;	    top_f = baseline - f->asc / 2.0 - t_f / 2.0;
+line-through-at-half-ascent	text-decoration-lines	src/decor.c	    top_f = baseline - f->text_asc / 3.0 - t_f / 2.0;	    top_f = baseline - f->text_asc / 2.0 - t_f / 2.0;
 decoration-in-run-font	text-decoration-propagation	src/decor.c	own_size > 0 && size > 0 ? size / own_size : 1.0, &face);	(own_size + size) * 0.0 + 1.0, &face);
 descendant-offset-moves-line	text-decoration-relative	src/decor.c	    where.y = g->y - run->dy + dy;	    where.y = g->y;
 ink-not-skipped	text-decoration-skip-ink	src/decor.c	    if (d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {	    if (0 && d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {
-line-through-under-text	text-decoration-lato-lines	src/text.c	  r = glaypaint__decor_draw(t, item, &run, &g, false);	  r = glaypaint__decor_draw(t, item, &run, &g, true);
+line-through-under-text	text-decoration-lato-lines	src/text.c	  r = glaypaint__decor_draw(t, item, run, &g, false);	  r = glaypaint__decor_draw(t, item, run, &g, true);
 double-gap-dropped	text-decoration-double	src/decor.c	floor(t_f + 1.0) : t_f + 1.0;	floor(t_f) : t_f;
 thickness-truncated	text-decoration-thickness	src/decor.c	*t_f = *rows = rnd(given) < 1.0 ? 1.0 : rnd(given);	*t_f = *rows = floor(given) < 1.0 ? 1.0 : floor(given);
 hinting-ignores-text-rendering	text-rendering	src/text.c	"geometricprecision") ? GSHSCENE_HINT_NONE	"geometricprecision") ? GSHSCENE_HINT_AUTO
@@ -97,10 +97,13 @@ view-box-clips-the-picture	object-view-box-contain	src/layer.c	      region.x = 
 border-join-to-a-transparent-side-is-square	border-join-transparent-neighbor	src/lower.c	return s->w <= 0 ? END_TAPER : s->style == BS_NONE	return s->w <= 0 ? END_TAPER : s->rgba[3] <= 0 || s->style == BS_NONE
 annotation-track-shifted	ruby-text	src/marks.c	a->annotation, false, tx + a->dx,	a->annotation, false, tx + a->dx + 4.0,
 leader-copies-off-grid	leader-fill	src/marks.c	copy.pos = run.run->leader_pos + (double)k * ll->extent;	copy.pos = run.run->leader_pos + (double)k * ll->extent + 0.5 * ll->extent;
-initial-letter-lowered	initial-letter-sink	src/text.c	glay_unit_to_px(item->rect.y) + y, item->node);	glay_unit_to_px(item->rect.y) + y + 2.0, item->node);
-initial-letter-from-its-corner	initial-letter-lato	src/text.c	glay_unit_to_px(item->rect.x) + x,	glay_unit_to_px(item->rect.x),
-initial-letter-from-its-top	initial-letter-lato	src/text.c	glay_unit_to_px(item->rect.y) + y, item->node);	glay_unit_to_px(item->rect.y), item->node);
-initial-letter-outside-the-first-line	initial-letter-first-line	src/text.c	if (!(style = (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(item->box))) {	if (!(style = NULL)) {
+initial-letter-lowered	initial-letter-sink	src/text.c	const double x = glay_unit_to_px(item->rect.x), y = glay_unit_to_px(item->rect.y);	const double x = glay_unit_to_px(item->rect.x), y = glay_unit_to_px(item->rect.y) + 2.0;
+initial-letter-from-its-corner	initial-letter-lato	src/text.c	r = draw_text_run(t, item, &line, &run, x, y);	r = draw_text_run(t, item, &line, &run, x + run.origin_x, y);
+initial-letter-from-its-top	initial-letter-lato	src/text.c	r = draw_text_run(t, item, &line, &run, x, y);	r = draw_text_run(t, item, &line, &run, x, y + run.origin_y);
+initial-letter-outside-the-first-line	initial-letter-first-line	src/text.c	  style = (const GMARK_CSS_Computed_Style *)run->style;	  style = (const GMARK_CSS_Computed_Style *)(run->box ? glay_box_style(run->box) : NULL);
+initial-letter-decorated-at-its-size	initial-letter-decorations	src/decor.c	own_size = run->run->size / run->zoom;	own_size = own_size * 1.0;
+initial-letter-crossed-at-the-blocks	initial-letter-text	src/decor.c	face.text_asc = own.asc;	face.text_asc = face.asc;
+initial-letter-without-its-ruby	initial-letter-text	src/text.c	a.annotation->kind == GLAYINLINE_ANNOTATION_RUBY && a.style &&	a.annotation->kind != GLAYINLINE_ANNOTATION_RUBY && a.style &&
 marker-image-not-resolved-from-the-style	list-style-image-url	src/image.c	    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;	    return image && glaypaint__is_keyword(image, "none") ? image : NULL;
 gradient-marker-has-no-object-size	list-style-image-gradient	src/layer.c	pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {	pic.kind == GLAYPAINT_PIC_NONE && box.r.w > 0 && box.r.h > 0) {
 marker-box-asked-as-the-element	list-style-image-inside	src/lower.c	node, (int)glay_box_pseudo(box),	node, 0,
@@ -137,7 +140,7 @@ canvas-turned-with-the-root	transform-root-canvas-image	src/lower.c	surface_make
 text-baseline-snapped-before-the-move	transform-text-fraction	src/text.c	chain.d == 1 ? chain.f : 0.0;	chain.d == 1 ? 0.0 : 0.0;
 flat-parent-keeps-its-depth	golden:transform-3d-flat-chain-places-context	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && dpr < 0) {\n    out[2]
 fixed-background-kept-under-a-transform	transform-background-fixed	src/layer.c	if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {	if (attach == ATTACH_FIXED && !g->transformed && !g->canvas) {
-marker-not-drawn	list-marker-types	src/text.c	  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(	  if (run.kind == GLAY_TEXT_RUN_MARKER) {\n    return GLAYPAINT_OK;\n  }\n  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(
+marker-not-drawn	list-marker-types	src/text.c	  if (run->kind != GLAY_TEXT_RUN_TEXT && run->kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(	  if (run->kind == GLAY_TEXT_RUN_MARKER) {\n    return GLAYPAINT_OK;\n  }\n  if (run->kind != GLAY_TEXT_RUN_TEXT && run->kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(
 clip-text-mask-skipped	background-clip-text	src/layer.c	      r = mask(s->ctx);\n	      r = GLAYPAINT_OK;\n
 clip-text-abspos-included	background-clip-text-out-of-flow	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") && glaypaint__is_keyword(p, "fixed")) {
 clip-text-emphasis-color-read	background-clip-text-decorations	src/text.c	  if (t->mask_on) {\n    rgba = mask_rgba;\n  }\n	  if (false) {\n    rgba = mask_rgba;\n  }\n
@@ -163,7 +166,7 @@ column-underline-on-the-over-side	text-decoration-vertical-lines	src/decor.c	   
 sideways-under-keeps-the-row-gap	text-decoration-vertical-lato	src/decor.c	      top_f = baseline + floor(f->typo_desc + 1.0) + offset;	      top_f = baseline + f->desc + gap + offset;
 upright-column-baseline-at-the-axis	text-decoration-vertical-lines	src/decor.c	    raw = (where->x + p->pen_x) * dpr - (double)fr->s * (own.asc - own.desc) / 2.0;	    raw = (where->x + p->pen_x) * dpr + 0.0 * ((double)fr->s * (own.asc - own.desc));
 sideways-orientation-takes-the-typographic-edge	text-decoration-vertical-lines	src/decor.c	      fr.typographic = !(ov && (glaypaint__is_keyword(ov, "sideways") || glaypaint__is_keyword(ov, "sideways-right")));	      fr.typographic = !(ov && 0);
-dash-stroke-about-a-fraction	text-decoration-vertical-dotted	src/decor.c	dashes_top = floor(kind == K_THROUGH ? baseline - f->asc / 3.0 : top_f + t_f / 2.0)	dashes_top = floor(0.5 + (kind == K_THROUGH ? baseline - f->asc / 3.0 : top_f + t_f / 2.0))
+dash-stroke-about-a-fraction	text-decoration-vertical-dotted	src/decor.c	dashes_top = floor(kind == K_THROUGH ? baseline - f->text_asc / 3.0 : top_f + t_f / 2.0)	dashes_top = floor(0.5 + (kind == K_THROUGH ? baseline - f->text_asc / 3.0 : top_f + t_f / 2.0))
 column-ink-gaps-left-fractional	text-decoration-vertical-skip-ink	src/decor.c	          gaps.a[k * 2] = fr->s > 0 ? floor(gaps.a[k * 2] + 0.5) : ceil(gaps.a[k * 2] - 0.5);\n          gaps.a[k * 2 + 1] = fr->s > 0 ? floor(gaps.a[k * 2 + 1] + 0.5) : ceil(gaps.a[k * 2 + 1] - 0.5);	          gaps.a[k * 2] = gaps.a[k * 2];\n          gaps.a[k * 2 + 1] = gaps.a[k * 2 + 1];
 column-ink-dilation-of-a-row	text-decoration-vertical-skip-ink	src/decor.c	(fr->vertical ? 0.0 : 0.2)	0.2
 perspective-divide-dropped	transform-perspective-rotatey	src/plane.c	  out[6] = m[3];\n  out[7] = m[7];\n  out[8] = m[15];	  out[6] = 0;\n  out[7] = 0;\n  out[8] = 1;

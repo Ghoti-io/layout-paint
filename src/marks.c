@@ -191,23 +191,18 @@ static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_C
   return GLAYPAINT_OK;
 }
 
-GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_Line * line, double x, double y,
+GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineRun * run, double x, double y,
     size_t node) {
   double rgba[4];
   bool ok;
   GLAYPAINT_Result r;
-  if (!style || !line || !glaypaint__text_visible(t, style)) {
+  if (!style || !glaypaint__text_visible(t, style)) {
     return GLAYPAINT_OK;
   }
   if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
     return r;
   }
-  for (size_t i = 0; i < line->run_count; i++) {
-    if ((r = draw_run(t, style, &line->runs[i], x, y, node, rgba, true)) != GLAYPAINT_OK) {
-      return r;
-    }
-  }
-  return GLAYPAINT_OK;
+  return draw_run(t, style, run, x, y, node, rgba, true);
 }
 
 GLAYPAINT_Result glaypaint__marks_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextAnnotation * a, double tx, double ty) {

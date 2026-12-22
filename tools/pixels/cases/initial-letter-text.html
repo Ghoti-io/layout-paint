@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>initial-letter-text</title>
+<meta name="spec" content="css-text-decor-4 #line-position; css-text-decor-4 #emphasis-marks; css-ruby-1 #ruby-layout; css-inline-3 #initial-letter-box">
+<meta name="assert" content="An initial letter's text is drawn as a line's is: a line-through crosses the letter itself, in a row and in a column; its emphasis mark and its ruby stand over it; and a part of it in an inline box of its own is drawn in that box's color.">
+<meta name="oracle" content="analytic no browser makes an initial letter of an inline element, and css-text-decor-4 places a line-through and a mark by the letter where Chromium does not">
+<meta name="reference" content="initial-letter-text-boxes">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.t { position: absolute; width: 65px; font: 10px/12px Ahem; color: #ccc; text-decoration-skip-ink: none; }
+.t::first-letter { initial-letter: 3 drop; }
+#a { left: 5px; top: 5px; text-decoration: line-through 2px #00f; }
+#b { left: 100px; top: 5px; writing-mode: vertical-rl; width: auto; height: 65px; text-decoration: line-through 2px #00f; }
+#c { left: 5px; top: 90px; }
+#c span { text-emphasis: "x" #f00; }
+#d, #e { width: 120px; }
+#d::first-letter, #e::first-letter { initial-letter: normal; }
+#d span, #e span { initial-letter: 3 drop; }
+#d { left: 80px; top: 90px; }
+#d i { font-style: normal; color: #a0a; }
+#e { left: 5px; top: 150px; }
+#e rt { color: #f00; }
+</style>
+<div class="t" id="a">Abc<br>def<br>ghi</div>
+<div class="t" id="b">Abc<br>def<br>ghi</div>
+<div class="t" id="c"><span>A</span>bc<br>def<br>ghi</div>
+<div class="t" id="d"><span>A<i>b</i></span>c<br>de<br>fg</div>
+<div class="t" id="e"><span><ruby>A<rt>r</rt></ruby></span>c<br>d<br>f</div>

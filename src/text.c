@@ -1036,26 +1036,6 @@ GLAYPAINT_Result glaypaint__text_fill(GLAYPAINT_Text * t, const GMARK_CSS_Comput
   return GLAYPAINT_ERR_INTERNAL;
 }
 
-
-GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
-  const GLAYINLINE_Line * line = NULL;
-  const char * text = NULL;
-  size_t length = 0;
-  double x, y;
-  const GMARK_CSS_Computed_Style * style;
-  if (!item->fragment || !item->box || !glay_text_letter(item->fragment, &line, &text, &length) || !line ||
-      !glay_text_letter_origin(item->fragment, &x, &y)) {
-    return GLAYPAINT_OK;
-  }
-  /* It is on its block's first formatted line and on no other, so where a ::first-line styles that line it is drawn in its style there,
-     which inherits from the ::first-line (CSS Pseudo 4, 2.4). */
-  if (!(style = (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(item->box))) {
-    style = (const GMARK_CSS_Computed_Style *)glay_box_style(item->box);
-  }
-  return glaypaint__marks_letter(t, style, line, glay_unit_to_px(item->rect.x) + x,
-      glay_unit_to_px(item->rect.y) + y, item->node);
-}
-
 /**
  * The text shadows of a run (CSS Text Decoration 4, "Text Shadows"): each is the run, with its decorations, in the shadow's color,
  * moved by its offset and blurred, and drawn under the run's own; the first of the list is the topmost. A blur of radius B is a
@@ -1408,18 +1388,161 @@ GLAYPAINT_Result glaypaint__text_annotation(GLAYPAINT_Text * t, const GLAY_Paint
   return glaypaint__marks_annotation(t, item, &a, line_start(item->rect.x, a.x) - a.origin_x, line_start(item->rect.y, a.y) - a.origin_y);
 }
 
-GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
-  GLAY_LineText line;
-  GLAY_TextRun run;
+/** One run of the text of `item`'s fragment, a line or an initial letter, whose top left corner is at `(x, y)` on the page. */
+static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextRun * run, double x,
+    double y) {
   GLAYPAINT_Result r;
-  size_t want = 0, seen = 0;
-  bool found = false;
   const GMARK_CSS_Computed_Style * style;
   double rgba[4];
   bool ok;
   bool * skip = NULL;
   TextSynth synth;
   TextGlyphs g;
+  style = (const GMARK_CSS_Computed_Style *)run->style;
+  if (!style || run->hidden || run->kind == GLAY_TEXT_RUN_ATOMIC || run->kind == GLAY_TEXT_RUN_OTHER || run->kind == GLAY_TEXT_RUN_LEADER) {
+    /* A leader's copies were drawn with the line's marks, above. */
+    return GLAYPAINT_OK;
+  }
+  if (!glaypaint__text_visible(t, style)) {
+    return GLAYPAINT_OK;
+  }
+  if (run->kind != GLAY_TEXT_RUN_TEXT && run->kind != GLAY_TEXT_RUN_MARKER) {
+    return t->h.refuse(t->h.user, "text", "5.3.1");
+  }
+  if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
+    return r;
+  }
+  memset(&g, 0, sizeof g);
+  g.face = run->run->face;
+  g.variation = run->run->variation;
+  g.glyphs = run->run->glyphs;
+  g.count = run->run->glyph_count;
+  g.size = run->run->size;
+  g.small_caps_scale = run->run->small_caps_scale;
+  g.position_scale = run->run->position_scale;
+  g.combine_scale = run->run->combine_scale;
+  g.quarter_turns = run->quarter_turns;
+  g.snap_baseline = !run->vertical && run->quarter_turns == 0;
+  /* The glyphs are in the paragraph's coordinates: the fragment's place less the run's own is where they begin. */
+  g.x = x - run->origin_x + run->dx;
+  g.y = y - run->origin_y + run->dy;
+  g.node = item->node;
+  g.style = style;
+  g.paint_style = style;
+  g.box = item->box;
+  g.line = item->fragment;
+  g.hint = glaypaint__text_hint(t, style);
+  glaypaint__text_synthesis(t, style, run->run->face, &synth);
+  /* The clusters text-overflow hides. */
+  if (line->text_overflow) {
+    GLAY_TextOverflow ov;
+    if (glay_text_overflow(item->fragment, &ov) && ov.hidden_count) {
+      for (size_t i = 0; i < ov.hidden_count; i++) {
+        const GLAYINLINE_HiddenCluster * h = &ov.hidden[i];
+        if (h->run != run->index) {
+          continue;
+        }
+        if (!skip) {
+          skip = mem_calloc(t, run->run->glyph_count, sizeof *skip);
+          if (!skip) {
+            return GLAYPAINT_ERR_OOM;
+          }
+        }
+        for (size_t k = h->first_glyph; k < h->first_glyph + h->glyph_count && k < run->run->glyph_count; k++) {
+          skip[k] = true;
+        }
+      }
+    }
+  }
+  g.skip = skip;
+  if (t->measure_on) {
+    r = !t->measure_line || t->measure_line == item->fragment ? glaypaint__text_draw_glyphs(t, &g, &synth, rgba) : GLAYPAINT_OK;
+    mem_free(t, skip);
+    return r;
+  }
+  r = glaypaint__text_backplate(t, item, run, &g, style);
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__text_shadows(t, item, run, style, &g, &synth, true, false);
+  }
+  if (r == GLAYPAINT_OK) {
+    HlPlan * hl = NULL;
+    r = t->mask_on ? GLAYPAINT_OK : glaypaint__hl_plan(t, item, run, rgba, &hl);
+    if (r == GLAYPAINT_OK && hl) {
+      r = glaypaint__hl_draw(t, item, run, &g, &synth, rgba, hl);
+    }
+    else if (r == GLAYPAINT_OK) {
+      r = glaypaint__decor_draw(t, item, run, &g, false);
+      if (r == GLAYPAINT_OK) {
+        r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+      }
+      if (r == GLAYPAINT_OK) {
+        r = glaypaint__marks_emphasis(t, item, run, &g);
+      }
+      if (r == GLAYPAINT_OK) {
+        r = glaypaint__decor_draw(t, item, run, &g, true);
+      }
+    }
+    glaypaint__hl_free(t, hl);
+    if (r == GLAYPAINT_OK) {
+      r = glaypaint__text_shadows(t, item, run, style, &g, &synth, true, true);
+    }
+  }
+  mem_free(t, skip);
+  return r;
+}
+
+GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
+  GLAY_LineText line;
+  const double x = glay_unit_to_px(item->rect.x), y = glay_unit_to_px(item->rect.y);
+  if (!item->fragment || !item->box || !glay_text_letter(item->fragment, NULL, NULL, NULL) || !glay_fragment_line_text(item->fragment, &line) ||
+      (t->mask_on && !glaypaint__text_in_mask(t, item->box))) {
+    return GLAYPAINT_OK;
+  }
+  t->line_box = item->box;
+  t->line_fragment = item->fragment;
+  for (size_t i = 0; i < line.run_count; i++) {
+    GLAY_TextRun run;
+    GLAYPAINT_Result r;
+    if (!glay_text_run(item->fragment, i, &run)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if (!run.run->glyph_count) {
+      continue;
+    }
+    if (run.kind == GLAY_TEXT_RUN_HYPHEN || run.kind == GLAY_TEXT_RUN_TRUNCATION) {
+      /* The hyphen of a letter broken into lines is no text of a box: it is drawn in the letter's style, on the first line that one's. */
+      const void * style = line.first_line ? glay_box_first_line_style(item->box) : NULL;
+      r = glaypaint__marks_letter(t, (const GMARK_CSS_Computed_Style *)(style ? style : glay_box_style(item->box)), run.run, x - run.origin_x,
+          y - run.origin_y, item->node);
+    }
+    else {
+      r = draw_text_run(t, item, &line, &run, x, y);
+    }
+    if (r != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  /* The ruby on it, which the paint list has as items of its own only on a line of the block's. */
+  for (size_t i = 0; i < line.annotation_count && !t->measure_on; i++) {
+    GLAY_TextAnnotation a;
+    GLAYPAINT_Result r;
+    if (!glay_text_annotation(item->fragment, i, &a)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if (a.annotation->kind == GLAYINLINE_ANNOTATION_RUBY && a.style &&
+        (r = glaypaint__marks_annotation(t, item, &a, x - a.origin_x, y - a.origin_y)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
+  GLAY_LineText line;
+  GLAY_TextRun run;
+  GLAYPAINT_Result r;
+  size_t want = 0, seen = 0;
+  bool found = false;
   if (!item->fragment || !glay_fragment_line_text(item->fragment, &line)) {
     return t->h.refuse(t->h.user, "text", "5.3.1");
   }
@@ -1465,95 +1588,5 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
       return r;
     }
   }
-  style = (const GMARK_CSS_Computed_Style *)run.style;
-  if (!style || run.hidden || run.kind == GLAY_TEXT_RUN_ATOMIC || run.kind == GLAY_TEXT_RUN_OTHER || run.kind == GLAY_TEXT_RUN_LEADER) {
-    /* A leader's copies were drawn with the line's marks, above. */
-    return GLAYPAINT_OK;
-  }
-  if (!glaypaint__text_visible(t, style)) {
-    return GLAYPAINT_OK;
-  }
-  if (run.kind != GLAY_TEXT_RUN_TEXT && run.kind != GLAY_TEXT_RUN_MARKER) {
-    return t->h.refuse(t->h.user, "text", "5.3.1");
-  }
-  if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
-    return r;
-  }
-  memset(&g, 0, sizeof g);
-  g.face = run.run->face;
-  g.variation = run.run->variation;
-  g.glyphs = run.run->glyphs;
-  g.count = run.run->glyph_count;
-  g.size = run.run->size;
-  g.small_caps_scale = run.run->small_caps_scale;
-  g.position_scale = run.run->position_scale;
-  g.combine_scale = run.run->combine_scale;
-  g.quarter_turns = run.quarter_turns;
-  g.snap_baseline = !run.vertical && run.quarter_turns == 0;
-  /* The glyphs are in the paragraph's coordinates: the fragment's place less the run's own is where they begin. */
-  g.x = line_start(item->rect.x, run.x) - run.origin_x + run.dx;
-  g.y = line_start(item->rect.y, run.y) - run.origin_y + run.dy;
-  g.node = item->node;
-  g.style = style;
-  g.paint_style = style;
-  g.box = item->box;
-  g.line = item->fragment;
-  g.hint = glaypaint__text_hint(t, style);
-  glaypaint__text_synthesis(t, style, run.run->face, &synth);
-  /* The clusters text-overflow hides. */
-  if (line.text_overflow) {
-    GLAY_TextOverflow ov;
-    if (glay_text_overflow(item->fragment, &ov) && ov.hidden_count) {
-      for (size_t i = 0; i < ov.hidden_count; i++) {
-        const GLAYINLINE_HiddenCluster * h = &ov.hidden[i];
-        if (h->run != run.index) {
-          continue;
-        }
-        if (!skip) {
-          skip = mem_calloc(t, run.run->glyph_count, sizeof *skip);
-          if (!skip) {
-            return GLAYPAINT_ERR_OOM;
-          }
-        }
-        for (size_t k = h->first_glyph; k < h->first_glyph + h->glyph_count && k < run.run->glyph_count; k++) {
-          skip[k] = true;
-        }
-      }
-    }
-  }
-  g.skip = skip;
-  if (t->measure_on) {
-    r = !t->measure_line || t->measure_line == item->fragment ? glaypaint__text_draw_glyphs(t, &g, &synth, rgba) : GLAYPAINT_OK;
-    mem_free(t, skip);
-    return r;
-  }
-  r = glaypaint__text_backplate(t, item, &run, &g, style);
-  if (r == GLAYPAINT_OK) {
-    r = glaypaint__text_shadows(t, item, &run, style, &g, &synth, true, false);
-  }
-  if (r == GLAYPAINT_OK) {
-    HlPlan * hl = NULL;
-    r = t->mask_on ? GLAYPAINT_OK : glaypaint__hl_plan(t, item, &run, rgba, &hl);
-    if (r == GLAYPAINT_OK && hl) {
-      r = glaypaint__hl_draw(t, item, &run, &g, &synth, rgba, hl);
-    }
-    else if (r == GLAYPAINT_OK) {
-      r = glaypaint__decor_draw(t, item, &run, &g, false);
-      if (r == GLAYPAINT_OK) {
-        r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
-      }
-      if (r == GLAYPAINT_OK) {
-        r = glaypaint__marks_emphasis(t, item, &run, &g);
-      }
-      if (r == GLAYPAINT_OK) {
-        r = glaypaint__decor_draw(t, item, &run, &g, true);
-      }
-    }
-    glaypaint__hl_free(t, hl);
-    if (r == GLAYPAINT_OK) {
-      r = glaypaint__text_shadows(t, item, &run, style, &g, &synth, true, true);
-    }
-  }
-  mem_free(t, skip);
-  return r;
+  return draw_text_run(t, item, &line, &run, line_start(item->rect.x, run.x), line_start(item->rect.y, run.y));
 }

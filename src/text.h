@@ -108,10 +108,10 @@ void glaypaint__text_mask_end(GLAYPAINT_Text * text);
 /** Whether `box` is in the mask begun: `root` or an in-flow or floated descendant of it; always true outside a mask. */
 bool glaypaint__text_in_mask(GLAYPAINT_Text * text, const GLAY_Box * box);
 
-/** An initial letter's glyphs, drawn with its box's decorations: nothing for a box that is not one. */
 /** The washes the highlights covering the replaced element `element` lay over it, lowest first, into `out` (`cap` colors). */
 GLAYPAINT_Result glaypaint__hl_wash(GLAYPAINT_Text * text, GLAY_Node element, double (*out)[4], size_t cap, size_t * count);
 
+/** An initial letter's text, as a line's is drawn, with its box's decorations: nothing for a box that is not one. */
 GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * text, const GLAY_PaintItem * item);
 
 /** End: free the state, and release the face resources it holds. NULL is accepted. */

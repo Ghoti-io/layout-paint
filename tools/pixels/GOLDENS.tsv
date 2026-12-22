@@ -889,10 +889,13 @@ image-set-type	513f6afa2abd7781	4331119e19ddca9d
 image-set-type-ref	513f6afa2abd7781	4331119e19ddca9d
 image-srgb-chunk	78b2b0f48367acd3	3529aa770b79d4a5
 image-svg-fractional-size	eb9b1df7b01c8e18	a84817a8da61c4a1
+initial-letter-decorations	5ed012b206c0a86d	016775aa8dc71faf
 initial-letter-first-line	bd8af26ac7497c56	4e424bc84d0a30b5
 initial-letter-lato	2ac8403dcfb46d84	ce2dfb8c25823de7
 initial-letter-lato-ref	3183d03726c730ee	c7a976c8e63fee8c
 initial-letter-sink	934e0f3580febd4d	915096f91e6f8f28
+initial-letter-text	f8755d4028bb6ab7	2622f01fc467cfa5
+initial-letter-text-boxes	63ef5f14ab24ec55	2622f01fc467cfa5
 inline-svg-basic	039435f548d7b37a	32a10bc6b968f0e5
 inline-svg-clip	671a2e02fb2e5e4c	35a5fc6239b8b5e5
 inline-svg-css-size	9c9d9ef8a296d629	458deea6f038f525

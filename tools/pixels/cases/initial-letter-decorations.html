@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>initial-letter-decorations</title>
+<meta name="spec" content="css-text-decor-4 #line-decoration; css-text-decor-4 #line-position; css-inline-3 #initial-letter-box">
+<meta name="assert" content="The text decorations of an initial letter's block, of the inline box it is in and its own are drawn on it, as its shadow is: an underline under its own baseline, an overline over it.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.t { position: absolute; width: 55px; font: 10px/12px Ahem; color: #ccc; text-decoration-skip-ink: none; }
+.t::first-letter { initial-letter: 3 drop; }
+#a { left: 5px; top: 5px; text-decoration: underline #00f; text-underline-position: under; }
+#b { left: 70px; top: 5px; text-decoration: overline 2px #00f; }
+#c { left: 135px; top: 5px; text-decoration: underline #00f; }
+#c::first-letter { text-decoration: underline 3px #f00; text-underline-offset: 6px; }
+#d { left: 5px; top: 70px; }
+#d b { font-weight: 400; text-decoration: underline 3px #080; }
+#e { left: 70px; top: 70px; writing-mode: vertical-rl; width: auto; height: 55px; text-decoration: underline 2px #00f; }
+#f { left: 135px; top: 70px; text-shadow: 3px 4px #fa0; }
+</style>
+<div class="t" id="a">Abc<br>def<br>ghi<br>jk</div>
+<div class="t" id="b">Abc<br>def<br>ghi<br>jk</div>
+<div class="t" id="c">Abc<br>def<br>ghi<br>jk</div>
+<div class="t" id="d"><b>Abc</b><br>def<br>ghi<br>jk</div>
+<div class="t" id="e">Abc<br>def<br>ghi<br>jk</div>
+<div class="t" id="f">Abc<br>def<br>ghi<br>jk</div>

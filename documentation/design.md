@@ -457,6 +457,10 @@ and overline) or over them (line-through). Layout says which stretches of a line
 * **A propagated line is the decorating box's.** Its thickness and position come from the font size of the box that set the
   decoration, over every run it covers, so one continuous line passes under a larger or smaller descendant. A descendant's
   `position: relative` offset along the line moves its text and the stretch under it, never the line's place across the line.
+* **On an initial letter** an underline is as far below the letter's own baseline, and as thick, as the decorating box's font has it, an
+  overline is over the letter and beside a column a line is beside the letter's em box, as the pinned Chromium draws them. A line-through
+  crosses the letter by the letter's own metrics: css-text-decor-4 places it anew where the size changes so that text "remains
+  effectively crossed out", and Chromium's crosses the letter near its foot.
 * **Styles.** `double` adds a second line one row clear; `dotted` and `dashed` follow the reference's dot and dash
   lengths and stretch the gaps to end a stretch on a mark; `wavy` is the stroke of a sine whose period and swing grow with
   the thickness, clipped to each stretch.
@@ -488,7 +492,8 @@ Each is drawn from where layout puts it, at its fraction of a pixel, as the same
 browsers the pictures of the two are the same (`marks-fraction`). An emphasis mark is a glyph of its font at half the
 size (CSS Text Decoration 4, "scaled down 50%"; the three agree to the pixel, `text-emphasis-size`; where the font lacks the mark's
 character the fallback font decides the size and the text leaves it to the user agent), centered on the character; ruby text and emphasis marks are drawn where layout puts their tracks. An initial letter's
-glyphs are its own paragraph's, drawn with its box's decorations. A face with color layers (`font-palette`) is drawn from
+runs are drawn as a line's are, each in its own box's style, with their decorations, shadows, highlights and emphasis marks, and the
+letter's ruby after them (`initial-letter-text`). A face with color layers (`font-palette`) is drawn from
 its outlines meanwhile, and is owned by step 5.3.2.
 
 ### 13.3 List markers
