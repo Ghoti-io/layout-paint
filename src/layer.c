@@ -240,6 +240,26 @@ typedef struct Size {
   bool w_auto, h_auto;
 } Size;
 
+/** The largest side of a tile, device px (2^23): the raster sink fills a shape whose points are within 2^24 px, which those of a
+    tile and its offset then are. */
+static const double SIZE_LIMIT = 8388608.0;
+
+/** The longest side of a tile the scene clips to as it is, device px: a longer one is cut to the pixels it can show in. */
+static const double TILE_LONG = 1048576.0;
+
+/** The part of a tile's side [*a, *a + *w) that [lo, hi] can show, on whole pixels, when the side is a long one. */
+static void cut_long(double * a, double * w, double lo, double hi) {
+  double b = *a + *w;
+  if (*w <= TILE_LONG) {
+    return;
+  }
+  lo = floor_d(lo) - 1;
+  hi = floor_d(hi) + 2;
+  *a = *a > lo ? *a : lo;
+  b = b < hi ? b : hi;
+  *w = b - *a;
+}
+
 /** The tile size of CSS Backgrounds 3, 2.9 and the default sizing algorithm of CSS Images 3, 5.3. */
 static bool resolve_size(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_Picture * pic,
     const GLAYPAINT_Tok * toks, size_t n, double aw, double ah, Size * out) {
@@ -525,6 +545,10 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     }
     th = nh;
   }
+  /* `cover` of a picture of an extreme ratio is any length: past the range supported a size is the closest supported (CSS Values 4,
+     "Numeric Data Types"). */
+  tw = tw > SIZE_LIMIT ? SIZE_LIMIT : tw;
+  th = th > SIZE_LIMIT ? SIZE_LIMIT : th;
   /* A root of no height still has its picture, at its own size, repeated over the canvas. */
   if (!(tw > 0 && th > 0) || (!(aw > 0 && ah > 0) && !g->canvas)) {
     goto done;
@@ -649,6 +673,8 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
           bool exact = rep_x == REPEAT_ROUND || rep_y == REPEAT_ROUND;
           double pw = exact ? tw : tile.w, ph = exact ? th : tile.h;
           double px0 = exact ? xs[i].x : tile.x, py0 = exact ? ys[j].x : tile.y;
+          cut_long(&tile.x, &tile.w, c0x, c1x);
+          cut_long(&tile.y, &tile.h, c0y, c1y);
           r = glaypaint__picture_draw(s, fill_map, &pic, pw, ph, glaypaint__aff_translate(px0, py0), tile, NULL);
         }
         if (r != GLAYPAINT_OK) {
