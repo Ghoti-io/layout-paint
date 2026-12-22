@@ -882,64 +882,6 @@ static void query_of(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style,
   }
 }
 
-/** What the face a run is set in is, as a match: its weight, and whether it is an italic or an oblique (variable axes taken as the range they cover). */
-static void applied_of(const GFNT_Face * face, const GFNT_FontQuery * q, GFNT_FontMatch * m) {
-  const GFNT_Os2 * os2 = NULL;
-  const GFNT_Head * head = NULL;
-  const GFNT_Post * post = NULL;
-  GFNT_F16Dot16 wanted = q->weight ? q->weight : 400 * 65536;
-  size_t axes = 0;
-  bool wght = false, ital = false, slnt = false;
-  memset(m, 0, sizeof *m);
-  m->weight = 400 * 65536;
-  if (gfnt_face_is_variable(face) && gfnt_face_axis_count(face, &axes, NULL) == GFNT_OK) {
-    for (size_t i = 0; i < axes; i++) {
-      GFNT_Axis ax;
-      if (gfnt_face_axis_at(face, i, &ax, NULL) != GFNT_OK) {
-        continue;
-      }
-      if (ax.tag == GFNT_TAG('w', 'g', 'h', 't')) {
-        wght = true;
-        m->weight = wanted < ax.min ? ax.min : wanted > ax.max ? ax.max : wanted;
-      }
-      else if (ax.tag == GFNT_TAG('i', 't', 'a', 'l')) {
-        ital = true;
-      }
-      else if (ax.tag == GFNT_TAG('s', 'l', 'n', 't')) {
-        slnt = true;
-      }
-    }
-  }
-  if (gfnt_face_os2(face, &os2, NULL) != GFNT_OK) {
-    os2 = NULL;
-  }
-  if (!wght && os2 && os2->weight_class) {
-    m->weight = (GFNT_F16Dot16)os2->weight_class * 65536;
-  }
-  if (ital) {
-    m->italic = 65536;
-  }
-  else if (slnt) {
-    m->oblique = q->oblique_angle_set ? q->oblique_angle : GFNT_OBLIQUE_DEFAULT_ANGLE;
-  }
-  else {
-    bool italic = os2 && (os2->fs_selection & 1u) != 0;
-    bool oblique = os2 && (os2->fs_selection & (1u << 9)) != 0;
-    if (!italic && gfnt_face_head(face, &head, NULL) == GFNT_OK) {
-      italic = (head->mac_style & 2u) != 0;
-    }
-    if (italic) {
-      m->italic = 65536;
-    }
-    else if (oblique) {
-      m->oblique = GFNT_OBLIQUE_DEFAULT_ANGLE;
-    }
-    else if (gfnt_face_post(face, &post, NULL) == GFNT_OK && post->italic_angle != 0) {
-      m->oblique = -post->italic_angle;
-    }
-  }
-}
-
 void glaypaint__text_synthesis(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GFNT_Face * face, TextSynth * out) {
   GFNT_FontQuery q;
   GFNT_FontMatch m;
@@ -948,7 +890,8 @@ void glaypaint__text_synthesis(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Styl
   bool allow_style = !glaypaint__is_keyword(gmark_css_computed_root(style, t->p.font_synthesis_style), "none");
   memset(out, 0, sizeof *out);
   query_of(t, style, &q);
-  applied_of(face, &q, &m);
+  memset(&m, 0, sizeof m);
+  gfnt_face_match(face, &q, &m);
   gfnt_fontmatch_synthesis(&q, &m, allow_weight, allow_style, &s);
   out->bold = s.bold;
   if (s.oblique) {
