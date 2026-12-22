@@ -274,7 +274,7 @@ def run_test(args, path, tmp):
     allowed = fuzzy(text)
     matched, detail, any_match, blank = False, "", False, False
     for n, (relation, href) in enumerate(references(text)):
-        named, href = href, href.split("#")[0].split("?")[0]
+        named, href = href, href.strip().split("#")[0].split("?")[0]  # (HTML strips the spaces around a URL)
         ref = os.path.join(args.root, href.lstrip("/")) if href.startswith("/") else os.path.join(args.root, os.path.dirname(path), href)
         if not os.path.isfile(ref):
             return path, "no-reference", href
