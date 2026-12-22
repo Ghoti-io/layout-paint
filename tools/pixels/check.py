@@ -698,6 +698,13 @@ def command_selftest(args):
         for pname, pic in {"shift 0.25 px": shift(w, h, rgb, 0.25, 0), "fade 1%": fade(w, h, rgb, 0.01), "fade 2%": fade(w, h, rgb, 0.02)}.items():
             if run_compare(compare, "textink", ink, mass, pam("p", pic), png)[0] == "PASS":
                 refused_report.append("lato/TEXTINK accepts %s (inside the class's tolerance, as designed)" % pname)
+        # Small marks (the dots of an ellipsis, three pixels wide) a quarter of a pixel along are the same marks; two pixels are not, nor
+        # is a tenth of the ink gone.
+        dots = recording("chromium", "text-overflow-marks")
+        dw, dh, drgb = read_png_rgb(dots)
+        expect("dots/TEXTINK shift 0.25 px", run_compare(compare, "textink", ink, mass, pam("p", (dw, dh, shift(dw, dh, drgb, 0.25, 0)[2])), dots)[0], "PASS")
+        for pname, pic in {"shift 2 px": shift_whole(dw, dh, drgb, 2, 0), "fade 10%": fade(dw, dh, drgb, 0.1)}.items():
+            expect("dots/TEXTINK %s" % pname, run_compare(compare, "textink", ink, mass, pam("p", pic), dots)[0], "FAIL")
         # --- blank and size are comparators of their own.
         expect("blank/uniform", run_compare(compare, "blank", pam("b", blank(w, h, rgb)))[0], "PASS")
         expect("blank/not uniform", run_compare(compare, "blank", png)[0], "FAIL")

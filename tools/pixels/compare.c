@@ -32,7 +32,8 @@
  *   compare textink INK MASS OURS REF          pass when the ink (pixels INK levels or more from the corner pixel) of
  *                                              the two pictures forms the same number of 8-connected marks, each
  *                                              mark's box within 1 px of its partner's on every side, and the
- *                                              coverage mass of each within MASS per mille
+ *                                              coverage mass of each, with the fainter pixels that touch it, within MASS
+ *                                              per mille
  *   compare blank A                            pass when the picture is one uniform color
  *   compare size A                             print the width and height
  *
@@ -289,20 +290,22 @@ static int cmd_envelope(uint64_t delta, uint64_t ppm, const Picture * o, const P
 
 typedef struct Mark {
   uint32_t x0, y0, x1, y1;
-  uint64_t mass; /* sum of the per-pixel ink in levels */
+  uint64_t mass; /* sum of the per-pixel ink in levels, the fainter pixels that touch the mark with it */
 } Mark;
 
 /* The 8-connected marks of the ink, ordered by (y0, x0); *count is -1 when the marks do not fit. */
 static Mark * marks(const Picture * p, unsigned ink, long * count) {
   size_t total = (size_t)p->w * p->h;
   uint8_t * level = malloc(total);
+  uint8_t * faint = malloc(total);                      /* what is under the threshold */
+  uint32_t * weighed = calloc(total, sizeof *weighed);  /* the last mark, from 1, that took this faint pixel */
   uint32_t * stack = malloc(total * sizeof *stack);
   uint8_t * seen = calloc(total, 1);
   Mark * list = NULL;
   size_t n = 0, capacity = 0;
   const uint8_t * bg = p->rgb;
   *count = -1;
-  if (!level || !stack || !seen) {
+  if (!level || !faint || !weighed || !stack || !seen) {
     goto done;
   }
   for (size_t i = 0; i < total; i++) {
@@ -313,6 +316,7 @@ static Mark * marks(const Picture * p, unsigned ink, long * count) {
       m = x > m ? x : m;
     }
     level[i] = (uint8_t)(m >= ink ? m : 0);
+    faint[i] = (uint8_t)(m >= ink ? 0 : m);
   }
   for (size_t i = 0; i < total; i++) {
     size_t top = 0;
@@ -343,6 +347,12 @@ static Mark * marks(const Picture * p, unsigned ink, long * count) {
             seen[to] = 1;
             stack[top++] = (uint32_t)to;
           }
+          /* The threshold says where a mark is, not what it weighs: a mark moved by a fraction of a pixel keeps its mass, part
+             of it in an edge column too faint to count as ink. In a dot three pixels wide that column is a twentieth. */
+          if (faint[to] && weighed[to] != (uint32_t)n + 1u) {
+            weighed[to] = (uint32_t)n + 1u;
+            m.mass += faint[to];
+          }
         }
       }
     }
@@ -363,6 +373,8 @@ static Mark * marks(const Picture * p, unsigned ink, long * count) {
   *count = (long)n;
 done:
   free(level);
+  free(faint);
+  free(weighed);
   free(stack);
   free(seen);
   return list;
