@@ -5240,7 +5240,8 @@ static GLAYPAINT_Result walk(Ctx * c) {
       case GLAY_PAINT_TABLE_BORDERS:
       case GLAY_PAINT_FIRST_LINE:
       case GLAY_PAINT_FRAME_BORDERS:
-      case GLAY_PAINT_PAGE_MARKS: {
+      case GLAY_PAINT_PAGE_MARKS:
+      case GLAY_PAINT_MODE: {
         const char * feature = NULL, * owner = NULL;
         r = !glaypaint__later_item(it->kind, &feature, &owner) ? GLAYPAINT_ERR_INTERNAL
             : outside(c, it->box)                              ? GLAYPAINT_OK

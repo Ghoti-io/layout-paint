@@ -66,6 +66,7 @@ bool glaypaint__later_item(GLAY_PaintKind kind, const char ** feature, const cha
       {GLAY_PAINT_FIRST_LINE, "the background of a ::first-line", "7.PT3"},
       {GLAY_PAINT_FRAME_BORDERS, "the borders of frames", "7.PT2"},
       {GLAY_PAINT_PAGE_MARKS, "marks", "7.PT4"},
+      {GLAY_PAINT_MODE, "the bars, stretched glyphs and lines of a formula", "8.P"},
   };
   for (size_t i = 0; i < sizeof later / sizeof later[0]; i++) {
     if (later[i].kind == kind) {

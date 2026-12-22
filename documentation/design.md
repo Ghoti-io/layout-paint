@@ -134,8 +134,8 @@ row says `drawn` and no pixel case or test names it, and (at exit) when a row is
 it does not draw, by name, from the same table.
 
 A kind of paint item it does not draw yet is refused by name in the same way (`glaypaint__later_item()`): a table's
-collapsed borders and the borders of frames (7.PT2), the background of a `::first-line` (7.PT3), and the marks of a page
-(7.PT4). A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
+collapsed borders and the borders of frames (7.PT2), the background of a `::first-line` (7.PT3), the marks of a page (7.PT4),
+and what a formula draws besides its text (8.P). A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
 
 ## 8. Content from the caller
 
