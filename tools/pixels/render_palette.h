@@ -64,7 +64,7 @@ static GLAYPAINT_Result rp_palette_values(void * user, const GFNT_Face * face, c
     GLAYPAINT_PaletteValues * out, bool * found) {
   const GMARK_CSS_Atrule_Set * set = NULL;
   const GMARK_CSS_Palette_Values * pv;
-  const char * family = NULL;
+  const char * family = wf_family(face);
   char key[256];
   size_t key_length;
   (void)user;

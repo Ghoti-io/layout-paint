@@ -350,7 +350,7 @@ const SETUP = `async function () {
   await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
   const faces = [];
   document.fonts.forEach(function (f) { faces.push([String(f.family).replace(/["']/g, ''), f.status]); });
-  return JSON.stringify({ faces: faces, dpr: window.devicePixelRatio, w: window.innerWidth, h: window.innerHeight });
+  return JSON.stringify({ faces: faces, fails: declared('font-fails'), dpr: window.devicePixelRatio, w: window.innerWidth, h: window.innerHeight });
 }`;
 
 // The width and height in a PNG's IHDR, or null when the bytes are not a PNG with one first.
@@ -370,6 +370,12 @@ async function shoot(session, url, view, dpr, families) {
   await session.send('browsingContext.navigate', { context: session.context, url, wait: 'complete' });
   const state = JSON.parse(await session.call(SETUP));
   for (const [family, status] of state.faces) {
+    if (state.fails.includes(family)) {
+      if (status !== 'error') {
+        throw new Error(`the face ${family}, declared to fail, is ${status}`);
+      }
+      continue;
+    }
     if (status !== 'loaded') {
       throw new Error(`the face ${family} is ${status}: the picture would be of a fallback font`);
     }

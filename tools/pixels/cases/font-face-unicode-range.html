@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-face-unicode-range</title>
+<meta name="spec" content="css-fonts-4 §font-style-matching">
+<meta name="assert" content="Two rules of one family that differ in unicode-range alone are one composite face: each character is set in the file whose rule names it.">
+<meta name="pixel-viewport" content="200 60">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); unicode-range: U+61-7A; }
+@font-face { font-family: Lato; src: url(/fonts/Ahem.ttf); unicode-range: U+20, U+58-5A; }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; left: 10px; top: 10px; font: 30px/40px Lato; white-space: pre; color: #06c; }
+</style>
+<div>ab X cX</div>

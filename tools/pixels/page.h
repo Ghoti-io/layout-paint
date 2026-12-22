@@ -217,7 +217,7 @@ static bool wpt_path(const char * url, size_t length, char * out, size_t size) {
 static GMARK_CSS_Status wpt_link(void * user, const GMARK_CSSOM_Link_Request * request, GMARK_CSSOM_Link_Text * text,
     GMARK_CSSOM_Link_Outcome * outcome) {
   static char * data;
-  char path[4200];
+  static char path[4200];
   size_t length = 0;
   FILE * f;
   (void)user;
@@ -231,6 +231,7 @@ static GMARK_CSS_Status wpt_link(void * user, const GMARK_CSSOM_Link_Request * r
   data = read_file(path, &length);
   text->text = data;
   text->length = length;
+  text->base_url = path;
   text->origin_clean = true;
   *outcome = GMARK_CSSOM_LINK_LOADED;
   return GMARK_CSS_OK;
@@ -244,6 +245,13 @@ static GMARK_CSS_Status wpt_link(void * user, const GMARK_CSSOM_Link_Request * r
 static GLAY_Result ra_image_alpha(void * user, const GMARK_Tree_Node * element, GLAY_Pseudo pseudo, const GMARK_CSS_Value * image,
     uint32_t width, uint32_t height, const uint8_t ** alpha, size_t * stride, bool * valid, GLAY_Error * error);
 static void ra_free(void);
+
+static const char * g_case_path; ///< The page's, for what is drawn for it (render_nested.h, render_alpha.h).
+static const char * g_fonts_dir; ///< Where the pinned fonts were loaded from.
+static void layout_refused(void * user, const GLAY_Refusal * r);
+static GLAY_Result match_fonts(void * user, const GFNT_FontQuery * query, GLAY_FontMatch * out, GLAY_Error * error);
+
+#include "render_fonts.h"
 
 #include "render_nested.h"
 
@@ -292,7 +300,6 @@ static struct {
   GFNT_Face * face;
 } g_fonts[MAX_FAMILIES];
 static size_t g_font_count;
-static const char * g_fonts_dir; ///< Where they were loaded from.
 /* A Japanese face of the fetched web-platform-tests checkout, listed after whatever a test names: a browser's system has a face
    for these characters, and without one they are all one missing glyph of a fractional advance, which ruby columns and a run of
    text place a fraction of a pixel apart. */
@@ -306,18 +313,24 @@ static size_t g_list_count;
 /** The pinned family that stands for the first of `names` a browser's system would have. `monospace` is no name of a font but one
     sole criterion, "that all glyphs have the same fixed width" (CSS Fonts 4, "monospace"), by which pages count columns; so a face
     that keeps it stands for that one and for the names a system answers with such a face, and Lato for every other. */
-static const char * stand_in(const char * const * names, size_t count) {
+static const char * stand_in(const WebFonts * wf, const GFNT_FontQuery * query) {
+  const char * const * names = query->families;
   static const char * const fixed[] = {"monospace", "ui-monospace", "courier", "courier new"};
   static const char * const other[] = {"serif", "sans-serif", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-rounded",
       "math", "arial", "helvetica", "times", "times new roman", "georgia", "verdana"};
-  for (size_t i = 0; i < count; i++) {
+  const size_t fixed_generic = 2, other_generic = 9;   /* the generic families, which come first: a name spelled as one is not it */
+  for (size_t i = 0; i < query->family_count; i++) {
+    const bool named = query->family_named && query->family_named[i];
+    if (named && wf_describes(wf, names[i])) {
+      continue;
+    }
     for (size_t k = 0; k < sizeof fixed / sizeof fixed[0]; k++) {
-      if (strcasecmp(names[i], fixed[k]) == 0) {
+      if (strcasecmp(names[i], fixed[k]) == 0 && !(named && k < fixed_generic)) {
         return "DejaVuSansMono";
       }
     }
     for (size_t k = 0; k < sizeof other / sizeof other[0]; k++) {
-      if (strcasecmp(names[i], other[k]) == 0) {
+      if (strcasecmp(names[i], other[k]) == 0 && !(named && k < other_generic)) {
         return "Lato";
       }
     }
@@ -325,15 +338,35 @@ static const char * stand_in(const char * const * names, size_t count) {
   return "Lato";
 }
 
-static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_FontMatch * out, GLAY_Error * error) {
+/** What layout asks for fonts, `user` the WebFonts of the document it lays out: of each family the page's own faces, or else the pinned
+    font of that name. */
+static GLAY_Result match_fonts(void * user, const GFNT_FontQuery * query, GLAY_FontMatch * out, GLAY_Error * error) {
+  WebFonts * wf = (WebFonts *)user;
   const GFNT_Face * found[MAX_FAMILIES];
-  size_t n = 0;
-  (void)user;
+  const WebFace * webs[MAX_FAMILIES] = {NULL};
+  size_t n = 0, of_page = 0;
   (void)error;
   out->variations = NULL;
   out->count = 0;
   out->faces = NULL;
   for (size_t i = 0; i < query->family_count; i++) {
+    const WebFace * own[MAX_FAMILIES];
+    size_t owned = of_page;
+    for (size_t m = 0, k = 0; m < n; m++) {
+      if (webs[m]) {
+        own[k++] = webs[m];
+      }
+    }
+    if (query->family_named && query->family_named[i] && wf_match(wf, query->families[i], query, own, &owned, MAX_FAMILIES)) {
+      for (; of_page < owned; of_page++, n++) {
+        if (n == MAX_FAMILIES) {
+          die("the fonts", "more faces in one list than render keeps");
+        }
+        webs[n] = own[of_page];
+        found[n] = own[of_page]->face;
+      }
+      continue;
+    }
     for (size_t k = 0; k < g_font_count; k++) {
       bool dup = false;
       for (size_t m = 0; m < n; m++) {
@@ -344,11 +377,11 @@ static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_
       }
     }
   }
-  if (!n && g_wpt_root) {
-    /* A test names fonts a browser's system would have: a pinned face stands for them, in the test and its reference alike. */
-    const char * family = stand_in(query->families, query->family_count);
-    for (size_t k = 0; k < g_font_count && !n; k++) {
-      if (strcmp(g_fonts[k].family, family) == 0) {
+  if ((!n || of_page) && g_wpt_root) {
+    /* (After the page's own faces too, which may lack a character.) A test names fonts a browser's system would have: a pinned face stands for them, in the test and its reference alike. */
+    const char * family = stand_in(wf, query);
+    for (size_t k = 0; k < g_font_count; k++) {
+      if (n < MAX_FAMILIES && strcmp(g_fonts[k].family, family) == 0) {
         found[n++] = g_fonts[k].face;
       }
     }
@@ -357,6 +390,10 @@ static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_
     found[n++] = g_cjk.face;
   }
   if (!n) {
+    return GLAY_OK;
+  }
+  if (of_page) {
+    wf_give(wf, query, found, webs, n, out);
     return GLAY_OK;
   }
   for (size_t l = 0; l < g_list_count; l++) {
@@ -429,39 +466,6 @@ static void load_fonts(const char * table, const char * dir) {
   }
 }
 
-/* The math fonts of the checkout that the page's own @font-face rules name (`url("/fonts/math/NAME")`), each under the family the rule
-   gives it: a formula's constructions are its font's, so no other face can stand for one. A rule is read as those pages write it. */
-static void load_page_fonts(const char * root, const char * html, size_t length, const char * case_path) {
-  static const char src[] = "/fonts/math/";
-  char * text = (char *)xrealloc(NULL, length + 1);
-  memcpy(text, html, length);
-  text[length] = '\0';
-  for (const char * at = strstr(text, "@font-face"); at; at = strstr(at + 1, "@font-face")) {
-    const char * end = strchr(at, '}'), * family = strstr(at, "font-family:"), * url = strstr(at, src);
-    char path[4096];
-    size_t n, name;
-    if (!end || !family || family > end || !url || url > end) {
-      continue;
-    }
-    family += strlen("font-family:");
-    family += strspn(family, " \"'");
-    url += sizeof src - 1;
-    n = strcspn(family, ";\"'\n}");
-    name = strcspn(url, "\"')");
-    if (g_font_count == MAX_FAMILIES || !n || n >= sizeof g_fonts[0].family || memchr(url, '/', name) ||
-        (size_t)snprintf(path, sizeof path, "%s%s%.*s", root, src, (int)name, url) >= sizeof path) {
-      die(case_path, "a @font-face rule that render cannot keep");
-    }
-    if (gfnt_blob_create_file(path, NULL, NULL, &g_fonts[g_font_count].blob, NULL) != GFNT_OK ||
-        gfnt_face_load(g_fonts[g_font_count].blob, 0, NULL, NULL, &g_fonts[g_font_count].face, NULL) != GFNT_OK) {
-      die(path, "cannot be loaded as a font (tools/wpt/fetch.sh puts it there)");
-    }
-    memcpy(g_fonts[g_font_count].family, family, n);
-    g_fonts[g_font_count++].family[n] = '\0';
-  }
-  free(text);
-}
-
 /* Whether an element whose `content-visibility` is `auto` is relevant to the user: the cases put every such element
    inside the viewport, as layout's own corpus does. */
 static bool on_screen(void * user, const void * element, int pseudo) {
@@ -528,8 +532,6 @@ typedef struct Page {
   GLAYPAINT_Content content;
 } Page;
 
-static const char * g_case_path; ///< The page's, for what is drawn for it (render_alpha.h).
-
 /**
  * Parses, styles and lays out `length` bytes of HTML, which the page takes (they are freed with it). `case_path` is where its pictures
  * are found from, `browser` whose scrollbars it has. A `plain` page reads no case declarations: what a hostile input says in a `meta`
@@ -549,7 +551,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     die("a viewport size is a positive whole number of CSS px", NULL);
   }
   pg->fonts.size = sizeof pg->fonts;
-  pg->fonts.match = &match_pinned;
+  pg->fonts.match = &match_fonts;
+  pg->fonts.user = &g_wf;
 
   if (g_wpt_root) {
     const char * dot = strrchr(case_path, '.');
@@ -642,7 +645,6 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->bo = gmark_cssom_markup_options_default();
   if (g_wpt_root) {
     const char * slash = strrchr(case_path, '/');
-    load_page_fonts(g_wpt_root, pg->html, pg->html_length, case_path);
     snprintf(g_wpt_dir, sizeof g_wpt_dir, "%.*s", slash ? (int)(slash - case_path) : 1, slash ? case_path : ".");
     pg->bo.link = wpt_link;
   }
@@ -650,6 +652,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
       gmark_cssom_markup_sync(pg->binding, NULL) != GMARK_CSS_OK) {
     die(case_path, "the CSSOM binding");
   }
+  wf_open(&g_wf, pg->doc, case_path);
   pg->to = glay_markup_tree_options_default();
   pg->to.document = pg->doc;
   pg->to.tree = pg->markup;
@@ -737,6 +740,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
 static void unload_fonts(void) {
   gfnt_face_free(g_cjk.face);
   gfnt_blob_destroy(g_cjk.blob);
+  gfnt_fontset_free(g_wf_local);
+  g_wf_local = NULL;
   for (size_t i = 0; i < g_font_count; i++) {
     gfnt_face_free(g_fonts[i].face);
     gfnt_blob_destroy(g_fonts[i].blob);
@@ -936,6 +941,7 @@ static void page_close(Page * pg) {
   gmark_cssom_markup_binding_free(pg->binding);
   gmark_cssom_document_release(pg->doc);
   glay_font_metrics_destroy(pg->metrics);
+  wf_close(&g_wf);
   gmark_css_markup_adapter_free(pg->css);
   gmark_css_registry_free(pg->registry);
   gmark_tree_document_free(pg->markup);

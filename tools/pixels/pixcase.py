@@ -37,6 +37,8 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
   reference       NAME: with an analytic oracle, the case whose recordings are this case's expected picture (a page of
                   the same picture built from features the browsers draw, the way a specification's own examples are
                   drawn: a border masked by boxes in the page's color). The case it names is an ordinary case.
+  font-fails      the family of an @font-face rule that no browser can load a face for, on purpose: what is drawn in place of it is the
+                  case (repeatable; any other face that does not load ends the recording)
   pixel-image     "NAME.png SHA256" (or .svg, .jpg): a picture of tools/pixels/images/ the case uses (repeatable); the file is checked against
                   the digest, so a picture cannot change under a recording
   top-layer       "modal ID" or "popover ID" (repeatable): the dialog or popover with that id is shown (showModal(),
@@ -90,6 +92,7 @@ DECLARATIONS = {
     "scroll-layout": re.compile(r"^after$"),
     "oracle": re.compile(r"^(both|chromium|firefox|analytic)( .+)?$"),
     "pixel-blank": re.compile(r"^yes$"),
+    "font-fails": re.compile(r"^[A-Za-z][A-Za-z0-9 ]*$"),
     "reference": re.compile(r"^[a-z0-9][a-z0-9-]*$"),
     "pixel-image": re.compile(r"^[a-z0-9][a-z0-9-]*\.(png|svg|jpg) [0-9a-f]{64}$"),
     "top-layer": re.compile(r"^(modal|popover) [A-Za-z][A-Za-z0-9_-]*$"),

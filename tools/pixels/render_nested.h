@@ -89,6 +89,9 @@ static struct {
   GLAY_Context * context;
   GLAY_LayoutResult * result;
   GLAY_Environment env;
+  WebFonts web;
+  GLAY_Fonts fonts;
+  GLAY_FontMetrics * metrics;
 } g_rf[RN_MAX];
 static size_t g_rf_count;
 
@@ -144,6 +147,14 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
       gmark_cssom_markup_sync(g_rf[i].binding, NULL) != GMARK_CSS_OK) {
     die("the styles of a srcdoc", NULL);
   }
+  wf_open(&g_rf[i].web, g_rf[i].doc, g_case_path);
+  g_rf[i].fonts = *co.fonts;
+  g_rf[i].fonts.user = &g_rf[i].web;
+  if (glay_font_metrics_create(&g_rf[i].fonts, NULL, &g_rf[i].metrics, &error) != GLAY_OK) {
+    die("the fonts of a srcdoc", error.message);
+  }
+  co.fonts = &g_rf[i].fonts;
+  co.font_metrics = g_rf[i].metrics;
   to = glay_markup_tree_options_default();
   to.document = g_rf[i].doc;
   to.tree = g_rf[i].markup;
@@ -193,6 +204,8 @@ static void rn_free(void) {
     gmark_cssom_markup_binding_free(g_rf[i].binding);
     gmark_cssom_document_release(g_rf[i].doc);
     gmark_css_markup_adapter_free(g_rf[i].css);
+    glay_font_metrics_destroy(g_rf[i].metrics);
+    wf_close(&g_rf[i].web);
     gmark_tree_document_free(g_rf[i].markup);
   }
 }

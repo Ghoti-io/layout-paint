@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-face-broken-file</title>
+<meta name="spec" content="css-fonts-4 §font-style-matching">
+<meta name="assert" content="A face whose file is no font is not in its family. The first rule has a second source, which is then used; the second has none, and its text is in the next family of the list.">
+<meta name="pixel-viewport" content="200 60">
+<meta name="font-fails" content="Lato">
+<style>
+@font-face { font-family: Ahem; src: url(data:font/ttf,broken), url(/fonts/Ahem.ttf); }
+@font-face { font-family: Lato; src: url(data:font/ttf,broken); }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; left: 10px; top: 10px; font: 30px/40px Lato, Ahem; white-space: pre; color: #06c; }
+</style>
+<div>ab X</div>
