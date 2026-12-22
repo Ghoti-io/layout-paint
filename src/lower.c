@@ -2741,6 +2741,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw[k])) {
       return GLAYPAINT_ERR_INTERNAL;
     }
+    if (it->fragment && glay_fragment_frameset(it->fragment)) {
+      sides[k].style = BS_NONE; /* a frameset has no border of CSS, as in both pinned browsers */
+    }
     if (!style_has_width(sides[k].style)) {
       bw[k] = 0;
     }

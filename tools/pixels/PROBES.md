@@ -877,3 +877,9 @@ pixels the object's edges round to; its `preserveAspectRatio` leaves no strip wh
 
 `filter-url-broken-inline`: both browsers take the filter region of an inline box broken over lines from all of its pieces; Firefox then filters
 the first piece twice.
+
+## 34. Framesets
+
+`frameset-decorations`: Firefox draws the background CSS gives a frameset, and its outline and shadow; Chromium draws none of them. Neither
+draws a CSS border on one or leaves room for one or for its padding. Both draw a `frame`'s background and borders. The background is
+drawn, since css-backgrounds-3 applies it to every element, and the border is not.

@@ -453,6 +453,7 @@ foreign-object-rotate	0	0	40000	0
 foreign-object-translate	0	0	40000	0
 foreign-object-viewbox	0	0	40000	0
 foreign-object-viewport-units	0	0	40000	0
+frameset-decorations	255	15000	30000	0
 gamut-lab-ref	0	0	20000	0
 gamut-oklch-green-ref	0	0	20000	0
 gamut-oklch-hot-ref	0	0	20000	0

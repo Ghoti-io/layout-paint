@@ -333,3 +333,4 @@ svg-image-lowered-at-the-rounded-size	image-svg-fractional-size	src/layer.c	    
 layer-of-an-area-with-no-height-dropped	background-size-no-area	src/layer.c	  if (!(tw > 0 && th > 0)) {	  if (!(tw > 0 && th > 0 && aw > 0 && ah > 0)) {
 gama-of-srgb-converted	image-gama-srgb	src/image.c	info->gamma_value > 2.2 * 0.95 &&	info->gamma_value > 2.2 * 1.04 &&
 filter-region-of-the-first-piece	filter-url-broken-inline	src/lower.c	    Rect border = device_bounding_box(c, it);	    Rect border = device_bounding_box(c, it);\n    border = device_border_box(c, it);
+frameset-css-border-drawn	frameset-decorations	src/lower.c	sides[k].style = BS_NONE; /* a frameset has no border of CSS, as in both pinned browsers */	sides[k].style = sides[k].style;
