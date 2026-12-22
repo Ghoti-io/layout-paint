@@ -410,6 +410,14 @@ transparent so that nothing hides a line, and `text-decoration-skip-ink: none` w
   a column (section 20).
   The shape is anti-aliased, so those cases are `TEXTINK`: the mark's box and mass, not its rows.
 
+Skip-ink keeps the line's own thickness clear on either side of a glyph, and Chromium ends the pieces on whole device pixels, rounded to
+the nearest: measured on Ahem's `p`, a rectangle under the baseline, at ten positions a tenth of a pixel apart, 2, 5 and 14px thick.
+Beside a curve the ends can be a pixel from ours, so the cases with a `g` are `TEXTINK`.
+
+The distance skip-ink keeps clear of a glyph grows with the thickness and stops: at a ratio of 1 both browsers leave the same gap from
+13px up (measured at 1 to 30px). At a ratio of 2 Chromium stops at 13 device pixels and Firefox at 13 CSS pixels, and the cases
+`text-decoration-skip-ink-thick*` follow Chromium.
+
 ## 13. Groups: opacity, isolation and blending
 
 Measured in the pinned image (Chromium 156.0.8078.47, Firefox 158.0.1) by a probe that drew each case in both browsers.
@@ -635,8 +643,8 @@ rows' coverage. The cases are `text-decoration-vertical-{lines,position,styles,d
   in `vertical-rl` places the lines by the alphabetic baseline like `sideways-rl`.
 * **Dotted and dashed** lines stand as a row's do, about a whole pixel (section 12). At 20 px that puts a line-through of an even
   thickness one pixel nearer the over side than the solid one.
-* **Skip-ink** is applied in columns by Chromium and not by Firefox. The pieces keep the thickness (not the thickness and a fifth of
-  a pixel, as in a row) clear of the ink and end on whole device rows, rounded to the nearest.
+* **Skip-ink** is applied in columns by Chromium and not by Firefox. The pieces keep the thickness clear of the ink and end on whole device rows,
+  rounded to the nearest, as a row's do on whole columns (section 12).
 * **Wavy** lines in a column stand away from the row's geometry turned, by an amount that grows with the thickness and with the
   line's distance from the underline: at two pixels thick the line-through three pixels and the overline six toward the over
   side (at one pixel: one and three; at three: four and eight). The rule is not found, so the painter refuses a wavy line in a

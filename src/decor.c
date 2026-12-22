@@ -1013,22 +1013,19 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     Gaps gaps;
     memset(&gaps, 0, sizeof gaps);
     if (d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {
-      /* A row's line keeps a fifth of a pixel more than its thickness clear of the ink; a column's, the thickness itself and no more
-         (PROBES.md, section 20). */
-      double dilation = (rows < 1.0 ? 1.0 : rows) + (fr->vertical ? 0.0 : 0.2);
+      /* The line keeps its own thickness clear on either side of the ink, whose place the specification leaves open ("a small
+         distance"), and both browsers stop growing that at 13 pixels, Firefox of CSS and Chromium of the device (PROBES.md, section 12). */
+      const double dilation = rows < 1.0 ? 1.0 : rows > 13.0 ? 13.0 : rows;
       if ((r = ink_gaps(run, g, fr, dpr, baseline, top, top + rows, dilation, &gaps)) != GLAYPAINT_OK) {
         free(gaps.a);
         free(spans);
         glayinline_decoration_layout_free(&lay);
         return r;
       }
-      if (fr->vertical) {
-        /* A column's pieces end on whole pixels, the page's rows rounded to the nearest: the pinned Chromium cuts the stripe of a turned
-           frame by a clip of whole device pixels, where a row's pieces keep the fractional ends (PROBES.md, section 20). */
-        for (size_t k = 0; k < gaps.count; k++) {
-          gaps.a[k * 2] = fr->s > 0 ? floor(gaps.a[k * 2] + 0.5) : ceil(gaps.a[k * 2] - 0.5);
-          gaps.a[k * 2 + 1] = fr->s > 0 ? floor(gaps.a[k * 2 + 1] + 0.5) : ceil(gaps.a[k * 2 + 1] - 0.5);
-        }
+      /* The pieces end on whole pixels, rounded to the nearest: the pinned Chromium cuts the stripe by a clip of whole device pixels, in a
+         row as in a column (PROBES.md, sections 12 and 20). Half a pixel goes toward the page's start in a row. */
+      for (size_t k = 0; k < gaps.count * 2; k++) {
+        gaps.a[k] = fr->vertical && fr->s > 0 ? floor(gaps.a[k] + 0.5) : ceil(gaps.a[k] - 0.5);
       }
       if (gaps.count) {
         qsort(gaps.a, gaps.count, 2 * sizeof(double), cmp_gap); /* no gaps is no array */

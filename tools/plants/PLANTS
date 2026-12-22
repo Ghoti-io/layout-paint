@@ -167,8 +167,8 @@ sideways-under-keeps-the-row-gap	text-decoration-vertical-lato	src/decor.c	     
 upright-column-baseline-at-the-axis	text-decoration-vertical-lines	src/decor.c	    raw = (where->x + p->pen_x) * dpr - (double)fr->s * (own.asc - own.desc) / 2.0;	    raw = (where->x + p->pen_x) * dpr + 0.0 * ((double)fr->s * (own.asc - own.desc));
 sideways-orientation-takes-the-typographic-edge	text-decoration-vertical-lines	src/decor.c	      fr.typographic = !(ov && (glaypaint__is_keyword(ov, "sideways") || glaypaint__is_keyword(ov, "sideways-right")));	      fr.typographic = !(ov && 0);
 dash-stroke-about-a-fraction	text-decoration-vertical-dotted	src/decor.c	dashes_top = floor(kind == K_THROUGH ? baseline - f->text_asc / 3.0 : top_f + t_f / 2.0)	dashes_top = floor(0.5 + (kind == K_THROUGH ? baseline - f->text_asc / 3.0 : top_f + t_f / 2.0))
-column-ink-gaps-left-fractional	text-decoration-vertical-skip-ink	src/decor.c	          gaps.a[k * 2] = fr->s > 0 ? floor(gaps.a[k * 2] + 0.5) : ceil(gaps.a[k * 2] - 0.5);\n          gaps.a[k * 2 + 1] = fr->s > 0 ? floor(gaps.a[k * 2 + 1] + 0.5) : ceil(gaps.a[k * 2 + 1] - 0.5);	          gaps.a[k * 2] = gaps.a[k * 2];\n          gaps.a[k * 2 + 1] = gaps.a[k * 2 + 1];
-column-ink-dilation-of-a-row	text-decoration-vertical-skip-ink	src/decor.c	(fr->vertical ? 0.0 : 0.2)	0.2
+column-ink-gaps-left-fractional	text-decoration-vertical-skip-ink	src/decor.c	gaps.a[k] = fr->vertical && fr->s > 0 ? floor(gaps.a[k] + 0.5) : ceil(gaps.a[k] - 0.5);	gaps.a[k] = gaps.a[k];
+ink-dilation-without-an-end	text-decoration-skip-ink-thick	src/decor.c	rows > 13.0 ? 13.0 : rows	rows
 perspective-divide-dropped	transform-perspective-rotatey	src/plane.c	  out[6] = m[3];\n  out[7] = m[7];\n  out[8] = m[15];	  out[6] = 0;\n  out[7] = 0;\n  out[8] = 1;
 crossing-planes-drawn-uncut	transform-3d-intersect-cross	src/plane.c	    else if (s->piece_count + 1 > s->max_pieces) {	    else if (1) {
 plane-back-drawn	transform-3d-backface-perspective	src/lower.c	glaypaint__matrix_back_faces(pl->ms)) {	0) {

@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-skip-ink-thick</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-skip-ink-property">
+<meta name="assert" content="The distance a line leaves free on either side of a glyph grows with the line's thickness to 13 device pixels and no further.">
+<meta name="pixel-viewport" content="400 240">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; font: 60px/1 Lato; color: transparent; text-decoration: underline #06c; }
+</style>
+<div style="left:10px;top:0;text-decoration-thickness:5px">HgH</div>
+<div style="left:200px;top:0;text-decoration-thickness:7px">HgH</div>
+<div style="left:10px;top:80px;text-decoration-thickness:10px">HgH</div>
+<div style="left:200px;top:80px;text-decoration-thickness:13px">HgH</div>
+<div style="left:10px;top:160px;text-decoration-thickness:14px">HgH</div>
+<div style="left:200px;top:160px;text-decoration-thickness:25px">HgH</div>

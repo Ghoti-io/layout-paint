@@ -465,7 +465,7 @@ and overline) or over them (line-through). Layout says which stretches of a line
   lengths and stretch the gaps to end a stretch on a mark; `wavy` is the stroke of a sine whose period and swing grow with
   the thickness, clipped to each stretch.
 * **Skipping ink.** Under `auto` or `all`, an underline or overline stays clear of the outline of every glyph of the run, by
-  a clearance of the thickness (one pixel at least) on each side. The outlines are flattened and the band is cut by the
+  a clearance of the thickness (one device pixel at least, 13 at most) on each side, and its pieces end on whole device pixels. The outlines are flattened and the band is cut by the
   ink in the band and along its sample rows. A line-through is never interrupted.
 * **Insets, skipped spaces and skipped elements.** `text-decoration-inset` moves the start of the line in at the first
   fragment of the decorating box and its end at the last (out, where negative; one value is both ends; a percentage is of
