@@ -937,6 +937,11 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. The score has no threshold and is not a gate. It compares the
 painter with itself over two ways of writing one picture: a pass is not a comparison with a browser.
 
+A print reftest (`-print` before the extension, or under a directory `print`) and its reference are laid out on pages instead, 480 by
+288 px with 48 px margins unless their `@page` rules say otherwise, and compared page by page; `reftest-pages` limits the pages. The
+renderer refuses a print until layout lays pages out, so each is counted under `refused-layout`. `make check-wpt-runner`, part of
+`make test`, plants wrong pictures, pages and page counts and fails unless each is found.
+
 `make wpt-score WPT_PAGES='css/css-grid css/css-flexbox/x.html'` runs only those tests or directories: the run says that it
 is partial and writes `wpt-results-partial.tsv`, and its figures are not the score.
 

@@ -229,7 +229,7 @@ TESTFLAGS := `PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs --cfla
 #
 # coverage clears this: --coverage links the gcov runtime, whose mangle_path
 # check-symbols is right to reject in a shipping library.
-TEST_GATES ?= check-symbols check-aliasing check-stamps check-fp-contract check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-refusals pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
+TEST_GATES ?= check-symbols check-aliasing check-stamps check-fp-contract check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-wpt-runner check-refusals pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
 
 VALGRIND_FLAGS := --leak-check=full --show-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=1
 
@@ -885,11 +885,14 @@ WPT_ROOT ?= third_party/wpt
 WPT_PAGES ?=
 WPT_RESULTS = $(BUILD_DIR)/wpt-results$(if $(WPT_PAGES),-partial).tsv
 
+check-wpt-runner: ## Prove the reftest runner finds planted wrong pictures, pages and page counts
+	@python3 -B tools/wpt/wpt.py --selftest
+
 wpt-score: $(PIXEL_RENDER) check-fonts ## Score the painter on the web-platform-tests reftests (tools/wpt/fetch.sh first)
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -B tools/wpt/wpt.py --render $(PIXEL_RENDER) --fonts $(FONTS_DIR) \
 		--root $(WPT_ROOT) --out $(WPT_RESULTS) $(WPT_PAGES)
 
-.PHONY: wpt-score
+.PHONY: wpt-score check-wpt-runner
 
 .PHONY: force-flags
 

@@ -21,6 +21,14 @@ rendered by the harness's renderer at 800 by 600 and compared pixel for pixel (w
 score and sets no threshold. A test that cannot be run here stays in the denominator, under its cause.
 
     wpt.py --render PROGRAM --fonts DIR [--root third_party/wpt] [--out FILE] [--jobs N] [PATH...]
+    wpt.py --selftest
+
+A print reftest (`-print` before the first dot of the name, as in `-print.tentative.html`, or under a directory `print`) and
+its reference are printed instead: on pages of 5 by 3 inches with margins of half an inch, which the page's own @page rules
+may change, and compared page by page, each with the test's `fuzzy` allowance. Another number of pages is a difference. `reftest-pages` limits the pages compared.
+
+--selftest runs the comparison on pages of its own with a renderer that draws what they say, and fails unless each planted
+wrong picture, page and count is found, and each right one passes.
 
 Two rulings give a failing test the cause that is not the painter's or layout's: an XHTML test whose markup has a self-closing
 element that is not void (`<div/>`), which this harness parses as HTML and so nests (`xhtml-as-html`); and the tests of
@@ -31,6 +39,7 @@ import collections
 import concurrent.futures
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -74,6 +83,29 @@ def fuzzy(text):
     return 0, 0
 
 
+def is_print(path):
+    return re.search(r"-print\.[^/]*$|(^|/)print/", path) is not None
+
+
+def compared_pages(text, count, href=None):
+    """The indexes of the `count` pages of the test (or, with `href`, of that reference) that `reftest-pages` has compared."""
+    for tag in META.findall(text):
+        a = attributes(tag)
+        if a.get("name") != "reftest-pages":
+            continue
+        key, colon, ranges = a.get("content", "").rpartition(":")
+        if (key if colon else None) != href:
+            continue
+        chosen = set()
+        for part in ranges.split(","):
+            first, dash, last = part.strip().partition("-")
+            first = int(first) if first.strip() else 1
+            last = (int(last) if last.strip() else count) if dash else first
+            chosen.update(range(first - 1, min(last, count)))
+        return sorted(chosen)
+    return list(range(count))
+
+
 def discover(root, paths):
     for top in paths:
         full = os.path.join(root, top)
@@ -91,15 +123,34 @@ def not_runnable(path, text):
     """Why a page cannot be run here at all, or None."""
     if "reftest-wait" in text or re.search(r"<(?:\w+:)?script\b", text, re.I):
         return "script"
-    if re.search(r"-print\.|/print/", path):
-        return "print"
     return None
 
 
-def render(args, path, out):
-    """(None, picture) or (cause, detail)."""
+HEADER = re.compile(rb"P7\nWIDTH (\d+)\nHEIGHT (\d+)\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n")
+
+
+def pictures(data):
+    """[(width, height, pixels)] of a file of PAM pictures, one after the other: one for a screen, one a page for a print."""
+    out, at = [], 0
+    while at < len(data):
+        head = HEADER.match(data, at)
+        if not head:
+            raise ValueError("the renderer wrote something that is no picture at byte %d" % at)
+        width, height = int(head.group(1)), int(head.group(2))
+        at = head.end() + width * height * 4
+        if at > len(data):
+            raise ValueError("the renderer wrote a picture cut short")
+        out.append((width, height, data[head.end():at]))
+    if not out:
+        raise ValueError("the renderer wrote no picture")
+    return out
+
+
+def render(args, path, out, printed):
+    """(None, [picture]) or (cause, detail)."""
     env = dict(os.environ, GLAYPAINT_WPT_ROOT=args.root)
-    command = [args.render, "tools/fonts/FONTS", args.fonts, path, "800", "600", "1", out, "none"]
+    command = [args.render, "tools/fonts/FONTS", args.fonts, path]
+    command += ["480", "288", "1", out, "none", "none", "print"] if printed else ["800", "600", "1", out, "none"]
     try:
         done = subprocess.run(command, env=env, capture_output=True, timeout=60)
     except subprocess.TimeoutExpired:
@@ -107,8 +158,7 @@ def render(args, path, out):
     errors = done.stderr.decode("utf-8", "replace")
     if done.returncode == 0:
         with open(out, "rb") as handle:
-            data = handle.read()
-        return None, data[data.index(b"ENDHDR\n") + 7:]
+            return None, pictures(handle.read())
     if done.returncode < 0:
         return "crash", "signal %d" % -done.returncode
     refused = re.findall(r"^refused: (\S+) \(owner ([^)]*)\)", errors, re.M)
@@ -125,13 +175,13 @@ def render(args, path, out):
 
 
 def difference(a, b):
-    """(largest channel difference, differing pixels) of two pictures of one size."""
+    """(largest channel difference, differing pixels) of two pictures; of two sizes, every pixel of the larger."""
     if a == b:
         return 0, 0
-    if len(a) != len(b):
-        return 255, max(len(a), len(b)) // 4
+    if a[:2] != b[:2]:
+        return 255, max(len(a[2]), len(b[2])) // 4
+    row, a, b = a[0] * 4, a[2], b[2]
     worst = count = 0
-    row = 3200
     for y in range(0, len(a), row):
         x, z = a[y:y + row], b[y:y + row]
         if x == z:
@@ -144,7 +194,21 @@ def difference(a, b):
 
 
 def uniform(picture):
-    return picture == picture[:4] * (len(picture) // 4)
+    return picture[2] == picture[2][:4] * (len(picture[2]) // 4)
+
+
+def compare(test, reference, allowed):
+    """(whether they are the same picture, whether they match within the allowance, how they differ) for two lists of pages."""
+    if len(test) != len(reference):
+        return False, False, "%d pages, not %d" % (len(test), len(reference))
+    same, close, detail = True, True, ""
+    for n, (a, b) in enumerate(zip(test, reference)):
+        worst, count = difference(a, b)
+        same = same and not count
+        if count and (worst > allowed[0] or count > allowed[1]):
+            close = False
+            detail = detail or "%d pixels differ, by up to %d%s" % (count, worst, ", on page %d compared" % (n + 1) if len(test) > 1 else "")
+    return same, close, detail
 
 
 VOID = "area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr"
@@ -191,32 +255,39 @@ def run_test(args, path, tmp):
     if cause:
         return path, cause, ""
     stem = os.path.join(tmp, re.sub(r"\W", "_", path)[-200:])
-    cause, test = render(args, os.path.join(args.root, path), stem + ".test.pam")
+    printed = is_print(path)
+    cause, test = render(args, os.path.join(args.root, path), stem + ".test.pam", printed)
     if cause:
         return path, cause, test
+    if printed:
+        test = [test[i] for i in compared_pages(text, len(test))]
+        if not test:
+            return path, "fail", "none of the pages to compare is there"
     allowed = fuzzy(text)
     matched, detail, any_match, blank = False, "", False, False
     for n, (relation, href) in enumerate(references(text)):
-        href = href.split("#")[0].split("?")[0]
+        named, href = href, href.split("#")[0].split("?")[0]
         ref = os.path.join(args.root, href.lstrip("/")) if href.startswith("/") else os.path.join(args.root, os.path.dirname(path), href)
         if not os.path.isfile(ref):
             return path, "no-reference", href
         cause = not_runnable(ref, read(ref))
         if cause:
             return path, cause, "reference"
-        cause, picture = render(args, ref, "%s.%d.pam" % (stem, n))
+        cause, picture = render(args, ref, "%s.%d.pam" % (stem, n), printed)
         if cause:
             return path, cause, "reference: %s" % picture
-        worst, count = difference(test, picture)
+        if printed:
+            picture = [picture[i] for i in compared_pages(text, len(picture), named)]
+        same, close, how = compare(test, picture, allowed)
         if relation == "mismatch":
-            if not count:
+            if same:
                 return path, "fail", "equals its mismatch reference"
             continue
         any_match = True
-        if worst <= allowed[0] and count <= allowed[1] or not count:
-            matched, blank = True, uniform(picture)
+        if close:
+            matched, blank = True, all(uniform(p) for p in picture)
         else:
-            detail = "%d pixels differ, by up to %d (%s)" % (count, worst, href)
+            detail = "%s (%s)" % (how, href)
     for name in os.listdir(tmp):
         if name.startswith(os.path.basename(stem) + "."):
             os.unlink(os.path.join(tmp, name))
@@ -225,15 +296,106 @@ def run_test(args, path, tmp):
     return path, "pass-blank" if blank else "pass", ""
 
 
+# The self-test's renderer: draws the pictures a page's `<!-- draw: ... -->` names, each WIDTHxHEIGHT:COLOR, or
+# WIDTHxHEIGHT:COLOR+X,Y:COLOR for one pixel of another color; `screen` and `print` before them say which is drawn, so a page
+# rendered the wrong way draws nothing.
+STUB = r'''#!%s
+import re, sys
+text = open(sys.argv[3]).read()
+how = "print" if sys.argv[10:] == ["print"] and sys.argv[4:6] == ["480", "288"] else "screen"
+draw = re.search("<!-- draw " + how + ": (.*?) -->", text)
+if not draw:
+    sys.stderr.write("the page draws no " + how + "\n")
+    sys.exit(2)
+with open(sys.argv[7], "wb") as out:
+    for one in draw.group(1).split():
+        w, h, color, x, y, other = re.fullmatch(r"(\d+)x(\d+):(\w{6})(?:\+(\d+),(\d+):(\w{6}))?", one).groups()
+        w, h = int(w), int(h)
+        pixels = bytearray((bytes.fromhex(color) + b"\xff") * (w * h))
+        if x:
+            at = (int(y) * w + int(x)) * 4
+            pixels[at:at + 3] = bytes.fromhex(other)
+        out.write(b"P7\nWIDTH %%d\nHEIGHT %%d\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n" %% (w, h) + bytes(pixels))
+'''
+TWO = "48x28:ffffff+1,1:0000ff 48x28:ffffff+2,2:0000ff"
+# (page, what it draws, its reference's drawing, more markup, the verdict)
+SELFTEST = [
+    ("same.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", "", "pass"),
+    ("blank.html", "screen: 80x60:ffffff", "screen: 80x60:ffffff", "", "pass-blank"),
+    ("one-pixel.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+4,3:ff0000", "", "fail"),
+    ("one-level.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:fe0000", "", "fail"),
+    ("fuzzy.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:fe0000", '<meta name="fuzzy" content="0-1;0-1">', "pass"),
+    ("size.html", "screen: 80x60:ffffff", "screen: 60x80:ffffff", "", "fail"),
+    ("two-print.html", "print: " + TWO, "print: " + TWO, "", "pass"),
+    ("second-page-print.html", "print: " + TWO, "print: 48x28:ffffff+1,1:0000ff 48x28:ffffff+2,3:0000ff", "", "fail"),
+    ("lost-page-print.html", "print: " + TWO, "print: 48x28:ffffff+1,1:0000ff", "", "fail"),
+    ("swapped-print.html", "print: " + TWO, "print: " + " ".join(reversed(TWO.split())), "", "fail"),
+    ("page-size-print.html", "print: 48x28:ffffff", "print: 28x48:ffffff", "", "fail"),
+    ("fuzzy-print.html", "print: " + TWO, "print: 48x28:ffffff+1,1:0000fe 48x28:ffffff+2,2:0000fe", '<meta name="fuzzy" content="0-1;0-1">', "pass"),
+    ("range-print.html", "print: " + TWO, "print: 48x28:ffffff+2,2:0000ff", '<meta name="reftest-pages" content="2">', "pass"),
+    ("other-range-print.html", "print: " + TWO, "print: 48x28:ffffff+2,2:0000ff", '<meta name="reftest-pages" content="-1">', "fail"),
+    ("ranges-print.html", "print: " + TWO, "print: 48x28:ff0000 48x28:ffffff+2,2:0000ff",
+     '<meta name="reftest-pages" content="2-"><meta name="reftest-pages" content="ranges-print-ref.html:2">', "pass"),
+    ("no-such-page-print.html", "print: " + TWO, "print: " + TWO, '<meta name="reftest-pages" content="3">', "fail"),
+    ("differs-print.html", "print: " + TWO, "print: 48x28:ffffff+1,1:0000ff", "mismatch", "pass"),
+    ("equals-print.html", "print: " + TWO, "print: " + TWO, "mismatch", "fail"),
+    ("print/by-directory.html", "print: " + TWO, "print: " + TWO, "", "pass"),
+    ("flagged-print.tentative.html", "print: " + TWO, "print: " + TWO, "", "pass"),
+    ("animated-print-none.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", "", "pass"),
+    ("not-print-001.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", "", "pass"),
+    ("undrawn.html", "print: " + TWO, "print: " + TWO, "", "error"),
+]
+
+
+def selftest():
+    with tempfile.TemporaryDirectory(prefix="wpt-selftest.") as tmp:
+        root, work = os.path.join(tmp, "root"), os.path.join(tmp, "work")
+        os.makedirs(os.path.join(root, "print"))
+        os.makedirs(work)
+        stub = os.path.join(tmp, "render")
+        with open(stub, "w", encoding="utf-8") as handle:
+            handle.write(STUB % sys.executable)
+        os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR)
+        for page, draws, reference, more, _ in SELFTEST:
+            stem, ext = os.path.splitext(page)
+            relation = "mismatch" if more == "mismatch" else "match"
+            with open(os.path.join(root, page), "w", encoding="utf-8") as handle:
+                handle.write('<link rel="%s" href="%s-ref%s">%s<!-- draw %s -->'
+                             % (relation, os.path.basename(stem), ext, "" if more == "mismatch" else more, draws))
+            with open(os.path.join(root, stem + "-ref" + ext), "w", encoding="utf-8") as handle:
+                handle.write("<!-- draw %s -->" % reference)
+        args = argparse.Namespace(render=stub, fonts=".", root=root)
+        found = [p for p in discover(root, ["."]) if references(read(os.path.join(root, p)))]
+        failures = []
+        if sorted(os.path.normpath(p) for p in found) != sorted(page for page, *_ in SELFTEST):
+            failures.append("the tests found are %s" % sorted(found))
+        for page, _, _, _, want in SELFTEST:
+            _, verdict, detail = run_test(args, page, work)
+            if verdict != want:
+                failures.append("%s: %s (%s), not %s" % (page, verdict, detail, want))
+    for why in failures:
+        print("wpt self-test: %s" % why, file=sys.stderr)
+    if failures:
+        sys.exit("wpt self-test: FAILED (%d)" % len(failures))
+    wrong = sum(1 for row in SELFTEST if not row[4].startswith("pass"))
+    print("wpt self-test: %d wrong results of screens and pages found, %d right ones passed" % (wrong, len(SELFTEST) - wrong))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--render", required=True)
-    parser.add_argument("--fonts", required=True)
+    parser.add_argument("--selftest", action="store_true")
+    parser.add_argument("--render")
+    parser.add_argument("--fonts")
     parser.add_argument("--root", default="third_party/wpt")
     parser.add_argument("--out")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     parser.add_argument("paths", nargs="*")
     args = parser.parse_args()
+    if args.selftest:
+        selftest()
+        return
+    if not args.render or not args.fonts:
+        parser.error("--render and --fonts are needed")
     args.root = os.path.abspath(args.root)
     want = read(os.path.join(HERE, "COMMIT")).strip()
     done = subprocess.run(["git", "-c", "safe.directory=*", "-C", args.root, "rev-parse", "HEAD"], capture_output=True, text=True)
