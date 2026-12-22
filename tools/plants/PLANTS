@@ -107,7 +107,7 @@ animation-of-the-root-not-given-to-the-canvas	image-animation-canvas-root	src/lo
 animation-paused-read-as-running	image-animation-paused	src/image.c	    return GLAYPAINT_ANIMATION_PAUSED;	    return GLAYPAINT_ANIMATION_RUNNING;
 animation-running-read-as-normal	image-animation-running	src/image.c	    return GLAYPAINT_ANIMATION_RUNNING;	    return GLAYPAINT_ANIMATION_NORMAL;
 animation-stopped-read-as-normal	image-animation-stopped-cover	src/image.c	    return GLAYPAINT_ANIMATION_STOPPED;	    return GLAYPAINT_ANIMATION_NORMAL;
-generated-image-asked-of-the-caller	content-url-before	src/layer.c	generated = glaypaint__generated_image(P, g->style, pseudo, content_image);	generated = content_image > 1000 ? glaypaint__generated_image(P, g->style, pseudo, content_image) : NULL;
+generated-image-asked-of-the-caller	content-url-before	src/layer.c	generated = glaypaint__generated_image(P, content_style, pseudo, content_image);	generated = content_image > 1000 ? glaypaint__generated_image(P, content_style, pseudo, content_image) : NULL;
 shadow-sigma-taken-as-radius	box-shadow-blur-large	src/shadow.c	return glaypaint__blur_filter(s->store, sigma * kx, sigma * ky, out);	return glaypaint__blur_filter(s->store, sigma * 2 * kx, sigma * 2 * ky, out);
 text-shadow-sigma-taken-as-radius	text-shadow-blur	src/text.c	glaypaint__blur_filter(t->h.store, sigma * kx, sigma * ky, &b->filter)	glaypaint__blur_filter(t->h.store, sigma * 2 * kx, sigma * 2 * ky, &b->filter)
 shadow-drawn-over-the-box	box-shadow-hidden-under-box	src/shadow.c	if ((r = clip_push(s, path, GSHGEOM_FILL_EVEN_ODD)) != GLAYPAINT_OK) {	if ((r = clip_push(s, path, GSHGEOM_FILL_NONZERO)) != GLAYPAINT_OK) {
