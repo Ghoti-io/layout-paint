@@ -294,6 +294,10 @@ bool glaypaint__read_axis(const GLAYPAINT_Tok * toks, size_t count, bool vertica
 /** The angle in degrees of a dimension or `0`; false for anything else. */
 bool glaypaint__read_angle_degrees(const GMARK_CSS_Value * v, double * deg);
 
+/** The same for an angle that is a direction or a turn: one past the range supported, infinite included, is a multiple of 360deg
+    (CSS Values 4, "Numeric Data Types"), and so 0. */
+bool glaypaint__read_turn_degrees(const GMARK_CSS_Value * v, double * deg);
+
 /** A parsed gradient: its function name is one of linear-gradient, radial-gradient, conic-gradient and their repeating forms. */
 GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
     const GMARK_CSS_Value * fn, GLAYPAINT_GradientSpec ** out, bool * refused);

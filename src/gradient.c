@@ -272,7 +272,7 @@ static bool read_legacy_config(const GLAYPAINT_Tok * toks, size_t n, size_t * at
     return true;
   }
   if (g->kind == GK_LINEAR) {
-    if (toks[0].v && glaypaint__read_angle_degrees(toks[0].v, &d)) {
+    if (toks[0].v && glaypaint__read_turn_degrees(toks[0].v, &d)) {
       g->angle = 90 - d;
       *at = 1;
       return true;
@@ -400,7 +400,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
         if (glaypaint__tok_is(t, "to")) {
           if (!read_corner_words(toks, n, &at, g)) bad = true;
         }
-        else if (t->v && glaypaint__read_angle_degrees(t->v, &d)) {
+        else if (t->v && glaypaint__read_turn_degrees(t->v, &d)) {
           g->angle = d;
           g->to_corner_or_side = false;
           at++;
@@ -410,7 +410,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
         }
       }
       else if (g->kind == GK_CONIC) {
-        if (glaypaint__tok_is(t, "from") && at + 1 < n && toks[at + 1].v && glaypaint__read_angle_degrees(toks[at + 1].v, &d)) {
+        if (glaypaint__tok_is(t, "from") && at + 1 < n && toks[at + 1].v && glaypaint__read_turn_degrees(toks[at + 1].v, &d)) {
           g->from = d;
           at += 2;
         }

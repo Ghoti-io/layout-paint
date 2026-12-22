@@ -1027,7 +1027,7 @@ static GLAYPAINT_Result shape_shape(Env * e, GSHGEOM_Path * path, GSHGEOM_Fill_R
           large = 0;
         }
         else if (eat(e, "rotate")) {
-          if (e->at >= e->n || !e->t[e->at].v || !glaypaint__read_angle_degrees(e->t[e->at].v, &phi)) {
+          if (e->at >= e->n || !e->t[e->at].v || !glaypaint__read_turn_degrees(e->t[e->at].v, &phi)) {
             e->bad = true;
             break;
           }

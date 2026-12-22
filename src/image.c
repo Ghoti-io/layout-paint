@@ -307,6 +307,17 @@ bool glaypaint__read_angle_degrees(const GMARK_CSS_Value * v, double * deg) {
   }
 }
 
+bool glaypaint__read_turn_degrees(const GMARK_CSS_Value * v, double * deg) {
+  const double range = 1.0e9; /* a double still holds a ten-millionth of a degree here */
+  if (!glaypaint__read_angle_degrees(v, deg)) {
+    return false;
+  }
+  if (!(*deg >= -range && *deg <= range)) {
+    *deg = 0; /* (a NaN, which a calculation makes zero, too) */
+  }
+  return true;
+}
+
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* <position>                                                                                                         */
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -663,7 +674,7 @@ static int read_orientation(const GLAYPAINT_Surface * s, const GMARK_CSS_Compute
       if (glaypaint__tok_is(&toks[i], "flip")) {
         flip = true;
       }
-      else if (toks[i].v && glaypaint__read_angle_degrees(toks[i].v, &d)) {
+      else if (toks[i].v && glaypaint__read_turn_degrees(toks[i].v, &d)) {
         deg = d;
       }
     }

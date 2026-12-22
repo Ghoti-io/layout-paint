@@ -26,6 +26,7 @@
  * - determinism: a page painted twice, in two stores, gives one list;
  * - repaint: a page changed and laid out again, painted by the same painter into the same store, gives the list a page built
  *   changed from the start gives, and not the list of before;
+ * - angles past the range: an infinite or enormous angle gives the list 0deg gives;
  * - limits: each field of GLAYPAINT_Limits, and the step limit of a filter list, holds at its bound: the smallest value a page
  *   passes with succeeds and one less is GLAYPAINT_ERR_LIMIT;
  * - allocation failure: the painter's allocations failed in turn (all of the first 400, then every 97th) are each GLAYPAINT_ERR_OOM, and nothing is left allocated.
@@ -205,6 +206,36 @@ static void determinism_and_repaint(void) {
   }
 }
 
+/* ---- angles past the range ---- */
+
+/* An angle past the range supported is a multiple of 360deg (CSS Values 4, "Numeric Data Types"): the page is the one of 0deg. */
+static void angles_past_the_range(void) {
+  static const char * const forms[] = {
+      "<div style=\"background:conic-gradient(from %s, red, blue)\"></div>",
+      "<div style=\"background:repeating-conic-gradient(from %s, red, blue 10%%)\"></div>",
+      "<div style=\"background:conic-gradient(in oklab from %s, red, blue)\"></div>",
+      "<div style=\"background:linear-gradient(%s, red, blue)\"></div>",
+      "<div style=\"clip-path:shape(from 0 0, arc to 40px 0 of 30px 20px rotate %s, line to 0 40px)\"></div>",
+  };
+  static const char * const past[] = {"calc(infinity * 1deg)", "calc(-infinity * 1deg)", "calc(NaN * 1deg)", "1e30deg", "-1e20turn"};
+  for (size_t i = 0; i < sizeof forms / sizeof forms[0]; i++) {
+    char html[1024];
+    uint64_t zero = 0, other = 0;
+    int at = snprintf(html, sizeof html, HEAD);
+    snprintf(html + at, sizeof html - (size_t)at, forms[i], "0deg");
+    CHECK(paint_once(html, NULL, NULL, &zero) == GLAYPAINT_OK, "angle form %zu at 0deg is not painted", i);
+    snprintf(html + at, sizeof html - (size_t)at, forms[i], "30deg");
+    CHECK(paint_once(html, NULL, NULL, &other) == GLAYPAINT_OK && other != zero, "angle form %zu does not read its angle", i);
+    for (size_t k = 0; k < sizeof past / sizeof past[0]; k++) {
+      uint64_t hash = 0;
+      GLAYPAINT_Result r;
+      snprintf(html + at, sizeof html - (size_t)at, forms[i], past[k]);
+      r = paint_once(html, NULL, NULL, &hash);
+      CHECK(r == GLAYPAINT_OK && hash == zero, "angle form %zu at %s: result %d, or not the list of 0deg", i, past[k], (int)r);
+    }
+  }
+}
+
 /* ---- limits ---- */
 
 typedef struct Bound {
@@ -365,6 +396,7 @@ int main(int argc, char ** argv) {
   g_fonts_dir = argv[2];
   load_fonts(argv[1], argv[2]);
   determinism_and_repaint();
+  angles_past_the_range();
   limits_hold();
   allocation_failure();
   unload_fonts();
