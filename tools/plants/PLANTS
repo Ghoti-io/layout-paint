@@ -66,7 +66,9 @@ local-layer-not-moved-by-the-offset	background-attachment-local-gradient-block	s
 local-layer-drawn-under-the-border	background-attachment-local-gradient-block	src/layer.c	  visible->r.x = g->scrollport[0];\n  visible->r.y = g->scrollport[1];\n  visible->r.w = g->scrollport[2];\n  visible->r.h = g->scrollport[3];\n	  visible->r = g->border.r;\n
 local-size-percent-of-the-scrollport	background-attachment-local-percent	src/scroll.c	  area[2] = aw;\n  area[3] = ah;\n	  area[2] = port[2];\n  area[3] = port[3];\n
 emphasis-mark-in-text-color	text-emphasis-marks	src/marks.c	emphasis ? style_color(t, style, t->p.emphasis_color, rgba, &ok) : glaypaint__text_fill(t, style, rgba, &ok);	glaypaint__text_fill(t, style, rgba, &ok);
-overflow-mark-at-line-start	text-overflow-marks	src/marks.c	      dx = m->pos;	      dx = 0.0;
+overflow-mark-at-line-start	text-overflow-marks	src/marks.c	const double dx = vertical ? across : m->pos,	const double dx = vertical ? across : 0.0,
+overflow-mark-on-its-own-baseline	marks-baseline	src/marks.c	ov.high.line ? line->line->baseline - ov.high.line->baseline : 0	ov.high.line ? 0.0 : 0
+overflow-mark-on-the-first-runs-baseline	marks-baseline	src/marks.c	ov.high.line ? line->line->baseline - ov.high.line->baseline : 0	ov.high.line ? line->line->runs[0].glyphs[0].pen_y - ov.high.line->baseline : 0
 hyphen-not-drawn	text-hyphen-marks	src/marks.c	    if (run.kind != GLAY_TEXT_RUN_HYPHEN && run.kind != GLAY_TEXT_RUN_TRUNCATION	    if (run.kind != GLAY_TEXT_RUN_TRUNCATION
 block-ellipsis-not-drawn	block-ellipsis-line-clamp	src/marks.c	 && run.kind != GLAY_TEXT_RUN_BLOCK_ELLIPSIS) {	 ) {
 inset-end-not-trimmed	text-decoration-inset	src/decor.c	    k1 = rtl ? hi - trim_s : hi - trim_e;	    k1 = hi;

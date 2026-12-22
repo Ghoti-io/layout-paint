@@ -168,9 +168,12 @@ static GLAYPAINT_Result draw_track(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
   return GLAYPAINT_OK;
 }
 
-/** One `text-overflow` mark: its line of its own, begun at `pos` along the block's line, on the line's baseline. */
+/**
+ * One `text-overflow` mark, or a copy of a leader's string: its line of its own, begun at `pos` along the block's line and moved by `across`
+ * over it, from its own baseline to the one it stands on.
+ */
 static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAY_TextOverflowMark * m,
-    const GLAY_TextRun * base, double tx, double ty, size_t node) {
+    bool vertical, double across, double tx, double ty, size_t node) {
   double rgba[4];
   bool ok;
   GLAYPAINT_Result r;
@@ -182,18 +185,9 @@ static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_C
   }
   for (size_t i = 0; i < m->line->run_count; i++) {
     const GLAYINLINE_LineRun * run = &m->line->runs[i];
-    double dx, dy;
+    const double dx = vertical ? across : m->pos, dy = vertical ? m->pos : across;
     if (!run->glyph_count) {
       continue;
-    }
-    if (base->vertical) {
-      /* The mark's column: along it from `pos`, across it on the line's baseline. */
-      dx = base->run->glyphs[0].pen_x - run->glyphs[0].pen_x;
-      dy = m->pos;
-    }
-    else {
-      dx = m->pos;
-      dy = base->run->glyphs[0].pen_y - run->glyphs[0].pen_y;
     }
     if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, true, true)) != GLAYPAINT_OK) {
       return r;
@@ -261,21 +255,9 @@ GLAYPAINT_Result glaypaint__marks_emphasis(GLAYPAINT_Text * t, const GLAY_PaintI
 
 GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty) {
   GLAYPAINT_Result r;
-  GLAY_TextRun base;
+  bool vertical = false;
   const GMARK_CSS_Computed_Style * block = NULL;
   const GMARK_CSS_Computed_Style * previous = NULL;
-  bool have_base = false;
-  /* A run with glyphs of the line's own text gives the baseline the marks stand on. */
-  for (size_t i = 0; i < line->run_count && !have_base; i++) {
-    GLAY_TextRun run;
-    if (!glay_text_run(item->fragment, i, &run)) {
-      return GLAYPAINT_ERR_INTERNAL;
-    }
-    if (run.box && run.run->glyph_count && run.kind == GLAY_TEXT_RUN_TEXT) {
-      base = run;
-      have_base = true;
-    }
-  }
   block = item->box ? block_style(t, item->box) : NULL;
   /* The runs that stand for no text of a box, and a leader's copies. */
   for (size_t i = 0; i < line->run_count; i++) {
@@ -286,29 +268,33 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     if (!glay_text_run(item->fragment, i, &run)) {
       return GLAYPAINT_ERR_INTERNAL;
     }
+    vertical = run.vertical;
     if (run.style && run.kind == GLAY_TEXT_RUN_TEXT) {
       previous = (const GMARK_CSS_Computed_Style *)run.style;
     }
     if (t->mask_on && run.box && !glaypaint__text_in_mask(t, run.box)) {
       continue;
     }
-    if (run.kind == GLAY_TEXT_RUN_LEADER && have_base) {
+    if (run.kind == GLAY_TEXT_RUN_LEADER) {
       /* The copies of a leader's string stand along the line from `leader_pos`, one advance apart. */
       const GLAYINLINE_Line * ll = NULL;
       const char * ltext = NULL;
       size_t llen = 0;
+      double across;
       GLAY_TextOverflowMark copy;
       style = run.style ? (const GMARK_CSS_Computed_Style *)run.style : block;
       if (!style || !run.run->leader_count || !glaypaint__text_visible(t, style) || !glay_text_leader(item->fragment, i, &ll, &ltext, &llen) || !ll ||
-          !ll->run_count || !(ll->extent > 0.0)) {
+          !run.run->glyph_count || !ll->run_count || !(ll->extent > 0.0)) {
         continue;
       }
       memset(&copy, 0, sizeof copy);
       copy.marked = true;
+      /* On the baseline of the box it is in, which its run stands on. */
+      across = (vertical ? run.run->glyphs[0].pen_x : run.run->glyphs[0].pen_y) - ll->baseline;
       copy.line = ll;
       for (size_t k = 0; k < run.run->leader_count; k++) {
         copy.pos = run.run->leader_pos + (double)k * ll->extent;
-        if ((r = draw_overflow_mark(t, style, &copy, &base, tx, ty, item->node)) != GLAYPAINT_OK) {
+        if ((r = draw_overflow_mark(t, style, &copy, vertical, across, tx, ty, item->node)) != GLAYPAINT_OK) {
           return r;
         }
       }
@@ -329,12 +315,13 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
       return r;
     }
   }
-  /* The marks of `text-overflow`. */
-  if (line->text_overflow && have_base) {
+  /* The marks of `text-overflow`, "baseline-aligned according to the block": on the line's baseline, wherever its text stands. */
+  if (line->text_overflow) {
     GLAY_TextOverflow ov;
     if (glay_text_overflow(item->fragment, &ov)) {
-      if ((r = draw_overflow_mark(t, block, &ov.low, &base, tx, ty, item->node)) != GLAYPAINT_OK ||
-          (r = draw_overflow_mark(t, block, &ov.high, &base, tx, ty, item->node)) != GLAYPAINT_OK) {
+      const double low = ov.low.line ? line->line->baseline - ov.low.line->baseline : 0, high = ov.high.line ? line->line->baseline - ov.high.line->baseline : 0;
+      if ((r = draw_overflow_mark(t, block, &ov.low, vertical, low, tx, ty, item->node)) != GLAYPAINT_OK ||
+          (r = draw_overflow_mark(t, block, &ov.high, vertical, high, tx, ty, item->node)) != GLAYPAINT_OK) {
         return r;
       }
     }

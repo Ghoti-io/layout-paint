@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>marks-baseline</title>
+<meta name="spec" content="css-overflow-4 §text-overflow">
+<meta name="assert" content="The ellipsis of text-overflow stands on the baseline of the line, in the block's font, where the text before it is raised or lowered and smaller, where a raised letter begins the line, after an inline block, and where a taller line height moves the baseline, left to right and right to left">
+<meta name="pixel-viewport" content="300 262">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; width: 140px; height: 40px; overflow: hidden; font: 24px/40px Lato; color: #000; white-space: nowrap; text-overflow: ellipsis; }
+.r { direction: rtl; unicode-bidi: bidi-override; }
+s { font-size: 15px; line-height: 14px; text-decoration: none; position: static; vertical-align: 12px; }
+.low s { vertical-align: -8px; }
+b { display: inline-block; width: 50px; height: 14px; background: #06c; }
+q { line-height: 52px; quotes: none; }
+</style>
+<div style="left:5px;top:5px"><s>MMMMMMMMMMMMMMM</s></div>
+<div class="low" style="left:5px;top:47px"><s>MMMMMMMMMMMMMMM</s></div>
+<div style="left:5px;top:89px"><s>M</s>MMMMMMMMMM</div>
+<div style="left:5px;top:131px"><b></b><s>MMMMMMMMMMMM</s></div>
+<div style="left:5px;top:173px"><b></b><b></b>MMMM</div>
+<div class="r" style="left:155px;top:5px"><s>MMMMMMMMMMMMMMM</s></div>
+<div class="r low" style="left:155px;top:47px"><s>MMMMMMMMMMMMMMM</s></div>
+<div class="r" style="left:155px;top:89px"><s>M</s>MMMMMMMMMM</div>
+<div class="r" style="left:155px;top:131px"><b></b><s>MMMMMMMMMMMM</s></div>
+<div class="r" style="left:155px;top:173px"><b></b><b></b>MMMM</div>
+<div style="left:5px;top:215px"><q>M</q>MMMMMMMM</div>
+<div class="r" style="left:155px;top:215px"><q>M</q>MMMMMMMM</div>
