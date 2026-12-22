@@ -21,6 +21,8 @@
 #   no-history        the test wants a link of an empty href matched by :visited, and the harness has no history
 #   proportional-monospace  the reference relies on every letter of `monospace` being as wide as the next, and the harness's font for it
 #                     is proportional; in a font of equal advances the pair is identical
+#   browsers-split    the pinned browsers disagree, the test follows one of them, and layout does what the specification says, or what its
+#                     words favor
 #   wpt-wrong         the page is at fault: both pinned browsers draw it as layout does, or the page's own text does not agree
 #   safe-outer-containing-block  a tentative test of a question the pinned text answers the other way
 #   column-baseline-fallback  which edge a baseline falls back to in a vertical column, which the pinned browsers split on
@@ -141,3 +143,6 @@ mathml/relations/html5-tree/link-color-001.html	needs-markup	the `href` of a Mat
 mathml/relations/html5-tree/required-extensions-2.html	owed	as integration-point-1, in an SVG `switch`
 mathml/relations/text-and-math/mi-automatic-italic-with-default-font.html	default-font	both letters are drawn as missing glyphs
 mathml/relations/text-and-math/use-typo-metrics-1.html	page-font	lineheight5000-typolineheight2300.woff
+css/CSS2/floats/float-nowrap-7.html	browsers-split	wants a float in text that may not wrap below the line, as Firefox does; what is before its anchor leaves room, and CSS 2 9.5.1, rule 8 places it as high as possible, as Chromium does
+css/CSS2/floats/float-nowrap-8.html	browsers-split	wants a float in text that may not wrap below the line, as Firefox does; what is before its anchor leaves room, and CSS 2 9.5.1, rule 8 places it as high as possible, as Chromium does
+css/CSS2/floats/float-nowrap-9.html	browsers-split	wants a float in text that may not wrap below the line, as Firefox does; what is before its anchor leaves room, and CSS 2 9.5.1, rule 8 places it as high as possible, as Chromium does
