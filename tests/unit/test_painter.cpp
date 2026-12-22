@@ -11,7 +11,13 @@
 
 #include <ghoti.io/layout-paint/layout-paint.h>
 
+extern "C" { // read as C elsewhere
+#include "../../src/internal.h"
+}
+
 #include <cstring>
+#include <map>
+#include <string>
 
 namespace {
 
@@ -29,6 +35,25 @@ GLAYPAINT_Options options(const Registry & registry) {
 }
 
 } // namespace
+
+// Layout's kinds of paint items: each is drawn, or refused by the slice that draws it.
+TEST(Painter, EveryKindOfItemIsDrawnOrRefusedByItsSlice) {
+  std::map<int, std::string> later;
+  for (int k = GLAY_PAINT_CONTEXT_BEGIN; k <= GLAY_PAINT_LAST; k++) {
+    const char * feature = nullptr, * owner = nullptr;
+    if (glaypaint__later_item(static_cast<GLAY_PaintKind>(k), &feature, &owner)) {
+      later[k] = std::string(feature) + " (" + owner + ")";
+    }
+  }
+  const std::map<int, std::string> want = {
+      {GLAY_PAINT_TABLE_BORDERS, "border-collapse (7.PT2)"},
+      {GLAY_PAINT_FIRST_LINE, "the background of a ::first-line (7.PT3)"},
+      {GLAY_PAINT_FRAME_BORDERS, "the borders of frames (7.PT2)"},
+      {GLAY_PAINT_PAGE_MARKS, "marks (7.PT4)"},
+  };
+  EXPECT_EQ(later, want);
+  EXPECT_EQ(GLAY_PAINT_LAST, 15) << "a kind was added: draw it in the walk of the list, or refuse it by its slice";
+}
 
 TEST(Painter, DefaultOptionsNameTheirOwnSize) {
   GLAYPAINT_Options o = glaypaint_options_default();
