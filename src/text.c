@@ -1042,11 +1042,17 @@ GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem
   const char * text = NULL;
   size_t length = 0;
   double x, y;
+  const GMARK_CSS_Computed_Style * style;
   if (!item->fragment || !item->box || !glay_text_letter(item->fragment, &line, &text, &length) || !line ||
       !glay_text_letter_origin(item->fragment, &x, &y)) {
     return GLAYPAINT_OK;
   }
-  return glaypaint__marks_letter(t, (const GMARK_CSS_Computed_Style *)glay_box_style(item->box), line, glay_unit_to_px(item->rect.x) + x,
+  /* It is on its block's first formatted line and on no other, so where a ::first-line styles that line it is drawn in its style there,
+     which inherits from the ::first-line (CSS Pseudo 4, 2.4). */
+  if (!(style = (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(item->box))) {
+    style = (const GMARK_CSS_Computed_Style *)glay_box_style(item->box);
+  }
+  return glaypaint__marks_letter(t, style, line, glay_unit_to_px(item->rect.x) + x,
       glay_unit_to_px(item->rect.y) + y, item->node);
 }
 

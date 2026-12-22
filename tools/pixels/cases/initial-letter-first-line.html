@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>initial-letter-first-line</title>
+<meta name="spec" content="css-pseudo-4 §first-line-inheritance">
+<meta name="assert" content="An initial letter is inside its block's ::first-line and inherits its color, where its own rule gives none (the first) or inherit (the second), and keeps the color its own rule gives (the third); the lines after the first are the block's. Firefox does not implement initial-letter and draws the letter at the size of the text, in the same colors.">
+<meta name="pixel-viewport" content="320 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; top: 10px; width: 90px; font: 20px/24px Ahem; color: #222; }
+div::first-line { color: #06c; }
+div::first-letter { initial-letter: 2; }
+#b { left: 110px; }
+#b::first-letter { color: inherit; }
+#c { left: 210px; }
+#c::first-letter { color: #c00; }
+#a { left: 10px; }
+</style>
+<div id="a">XX XX XX XX</div>
+<div id="b">XX XX XX XX</div>
+<div id="c">XX XX XX XX</div>

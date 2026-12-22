@@ -100,6 +100,7 @@ leader-copies-off-grid	leader-fill	src/marks.c	copy.pos = run.run->leader_pos + 
 initial-letter-lowered	initial-letter-sink	src/text.c	glay_unit_to_px(item->rect.y) + y, item->node);	glay_unit_to_px(item->rect.y) + y + 2.0, item->node);
 initial-letter-from-its-corner	initial-letter-lato	src/text.c	glay_unit_to_px(item->rect.x) + x,	glay_unit_to_px(item->rect.x),
 initial-letter-from-its-top	initial-letter-lato	src/text.c	glay_unit_to_px(item->rect.y) + y, item->node);	glay_unit_to_px(item->rect.y), item->node);
+initial-letter-outside-the-first-line	initial-letter-first-line	src/text.c	if (!(style = (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(item->box))) {	if (!(style = NULL)) {
 marker-image-not-resolved-from-the-style	list-style-image-url	src/image.c	    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;	    return image && glaypaint__is_keyword(image, "none") ? image : NULL;
 gradient-marker-has-no-object-size	list-style-image-gradient	src/layer.c	pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {	pic.kind == GLAYPAINT_PIC_NONE && box.r.w > 0 && box.r.h > 0) {
 marker-box-asked-as-the-element	list-style-image-inside	src/lower.c	node, (int)glay_box_pseudo(box),	node, 0,
