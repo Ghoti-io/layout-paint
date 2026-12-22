@@ -434,6 +434,11 @@ GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GS
   return from_scene(s);
 }
 
+/** Whether glyph `i` is not drawn: `text-overflow` hides it, or it is the glyph of a tab or a line's end in a face with no space. */
+static bool left_out(const TextGlyphs * g, size_t i) {
+  return (g->skip && g->skip[i]) || g->glyphs[i].glyph == GFNT_GLYPH_NONE;
+}
+
 /** A glyph's scale in both directions: the run's synthetic small capitals and its sub- and superscripts. A composition's is across only (combine_scale). */
 double glaypaint__text_glyph_scale(const TextGlyphs * g, const GLAYINLINE_PlacedGlyph * p) {
   double s = 1.0;
@@ -723,7 +728,7 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     TAff placed, turn, shear, narrow, m;
     double cs;
     /* The next glyph that is drawn, and the glyphs after it of the same scale. */
-    while (at < g->count && g->skip && g->skip[at]) {
+    while (at < g->count && left_out(g, at)) {
       at++;
     }
     if (at >= g->count) {
@@ -733,7 +738,7 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     scale = glaypaint__text_glyph_scale(g, &g->glyphs[first]);
     end = first;
     while (end < g->count) {
-      if (g->skip && g->skip[end]) {
+      if (left_out(g, end)) {
         end++;
         continue;
       }
@@ -756,7 +761,7 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     cs = g->combine_scale > 0 ? g->combine_scale : 1.0;
     for (size_t i = first; i < end; i++) {
       double px, py, lx, ly;
-      if (g->skip && g->skip[i]) {
+      if (left_out(g, i)) {
         continue;
       }
       px = (g->glyphs[i].x + g->x) * dpr - dx0;

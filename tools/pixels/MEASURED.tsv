@@ -988,6 +988,7 @@ text-fill-color	0	0	40000	0
 text-hyphen-marks	0	0	60000	0
 text-lato	44	608	40000	23
 text-overflow-marks	28	725	27000	18
+text-preserved-controls	36	92	48000	11
 text-relative-offset	0	0	40000	0
 text-rendering	221	1892	33800	63
 text-run-split-position	255	2368	35000	28

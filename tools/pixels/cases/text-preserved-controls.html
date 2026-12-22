@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-preserved-controls</title>
+<meta name="spec" content="css-text-3 §white-space-phase-2; css-text-3 §line-breaking">
+<meta name="assert" content="A preserved tab is room and a preserved line feed ends its line: neither is drawn, in a font with a space (Ahem, whose glyph for a missing character is a box) or in one without (Roboto Extremo).">
+<meta name="pixel-viewport" content="300 160">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: RobotoExtremo; src: url(/fonts/RobotoExtremo-VF.subset.ttf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; left: 10px; tab-size: 40px; color: #222; }
+#a { top: 10px; font: 20px/20px Ahem; white-space: pre; }
+#b { top: 60px; font: 20px/20px Ahem; white-space: pre-line; }
+#c { top: 100px; font: 20px/20px RobotoExtremo; white-space: pre; }
+</style>
+<div id=a>X&#9;X
+XX</div><div id=b>X &#9;
+X</div><div id=c>x
+x
+</div>
