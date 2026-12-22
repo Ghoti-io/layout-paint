@@ -161,16 +161,15 @@ endif
 PKG_CONFIG_LOOKUP_PATH := $(if $(PKG_CONFIG_PATH_ENV),$(PKG_CONFIG_PATH_ENV):)$(PC_INSTALL_PATH)
 
 CXX := g++
-# A 32-bit x86 host computes a double in SSE, not in the x87 stack, whose 80-bit registers round a
+CC := cc
+# On 32-bit x86 a double is computed in SSE, not in the x87 stack, whose 80-bit registers round a
 # sum twice; tools/check-no-x87.sh fails when an object holds an x87 instruction.
-ifneq ($(filter i386 i486 i586 i686,$(shell uname -m)),)
-ARCH_FP_FLAGS := -msse2 -mfpmath=sse
-else
-ARCH_FP_FLAGS :=
-endif
+# The compiler is asked what it builds for, not the machine it runs on: a cross
+# compiler and `CC="gcc -m32"` on a 64-bit host need the flags too
+# (tools/check-arch-flags.sh).
+ARCH_FP_FLAGS := $(if $(shell $(CC) $(EXTRA_CFLAGS) -dM -E -x c /dev/null 2>/dev/null | grep -w __i386__),-msse2 -mfpmath=sse)
 
 CXXFLAGS := -pedantic-errors -Wall -Wextra -Werror -Wno-error=unused-function -Wfatal-errors -std=c++20 -ffp-contract=off -O1 -g $(ARCH_FP_FLAGS) $(EXTRA_CXXFLAGS)
-CC := cc
 # -Wstrict-aliasing=1 and -fstrict-aliasing, named rather than inherited.
 # -Wall sets the aliasing warning to level 3, which is silent on the probe
 # check-aliasing compiles. An explicit level beats -Wall from either side.
@@ -229,7 +228,7 @@ TESTFLAGS := `PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs --cfla
 #
 # coverage clears this: --coverage links the gcov runtime, whose mangle_path
 # check-symbols is right to reject in a shipping library.
-TEST_GATES ?= check-symbols check-aliasing check-stamps check-fp-contract check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-wpt-runner check-refusals pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
+TEST_GATES ?= check-symbols check-aliasing check-stamps check-arch-flags check-fp-contract check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-wpt-runner check-refusals pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
 
 VALGRIND_FLAGS := --leak-check=full --show-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=1
 
@@ -405,6 +404,13 @@ check-gates: ## Prove each gate fails on its planted violation and passes its co
 
 check-fp-contract: ## Fail if a compile-flag set lacks -ffp-contract=off (a fused multiply-add changes bits)
 	@tools/check-fp-contract.sh
+
+.PHONY: check-arch-flags print-arch-fp-flags
+print-arch-fp-flags:
+	@echo '$(ARCH_FP_FLAGS)'
+
+check-arch-flags: ## Fail unless the SSE flags follow the compiler's target, not the build machine
+	@CC='$(CC)' EXTRA_CFLAGS='$(EXTRA_CFLAGS)' MAKE='$(MAKE_COMMAND)' tools/check-arch-flags.sh
 
 check-libm: $(APP_DIR)/$(TARGET) $(APP_DIR)/$(STATIC_TARGET) ## Fail if any libm function is referenced or defined
 	@tools/check-libm.sh $(APP_DIR)/$(TARGET) $(APP_DIR)/$(STATIC_TARGET)
