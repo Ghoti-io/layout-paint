@@ -710,6 +710,7 @@ mask-webkit-aliases	2	3270	26000	3
 mask-with-clip-path-opacity	47	4440	20000	5
 math-fraction-bars	255	1472	16500	-
 math-fraction-bars-dpr	255	3240	37125	-
+math-fraction-bars-font	255	48	58500	500
 math-fraction-clip-text	128	20	14000	-
 math-fraction-color	255	200	17600	504
 math-fraction-transform	31	188	20000	9

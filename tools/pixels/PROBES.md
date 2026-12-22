@@ -926,6 +926,8 @@ which is drawn; the cases name a color. Where the first border is missing Chromi
   middle of the pixel after it where the thickness covers an odd number of pixels from there, and then each edge to the nearest; at
   least one pixel is drawn. 72 of 72 bars read from its pictures (six thicknesses, offsets of quarters of a pixel, ratios of 1, 1.5
   and 2) are so, and `math-fraction-bars` and `math-fraction-bars-dpr` are identical to its recordings.
+  So a bar 2.35 device pixels thick, as the font's is at 23px on a device of 1.5, is two pixels or three by where it falls
+  (`math-fraction-bars-font`), in Firefox too. A formula whose baseline is elsewhere by part of a pixel can have the other.
 * **Hinting.** Both browsers draw a sign from its unhinted outlines, also where they hint the text beside it: with hinted ones the
   parentheses of `math-operator-color` differed from Chromium by up to 202 levels, with unhinted ones by up to 79.
 * **The radical.** The text puts the ascent of the surd at the line-over edge of the overbar, so that their tops are one line. Firefox
