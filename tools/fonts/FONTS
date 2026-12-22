@@ -26,3 +26,5 @@ samples-untouchedsvg.ttf	SamplesSvg	ab86aec653bdd9d412e2d6670ba9485fd56a4e89dcd3
 CanvasTest-ascent256.ttf	CanvasTestAscent256	38fc9063def3c271324ba72625436aa3484849483592c656e2a37c9c64217cc5	wpt:fonts/CanvasTest-ascent256.ttf	3-Clause BSD (wpt LICENSE.md)
 # A math font: radical signs of every construction, and italic letters.
 STIXTwoMath-Regular.otf	STIXTwoMath	3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c	https://raw.githubusercontent.com/stipub/stixfonts/744a22a4dd626cd14d75728aef34fc8ad7c85db0/fonts/static_otf/STIXTwoMath-Regular.otf	SIL Open Font License 1.1 (OFL.txt of the same commit: The STIX Fonts Project Authors)
+# A face whose glyphs are all of one width, and the one many systems have for `monospace`: it stands for that in web-platform-tests pages (tools/pixels/page.h).
+DejaVuSansMono.ttf	DejaVuSansMono	602ec86b8948cfcd956482fe64f94c36c867770149ef2f791d4613f443bcecb3	https://raw.githubusercontent.com/matplotlib/matplotlib/a254b687df97cda8c6affa37a1dfcf213f8e6c3a/lib/matplotlib/mpl-data/fonts/ttf/DejaVuSansMono.ttf	Bitstream Vera license, changes in the public domain (LICENSE_DEJAVU of the same directory)

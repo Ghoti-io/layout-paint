@@ -173,11 +173,11 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
 
 /** The fonts SVG text is drawn with: the pinned directory's faces. */
 static void rn_fonts(const char * directory) {
-  static const GFNT_FontAlias aliases[] = {{"serif", "Ahem"}, {"sans-serif", "Lato"}};
+  static const GFNT_FontAlias aliases[] = {{"serif", "Ahem"}, {"sans-serif", "Lato"}, {"monospace", "DejaVu Sans Mono"}};
   const char * dirs[1] = {directory};
   GFNT_Error error;
   memset(&error, 0, sizeof error);
-  if (gfnt_fontset_scan(dirs, 1, aliases, 2, NULL, &g_rn.set, &error) != GFNT_OK || gvec_fonts_new(g_rn.set, NULL, &g_rn.fonts) != GVEC_OK) {
+  if (gfnt_fontset_scan(dirs, 1, aliases, 3, NULL, &g_rn.set, &error) != GFNT_OK || gvec_fonts_new(g_rn.set, NULL, &g_rn.fonts) != GVEC_OK) {
     die("the fonts of SVG text", error.message);
   }
 }

@@ -303,6 +303,28 @@ static struct {
 static const GFNT_Face ** g_lists[MAX_LISTS];
 static size_t g_list_count;
 
+/** The pinned family that stands for the first of `names` a browser's system would have. `monospace` is no name of a font but one
+    sole criterion, "that all glyphs have the same fixed width" (CSS Fonts 4, "monospace"), by which pages count columns; so a face
+    that keeps it stands for that one and for the names a system answers with such a face, and Lato for every other. */
+static const char * stand_in(const char * const * names, size_t count) {
+  static const char * const fixed[] = {"monospace", "ui-monospace", "courier", "courier new"};
+  static const char * const other[] = {"serif", "sans-serif", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-rounded",
+      "math", "arial", "helvetica", "times", "times new roman", "georgia", "verdana"};
+  for (size_t i = 0; i < count; i++) {
+    for (size_t k = 0; k < sizeof fixed / sizeof fixed[0]; k++) {
+      if (strcasecmp(names[i], fixed[k]) == 0) {
+        return "DejaVuSansMono";
+      }
+    }
+    for (size_t k = 0; k < sizeof other / sizeof other[0]; k++) {
+      if (strcasecmp(names[i], other[k]) == 0) {
+        return "Lato";
+      }
+    }
+  }
+  return "Lato";
+}
+
 static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_FontMatch * out, GLAY_Error * error) {
   const GFNT_Face * found[MAX_FAMILIES];
   size_t n = 0;
@@ -323,9 +345,10 @@ static GLAY_Result match_pinned(void * user, const GFNT_FontQuery * query, GLAY_
     }
   }
   if (!n && g_wpt_root) {
-    /* A test names fonts a browser's system would have: the pinned Lato stands for them, in the test and its reference alike. */
+    /* A test names fonts a browser's system would have: a pinned face stands for them, in the test and its reference alike. */
+    const char * family = stand_in(query->families, query->family_count);
     for (size_t k = 0; k < g_font_count && !n; k++) {
-      if (strcmp(g_fonts[k].family, "Lato") == 0) {
+      if (strcmp(g_fonts[k].family, family) == 0) {
         found[n++] = g_fonts[k].face;
       }
     }
