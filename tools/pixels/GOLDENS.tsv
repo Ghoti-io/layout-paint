@@ -76,10 +76,10 @@ background-clip-image-radius	cac091860f074684	b616eaf083a44bd1
 background-clip-text	0887d1532db9bc48	caa8f0c7e5375455
 background-clip-text-border	03be398eb7bce927	68c1f22813c70e0d
 background-clip-text-canvas	6b43c26cec1605eb	7a9044a72c78a15d
-background-clip-text-decorations	ae85fd193074e712	6f6ebc5a79029085
+background-clip-text-decorations	98b7e5f7611c0971	5c73397bef1f10fd
 background-clip-text-descendant-opacity	c40776d1da1b4b2a	5d39df96d655bf85
 background-clip-text-descendant-transform	a594a7457a1d9501	f6bb7f6f5934c625
-background-clip-text-dpr2	fa439208bdddab3b	a1763172c690e905
+background-clip-text-dpr2	ac4c940bb003fe62	c81916254c6a51c5
 background-clip-text-floats	1ff33b4cfe6e9464	1ca5b89cf2ba4265
 background-clip-text-inline	f10f98f9de541fe1	df06cceb288e3de5
 background-clip-text-layer-list	1155770af26d1ee5	2f9774c5130a9955
@@ -198,7 +198,7 @@ border-dashed-one-side-ellipse	5f462d17b1dfdd5b	8b9ef7eb10ae344c
 border-dashed-part-round	1b4b20a08e650a40	6d4e9b24eae08dba
 border-dashed-percent-radius	061b1cdc9d740b4a	7fe6eac99371ab9b
 border-dashed-radius	59f0d3da79291ac3	6fc9ab3cf26b1404
-border-dashed-radius-within-width	cfaaff47ea86e072	8bf9ab4c97656368
+border-dashed-radius-within-width	cfaaff47ea86e072	66a2cb87bf68c349
 border-dashed-short	de2d251f9f4b9bd6	7b54b490d91b0a85
 border-dashed-thin	df03ca64211b2350	801fc55147ae51e5
 border-dashed-transform	f7d0f7eb49f66b8e	a74dc586b36ac301
@@ -391,6 +391,7 @@ clip-path-url	fc8e745cfee6cd4a	7bf805f63e87442d
 clip-rule-html	b63a933251a665af	ff6af3378846525d
 clip-sibling-containers	de5f055c4ee10b46	3523f44f29b075e5
 color-bitmap-cbdt	6a476207621ff806	254c7522db254325
+color-bitmap-no-picture	5acd33e40078a0ab	aeedce38b4a31622
 color-bitmap-sbix	dfff59ec5c585773	a46b264cd358a28a
 color-bitmap-stroke	6a476207621ff806	254c7522db254325
 color-custom-space	448526f366884833	3ed08c002b0154dd
@@ -585,6 +586,9 @@ float-line-clamp-ref	a3cd972f97569085	9d300d0a05958e07
 float-paint-context	c33c408ecc909964	21b374d72224a1ee
 float-paint-group	d4f467bfb907cd3d	899e0cd14fc93fb5
 float-paint-order	cd94abede4f2d7d4	76cd93603da3ae8d
+font-face-broken-file	887e7b1a21f2cd6c	5b4fdb3c67e6ee55
+font-face-missing-file	887e7b1a21f2cd6c	5b4fdb3c67e6ee55
+font-face-unicode-range	a0eb4a43769b3fc3	c1ed247da833c9e6
 font-palette-clip-text	e27ce0633d9f2110	e2eb04828e3da57d
 font-palette-dpr2	8f2e9bccffaf52e1	4b7d3777fd6ed325
 font-palette-inherit	2e1d4cca0a749725	7f1c74bca5b33925
@@ -1344,7 +1348,9 @@ text-decoration-relative	8ccb9fb713320ed5	9090b9ea6d0f2bed
 text-decoration-sideways-wavy	ecaad2f16044b688	078ea23fcd54f657
 text-decoration-size-sweep	4085c65bfa87e1db	62d459f6e19d8d98
 text-decoration-skip-box	1df565d653a4a39c	95d4cc4df3adc005
-text-decoration-skip-ink	9c8562cd2efc1406	9c040d73bd204168
+text-decoration-skip-ink	87fd78cbe205661c	009dccd3c3143da8
+text-decoration-skip-ink-thick	feb960b532529b3d	b8a887db5e052131
+text-decoration-skip-ink-thick-dpr2	3e5e89666a316190	cb654626e0156edb
 text-decoration-skip-self	57bbd6b45e3fc63d	f5eccfd57700f785
 text-decoration-skip-self-ref	b053652662ecd857	f5eccfd57700f785
 text-decoration-skip-spaces	548d24be61aaa58c	486dccfd43f232a5
