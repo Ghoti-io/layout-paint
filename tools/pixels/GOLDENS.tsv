@@ -347,9 +347,9 @@ clip-path-transform	3f00e202ccc409a9	76a8955aa2c937d5
 clip-path-url	fc8e745cfee6cd4a	7bf805f63e87442d
 clip-rule-html	cf9c3436e6a4dc8c	ff6af3378846525d
 clip-sibling-containers	de5f055c4ee10b46	3523f44f29b075e5
-color-bitmap-cbdt	edfc6d8d87ca4555	b48d2ea3417f44e5
-color-bitmap-sbix	af7da5cdda8e3e17	58f4ab04dd6f6d4a
-color-bitmap-stroke	edfc6d8d87ca4555	b48d2ea3417f44e5
+color-bitmap-cbdt	6a476207621ff806	254c7522db254325
+color-bitmap-sbix	dfff59ec5c585773	a46b264cd358a28a
+color-bitmap-stroke	6a476207621ff806	254c7522db254325
 color-custom-space	448526f366884833	3ed08c002b0154dd
 color-custom-space-reference	3105a27fc76acec5	3ed08c002b0154dd
 color-device-cmyk	2ce26d554fd00af7	fbcc8ee883a1e645
@@ -368,7 +368,7 @@ color-predefined-xyz	c77448d5f3b02a44	164bebf1e32c72a5
 color-rec2020	749ad41ff906adfa	4ea260fe204e58a5
 color-rec2020-ref	749ad41ff906adfa	4ea260fe204e58a5
 color-relative	3b59116c797439dd	961892275c910aa5
-color-svg-glyph	a593c761ec72eedf	85c81b3748db17e8
+color-svg-glyph	0859dc25d081ec19	11913eaeb5c288e8
 color-system-canvas	052cd234512ba240	5a298cc3ffe262a5
 color-target-p3	e2d232d88cdeb996	29a8a16f3a5015bd
 color-target-p3-ref	6abfc745787d6199	29a8a16f3a5015bd
@@ -1348,7 +1348,7 @@ transform-snapped-box-ref	f398a992c3c6e717	ef6102c6052a1695
 transform-text-ahem	12f805e02b918982	01cef47a140ec83f
 transform-text-decoration	4f0038b2336cc4f4	728576463a57f4bb
 transform-text-fraction	88e91b5707baa8a9	78393c500635dd45
-transform-text-lato	3d2d9902c964df94	7cf5fb1857c2d1de
+transform-text-lato	26c0bc3f4bded53a	92757868190d369e
 transform-translate	943b346b501d81b5	e8f72253d409e0e5
 transform-translate-fraction	b67b668c52782827	fb0482724a1ffb94
 transform-translate-percent	1378640e9bfecd20	a87ba541af999125
