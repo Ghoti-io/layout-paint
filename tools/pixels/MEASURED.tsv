@@ -960,6 +960,12 @@ text-decoration-color-alpha	83	40	28000	4
 text-decoration-double	255	720	28000	-
 text-decoration-dpr2	255	4160	57600	-
 text-decoration-first-line	255	240	28000	-
+text-decoration-fractions	255	6936	124200	-
+text-decoration-fractions-dashed	255	1914	124200	-
+text-decoration-fractions-dashed-dpr15	255	3138	279450	-
+text-decoration-fractions-dashed-dpr2	255	10344	496800	-
+text-decoration-fractions-dpr15	255	11226	279450	-
+text-decoration-fractions-dpr2	255	18473	496800	-
 text-decoration-inset	0	0	26000	0
 text-decoration-inset-box-ref	0	0	50400	0
 text-decoration-inset-forms-ref	0	0	26000	0
@@ -984,6 +990,7 @@ text-decoration-vertical-position	255	2560	72800	-
 text-decoration-vertical-skip-ink	255	872	32000	-
 text-decoration-vertical-styles	255	4070	72800	-
 text-decoration-vertical-wavy	255	14738	176800	-
+text-decoration-wavy-lines	255	8372	100800	-
 text-emphasis-mark-snapping	138	744	36000	29
 text-emphasis-marks	0	0	108000	0
 text-emphasis-over-text	255	1800	36000	-

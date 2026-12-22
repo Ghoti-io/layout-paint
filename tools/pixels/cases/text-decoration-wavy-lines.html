@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-wavy-lines</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-line-property">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-decoration-style-property">
+<meta name="assert" content="A wavy underline, overline and line-through of a row: the wave of an overline and of a line-through lies further over the text than an underline's lies from its line.">
+<meta name="pixel-viewport" content="560 180">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+div { position: absolute; font: 40px/60px Ahem; text-decoration: wavy #cc0000; text-decoration-skip-ink: none; }
+</style>
+<div style="left:10px;top:0px;text-decoration-line:underline;text-decoration-thickness:1px">XXXX</div>
+<div style="left:190px;top:0px;text-decoration-line:overline;text-decoration-thickness:1px">XXXX</div>
+<div style="left:370px;top:0px;text-decoration-line:line-through;text-decoration-thickness:1px">XXXX</div>
+<div style="left:10px;top:60px;text-decoration-line:underline;text-decoration-thickness:2.3px">XXXX</div>
+<div style="left:190px;top:60px;text-decoration-line:overline;text-decoration-thickness:2.3px">XXXX</div>
+<div style="left:370px;top:60px;text-decoration-line:line-through;text-decoration-thickness:2.3px">XXXX</div>
+<div style="left:10px;top:120px;text-decoration-line:underline;text-decoration-thickness:4px">XXXX</div>
+<div style="left:190px;top:120px;text-decoration-line:overline;text-decoration-thickness:4px">XXXX</div>
+<div style="left:370px;top:120px;text-decoration-line:line-through;text-decoration-thickness:4px">XXXX</div>

@@ -36,8 +36,9 @@
  *   overline   its bottom edge on the top of the ascent.
  *   through    its middle a third of the ascent above the baseline.
  *
- * A line is drawn as whole device pixel rows, its top edge rounded and its height the thickness rounded (for an `auto`
- * thickness, truncated). Along the line the edges are rounded too.
+ * A line is drawn as whole device pixel rows, its top edge rounded and its height the thickness in whole rows: a length is rounded,
+ * and the line is placed by the rounded one; an `auto` thickness and a font's are truncated, and the line is placed by them as they
+ * were. Along the line the edges are rounded too.
  */
 
 #include <ghoti.io/layout-paint/macros.h>
@@ -261,10 +262,10 @@ static GSHGEOM_Result add_disc(GSHGEOM_Path * path, const Frame * f, double u, d
   return gshgeom_path_close(path);
 }
 
-/** One whole-row line over [u0, u1) in device px, its top row `row` and `rows` tall, in the style, into `path`: of its dots or dashes,
-    those whose middle is in [w0, w1), so that a line drawn a run at a time is the one line of its decorating box. */
+/** One line over [u0, u1) in device px, its top edge `row` and `thick` tall, in the style, into `path`, the lengths along it those of a line
+    of `rows` whole rows: of its dots or dashes, those whose middle is in [w0, w1), so that a line drawn a run at a time is the one line of its decorating box. */
 static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0, double u1, double w0, double w1, double row, double rows,
-    DecorStyle style) {
+    double thick, DecorStyle style) {
   double len = u1 - u0;
   double dash, gap;
   long n;
@@ -278,7 +279,7 @@ static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0
       if ((u + e) / 2 < w0 || (u + e) / 2 >= w1) {
         continue;
       }
-      GSHGEOM_Result r = fr_rect(path, f, u, row, e - u, rows);
+      GSHGEOM_Result r = fr_rect(path, f, u, row, e - u, thick);
       if (r != GSHGEOM_OK) {
         return r;
       }
@@ -295,7 +296,7 @@ static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0
   /* The nearest whole number of dashes to the line, the gaps stretched or shrunk to make the ends meet the line's. */
   n = (long)((len + gap) / (dash + gap) + 0.5);
   if (n < 2) {
-    return style == DECOR_DOTTED ? add_disc(path, f, u0, row, rows) : fr_rect(path, f, u0, row, len, rows);
+    return style == DECOR_DOTTED ? add_disc(path, f, u0, row, thick) : fr_rect(path, f, u0, row, len, thick);
   }
   gap = (len - (double)n * dash) / (double)(n - 1);
   for (long i = 0; i < n; i++) {
@@ -304,7 +305,7 @@ static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0
     if (middle < w0 || middle >= w1) {
       continue;
     }
-    GSHGEOM_Result r = style == DECOR_DOTTED ? add_disc(path, f, u, row, rows) : fr_rect(path, f, u, row, dash, rows);
+    GSHGEOM_Result r = style == DECOR_DOTTED ? add_disc(path, f, u + (rows - thick) / 2.0, row, thick) : fr_rect(path, f, u, row, dash, thick);
     if (r != GSHGEOM_OK) {
       return r;
     }
@@ -783,15 +784,17 @@ static void face_of(const GLAY_TextRun * run, double dpr, double scale, Face * f
 static void thickness_of(const Decor * d, const Face * f, double dpr, double * t_f, double * rows) {
   if (d->thick_from_font && f->has_post) {
     *t_f = f->post_thickness < 1.0 ? 1.0 : f->post_thickness;
-    *rows = rnd(*t_f) < 1.0 ? 1.0 : rnd(*t_f);
+    *rows = floor(*t_f) < 1.0 ? 1.0 : floor(*t_f);
   }
   else if (d->thick_auto || d->thick_from_font) {
     *t_f = f->size / 10.0 < 1.0 ? 1.0 : f->size / 10.0;
     *rows = floor(*t_f) < 1.0 ? 1.0 : floor(*t_f);
   }
   else {
-    *t_f = d->thick_percent ? d->thick_length * f->em : d->thick_length * dpr;
-    *rows = rnd(*t_f) < 1.0 ? 1.0 : rnd(*t_f);
+    /* A length is rounded first, and all that depends on the thickness on the rounded one (CSS Text Decoration 4: "The UA should
+       round the actual value to the nearest integer device pixel, and ensure it is at least one device pixel"). */
+    const double given = d->thick_percent ? d->thick_length * f->em : d->thick_length * dpr;
+    *t_f = *rows = rnd(given) < 1.0 ? 1.0 : rnd(given);
   }
   if (*t_f > DECOR_FAR) {
     *t_f = *rows = DECOR_FAR;
@@ -928,7 +931,7 @@ typedef enum Kind { K_UNDER, K_OVER, K_THROUGH } Kind;
 static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td,
     unsigned spaces, const GLAY_TextRun * run, const TextGlyphs * g, const Frame * fr, const Decor * d, Kind kind, double baseline, const Face * f, double zoom) {
   const double dpr = t->h.dpr;
-  double t_f, rows, gap, top_f, top;
+  double t_f, rows, gap, top_f, top, dashes, dashes_top;
   GLAYINLINE_DecorationLayout lay;
   GLAY_Error err;
   GLAY_Result gr;
@@ -984,12 +987,11 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
   else {
     top_f = baseline - f->asc / 3.0 - t_f / 2.0;
     top = rnd(top_f);
-    if (fr->vertical && (d->style == DECOR_DOTTED || d->style == DECOR_DASHED) && ((long)rows % 2) == 0) {
-      /* A dotted or dashed line-through of an even thickness in a column stands a pixel nearer the over side than the solid one
-         (the pinned Chromium strokes it about its middle, in a frame turned about a pixel's half: PROBES.md, section 20). */
-      top -= 1.0;
-    }
   }
+  /* Dots and dashes are a stroke about a whole pixel, the one at or above the line's middle, or half a pixel below it where the thickness
+     rounds to an odd number; the stroke is as wide as the thickness was before it was rounded (PROBES.md, sections 12 and 20). */
+  dashes = rnd(t_f);
+  dashes_top = floor(kind == K_THROUGH ? baseline - f->asc / 3.0 : top_f + t_f / 2.0) + (((long)dashes % 2) != 0 ? 0.5 : 0.0) - t_f / 2.0;
   if (!((top - baseline) - (top - baseline) == 0.0) || !(rows - rows == 0.0)) {
     return GLAYPAINT_OK; /* a face of no size has no place for a line */
   }
@@ -1109,10 +1111,9 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     if (d->style == DECOR_WAVY) {
       /* The wave is drawn as a stroke of its center line: the period and the swing grow with the thickness. */
       double period = d->spelling || d->grammar ? 6.0 * dpr : 4.0 * t_f + 3.0, amp = t_f, center = top + t_f + (t_f < 2.0 ? 1.0 : 1.5);
-      /* In a column both pinned browsers put a wave over the text, or through it, nearer the over side than a row turned a
-         quarter would: by twice the thickness and two pixels for the overline, by half that for the line-through, and an
-         underline not at all (PROBES.md, section 20). */
-      if (fr->vertical && kind != K_UNDER) {
+      /* Both pinned browsers put a wave over the text, or through it, nearer the over side than an underline's is to its line: by
+         twice the thickness and two pixels for the overline, by half that for the line-through (PROBES.md, sections 12 and 20). */
+      if (kind != K_UNDER) {
         const double shift = 2.0 * t_f + (t_f < 2.0 ? 1.5 : 2.0);
         center -= kind == K_OVER ? shift : shift / 2.0;
       }
@@ -1154,8 +1155,11 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
           case DECOR_DOUBLE:
             s = fr_rect(path, fr, x0, top, x1 - x0, rows);
             if (s == GSHGEOM_OK) {
-              /* The second line lies further from the text: below an underline or a line-through, above an overline. */
-              s = fr_rect(path, fr, x0, kind == K_OVER ? top - rows - 1.0 : top + rows + 1.0, x1 - x0, rows);
+              /* The second line lies further from the text: below an underline or a line-through, above an overline. It is a pixel past
+                 the thickness before that was cut to whole rows, and a line-through's whole pixels of that (section 12). */
+              const double past = kind == K_THROUGH ? floor(t_f + 1.0) : t_f + 1.0;
+              const double second = kind == K_THROUGH ? top : top_f;
+              s = fr_rect(path, fr, x0, rnd(kind == K_OVER ? second - past : second + past), x1 - x0, rows);
             }
             break;
           case DECOR_DOTTED:
@@ -1173,7 +1177,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
                 a1 = hi > x1 ? hi : x1;
               }
             }
-            s = add_dashes(path, fr, a0, a1, w0, w1, top, rows, d->style);
+            s = add_dashes(path, fr, a0, a1, w0, w1, dashes_top, dashes, t_f, d->style);
             break;
           }
           case DECOR_WAVY: break;

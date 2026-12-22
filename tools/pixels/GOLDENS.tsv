@@ -1301,6 +1301,12 @@ text-decoration-dotted-across-runs-ref	d04ad641d37c8356	cd2131a7578a3641
 text-decoration-double	822cc90c39339d02	5ac5284267601265
 text-decoration-dpr2	28da22a41aae25c5	cc5d592f12932d85
 text-decoration-first-line	3b60dbca50452bdf	baf436bfd3676925
+text-decoration-fractions	55d597719704faf4	6c917d943b35719d
+text-decoration-fractions-dashed	8bf200a72e15ba05	9452c52a456dbcfd
+text-decoration-fractions-dashed-dpr15	c7c123e60351a841	81400e7629ab6ef9
+text-decoration-fractions-dashed-dpr2	5ecd485a2c1aef7c	3a74ef371e70d039
+text-decoration-fractions-dpr15	7e4b6b0bbd725755	72645d5cc9d756c5
+text-decoration-fractions-dpr2	d65a883cb6496c8d	6acca83e494db388
 text-decoration-inset	e7fd7594320e9417	9dc842da610b38cd
 text-decoration-inset-box	f362bf3425685e88	50a8724619a070b5
 text-decoration-inset-box-ref	6bf7dd18a940c910	50a8724619a070b5
@@ -1329,6 +1335,7 @@ text-decoration-vertical-position	e2bf98bcb8e84cc8	3b64ef43a5ef53a5
 text-decoration-vertical-skip-ink	cef841f1f0a65c09	4cb95f2686507bd5
 text-decoration-vertical-styles	31780ce40a183c6b	f31dd1224241f365
 text-decoration-vertical-wavy	7637290faaac0660	e14e02ca1338dd79
+text-decoration-wavy-lines	ee2a9da6470e0352	0e8d98e02f0067f9
 text-emphasis-mark-snapping	5437c31b81d2b4ec	4d4bd143e873008f
 text-emphasis-marks	2d58614feea6aaff	a3eff11bc78baebd
 text-emphasis-over-text	3cc6c62f80c5c8c6	c54243fce0b96625

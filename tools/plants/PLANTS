@@ -23,8 +23,8 @@ decoration-in-run-font	text-decoration-propagation	src/decor.c	own_size > 0 && s
 descendant-offset-moves-line	text-decoration-relative	src/decor.c	    where.y = g->y - run->dy + dy;	    where.y = g->y;
 ink-not-skipped	text-decoration-skip-ink	src/decor.c	    if (d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {	    if (0 && d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {
 line-through-under-text	text-decoration-lato-lines	src/text.c	  r = glaypaint__decor_draw(t, item, &run, &g, false);	  r = glaypaint__decor_draw(t, item, &run, &g, true);
-double-gap-dropped	text-decoration-double	src/decor.c	top + rows + 1.0, x1 - x0, rows);	top + rows, x1 - x0, rows);
-thickness-truncated	text-decoration-thickness	src/decor.c	    *rows = rnd(*t_f) < 1.0 ? 1.0 : rnd(*t_f);\n  }\n  if (*t_f	    *rows = floor(*t_f) < 1.0 ? 1.0 : floor(*t_f);\n  }\n  if (*t_f
+double-gap-dropped	text-decoration-double	src/decor.c	floor(t_f + 1.0) : t_f + 1.0;	floor(t_f) : t_f;
+thickness-truncated	text-decoration-thickness	src/decor.c	*t_f = *rows = rnd(given) < 1.0 ? 1.0 : rnd(given);	*t_f = *rows = floor(given) < 1.0 ? 1.0 : floor(given);
 hinting-ignores-text-rendering	text-rendering	src/text.c	"geometricprecision") ? GSHSCENE_HINT_NONE	"geometricprecision") ? GSHSCENE_HINT_AUTO
 dash-gap-picks-the-farther-count	border-dashed-uniform	src/dash.c	plan.gap = more_gap <= 0 || d_fit < d_more ? fit_gap : more_gap;	plan.gap = more_gap <= 0 || d_fit > d_more ? fit_gap : more_gap;
 dot-without-round-cap	border-dotted-uniform	src/lower.c	style.cap = dotted ? GSHSCENE_STROKE_CAP_ROUND : GSHSCENE_STROKE_CAP_BUTT;	style.cap = dotted ? GSHSCENE_STROKE_CAP_BUTT : GSHSCENE_STROKE_CAP_BUTT;
@@ -157,7 +157,7 @@ column-underline-on-the-over-side	text-decoration-vertical-lines	src/decor.c	   
 sideways-under-keeps-the-row-gap	text-decoration-vertical-lato	src/decor.c	      top_f = baseline + floor(f->typo_desc + 1.0) + offset;	      top_f = baseline + f->desc + gap + offset;
 upright-column-baseline-at-the-axis	text-decoration-vertical-lines	src/decor.c	    raw = (where->x + p->pen_x) * dpr - (double)fr->s * (own.asc - own.desc) / 2.0;	    raw = (where->x + p->pen_x) * dpr + 0.0 * ((double)fr->s * (own.asc - own.desc));
 sideways-orientation-takes-the-typographic-edge	text-decoration-vertical-lines	src/decor.c	      fr.typographic = !(ov && (glaypaint__is_keyword(ov, "sideways") || glaypaint__is_keyword(ov, "sideways-right")));	      fr.typographic = !(ov && 0);
-stroked-column-through-not-moved-over	text-decoration-vertical-dotted	src/decor.c	      top -= 1.0;\n	      top -= 0.0;\n
+dash-stroke-about-a-fraction	text-decoration-vertical-dotted	src/decor.c	dashes_top = floor(kind == K_THROUGH ? baseline - f->asc / 3.0 : top_f + t_f / 2.0)	dashes_top = floor(0.5 + (kind == K_THROUGH ? baseline - f->asc / 3.0 : top_f + t_f / 2.0))
 column-ink-gaps-left-fractional	text-decoration-vertical-skip-ink	src/decor.c	          gaps.a[k * 2] = fr->s > 0 ? floor(gaps.a[k * 2] + 0.5) : ceil(gaps.a[k * 2] - 0.5);\n          gaps.a[k * 2 + 1] = fr->s > 0 ? floor(gaps.a[k * 2 + 1] + 0.5) : ceil(gaps.a[k * 2 + 1] - 0.5);	          gaps.a[k * 2] = gaps.a[k * 2];\n          gaps.a[k * 2 + 1] = gaps.a[k * 2 + 1];
 column-ink-dilation-of-a-row	text-decoration-vertical-skip-ink	src/decor.c	(fr->vertical ? 0.0 : 0.2)	0.2
 perspective-divide-dropped	transform-perspective-rotatey	src/plane.c	  out[6] = m[3];\n  out[7] = m[7];\n  out[8] = m[15];	  out[6] = 0;\n  out[7] = 0;\n  out[8] = 1;
@@ -181,6 +181,11 @@ wide-color-handed-encoded	golden:color-target-p3	src/color.c	  glaypaint__label_
 paint-order-ignored	stroke-paint-order	src/fillstroke.c	  if (p->stroke_first) {\n    r = draw_stroke	  if (0) {\n    r = draw_stroke
 stroke-inset-drawn-centered	stroke-inset	src/fillstroke.c	s->alignment = GSHSCENE_STROKE_ALIGN_INSIDE;	s->alignment = GSHSCENE_STROKE_ALIGN_CENTER;
 dash-offset-backwards	stroke-dash-offset	src/fillstroke.c	        s->dash_offset = offset;	        s->dash_offset = -offset;
+dash-stroke-in-whole-rows	text-decoration-fractions-dashed-dpr2	src/decor.c	dashes_top, dashes, t_f, d->style	dashes_top, dashes, rows, d->style
+thickness-placed-before-rounding	text-decoration-fractions-dpr15	src/decor.c	    *t_f = *rows = rnd(given) < 1.0 ? 1.0 : rnd(given);	    *rows = rnd(given) < 1.0 ? 1.0 : rnd(given);\n    *t_f = given < 1.0 ? 1.0 : given;
+thickness-of-the-font-rounded	text-decoration-fractions-dashed-dpr2	src/decor.c	    *rows = floor(*t_f) < 1.0 ? 1.0 : floor(*t_f);\n  }\n  else if	    *rows = rnd(*t_f) < 1.0 ? 1.0 : rnd(*t_f);\n  }\n  else if
+double-line-by-whole-rows	text-decoration-fractions	src/decor.c	floor(t_f + 1.0) : t_f + 1.0;	rows + 1.0 : rows + 1.0;
+wave-of-a-row-where-an-underline-is	text-decoration-wavy-lines	src/decor.c	      if (kind != K_UNDER) {	      if (kind != K_UNDER && fr->vertical) {
 bevel-drawn-as-miter	stroke-linejoin-bevel	src/fillstroke.c	round ? GSHSCENE_STROKE_JOIN_ROUND : GSHSCENE_STROKE_JOIN_BEVEL;	round ? GSHSCENE_STROKE_JOIN_ROUND : GSHSCENE_STROKE_JOIN_MITER;
 stroke-percent-of-the-width	stroke-percent	src/fillstroke.c	*out = v->number / 100.0 * viewport_basis(t) * t->h.dpr;	*out = v->number / 100.0 * t->h.viewport_w * 2 * t->h.dpr;
 stroke-layers-reversed	stroke-layers	src/fillstroke.c	  for (size_t i = p->layers; i-- > 0 && r == GLAYPAINT_OK;) {\n    const double width	  for (size_t i = 0; i < p->layers && r == GLAYPAINT_OK; i++) {\n    const double width

@@ -391,16 +391,23 @@ transparent so that nothing hides a line, and `text-decoration-skip-ink: none` w
 * **Overline.** Chromium's bottom edge is the top of the ascent; Firefox's top edge is.
 * **Line-through.** Chromium's middle is a third of the ascent above the baseline, its top edge the middle less half the
   thickness, rounded to a row. Firefox's is the face's OS/2 strikeout position.
-* **Rows.** An explicit thickness is rounded to whole rows (1.5px is two, 2.5px three, 0.5px one); both browsers snap the
+* **Rows.** An explicit thickness is rounded to whole rows (1.5px is two, 2.5px three, 0.5px one), and the gap, the middle and the
+  wave are taken of the rounded one: 2.3px stands where 2px does (Lato at 17 and 20 px, thirteen thicknesses, three ratios). A
+  thickness from the font is truncated as `auto` is, and like it places the line by what it was before; both browsers snap the
   line's edges to device pixels at a device ratio of 1.
 * **Double.** The second line is one pixel clear of the first and further from the text: below an underline or a
-  line-through.
+  line-through. It is the unrounded thickness and a pixel away, a line-through's cut to whole pixels: at 17 px (`auto` 1.7) the
+  underlines begin on rows 1 and 4 below the baseline, and the line-throughs two rows apart.
 * **Dotted and dashed.** Under four pixels thick a dotted line is square dots, as long as it is thick with as much between,
   from the line's start. From four pixels it is round dots. A dashed line is dashes of three thicknesses with a gap of two
-  (under three pixels thick) or of two with a gap of one; both are laid in the nearest whole number of dashes that fit, the gaps
+  (under three pixels thick) or of two with a gap of one, by the rounded thickness; the marks are as wide across the line as the
+  unrounded one, about the whole pixel at or above the line's middle, or half a pixel below that where the thickness rounds to an odd
+  number (at 17 px two rows at 85%). Both are laid in the nearest whole number of dashes that fit, the gaps
   stretched or shrunk until the first dash begins and the last ends at the line's ends.
 * **Wavy.** A sine-like curve starting at the line's start going down, its period about four thicknesses plus three pixels,
-  its swing about a thickness either way of a centre line a thickness and a pixel below where a straight line would be.
+  its swing about a thickness either way of a centre line a thickness and a pixel below where a straight underline would be. An
+  overline's is nearer the over side by twice the thickness and two pixels, a line-through's by half that, in both browsers, as in
+  a column (section 20).
   The shape is anti-aliased, so those cases are `TEXTINK`: the mark's box and mass, not its rows.
 
 ## 13. Groups: opacity, isolation and blending
@@ -626,8 +633,8 @@ rows' coverage. The cases are `text-decoration-vertical-{lines,position,styles,d
   baseline") and puts `under` under the em box. `left` and `right` in the vertical modes choose the side (`right` puts the
   underline on the over side and the overline on the under side); the sideways modes ignore them. `text-orientation: sideways`
   in `vertical-rl` places the lines by the alphabetic baseline like `sideways-rl`.
-* **Dotted and dashed** line-throughs of an even thickness stand one pixel nearer the over side than the solid one (the odd
-  thicknesses and the other kinds agree), in both turns.
+* **Dotted and dashed** lines stand as a row's do, about a whole pixel (section 12). At 20 px that puts a line-through of an even
+  thickness one pixel nearer the over side than the solid one.
 * **Skip-ink** is applied in columns by Chromium and not by Firefox. The pieces keep the thickness (not the thickness and a fifth of
   a pixel, as in a row) clear of the ink and end on whole device rows, rounded to the nearest.
 * **Wavy** lines in a column stand away from the row's geometry turned, by an amount that grows with the thickness and with the

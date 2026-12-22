@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-fractions-dashed-dpr2</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-thickness">
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-decoration-style-property">
+<meta name="assert" content="Dots and dashes are a stroke about a whole pixel, or half a pixel below one where the thickness rounds to an odd number, as wide as the thickness before it is rounded: in rows and in columns, at a device pixel ratio of 2.">
+<meta name="pixel-viewport" content="460 270">
+<meta name="pixel-dpr" content="2">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+div { position: absolute; font: 17px/20px Ahem; text-decoration: #c00 underline overline line-through; text-decoration-skip-ink: none; }
+.v { writing-mode: vertical-rl; text-orientation: sideways; }
+</style>
+<div style="left:10px;top:10px;text-decoration-style:dashed;text-decoration-thickness:0.3px">XXXX</div>
+<div style="left:100px;top:10px;text-decoration-style:dashed;text-decoration-thickness:1.5px">XXXX</div>
+<div style="left:190px;top:10px;text-decoration-style:dashed;text-decoration-thickness:2.3px">XXXX</div>
+<div class=v style="left:10px;top:180px;text-decoration-style:dashed;text-decoration-thickness:2.3px">XXXX</div>
+<div style="left:280px;top:10px;text-decoration-style:dashed;text-decoration-thickness:auto">XXXX</div>
+<div class=v style="left:66px;top:180px;text-decoration-style:dashed;text-decoration-thickness:auto">XXXX</div>
+<div style="left:370px;top:10px;text-decoration-style:dotted;text-decoration-thickness:auto">XXXX</div>
+<div class=v style="left:122px;top:180px;text-decoration-style:dotted;text-decoration-thickness:auto">XXXX</div>
+<div style="left:10px;top:50px;text-decoration-style:solid;text-decoration-thickness:from-font;font-family:Lato">XXXX</div>

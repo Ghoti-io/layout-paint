@@ -443,8 +443,9 @@ and overline) or over them (line-through). Layout says which stretches of a line
 (`glay_text_decoration_layout`); the painter says where it sits across the line and what it looks like.
 
 * **Position and thickness** follow the pinned reference, measured and recorded in `tools/pixels/PROBES.md`, section 12:
-  the ascent, the descent and the baseline are whole device pixels; an automatic thickness is a tenth of the font size,
-  at least one row; an underline sits below the baseline by half its thickness (at least one row) unless an offset replaces
+  the ascent, the descent and the baseline are whole device pixels; a thickness that is a length is rounded to whole rows before
+  anything is placed by it, as css-text-decor-4 asks ("The UA should round the actual value to the nearest integer device
+  pixel"); an automatic thickness is a tenth of the font size, at least one row; an underline sits below the baseline by half its thickness (at least one row) unless an offset replaces
   that gap; `from-font` reads the face's own underline position and thickness; `under` clears the descent.
 * **A propagated line is the decorating box's.** Its thickness and position come from the font size of the box that set the
   decoration, over every run it covers, so one continuous line passes under a larger or smaller descendant. A descendant's
