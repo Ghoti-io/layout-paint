@@ -565,6 +565,8 @@ first-line-box	ac8c892c4703a569	c2f0844761fe88e5
 first-line-box-ref	ac8c892c4703a569	c2f0844761fe88e5
 flex-collapsed-items	e0ab3e7daa56a567	78a358d8e9f4b205
 flex-item-paint-order	39e1dc31b7c8fb8d	f27b43c2c1b2aba9
+float-line-clamp	d9fe165865d891a3	9d300d0a05958e07
+float-line-clamp-ref	a3cd972f97569085	9d300d0a05958e07
 float-paint-context	c33c408ecc909964	21b374d72224a1ee
 float-paint-group	d4f467bfb907cd3d	899e0cd14fc93fb5
 float-paint-order	cd94abede4f2d7d4	76cd93603da3ae8d

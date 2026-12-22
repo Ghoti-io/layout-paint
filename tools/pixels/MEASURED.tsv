@@ -418,6 +418,7 @@ filter-webkit-prefix	1	4000	12800	6
 first-line-box-ref	0	0	40000	0
 flex-collapsed-items	255	13440	120000	-
 flex-item-paint-order	153	1000	120000	0
+float-line-clamp-ref	0	0	60000	0
 float-paint-context	2	2000	60000	3
 float-paint-group	0	0	66000	0
 float-paint-order	0	0	60000	0

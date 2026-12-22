@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>float-line-clamp-ref</title>
+<meta name="spec" content="css-overflow-4 §line-clamp">
+<meta name="assert" content="The picture float-line-clamp must paint, of positioned boxes">
+<meta name="pixel-viewport" content="300 200">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; }
+.c { background: #ddd; }
+.f { background: #c33; }
+.t { background: #06c; }
+</style>
+<div class=c style="left:20px;top:10px;width:90px;height:30px"></div>
+<div class=f style="left:25px;top:15px;width:30px;height:20px"></div>
+<div class=t style="left:55px;top:15px;width:20px;height:20px"></div>
+<div class=c style="left:160px;top:10px;width:90px;height:30px"></div>
+<div class=f style="left:175px;top:20px;width:30px;height:15px"></div>
+<div class=t style="left:205px;top:20px;width:20px;height:20px"></div>
+<div class=c style="left:20px;top:110px;width:30px;height:70px"></div>
+<div class=f style="left:25px;top:115px;width:20px;height:30px"></div>
+<div class=t style="left:25px;top:145px;width:20px;height:20px"></div>
+<div class=c style="left:160px;top:110px;width:90px;height:30px"></div>
+<div class=f style="left:145px;top:105px;width:30px;height:30px"></div>
+<div class=t style="left:175px;top:115px;width:20px;height:20px"></div>
