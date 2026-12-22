@@ -1089,6 +1089,9 @@ static GLAYPAINT_Result shadow_shapes(GLAYPAINT_Text * t, const GLAY_PaintItem *
     r = glaypaint__text_draw_glyphs(t, g, synth, rgba);
   }
   if (r == GLAYPAINT_OK && decorations) {
+    r = glaypaint__marks_emphasis(t, item, run, g);
+  }
+  if (r == GLAYPAINT_OK && decorations) {
     r = glaypaint__decor_draw(t, item, run, g, true);
   }
   return r;
@@ -1377,6 +1380,20 @@ void glaypaint__text_mask_end(GLAYPAINT_Text * t) {
   t->mask_root = NULL;
 }
 
+GLAYPAINT_Result glaypaint__text_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
+  GLAY_LineText line;
+  GLAY_TextAnnotation a;
+  if (!item->fragment || !glay_fragment_line_text(item->fragment, &line) || !glay_text_annotation(item->fragment, item->annotation, &a)) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  if (line.suppressed || line.phantom || (t->mask_on && !glaypaint__text_in_mask(t, item->box))) {
+    return GLAYPAINT_OK;
+  }
+  t->line_box = item->box;
+  t->line_fragment = item->fragment;
+  return glaypaint__marks_annotation(t, item, &a, line_start(item->rect.x, a.x) - a.origin_x, line_start(item->rect.y, a.y) - a.origin_y);
+}
+
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
   GLAY_LineText line;
   GLAY_TextRun run;
@@ -1502,6 +1519,9 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
       r = glaypaint__decor_draw(t, item, &run, &g, false);
       if (r == GLAYPAINT_OK) {
         r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+      }
+      if (r == GLAYPAINT_OK) {
+        r = glaypaint__marks_emphasis(t, item, &run, &g);
       }
       if (r == GLAYPAINT_OK) {
         r = glaypaint__decor_draw(t, item, &run, &g, true);

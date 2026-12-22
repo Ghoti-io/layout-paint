@@ -4210,7 +4210,7 @@ static GLAYPAINT_Result text_mask(void * user) {
   for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
     size_t pushed = 0, b;
-    if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_DECORATIONS) || !it->box || !glaypaint__text_in_mask(c->text, it->box)) {
+    if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_ANNOTATION && it->kind != GLAY_PAINT_DECORATIONS) || !it->box || !glaypaint__text_in_mask(c->text, it->box)) {
       continue;
     }
     {
@@ -4241,7 +4241,9 @@ static GLAYPAINT_Result text_mask(void * user) {
       }
     }
     if (r == GLAYPAINT_OK) {
-      r = it->kind == GLAY_PAINT_TEXT ? glaypaint__text_item(c->text, it) : glaypaint__text_letter(c->text, it);
+      r = it->kind == GLAY_PAINT_TEXT         ? glaypaint__text_item(c->text, it)
+          : it->kind == GLAY_PAINT_ANNOTATION ? glaypaint__text_annotation(c->text, it)
+                                              : glaypaint__text_letter(c->text, it);
     }
     for (size_t k = pushed; k-- > 0;) {
       GLAYPAINT_Result q = node_pop(c, c->pending[k]);
@@ -4419,7 +4421,7 @@ static GLAYPAINT_Result plane_extent(Ctx * c, const GLAY_PaintItem * it) {
     return GLAYPAINT_OK;
   }
   if (style && it->kind != GLAY_PAINT_CANVAS) {
-    bool text = it->kind == GLAY_PAINT_TEXT;
+    bool text = it->kind == GLAY_PAINT_TEXT || it->kind == GLAY_PAINT_ANNOTATION;
     if ((r = ink_reach(c, style, text, &reach, &p->unbounded)) != GLAYPAINT_OK) {
       return r;
     }
@@ -4929,7 +4931,8 @@ static GLAYPAINT_Result walk(Ctx * c) {
         return r;
       }
       plane_enter(c, id);
-      if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT) &&
+      if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT ||
+           it->kind == GLAY_PAINT_ANNOTATION) &&
           (r = plane_extent(c, it)) != GLAYPAINT_OK) {
         return r;
       }
@@ -4997,6 +5000,9 @@ static GLAYPAINT_Result walk(Ctx * c) {
         break;
       case GLAY_PAINT_TEXT:
         r = outside(c, it->box) ? GLAYPAINT_OK : text_line(c, it);
+        break;
+      case GLAY_PAINT_ANNOTATION:
+        r = outside(c, it->box) ? GLAYPAINT_OK : glaypaint__text_annotation(c->text, it);
         break;
       case GLAY_PAINT_OUTLINES: {
         size_t from = c->frame_count ? c->frames[c->frame_count - 1] : 0;

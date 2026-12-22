@@ -407,9 +407,13 @@ and overline) or over them (line-through). Layout says which stretches of a line
 
 ### 13.2 What a line holds that has no paint item
 
-What stands for no text of a box (a hyphen, a `text-overflow` mark, the block overflow ellipsis, a leader's copies) and the
-ruby and emphasis tracks have no paint item of their own; the painter finds them from the line (`src/marks.c`) and draws
-them with the first item of the line, once. A hyphen has the style of the text it ends, the other marks the block's; a
+What stands for no text of a box (a hyphen, a `text-overflow` mark, the block overflow ellipsis, a leader's copies) has no
+paint item of its own; the painter finds it from the line (`src/marks.c`) and draws it with the first item of the line, once.
+Emphasis marks have none either, and are drawn with the run they mark, in the order CSS Text Decoration 4 gives ("Painting Order
+of Text Decorations"): shadows, theirs among them, underlines, overlines, the text, the marks, line-throughs. The text of a
+ruby annotation is an item of the paint list (`GLAY_PAINT_ANNOTATION`), at its box's place in tree order: CSS Ruby 1 says
+nothing of painting, so it is painted as any inline box (CSS Positioned Layout 4, "Painting order"), over its base with the base's decorations and under
+the text after it, and with its box where that is positioned. A hyphen has the style of the text it ends, the other marks the block's; a
 mark that stands apart from the text is drawn from a whole device pixel. An emphasis mark is a glyph of its font at half the
 size (CSS Text Decoration 4, "scaled down 50%"; the three agree to the pixel, `text-emphasis-size`; where the font lacks the mark's
 character the fallback font decides the size and the text leaves it to the user agent), centered on the character; ruby text and emphasis marks are drawn where layout puts their tracks. An initial letter's
@@ -654,8 +658,8 @@ along the device axes. What is blurred is drawn into a picture in the box's own 
 
 **A text shadow** is the run, with its decorations, drawn once for each shadow in the shadow's color (the text's own color, also
 transparent, is not read) moved by the offset in the run's own space and, when it has a blur, inside such a group, and drawn
-before the run and its decorations are. Emphasis marks, ruby annotations, hyphens and ellipses are drawn with the line and cast
-their shadows where they are drawn. A spread outsets every point of the glyph outlines, with round corners. An `inset` shadow is
+before the run and its decorations are. The shadows of emphasis marks
+are drawn with those of their text, under it; ruby annotations, hyphens and ellipses cast theirs where they are drawn. A spread outsets every point of the glyph outlines, with round corners. An `inset` shadow is
 drawn over the text, seen inside the glyphs only: the canvas around them, moved, with the hole it is cast through shrunk by the
 spread (CSS Text Decoration 4). Neither pinned browser reads a spread or `inset`, so the cases of both are analytic.
 

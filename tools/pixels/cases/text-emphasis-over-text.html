@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-emphasis-over-text</title>
+<meta name="spec" content="css-text-decor-4 §painting-order">
+<meta name="assert" content="An emphasis mark is painted over the text it marks where the glyphs reach past the face's ascent, and its shadow is painted under that text with the text's own.">
+<meta name="pixel-viewport" content="400 90">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: CanvasTestAscent256; src: url(/fonts/CanvasTest-ascent256.ttf); }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; left: 10px; font: 40px/60px CanvasTestAscent256; color: #222; white-space: nowrap; text-emphasis: 'A' #c00; }
+.r { left: 210px; }
+
+</style>
+<div style="top: 10px">AAA</div>
+<div class="r" style="top: 10px; text-shadow: 10px 10px #0c0">AAA</div>

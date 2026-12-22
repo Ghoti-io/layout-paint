@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ruby-paint-order-later-text</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="The text and the annotations of a line are painted in tree order: what follows a ruby on the line is painted over its annotation, and that ruby's own annotation over both.">
+<meta name="pixel-viewport" content="400 160">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: CanvasTestAscent256; src: url(/fonts/CanvasTest-ascent256.ttf); }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; left: 10px; font: 40px/60px CanvasTestAscent256; color: #222; white-space: nowrap; }
+.r { left: 210px; }
+rt { font-size: 50%; color: #c00; }
+.n { margin-left: -60px; color: #00c; }
+</style>
+<div style="top: 10px"><ruby>AAA<rt>AAAA</rt></ruby><span class="n">A</span></div>
+<div class="r" style="top: 10px"><span style="color: #00c">AA</span><ruby style="margin-left: -20px">AAA<rt>AAAA</rt></ruby></div>
+<div style="top: 90px"><ruby>AAA<rt>AAAA</rt></ruby><ruby class="n">AA<rt style="color: #0a0">A</rt></ruby></div>
+<div class="r" style="top: 90px"><ruby>AAA<rt>AAAA</rt></ruby><span class="n" style="text-shadow: -10px 0 #0c0">A</span></div>

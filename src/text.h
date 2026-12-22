@@ -90,6 +90,9 @@ void glaypaint__text_measure_shift(GLAYPAINT_Text * text, double x, double y);
 /** Begin: resolve the properties text reads. Fails with ::GLAYPAINT_ERR_INTERNAL naming the property the registry lacks. */
 GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAINT_Text ** out);
 
+/** Draw the item of a ::GLAY_PAINT_ANNOTATION: one ruby annotation of a line. */
+GLAYPAINT_Result glaypaint__text_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item);
+
 /** Draw the item of a ::GLAY_PAINT_TEXT: one run of a line, with what is drawn with it. */
 GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * text, const GLAY_PaintItem * item);
 /**

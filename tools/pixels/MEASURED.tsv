@@ -577,6 +577,7 @@ highlight-custom-surrogates	204	758	30000	0
 highlight-custom-transparent-lets-through	0	0	30000	0
 highlight-custom-two-ranges	0	0	30000	0
 highlight-custom-wrapped	0	0	36000	0
+highlight-emphasis	170	6400	20000	67
 highlight-grammar-error-ref	0	0	30000	0
 highlight-order-grammar-over-custom-ref	0	0	30000	0
 highlight-order-selection-over-search-ref	0	0	30000	0
@@ -753,6 +754,8 @@ radius-style-transition	121	1071	40000	8
 radius-uniform	58	224	40000	1
 radius-webkit-aliases	60	287	40000	1
 ruby-annotation-metrics	0	0	79200	0
+ruby-paint-order	0	0	104000	0
+ruby-paint-order-later-text	204	1800	64000	0
 ruby-text	0	0	36000	0
 scheme-dark-canvas-ref	0	0	30000	0
 scheme-dark-explicit-root-ref	0	0	30000	0
@@ -891,6 +894,8 @@ text-decoration-vertical-styles	255	4070	72800	-
 text-decoration-vertical-wavy	255	14738	176800	-
 text-emphasis-mark-snapping	138	744	36000	29
 text-emphasis-marks	0	0	108000	0
+text-emphasis-over-text	255	1800	36000	-
+text-emphasis-paint-order	0	0	80000	0
 text-emphasis-size	0	0	35200	0
 text-emphasis-vertical-side	0	0	60000	0
 text-fill-color	0	0	40000	0

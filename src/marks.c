@@ -24,7 +24,8 @@
  * What a line draws that no paint item of its own stands for (CSS Text Decoration 4, 3: emphasis marks; CSS Ruby 1:
  * annotation text; CSS Overflow 4: `text-overflow` marks and the block ellipsis; CSS Text 4: the hyphen; CSS Generated
  * Content 3: leaders). Layout-inline has set every one of them as glyph runs on the line, or as a line of its own, so each is
- * drawn as text in the style of what it belongs to, at the place layout gave it: the painter adds nothing but the color.
+ * drawn as text in the style of what it belongs to, at the place layout gave it: the painter adds nothing but the color. Emphasis marks
+ * are drawn with the text they mark and an annotation as the item layout lists it as; the rest once, with the first item of the line.
  */
 
 #include <ghoti.io/layout-paint/macros.h>
@@ -73,7 +74,7 @@ static const GMARK_CSS_Computed_Style * block_style(GLAYPAINT_Text * t, const GL
 
 /** One run of a line, or of a track or a mark, drawn in `style`'s font settings and the straight color `rgba`, `(x, y)` added to its glyphs. */
 static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineRun * run, double x,
-    double y, size_t node, const double rgba[4], bool snap_origin) {
+    double y, size_t node, const double rgba[4], bool snap_origin, bool shadows) {
   TextGlyphs g;
   TextSynth synth;
   if (!run->glyph_count || !run->face || run->object) {
@@ -103,7 +104,10 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
   g.line = t->line_fragment;
   g.hint = glaypaint__text_hint(t, style);
   glaypaint__text_synthesis(t, style, run->face, &synth);
-  /* What is drawn for a line that is not a run of its text (an emphasis mark, ruby text, a hyphen, an ellipsis) casts the shadows too. */
+  if (!shadows) {
+    return glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+  }
+  /* What is drawn for a line that is not a run of its text (ruby text, a hyphen, an ellipsis) casts the shadows too. */
   {
     GLAYPAINT_Result r = glaypaint__text_shadows(t, NULL, NULL, style, &g, &synth, false, false);
     if (r == GLAYPAINT_OK) {
@@ -138,12 +142,20 @@ static GLAYPAINT_Result draw_track(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
     return GLAYPAINT_OK;
   }
   if (a->run_count) {
-    r = emphasis ? style_color(t, style, t->p.emphasis_color, rgba, &ok) : glaypaint__text_fill(t, style, rgba, &ok);
+    if (t->shadow_on) {
+      /* The shadow of the marks, with the text's they are on. */
+      memcpy(rgba, t->shadow_rgba, sizeof rgba);
+      ok = true;
+      r = GLAYPAINT_OK;
+    }
+    else {
+      r = emphasis ? style_color(t, style, t->p.emphasis_color, rgba, &ok) : glaypaint__text_fill(t, style, rgba, &ok);
+    }
     if (r != GLAYPAINT_OK || !ok) {
       return r;
     }
     for (size_t i = 0; i < a->run_count; i++) {
-      if ((r = draw_run(t, style, &a->runs[i], x, y, node, rgba, false)) != GLAYPAINT_OK) {
+      if ((r = draw_run(t, style, &a->runs[i], x, y, node, rgba, false, !emphasis)) != GLAYPAINT_OK) {
         return r;
       }
     }
@@ -183,7 +195,7 @@ static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_C
       dx = m->pos;
       dy = base->run->glyphs[0].pen_y - run->glyphs[0].pen_y;
     }
-    if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, true)) != GLAYPAINT_OK) {
+    if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, true, true)) != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -202,7 +214,45 @@ GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Com
     return r;
   }
   for (size_t i = 0; i < line->run_count; i++) {
-    if ((r = draw_run(t, style, &line->runs[i], x, y, node, rgba, false)) != GLAYPAINT_OK) {
+    if ((r = draw_run(t, style, &line->runs[i], x, y, node, rgba, false, true)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+GLAYPAINT_Result glaypaint__marks_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextAnnotation * a, double tx, double ty) {
+  return draw_track(t, (const GMARK_CSS_Computed_Style *)a->style, a->annotation, false, tx + a->dx, ty + a->dy, item->node);
+}
+
+/** Whether a run's glyphs of the cluster that begins at `byte` are left out (`text-overflow`). */
+static bool cluster_skipped(const TextGlyphs * g, size_t byte) {
+  for (size_t i = 0; g->skip && i < g->count; i++) {
+    if (g->skip[i] && g->glyphs[i].cluster == byte) {
+      return true;
+    }
+  }
+  return false;
+}
+
+GLAYPAINT_Result glaypaint__marks_emphasis(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g) {
+  GLAY_LineText line;
+  if (!glay_fragment_line_text(item->fragment, &line)) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  for (size_t i = 0; i < line.annotation_count; i++) {
+    const GLAYINLINE_LineAnnotation * la = &line.line->annotations[i];
+    GLAY_TextAnnotation a;
+    GLAYPAINT_Result r;
+    if (la->kind != GLAYINLINE_ANNOTATION_EMPHASIS || la->base_start < run->run->start || la->base_start >= run->run->end ||
+        cluster_skipped(g, la->base_start)) {
+      continue;
+    }
+    if (!glay_text_annotation(item->fragment, i, &a)) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    /* The marks are in the paragraph's coordinates, as the run's glyphs are, and move with it. */
+    if ((r = draw_track(t, (const GMARK_CSS_Computed_Style *)a.style, a.annotation, true, g->x, g->y, item->node)) != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -275,29 +325,7 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
       return r;
     }
-    if ((r = draw_run(t, style, run.run, tx, ty, item->node, rgba, true)) != GLAYPAINT_OK) {
-      return r;
-    }
-  }
-  /* The tracks: emphasis marks and ruby text. */
-  for (size_t i = 0; i < line->annotation_count; i++) {
-    GLAY_TextAnnotation a;
-    if (!glay_text_annotation(item->fragment, i, &a)) {
-      return GLAYPAINT_ERR_INTERNAL;
-    }
-    if (t->mask_on) {
-      /* A track belongs to the box it annotates: a mask holds the marks and ruby of its own subtree's text only. */
-      GLAY_TextSource src;
-      const GLAY_Box * owner = a.box;
-      if (!owner && glay_text_source(item->fragment, a.annotation->base_start, &src)) {
-        owner = src.box;
-      }
-      if (owner && !glaypaint__text_in_mask(t, owner)) {
-        continue;
-      }
-    }
-    if ((r = draw_track(t, (const GMARK_CSS_Computed_Style *)a.style, a.annotation, a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx,
-             ty + a.dy, item->node)) != GLAYPAINT_OK) {
+    if ((r = draw_run(t, style, run.run, tx, ty, item->node, rgba, true, true)) != GLAYPAINT_OK) {
       return r;
     }
   }

@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-emphasis-paint-order</title>
+<meta name="spec" content="css-text-decor-4 §painting-order">
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="Emphasis marks are painted over the underlines of the text they mark and under its line-throughs, and the text after it on the line is painted over them.">
+<meta name="pixel-viewport" content="400 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; left: 10px; font: 40px/80px Ahem; color: #222; white-space: nowrap; text-emphasis: 'X' #c00; }
+.r { left: 210px; }
+.c { left: 210px; overflow: hidden; height: 80px; }
+
+</style>
+<div style="top: 10px"><span style="text-decoration: underline #0c0 30px; text-underline-offset: -70px; text-decoration-skip-ink: none">XXX</span></div>
+<div class="c" style="top: 10px"><span style="text-decoration: line-through #0c0 130px">XX</span>XX</div>
+<div style="top: 60px; line-height: 160px">XXX<span style="margin-left: -60px; font-size: 80px; line-height: 0; color: #00c; text-emphasis: none">X</span></div>
+<div class="r" style="top: 60px; line-height: 160px"><span style="font-size: 80px; line-height: 0; color: #00c; text-emphasis: none">X</span><span style="margin-left: -40px">XX</span></div>

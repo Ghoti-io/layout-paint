@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ruby-paint-order</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="spec" content="css-ruby-1 §ruby-display">
+<meta name="assert" content="A ruby annotation is painted where its box is in tree order, so over its base, the base's decorations and its shadow; one that is positioned is painted, moved, over the line's text, one with a negative z-index under it, and a positioned base over its annotation. The glyphs reach past the face's ascent, into the annotation.">
+<meta name="pixel-viewport" content="400 260">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: CanvasTestAscent256; src: url(/fonts/CanvasTest-ascent256.ttf); }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; left: 10px; font: 40px/60px CanvasTestAscent256; color: #222; white-space: nowrap; }
+.r { left: 210px; }
+.c { overflow: hidden; height: 60px; }
+rt { font-size: 50%; color: #c00; }
+.n { margin-left: -60px; color: #00c; }
+</style>
+<div class="c" style="top: 10px"><span style="text-decoration: line-through #fc0 90px"><ruby>AAA<rt>AA</rt></ruby></span></div>
+<div class="r" style="top: 10px"><ruby style="text-shadow: 10px 5px #0c0">AAA<rt style="text-shadow: 10px 10px #c0c">AA</rt></ruby></div>
+<div style="top: 90px"><ruby>AAA<rt style="position: relative; left: 5px; top: 8px">AAAA</rt></ruby><span class="n">AA</span></div>
+<div class="r" style="top: 90px"><ruby>AAA<rt style="position: relative; z-index: -1">AAAA</rt></ruby></div>
+<div style="top: 170px"><ruby><span style="position: relative; left: 10px">AAA</span><rt>AAAA</rt></ruby></div>
+<div class="r" style="top: 170px"><ruby><ruby>AAA<rt>AA</rt></ruby><rt style="color: #0a0">AAAA</rt></ruby></div>

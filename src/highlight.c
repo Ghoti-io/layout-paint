@@ -566,7 +566,10 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       }
     }
   }
-  /* The line-throughs, over the text, in the same order. */
+  /* The emphasis marks, over the text; then the line-throughs, over both, in the same order. */
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__marks_emphasis(t, item, run, g);
+  }
   if (r == GLAYPAINT_OK) {
     count = cells(t, item, run, g, plan, 0, W_UNCOVERED, false, grow, rects);
     r = clipped_decor(t, item, run, g, true, NULL, NULL, rects, count);

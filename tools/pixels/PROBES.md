@@ -654,9 +654,16 @@ distance, in either browser: the line height of neither box is read.
   `layout` sets, is this. The case `ruby-annotation-metrics` holds the first half (`-ascent256`), judged by both browsers. The case
   `ruby-annotation-lato` sets Lato at 40 px over a 100 px line, where the annotation over it stands where both browsers put it
   and Firefox alone puts the base a pixel lower. `-descent0` (a pixel off, at a half-pixel distance) is not in a case.
-* **Open: an annotation over the ink of its base.** `-ascent256`'s glyphs reach past its ascent into the annotation over them. Both browsers draw
-  the annotation on top, as its box follows its base's in tree order; ours draws a line's annotations with the line's first
-  item, under its text (`src/marks.c`). The base of the case's first line is transparent so that it is held to the metrics alone.
+* **What is painted over what**, probed 2026-12-21 with `-ascent256`, whose glyphs reach past its ascent into the annotation over
+  them, and with emphasis marks, line-throughs, shadows, negative margins and positioned boxes. Both browsers paint an annotation over
+  its base, the base's line-through and its shadow; a positioned or translucent one over the line's text; one with a negative `z-index` under
+  it; and a positioned base over its annotation (`ruby-paint-order`). They split on text after the ruby in the line: Firefox paints
+  it over the annotation, as the tree order of css-position-4 §painting-order has it and CSS Ruby 1 does not say otherwise, and Chromium paints a
+  line's annotations after all of its text. The text is followed (`ruby-paint-order-later-text`).
+* **Emphasis marks** are painted by both over their own text and its underlines and under its line-throughs and the text after them, as
+  css-text-decor-4 §painting-order says (`text-emphasis-paint-order`). A mark's shadow is under the text in Firefox, as that list has
+  it, and over it in Chromium (`text-emphasis-over-text`); on selected text Chromium draws the mark in the selection's color and
+  Firefox in its own (`highlight-emphasis`).
 
 ## 23. 3D rendering contexts, drawn
 

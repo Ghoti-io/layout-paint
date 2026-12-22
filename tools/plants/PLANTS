@@ -94,7 +94,7 @@ view-box-ratio-ignored	object-view-box-contain	src/layer.c	    nat_ratio = view[
 view-box-origin-ignored	object-view-box-xywh	src/layer.c	double px0 = ox - view[0] * sx, py0 = oy - view[1] * sy,	double px0 = ox, py0 = oy - view[1] * sy,
 view-box-clips-the-picture	object-view-box-contain	src/layer.c	      region.x = rx0;\n      region.y = ry0;\n      region.w = rx1 - rx0;\n      region.h = ry1 - ry0;	      region.x = ox > rx0 ? ox : rx0;\n      region.y = oy > ry0 ? oy : ry0;\n      region.w = (ox + ow < rx1 ? ox + ow : rx1) - region.x;\n      region.h = (oy + oh < ry1 ? oy + oh : ry1) - region.y;
 border-join-to-a-transparent-side-is-square	border-join-transparent-neighbor	src/lower.c	side_joins(&sides[(s + 3) & 3]), side_joins(&sides[(s + n) & 3]), &wedge)	side_visible(&sides[(s + 3) & 3]), side_visible(&sides[(s + n) & 3]), &wedge)
-annotation-track-shifted	ruby-text	src/marks.c	a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx,	a.annotation->kind == GLAYINLINE_ANNOTATION_EMPHASIS, tx + a.dx + 4.0,
+annotation-track-shifted	ruby-text	src/marks.c	a->annotation, false, tx + a->dx,	a->annotation, false, tx + a->dx + 4.0,
 leader-copies-off-grid	leader-fill	src/marks.c	copy.pos = run.run->leader_pos + (double)k * ll->extent;	copy.pos = run.run->leader_pos + (double)k * ll->extent + 0.5 * ll->extent;
 initial-letter-lowered	initial-letter-sink	src/text.c	glay_unit_to_px(item->rect.y), item->node);	glay_unit_to_px(item->rect.y) + 2.0, item->node);
 marker-image-not-resolved-from-the-style	list-style-image-url	src/image.c	    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;	    return image && glaypaint__is_keyword(image, "none") ? image : NULL;
@@ -205,7 +205,7 @@ sliced-shadow-of-the-piece	box-shadow-slice	src/shadow.c	whole.border = g->whole
 text-shadow-spread-ignored	text-shadow-spread	src/text.c	t->shadow_spread = sh->spread;	t->shadow_spread = 0;
 text-shadow-spread-alpha-twice	text-shadow-spread	src/text.c	const bool alpha = sh->spread > 0 && sh->rgba[3] < 1.0;	const bool alpha = false;
 inner-text-shadow-not-shrunk	text-shadow-inset	src/text.c	t->shadow_erode = sh->spread;	t->shadow_erode = 0;
-emphasis-marks-cast-nothing	text-shadow-emphasis	src/marks.c	GLAYPAINT_Result r = glaypaint__text_shadows(t, NULL, NULL, style, &g, &synth, false, false);	GLAYPAINT_Result r = GLAYPAINT_OK;
+emphasis-marks-cast-nothing	text-shadow-emphasis	src/text.c	  if (r == GLAYPAINT_OK && decorations) {\n    r = glaypaint__marks_emphasis(	  if (r == GLAYPAINT_OK && !decorations) {\n    r = glaypaint__marks_emphasis(
 margin-box-without-used-margins	clip-path-margin-box-used	src/lower.c	geometry->margin[k] = unit_px(it->margin[k]) * zoom * c->dpr;	geometry->margin[k] = 0 * unit_px(it->margin[k]) * zoom * c->dpr;
 border-shape-shadow-from-the-center-line	border-shape-box-shadow	src/bordershape.c	return region(s, moved, path, rule, half + sh->spread, solid);	return region(s, moved, path, rule, sh->spread, solid);
 border-shape-overflow-to-the-center-line	border-shape-overflow-rect	src/bordershape.c	rules[0], -width / 2, white)	rules[0], 0 * width, white)

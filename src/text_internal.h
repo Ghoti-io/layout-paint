@@ -218,8 +218,8 @@ void glaypaint__column_extent(GLAYPAINT_Text * t, const GLAY_TextRun * run, cons
 GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through);
 
 /**
- * @brief What a line holds that no paint item of its own stands for, drawn once per line (marks.c): the emphasis marks and ruby
- * text of its tracks, the hyphen, the truncation mark and the block ellipsis, the `text-overflow` marks, the leaders' copies.
+ * @brief What a line holds that no paint item of its own stands for, drawn once per line (marks.c): the hyphen, the truncation mark
+ * and the block ellipsis, the `text-overflow` marks, the leaders' copies.
  *
  * @param item The line's text item that comes first; `item->fragment` is the line.
  * @param line The line's text (glay_fragment_line_text()).
@@ -255,6 +255,15 @@ GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem
 GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_Line * line, double x, double y,
     size_t node);
 GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty);
+
+/** @brief A ruby annotation of the item's line, `(tx, ty)` added to its glyphs besides what moves it. */
+GLAYPAINT_Result glaypaint__marks_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextAnnotation * a, double tx, double ty);
+
+/**
+ * @brief The emphasis marks of the text `run` stands for, drawn between it and its line-throughs (CSS Text Decoration 4, "Painting
+ * Order of Text Decorations"), or as shadows while one is being drawn; they cast none of their own.
+ */
+GLAYPAINT_Result glaypaint__marks_emphasis(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g);
 
 /** The synthesis (bold, slant) a style asks of a face. */
 void glaypaint__text_synthesis(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GFNT_Face * face, TextSynth * out);
