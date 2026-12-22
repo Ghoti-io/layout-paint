@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-zero-width-curve</title>
+<meta name="spec" content="css-backgrounds-3 §corner-transitions">
+<meta name="assert" content="Beside a side of no width the curve of a round corner thins out to nothing along that edge and is drawn whole, however far along the edge it reaches; the last pixels of three thin ends, too faint to compare, are covered.">
+<meta name="pixel-viewport" content="300 120">
+<style>
+body { margin: 0; }
+div { position: absolute; width: 30px; height: 30px; border: 8px solid #f00; }
+section { position: absolute; left: 185px; top: 65px; width: 46px; height: 5px; overflow: hidden; }
+i { position: absolute; background: #fff; }
+</style>
+<div style="left:5px;top:5px;border-top-width:0;border-radius:12px"></div>
+<div style="left:65px;top:5px;border-width:0 8px 8px 0;border-radius:12px"></div>
+<div style="left:125px;top:5px;border-width:0 0 0 8px;border-radius:16px"></div>
+<div style="left:185px;top:5px;border-width:0 8px;border-radius:40px 6px 6px/16px 6px 6px"></div>
+<div style="left:245px;top:5px;border-width:0 8px;border-color:#f00 #fdd #f00 #f00;border-radius:36px 6px 6px/16px 6px 6px"></div>
+<div style="left:5px;top:65px;border-width:0 0 0 5px;border-radius:50%"></div>
+<div style="left:65px;top:65px;border-top-width:0;border-radius:12px;border-style:groove"></div>
+<div style="left:125px;top:65px;border-top-width:0;border-radius:12px;border-style:double"></div>
+<section><div style="left:0;top:0;border-top-style:hidden;border-radius:12px"></div></section>
+<div style="left:245px;top:65px;border-width:8px 0;border-radius:6px 6px 6px 16px/6px 6px 6px 36px"></div>
+<i style="left:273px;top:5px;width:9px;height:2px"></i>
+<i style="left:18px;top:65px;width:6px;height:2px"></i>
+<i style="left:18px;top:93px;width:6px;height:2px"></i>
+<i style="left:245px;top:73px;width:2px;height:10px"></i>

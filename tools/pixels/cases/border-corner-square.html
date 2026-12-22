@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-corner-square</title>
+<meta name="spec" content="css-backgrounds-3 §corner-transitions">
+<meta name="assert" content="The slanted line between two sides of a square border is a mean of their two colors in the pixels it crosses, opaque or translucent, alike in opacity or not; nothing of what is behind the border shows there.">
+<meta name="pixel-viewport" content="250 200">
+<style>
+body { margin: 0; background: #00f; }
+div { position: absolute; width: 24px; height: 24px; border: 8px solid; border-color: #f00 #0f0; }
+</style>
+<div style="left:5px;top:5px;"></div>
+<div style="left:55px;top:5px;border-width:8px 4px"></div>
+<div style="left:105px;top:5px;border-style:groove;border-color:#963"></div>
+<div style="left:155px;top:5px;border-style:ridge;border-color:#963"></div>
+<div style="left:205px;top:5px;border-style:inset;border-color:#963"></div>
+<div style="left:5px;top:55px;border-style:outset;border-color:#963"></div>
+<div style="left:55px;top:55px;border-style:double solid"></div>
+<div style="left:105px;top:55px;border-style:solid double"></div>
+<div style="left:155px;top:55px;border-style:groove double"></div>
+<div style="left:205px;top:55px;border-color:#f00 #0f0 #fff #000"></div>
+<div style="left:5px;top:105px;border-color:#ff000080 #00ff0080"></div>
+<div style="left:55px;top:105px;border-color:#ff000080 #00ff0080;border-style:groove"></div>
+<div style="left:105px;top:105px;border-color:#ff000080 #00ff0080;border-style:double inset"></div>
+<div style="left:155px;top:105px;border-color:#ff000080 #00ff0040"></div>
+<div style="left:205px;top:105px;border-color:#ff000040 #00ff0080 #ff0000c0 #0f0"></div>
+<div style="left:5px;top:155px;border-color:#f00 #00ff0080"></div>
+<div style="left:55px;top:155px;border-color:#f00 #0f0 #0f0"></div>
+<div style="left:105px;top:155px;border-color:#f00 #0f0 #f00 #f00"></div>
+<div style="left:155px;top:155px;border-color:#f00 #f00 #0f0 #0f0"></div>

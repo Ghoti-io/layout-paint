@@ -38,6 +38,9 @@ background-repeat-space-one	ENVELOPE	0	0	40000
 background-size-enlarge-bilinear	FILTER	1	758	40000
 bdb-clone-image	ENVELOPE	1	1320	40000
 bdb-slice-image	ENVELOPE	1	1200	40000
+border-corner-part-round	ENVELOPE	1	28	20000
+border-corner-round	ENVELOPE	1	35	4000
+border-corner-square	ENVELOPE	1	3804	50000
 border-shape-overflow-rect	ENVELOPE	0	0	22000
 box-shadow-blur	BLUR	2	1780	12000
 box-shadow-blur-large	BLUR	1	564	19200

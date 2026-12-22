@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-corner-part-round</title>
+<meta name="spec" content="css-backgrounds-3 §corner-transitions">
+<meta name="assert" content="In a border with one round corner the sides that touch it, and any side that is a groove, a ridge or double, are cut along the slanted line at their square ends too; a solid, inset or outset side between square corners is covered there.">
+<meta name="pixel-viewport" content="200 100">
+<style>
+body { margin: 0; background: #00f; }
+div { position: absolute; width: 24px; height: 24px; border: 8px solid; border-color: #f00 #0f0; }
+div { border-bottom-right-radius: 16px; }
+i { position: absolute; background: #00f; width: 16px; height: 16px; }
+</style>
+<div style="left:5px;top:5px;border-style:solid"></div>
+<div style="left:55px;top:5px;border-style:groove"></div>
+<div style="left:105px;top:5px;border-style:double inset"></div>
+<div style="left:155px;top:5px;border-style:solid inset"></div>
+<div style="left:5px;top:55px;border-style:solid ridge"></div>
+<div style="left:55px;top:55px;border-style:inset"></div>
+<div style="left:105px;top:55px;border-style:solid double"></div>
+<div style="left:155px;top:55px;border-style:outset groove"></div>
+<i style="left:29px;top:29px"></i>
+<i style="left:79px;top:29px"></i>
+<i style="left:129px;top:29px"></i>
+<i style="left:179px;top:29px"></i>
+<i style="left:29px;top:79px"></i>
+<i style="left:79px;top:79px"></i>
+<i style="left:129px;top:79px"></i>
+<i style="left:179px;top:79px"></i>

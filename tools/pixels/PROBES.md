@@ -132,6 +132,21 @@ partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 6
   bottom and right), and in a border with any round corner to the inner band of all four; Firefox to the outer band of all four,
   round or not. A side of one device pixel is drawn in the color itself by both. An outline is drawn as a border, and `double` is the same
   in both.
+* Where two sides of a border meet, the pixels on the slanted line between them (probed with 8 pixel red top and bottom, green left and
+  right, over blue; all pairs of the eight drawn styles, square and round, opaque, translucent alike and unalike):
+  - Chromium, square corner: the mean of the two colors, with none of the blue, for colors of any alpha (`rgb(127 128 0)`; at slopes of 4
+    to 8, the shares of the area). Not where both sides are of `double`, `dotted` or `dashed`, nor where the one of them that is less
+    transparent is: there each side covers half of the pixel, one drawn over the other, and a quarter of it is blue (`64 128 63`).
+  - Chromium, a side with a round corner at either end: always that quarter, also at the side's square end. In a border with any round corner a
+    `groove`, `ridge` or `double` side is cut so at both ends, also between two square corners.
+  - Which side is over the other, in Chromium: the less transparent; else by style, `double`, `dotted` and `dashed` under the four shaded ones and
+    those under `solid`; else the left or right one. With
+    two runs of two alike sides (a groove's tones) the left side is over the bottom one and the right side over the top one.
+  - Firefox leaves the quarter at every corner, square ones too, except in a border that is solid on all sides, square or round, and the order differs.
+* The two bands of a groove or ridge meet in shared pixels along a curve. In Chromium no background shows there: the outer band's tone fills
+  the whole width of the side and the inner band is drawn over it.
+* Beside a side of no width (or `none`, `hidden`) the curve of a round corner is drawn whole by both, thinning out to nothing along that
+  edge, and past the middle of the box when the radius is that long.
 
 ## 6. Scrollbars
 

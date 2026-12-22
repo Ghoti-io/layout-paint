@@ -233,13 +233,23 @@ reorders: stacking is layout's, tested there.
 * **Borders.** Four sides of one solid or double style and color are one ring (an even-odd fill of the border edge and the
   padding edge), so no seam is left at a corner. Otherwise each run of adjacent sides alike in style and tone is clipped to
   the polygon that runs from the outer corners through the inner corners, extended to the middle of the box so that a
-  rounded corner's material is covered, and the ring is filled in it. Where the neighbor draws nothing (style `none` or
-  `hidden`, or no width) the side takes the whole corner; a neighbor with a width and a style in a transparent color still takes its half (the classic border triangle). A double border is three parts, `floor((w + 1) / 3)` each, and
+  rounded corner's material is covered, and the ring is filled in it. Where the neighbor has no width
+  (as with the style `none` or `hidden`) the side takes the whole corner, and all of the curve of a round one, which thins
+  out to nothing along the neighbor's edge however far it reaches; a neighbor with a width and a style in a transparent
+  color still takes its half (the classic border triangle). Where two runs meet, both cut along the slanted line, what is
+  behind the border would show through the pixels the line crosses. As in Chromium (`tools/pixels/PROBES.md`, section 5) the
+  runs are drawn in an order, `side_under()`: the more transparent first, then the styles with gaps (`double`, `dotted`,
+  `dashed`), the shaded ones and `solid`, then the top and bottom before the left and right. A side with square corners under one without gaps is not cut
+  there but covered, so the pixel is the mean of the two colors; at a round corner, or between two styles with gaps, both are
+  cut, and so is a groove, ridge or double side anywhere in a border with a round corner.
+  Translucent sides that meet are drawn opaque relative to one another inside nested groups, one for each alpha, so that the
+  same holds for them (`draw_border_runs()`). A double border is three parts, `floor((w + 1) / 3)` each, and
   solid under 3 device pixels; groove, ridge, inset and outset use Chromium's darkening and lightening of the color (the
   pinned browsers split here, `tools/pixels/rulings.tsv`). The two bands of a groove or ridge are whole device pixels
   (`outer_band()`), and where the width is odd the browsers split again: the painter gives the extra pixel to the band
   Chromium does, the upper or left one of a side of a square border, the inner one of a border with a round corner
-  (Firefox: always the outer). A side of one device pixel is drawn in the border's own color, as in both. `dotted` and `dashed` follow Chromium's layout
+  (Firefox: always the outer). In a border with a round corner the outer band's tone fills the whole width and the inner band
+  is drawn over it, so that nothing shows through between them along the curve. A side of one device pixel is drawn in the border's own color, as in both. `dotted` and `dashed` follow Chromium's layout
   (`src/dash.c`; `tools/pixels/PROBES.md`, section 10): a dash is `3w` under a gap of `2w` for a width under 3 device
   pixels and `2w` under `w` from 3 up, the gap changed so that whole dashes fill the side, and a side no longer than two
   dashes is solid; a dot is a disc as wide as the border, centered half a width from each end, and under 3 pixels a

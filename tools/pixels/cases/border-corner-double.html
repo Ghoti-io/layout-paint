@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-corner-double</title>
+<meta name="spec" content="css-backgrounds-3 §corner-transitions">
+<meta name="assert" content="Two double sides that meet in different colors are each cut along the slanted line, the left and right ones drawn over the top and bottom ones and the less transparent over the more; a solid side under a less transparent double one is cut too.">
+<meta name="pixel-viewport" content="250 50">
+<style>
+body { margin: 0; background: #00f; }
+div { position: absolute; width: 24px; height: 24px; border: 8px solid; border-color: #f00 #0f0; }
+</style>
+<div style="left:5px;top:5px;border-style:double"></div>
+<div style="left:55px;top:5px;border-style:double;border-color:#ff000080 #00ff0080"></div>
+<div style="left:105px;top:5px;border-style:double;border-color:#ff000080 #00ff0040"></div>
+<div style="left:155px;top:5px;border-style:double;border-color:#ff000040 #00ff0080"></div>
+<div style="left:205px;top:5px;border-style:solid double;border-color:#ff000040 #00ff0080"></div>

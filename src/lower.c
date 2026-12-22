@@ -438,14 +438,9 @@ static GSHGEOM_Result path_add_cut_rrect(GSHGEOM_Path * path, double x, double y
   return g == GSHGEOM_OK ? gshgeom_path_close(path) : g;
 }
 
-/**
- * Add the rounded rectangle to `path`. Radii the shape waist refuses (two curves that overlap by a rounding error after
- * the scaling of CSS Backgrounds 3, 5.5) are taken in by one part in 2^40, which no pixel shows.
- */
-static GLAYPAINT_Result path_add_rrect(GSHGEOM_Path * path, const RRect * rr) {
-  GSHGEOM_Corner c[4];
-  GSHGEOM_Result g;
-  memcpy(c, rr->c, sizeof c);
+/** The radii of `rr` as the shape builders take them: a corner with either radius zero is square, and curves that overlap by a rounding do not. */
+static void builder_corners(const RRect * rr, GSHGEOM_Corner c[4]) {
+  memcpy(c, rr->c, 4 * sizeof c[0]);
   for (int k = 0; k < 4; k++) {
     if (c[k].rx <= 0 || c[k].ry <= 0) {
       c[k].rx = c[k].ry = 0;
@@ -457,6 +452,16 @@ static GLAYPAINT_Result path_add_rrect(GSHGEOM_Path * path, const RRect * rr) {
       c[k].ry *= 1.0 - 9.094947017729282e-13;
     }
   }
+}
+
+/**
+ * Add the rounded rectangle to `path`. Radii the shape waist refuses (two curves that overlap by a rounding error after
+ * the scaling of CSS Backgrounds 3, 5.5) are taken in by one part in 2^40, which no pixel shows.
+ */
+static GLAYPAINT_Result path_add_rrect(GSHGEOM_Path * path, const RRect * rr) {
+  GSHGEOM_Corner c[4];
+  GSHGEOM_Result g;
+  builder_corners(rr, c);
   if (rr->shaped) {
     g = glaypaint__path_add_shaped(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, rr->k, rr->ax, rr->ay);
   }
@@ -470,6 +475,32 @@ static GLAYPAINT_Result path_add_rrect(GSHGEOM_Path * path, const RRect * rr) {
     g = gshgeom_path_add_rounded_rect(path, rr->r.x, rr->r.y, rr->r.w, rr->r.h, c, 0, 0);
   }
   return from_geom(g);
+}
+
+/**
+ * Add `outer` with the hole `inner` in it, and say in `rule` how the two are filled. The hole turns the other way where a builder can make it
+ * turn: the coverage of a pixel that both edges cross is then the difference of the two areas, where the even-odd rule folds their sum (a
+ * band that thins out along a curve would be nearly opaque there).
+ */
+static GLAYPAINT_Result path_add_band(GSHGEOM_Path * path, const RRect * outer, const RRect * inner, GSHGEOM_Fill_Rule * rule) {
+  GSHGEOM_Corner own[4], c[4];
+  GLAYPAINT_Result r = path_add_rrect(path, outer);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  builder_corners(inner, own);
+  for (int k = 0; k < 4; k++) {
+    c[k] = own[k ^ 1]; /* the corners as the mirror meets them */
+  }
+  if (outer->shaped || inner->shaped || gshgeom_rounded_rect_check(inner->r.w, inner->r.h, own) != GSHGEOM_OK) {
+    *rule = GSHGEOM_FILL_EVEN_ODD;
+    return path_add_rrect(path, inner);
+  }
+  *rule = GSHGEOM_FILL_NONZERO;
+  if (c[0].rx == 0 && c[1].rx == 0 && c[2].rx == 0 && c[3].rx == 0) {
+    return from_geom(gshgeom_path_add_rect(path, inner->r.x, inner->r.y, inner->r.w, inner->r.h, 1, 0));
+  }
+  return from_geom(gshgeom_path_add_rounded_rect(path, inner->r.x, inner->r.y, inner->r.w, inner->r.h, c, 1, 0));
 }
 
 static GLAYPAINT_Result path_new(Ctx * c, GSHGEOM_Path ** out) {
@@ -947,6 +978,11 @@ typedef enum BorderStyle {
   BS_OUTSET
 } BorderStyle;
 
+/** Whether a side of this style has the width it computes to: `none` and `hidden` make it zero (CSS Backgrounds 3, "border-width"). */
+static bool style_has_width(BorderStyle style) {
+  return style != BS_NONE && style != BS_HIDDEN;
+}
+
 static BorderStyle read_border_style(const GMARK_CSS_Value * v) {
   static const char * const names[] = {"none", "hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset"};
   for (int i = 0; i < 10; i++) {
@@ -1069,6 +1105,7 @@ static GLAYPAINT_Result take_forced(Ctx * c, const GLAY_Box * box, const GMARK_C
 
 static GLAYPAINT_Result ring(Ctx * c, Aff map, const RRect * outer, const double a[4], const double b[4], const double rgba[4]) {
   GSHGEOM_Path * path = NULL;
+  GSHGEOM_Fill_Rule rule;
   RRect o = rrect_inset(outer, a), i = rrect_inset(outer, b);
   GLAYPAINT_Result r;
   if (rgba[3] <= 0) {
@@ -1077,11 +1114,11 @@ static GLAYPAINT_Result ring(Ctx * c, Aff map, const RRect * outer, const double
   if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
   }
-  if ((r = path_add_rrect(path, &o)) != GLAYPAINT_OK || (r = path_add_rrect(path, &i)) != GLAYPAINT_OK) {
+  if ((r = path_add_band(path, &o, &i, &rule)) != GLAYPAINT_OK) {
     gshgeom_path_destroy(path);
     return r;
   }
-  return fill_path(c, path, GSHGEOM_FILL_EVEN_ODD, rgba, map);
+  return fill_path(c, path, rule, rgba, map);
 }
 
 /* groove, ridge, inset and outset darken or lighten the color the way the box makes it look raised or sunken. The factors are
@@ -1133,84 +1170,88 @@ static void cut_end(const double o[2], const double in[2], const double center[2
   out[1] = o[1] + u * dy;
 }
 
+/** How the wedge of a run ends at a corner. */
+typedef enum WedgeEnd {
+  END_MITER,  ///< Cut by the line from the outer corner through the inner one: the neighbor draws the other half.
+  END_SQUARE, ///< The run takes the whole corner, out to the outer edge.
+  END_TAPER   ///< The neighbor has no width: the run takes the whole curve of a round corner, which thins out to nothing along that edge.
+} WedgeEnd;
+
+/** The box a border is cut into wedges in: its outer and inner edges, and how far the outer curve of each corner reaches. */
+typedef struct WedgeBox {
+  Rect o;
+  Rect in;
+  double rx[4];
+  double ry[4];
+} WedgeBox;
+
+/**
+ * Where along side `s`, which has no width, the two sides next to it part: any place between the ends of their curves (or of their widths at
+ * a square corner) will do, since neither paints there. The middle of the box when it is one, else the nearest such place, so that a curve
+ * longer than half the box is not cut.
+ */
+static double taper_split(const WedgeBox * b, int s, double middle) {
+  bool horizontal = s == GLAYPAINT_TOP || s == GLAYPAINT_BOTTOM;
+  int near = s == GLAYPAINT_TOP || s == GLAYPAINT_LEFT ? 0 : s == GLAYPAINT_RIGHT ? 1 : 3; /* the corner at the left or upper end */
+  int far = s == GLAYPAINT_TOP ? 1 : s == GLAYPAINT_LEFT ? 3 : 2;
+  double from = horizontal ? b->o.x : b->o.y, to = from + (horizontal ? b->o.w : b->o.h);
+  double lo = horizontal ? dmax(from + b->rx[near], b->in.x) : dmax(from + b->ry[near], b->in.y);
+  double hi = horizontal ? dmin(to - b->rx[far], b->in.x + b->in.w) : dmin(to - b->ry[far], b->in.y + b->in.h);
+  return lo > hi ? (lo + hi) / 2 : dmin(dmax(middle, lo), hi);
+}
+
+/** The points of a wedge at one end, from the outer corner `corner` to the center: at most two. `side` is the run's side there. */
+static int end_points(const WedgeBox * b, const double o[2], const double in[2], const double center[2], int side, int neighbor, WedgeEnd end,
+    double out[2][2]) {
+  bool horizontal = side == GLAYPAINT_TOP || side == GLAYPAINT_BOTTOM;
+  if (end == END_MITER) {
+    cut_end(o, in, center, out[0]);
+    return 1;
+  }
+  if (end == END_TAPER) {
+    /* Along the neighbor's edge to where the two sides next to it part, then straight in. */
+    double split = taper_split(b, neighbor, horizontal ? center[1] : center[0]);
+    out[0][0] = horizontal ? o[0] : split;
+    out[0][1] = horizontal ? split : o[1];
+    out[1][0] = horizontal ? center[0] : split;
+    out[1][1] = horizontal ? split : center[1];
+    return 2;
+  }
+  /* Out to the outer edge, then along the side's inner edge to the middle. */
+  out[0][0] = horizontal ? o[0] : in[0];
+  out[0][1] = horizontal ? in[1] : o[1];
+  out[1][0] = horizontal ? center[0] : in[0];
+  out[1][1] = horizontal ? in[1] : center[1];
+  return 2;
+}
+
 /** The region of `n` consecutive sides from `first`, clockwise, as a polygon: the outer corners they pass, then back by
-    the cuts to the center. Where the neighbor at an end draws nothing the side takes the whole corner (its inner edge runs
-    out to the outer one), as the pinned browsers draw it. */
-static int run_points(const Rect * o, const Rect * in, int first, int n, bool start_drawn, bool end_drawn, double pts[12][2]) {
+    the cuts to the center. */
+static int run_points(const WedgeBox * b, int first, int n, WedgeEnd start, WedgeEnd end, double pts[12][2]) {
+  const Rect * o = &b->o, * in = &b->in;
   double oc[4][2] = {{o->x, o->y}, {o->x + o->w, o->y}, {o->x + o->w, o->y + o->h}, {o->x, o->y + o->h}};
   double ic[4][2] = {{in->x, in->y}, {in->x + in->w, in->y}, {in->x + in->w, in->y + in->h}, {in->x, in->y + in->h}};
   /* Where the wedges meet: the middle of the inner rectangle, so that the line from an outer corner to its inner one is not cut short when
      the widths of opposite sides differ (a box of no content with two borders is a whole triangle). */
-  double center[2] = {in->x + in->w / 2, in->y + in->h / 2};
-  int count = 0, last = (first + n - 1) & 3, end_corner = (first + n) & 3, start_corner = first;
+  double center[2] = {in->x + in->w / 2, in->y + in->h / 2}, e[2][2];
+  int count = 0, last = (first + n - 1) & 3, end_corner = (first + n) & 3, m;
   for (int k = 0; k <= n; k++) {
     pts[count][0] = oc[(first + k) & 3][0];
     pts[count][1] = oc[(first + k) & 3][1];
     count++;
   }
-  if (end_drawn) {
-    cut_end(oc[end_corner], ic[end_corner], center, pts[count]);
-    count++;
-  }
-  else {
-    /* The side takes the corner: out to the outer edge, then along its inner edge to the middle. */
-    bool horizontal = last == GLAYPAINT_TOP || last == GLAYPAINT_BOTTOM;
-    pts[count][0] = horizontal ? oc[end_corner][0] : ic[end_corner][0];
-    pts[count][1] = horizontal ? ic[end_corner][1] : oc[end_corner][1];
-    count++;
-    pts[count][0] = horizontal ? center[0] : ic[end_corner][0];
-    pts[count][1] = horizontal ? ic[end_corner][1] : center[1];
-    count++;
+  m = end_points(b, oc[end_corner], ic[end_corner], center, last, (last + 1) & 3, end, e);
+  for (int k = 0; k < m; k++, count++) {
+    memcpy(pts[count], e[k], sizeof e[k]);
   }
   pts[count][0] = center[0];
   pts[count][1] = center[1];
   count++;
-  if (start_drawn) {
-    cut_end(oc[start_corner], ic[start_corner], center, pts[count]);
-    count++;
-  }
-  else {
-    bool horizontal = first == GLAYPAINT_TOP || first == GLAYPAINT_BOTTOM;
-    pts[count][0] = horizontal ? center[0] : ic[start_corner][0];
-    pts[count][1] = horizontal ? ic[start_corner][1] : center[1];
-    count++;
-    pts[count][0] = horizontal ? oc[start_corner][0] : ic[start_corner][0];
-    pts[count][1] = horizontal ? ic[start_corner][1] : oc[start_corner][1];
-    count++;
+  m = end_points(b, oc[first], ic[first], center, first, (first + 3) & 3, start, e);
+  for (int k = m - 1; k >= 0; k--, count++) {
+    memcpy(pts[count], e[k], sizeof e[k]);
   }
   return count;
-}
-
-static GLAYPAINT_Result run_path(Ctx * c, const Rect * o, const Rect * in, int first, int n, bool start_drawn, bool end_drawn, GSHGEOM_Path ** out) {
-  double pts[12][2];
-  int count = run_points(o, in, first, n, start_drawn, end_drawn, pts);
-  GSHGEOM_Path * p = NULL;
-  GLAYPAINT_Result r;
-  GSHGEOM_Point q[12];
-  if ((r = path_new(c, &p)) != GLAYPAINT_OK) {
-    return r;
-  }
-  for (int k = 0; k < count; k++) {
-    q[k].x = pts[k][0];
-    q[k].y = pts[k][1];
-    q[k].z = 0;
-  }
-  if (gshgeom_path_move_to(p, q[0]) != GSHGEOM_OK) {
-    gshgeom_path_destroy(p);
-    return GLAYPAINT_ERR_INTERNAL;
-  }
-  for (int k = 1; k < count; k++) {
-    if (gshgeom_path_line_to(p, q[k]) != GSHGEOM_OK) {
-      gshgeom_path_destroy(p);
-      return GLAYPAINT_ERR_INTERNAL;
-    }
-  }
-  if (gshgeom_path_close(p) != GSHGEOM_OK) {
-    gshgeom_path_destroy(p);
-    return GLAYPAINT_ERR_INTERNAL;
-  }
-  *out = p;
-  return GLAYPAINT_OK;
 }
 
 /** The style a side `w` device pixels wide is drawn in: a groove or ridge of one pixel is too thin for two tones and is drawn in its own color. */
@@ -1270,7 +1311,9 @@ static GLAYPAINT_Result side_ring(Ctx * c, Aff map, const RRect * outer, const S
       {
         bool outer_dark = tl == (sides[s].style == BS_GROOVE);
         shade(sides[s].rgba, outer_dark, col);
-        if ((r = ring(c, map, outer, zero, band, col)) != GLAYPAINT_OK) {
+        /* Along a curve the two bands share pixels, which would let the background through: there the outer tone fills the whole width and the
+           inner band is drawn over it, as Chromium does. On whole pixels nothing is shared, and a slanted cut would show twice. */
+        if ((r = ring(c, map, outer, zero, rrect_is_round(outer) ? w : band, col)) != GLAYPAINT_OK) {
           return r;
         }
         shade(sides[s].rgba, !outer_dark, col);
@@ -1290,12 +1333,12 @@ static bool side_visible(const Side * s) {
 }
 
 /**
- * Whether the side next to a run is one its end is joined to, by the diagonal from the outer corner to the inner one (CSS Backgrounds 3,
- * "Corner Transitions"): a side that has width and a style, though it is drawn in a transparent color, since the corner is split by that
- * line whether or not the other side shows (the classic border triangle). A `hidden` side has its width and is no join: the run ends square.
+ * How a run ends beside side `s`. CSS Backgrounds 3, "Corner Transitions": the corner is split by the line from its outer to its inner corner
+ * where both sides have a width and a style, and that whether or not the other one shows (a transparent color: the classic border triangle).
+ * A side with no width (one that is `hidden` or `none` has none) splits nothing: the run takes the corner, all of the curve of a round one.
  */
-static bool side_joins(const Side * s) {
-  return s->w > 0 && s->style != BS_NONE && s->style != BS_HIDDEN;
+static WedgeEnd side_end(const Side * s) {
+  return s->w <= 0 ? END_TAPER : s->style == BS_NONE || s->style == BS_HIDDEN ? END_SQUARE : END_MITER;
 }
 
 static bool side_merges(const Side sides[4], int ia, int ib) {
@@ -1613,90 +1656,306 @@ static int poly_halfplane(double poly[][2], int n, int axis, double v, bool keep
   return count;
 }
 
+/** Add the polygon `pts` to `path` as one closed contour. Fewer than three points add nothing. */
+static GLAYPAINT_Result add_polygon(GSHGEOM_Path * path, double pts[][2], int n) {
+  GSHGEOM_Result g = GSHGEOM_OK;
+  if (n < 3) {
+    return GLAYPAINT_OK;
+  }
+  for (int i = 0; i < n && g == GSHGEOM_OK; i++) {
+    GSHGEOM_Point q = {pts[i][0], pts[i][1], 0};
+    g = i == 0 ? gshgeom_path_move_to(path, q) : gshgeom_path_line_to(path, q);
+  }
+  return from_geom(g == GSHGEOM_OK ? gshgeom_path_close(path) : g);
+}
+
 /** Add to `path` the part of side `s`'s wedge that lies in each of the stretches `partial` draws of it (a closed polygon each). */
-static GLAYPAINT_Result add_side_stretches(GSHGEOM_Path * path, const Rect * o, const Rect * in, int s, bool start_drawn, bool end_drawn,
+static GLAYPAINT_Result add_side_stretches(GSHGEOM_Path * path, const WedgeBox * box, int s, WedgeEnd start, WedgeEnd end,
     const GLAYPAINT_Partial * partial) {
   double wedge[12][2];
-  int n = run_points(o, in, s, 1, start_drawn, end_drawn, wedge);
+  int n = run_points(box, s, 1, start, end, wedge);
   bool horizontal = s == GLAYPAINT_TOP || s == GLAYPAINT_BOTTOM;
   int axis = horizontal ? 0 : 1;
-  double from = horizontal ? o->x : o->y;
+  double from = horizontal ? box->o.x : box->o.y;
   size_t spans = partial->limited[s] ? partial->n[s] : 1;
   for (size_t k = 0; k < spans; k++) {
     double a[26][2], b[26][2];
-    int na = n, nb;
-    GSHGEOM_Point q;
+    int na = n;
+    GLAYPAINT_Result r;
     memcpy(a, wedge, (size_t)n * sizeof a[0]);
     if (partial->limited[s]) {
-      nb = poly_halfplane(a, na, axis, from + partial->span[s][2 * k], true, b);
+      int nb = poly_halfplane(a, na, axis, from + partial->span[s][2 * k], true, b);
       na = poly_halfplane(b, nb, axis, from + partial->span[s][2 * k + 1], false, a);
     }
-    if (na < 3) {
-      continue;
+    if ((r = add_polygon(path, a, na)) != GLAYPAINT_OK) {
+      return r;
     }
-    for (int i = 0; i < na; i++) {
-      q.x = a[i][0];
-      q.y = a[i][1];
-      q.z = 0;
-      if ((i == 0 ? gshgeom_path_move_to(path, q) : gshgeom_path_line_to(path, q)) != GSHGEOM_OK) {
-        return GLAYPAINT_ERR_INTERNAL;
+  }
+  return GLAYPAINT_OK;
+}
+
+/** Whether the lines of a style leave parts of the border's area unpainted. */
+static bool style_has_gaps(BorderStyle style) {
+  return style == BS_DOUBLE || style == BS_DOTTED || style == BS_DASHED;
+}
+
+/** Whether a side of a style is drawn as two lines or bands, one inside the other. */
+static bool style_is_banded(BorderStyle style) {
+  return style == BS_DOUBLE || style == BS_GROOVE || style == BS_RIDGE;
+}
+
+/** The place of a style in the order the sides of a border are drawn in: one with gaps first, a solid one last. */
+static int style_rank(BorderStyle style) {
+  return style_has_gaps(style) ? 0 : style == BS_SOLID ? 2 : 1;
+}
+
+/** Whether a corner of the border is round. */
+static bool corner_round(const RRect * outer, int corner) {
+  return outer->c[corner].rx > 0 && outer->c[corner].ry > 0;
+}
+
+/** The runs of alike sides a border is drawn as, and what their order is decided from. */
+typedef struct BorderRuns {
+  const Side * sides;     ///< The four sides, their alpha relative to the group they are drawn in (see draw_border_runs).
+  const double * alpha;   ///< The alpha of each side's own color.
+  const RRect * outer;
+  WedgeBox box;
+  int run[4];             ///< The run each side is in, by its first side; -1 for one that is not drawn.
+  bool by_run;            ///< Two runs of two sides whose corners are exact in either order: the second is drawn over the first at both.
+} BorderRuns;
+
+/**
+ * Whether side `a` is drawn under its neighbor `b` (both visible, in runs of their own). The order is the pinned Chromium's (PROBES.md section
+ * 5): the more transparent first, then by style_rank(), then the top and bottom before the left and right.
+ */
+static bool side_under(const BorderRuns * p, int a, int b) {
+  int ra = style_rank(p->sides[a].style), rb = style_rank(p->sides[b].style);
+  if (p->alpha[a] != p->alpha[b]) {
+    return p->alpha[a] < p->alpha[b];
+  }
+  if (ra != rb) {
+    return ra < rb;
+  }
+  if (p->by_run) {
+    return p->run[a] < p->run[b];
+  }
+  return a == GLAYPAINT_TOP || a == GLAYPAINT_BOTTOM;
+}
+
+/** Whether a side drawn in stretches (or whole) draws all of its half of the corner it has at its left or upper end (`near`) or the other. */
+static bool stretch_reaches(const Ctx * c, const BorderRuns * p, int s, bool near) {
+  const GLAYPAINT_Partial * partial = c->partial;
+  bool horizontal = s == GLAYPAINT_TOP || s == GLAYPAINT_BOTTOM;
+  const Rect * o = &p->box.o, * in = &p->box.in;
+  double len = horizontal ? o->w : o->h;
+  double lo = near ? 0 : horizontal ? in->x + in->w - o->x : in->y + in->h - o->y, hi = !near ? len : horizontal ? in->x - o->x : in->y - o->y;
+  if (!partial || !partial->limited[s]) {
+    return true;
+  }
+  for (size_t k = 0; k < partial->n[s]; k++) {
+    if (partial->span[s][2 * k] <= lo && partial->span[s][2 * k + 1] >= hi) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * How the end of a run at side `s` is cut beside `neighbor`. Two halves of a corner that are each cut along the diagonal let what is behind the
+ * border through in the pixels the diagonal crosses: half of one, then half of the other over it, is three quarters. So where the neighbor
+ * is drawn later and covers its half without a gap, and `s` has no round corner, `s` is not cut there but drawn under it (PROBES.md section 5).
+ * A side of two bands is cut all the same when any corner of the border is round.
+ */
+static WedgeEnd run_end(const Ctx * c, const BorderRuns * p, int s, int neighbor) {
+  WedgeEnd end = side_end(&p->sides[neighbor]);
+  if (end == END_MITER && side_visible(&p->sides[neighbor]) && !style_has_gaps(p->sides[neighbor].style) && !corner_round(p->outer, s) &&
+      !corner_round(p->outer, (s + 1) & 3) && !(rrect_is_round(p->outer) && style_is_banded(p->sides[s].style)) && side_under(p, s, neighbor) &&
+      stretch_reaches(c, p, neighbor, s == GLAYPAINT_TOP || s == GLAYPAINT_LEFT)) {
+    return END_SQUARE;
+  }
+  return end;
+}
+
+/** Which part of a run is drawn: all of it, or the part above (or below) the middle of the box, which `y` bounds. */
+typedef struct RunPart {
+  bool cut;
+  bool keep_below;
+  double y;
+} RunPart;
+
+/** Draw the run of `n` alike sides from `first`: the whole border's rings or lines in its style, clipped to the run's wedge. */
+static GLAYPAINT_Result draw_run(Ctx * c, Aff map, const BorderRuns * p, int first, int n, RunPart part) {
+  GSHGEOM_Path * clip = NULL;
+  WedgeEnd start = n == 4 ? END_MITER : run_end(c, p, first, (first + 3) & 3);
+  WedgeEnd end = n == 4 ? END_MITER : run_end(c, p, (first + n - 1) & 3, (first + n) & 3);
+  GLAYPAINT_Result r;
+  if ((r = path_new(c, &clip)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (c->partial) {
+    /* The union of the wedges of the run's sides, each cut to its stretches, as one path: two that meet at a corner leave no seam. */
+    for (int k = 0; k < n && r == GLAYPAINT_OK; k++) {
+      r = add_side_stretches(clip, &p->box, (first + k) & 3, k == 0 ? start : END_MITER, k == n - 1 ? end : END_MITER, c->partial);
+    }
+  }
+  else {
+    double pts[12][2], half[26][2];
+    int count = run_points(&p->box, first, n, start, end, pts);
+    if (part.cut) {
+      count = poly_halfplane(pts, count, 1, part.y, part.keep_below, half);
+    }
+    r = add_polygon(clip, part.cut ? half : pts, count);
+  }
+  if (r != GLAYPAINT_OK) {
+    gshgeom_path_destroy(clip);
+    return r;
+  }
+  if ((r = clip_push_path(c, clip, map)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (p->sides[first].style == BS_DOTTED || p->sides[first].style == BS_DASHED) {
+    r = run_stroke(c, map, p->outer, p->sides, first, n);
+  }
+  else {
+    r = side_ring(c, map, p->outer, p->sides, first);
+  }
+  return r != GLAYPAINT_OK ? r : clip_pop(c);
+}
+
+/** Draw the runs of one opacity (`alpha`) and one style_rank(), in side_under()'s order. */
+static GLAYPAINT_Result draw_run_level(Ctx * c, Aff map, const BorderRuns * p, double alpha, int rank) {
+  static const RunPart whole = {false, false, 0};
+  int first[4], length[4], count = 0;
+  GLAYPAINT_Result r;
+  for (int s = 0; s < 4; s++) {
+    if (p->run[s] == s && p->alpha[s] == alpha && style_rank(p->sides[s].style) == rank) {
+      first[count] = s;
+      length[count] = 0;
+      for (int k = 0; k < 4; k++) {
+        length[count] += p->run[k] == s;
       }
+      count++;
     }
-    if (gshgeom_path_close(path) != GSHGEOM_OK) {
-      return GLAYPAINT_ERR_INTERNAL;
+  }
+  if (count == 2 && length[0] == 2 && length[1] == 2 && !p->by_run && !c->partial) {
+    /* Two runs of two sides, each of which is drawn over the other at one corner: the run with the left side stops half way down that side,
+       and the rest of the side is drawn last. In device space the line is a row of whole pixels and cuts nothing in two; under a transform
+       the two parts overlap by a pixel, since a shared edge would show. */
+    int left = p->run[GLAYPAINT_LEFT] == first[0] ? 0 : 1;
+    bool top = p->run[GLAYPAINT_TOP] == first[left];
+    bool device = map.a == 1 && map.d == 1 && map.b == 0 && map.c == 0 && map.f == gmath_floor(map.f);
+    double y = gmath_floor(p->box.in.y + p->box.in.h / 2), lap = device ? 0 : dmin(1.0, p->box.in.h / 4);
+    RunPart early = {true, !top, top ? y + lap : y - lap}, late = {true, top, top ? y - lap : y + lap};
+    if ((r = draw_run(c, map, p, first[left], 2, early)) != GLAYPAINT_OK || (r = draw_run(c, map, p, first[1 - left], 2, whole)) != GLAYPAINT_OK) {
+      return r;
+    }
+    return draw_run(c, map, p, first[left], 2, late);
+  }
+  /* The runs of horizontal sides alone, then those with sides of both kinds, then those of vertical sides alone. */
+  for (int pass = 0; pass < 3; pass++) {
+    for (int k = 0; k < count; k++) {
+      bool horizontal = p->run[GLAYPAINT_TOP] == first[k] || p->run[GLAYPAINT_BOTTOM] == first[k];
+      bool vertical = p->run[GLAYPAINT_LEFT] == first[k] || p->run[GLAYPAINT_RIGHT] == first[k];
+      if (pass != (horizontal && vertical ? 1 : vertical ? 2 : 0)) {
+        continue;
+      }
+      if ((r = draw_run(c, map, p, first[k], length[k], whole)) != GLAYPAINT_OK) {
+        return r;
+      }
     }
   }
   return GLAYPAINT_OK;
 }
 
 /**
- * A border some of whose sides are drawn in stretches only (border-limit, border-clip). Each run of alike sides is clipped to
- * the union of its sides' wedges cut to their stretches, drawn as one path so that two sides that meet at a corner leave no seam.
+ * A border drawn in runs of alike sides, each clipped to its wedge. Sides that meet in a translucent color are drawn opaque relative to one
+ * another inside nested isolated groups, one for each alpha: where one side is drawn over half of a pixel of another, the pixel is then the
+ * mean of the two colors, as it is of two opaque ones, and what is under both does not show through.
  */
-static GLAYPAINT_Result draw_border_partial(Ctx * c, Aff map, const RRect * outer, const Side sides[4]) {
-  double w[4];
-  RRect inner;
-  bool ring_alike;
+static GLAYPAINT_Result draw_border_runs(Ctx * c, Aff map, const RRect * outer, const Side given[4]) {
+  Side sides[4];
+  double w[4], alpha[4], level[4];
+  BorderRuns p;
+  int levels = 0, runs = 0, pushed = 0, end = 0;
+  bool meets = false, square = true, layered = false; /* layered: a side draws one of its bands over the other, see side_ring() */
   GLAYPAINT_Result r;
+  memset(&p, 0, sizeof p);
   for (int k = 0; k < 4; k++) {
-    w[k] = sides[k].w;
+    sides[k] = given[k];
+    w[k] = given[k].w;
+    alpha[k] = given[k].rgba[3];
+    p.run[k] = -1;
+    p.box.rx[k] = corner_round(outer, k) ? outer->c[k].rx : 0;
+    p.box.ry[k] = corner_round(outer, k) ? outer->c[k].ry : 0;
+    square = square && !corner_round(outer, k);
   }
-  inner = rrect_inset(outer, w);
-  ring_alike = side_merges(sides, 0, 1) && side_merges(sides, 1, 2) && side_merges(sides, 2, 3) && side_merges(sides, 3, 0);
-  for (int s = 0; s < 4; s++) {
-    GSHGEOM_Path * clip = NULL;
-    int n = 1;
-    if (!side_visible(&sides[s]) || (ring_alike ? s != 0 : side_merges(sides, (s + 3) & 3, s))) {
-      continue; /* not drawn, or the end of a run that an earlier side starts (the four alike are one run from the top) */
+  p.sides = sides;
+  p.alpha = alpha;
+  p.outer = outer;
+  p.box.o = outer->r;
+  p.box.in = rrect_inset(outer, w).r;
+  /* A side starts a run when the one before it is not alike; four alike are one run from the top. */
+  while (end < 4 && side_merges(sides, (end + 3) & 3, end)) {
+    end++;
+  }
+  for (int k = 0, s = end & 3; k < 4; k++, s = (s + 1) & 3) {
+    if (side_visible(&sides[s])) {
+      p.run[s] = k > 0 && side_merges(sides, (s + 3) & 3, s) ? p.run[(s + 3) & 3] : s;
+      runs += p.run[s] == s;
     }
-    while (n < 4 && side_merges(sides, (s + n - 1) & 3, (s + n) & 3)) {
-      n++;
+  }
+  for (int k = 0; k < 4; k++) {
+    int next = (k + 1) & 3;
+    meets = meets || (p.run[k] >= 0 && p.run[next] >= 0 && p.run[k] != p.run[next]);
+    square = square && !(p.run[k] >= 0 && style_has_gaps(sides[k].style));
+    layered = layered || (p.run[k] >= 0 && rrect_is_round(outer) && (sides[k].style == BS_GROOVE || sides[k].style == BS_RIDGE));
+  }
+  p.by_run = square && runs == 2 && !c->partial && p.run[0] >= 0 && p.run[1] >= 0 && p.run[2] >= 0 && p.run[3] >= 0 && p.run[0] != p.run[2] &&
+      p.run[1] != p.run[3];
+  /* The alphas, from the greatest. */
+  for (int k = 0; k < 4; k++) {
+    int at = 0;
+    if (p.run[k] < 0) {
+      continue;
     }
-    if ((r = path_new(c, &clip)) != GLAYPAINT_OK) {
-      return r;
+    while (at < levels && level[at] > alpha[k]) {
+      at++;
     }
-    for (int k = 0; k < n; k++) {
-      int side = (s + k) & 3;
-      if ((r = add_side_stretches(clip, &outer->r, &inner.r, side, side_visible(&sides[(side + 3) & 3]), side_visible(&sides[(side + 1) & 3]),
-               c->partial)) != GLAYPAINT_OK) {
-        gshgeom_path_destroy(clip);
+    if (at == levels || level[at] != alpha[k]) {
+      memmove(&level[at + 1], &level[at], (size_t)(levels - at) * sizeof level[0]);
+      level[at] = alpha[k];
+      levels++;
+    }
+  }
+  if (meets || layered) {
+    for (int k = 0; k < levels; k++) {
+      double ratio = level[k] / (k > 0 ? level[k - 1] : 1.0);
+      if (ratio < 1) {
+        GLAYPAINT_GroupEffect group;
+        memset(&group, 0, sizeof group);
+        group.opacity = ratio;
+        group.blend = GSHSCENE_COMPOSITE_SRC_OVER;
+        if ((r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__group_push(c->list, &group)) != GLAYPAINT_OK) {
+          return r;
+        }
+        pushed++;
+      }
+    }
+    for (int k = 0; k < 4; k++) {
+      sides[k].rgba[3] = p.run[k] >= 0 ? 1.0 : sides[k].rgba[3];
+    }
+  }
+  for (int k = levels - 1; k >= 0; k--) {
+    for (int rank = 0; rank < 3; rank++) {
+      if ((r = draw_run_level(c, map, &p, level[k], rank)) != GLAYPAINT_OK) {
         return r;
       }
     }
-    if ((r = clip_push_path(c, clip, map)) != GLAYPAINT_OK) {
-      return r;
-    }
-    if (sides[s].style == BS_DOTTED || sides[s].style == BS_DASHED) {
-      r = run_stroke(c, map, outer, sides, s, n);
-    }
-    else {
-      r = side_ring(c, map, outer, sides, s);
-    }
-    if (r != GLAYPAINT_OK) {
-      return r;
-    }
-    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
-      return r;
+    if (pushed > 0 && level[k] / (k > 0 ? level[k - 1] : 1.0) < 1) {
+      if ((r = glaypaint__group_pop(c->list)) != GLAYPAINT_OK) {
+        return r;
+      }
+      pushed--;
     }
   }
   return GLAYPAINT_OK;
@@ -1704,24 +1963,19 @@ static GLAYPAINT_Result draw_border_partial(Ctx * c, Aff map, const RRect * oute
 
 /** A border (or an outline, as one uniform border) around `outer`, each side in its own style, width and color. */
 static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const Side given[4]) {
-  double w[4];
-  RRect inner;
   Side sides[4];
   bool any = false, plain = true;
-  GLAYPAINT_Result r;
   for (int k = 0; k < 4; k++) {
     sides[k] = given[k];
     sides[k].style = drawn_style(sides[k].style, sides[k].w); /* before the sides are compared: a thin one is alike with a solid one */
-    w[k] = sides[k].w;
     any = any || side_visible(&sides[k]);
   }
   if (!any) {
     return GLAYPAINT_OK;
   }
   if (c->partial) {
-    return draw_border_partial(c, map, outer, sides);
+    return draw_border_runs(c, map, outer, sides);
   }
-  inner = rrect_inset(outer, w);
   /* Four sides alike in style and color are one ring (or two): cutting them at the corners would leave a seam. */
   for (int k = 0; k < 4; k++) {
     plain = plain && side_visible(&sides[k]) && (sides[k].style == BS_SOLID || sides[k].style == BS_DOUBLE) &&
@@ -1735,35 +1989,7 @@ static GLAYPAINT_Result draw_border(Ctx * c, Aff map, const RRect * outer, const
       (sides[0].style == BS_DOTTED || sides[0].style == BS_DASHED)) {
     return run_stroke(c, map, outer, sides, 0, 4);
   }
-  for (int s = 0; s < 4; s++) {
-    GSHGEOM_Path * wedge = NULL;
-    int n = 1;
-    if (!side_visible(&sides[s]) || side_merges(sides, (s + 3) & 3, s)) {
-      continue; /* not drawn, or the end of a run that an earlier side starts */
-    }
-    while (n < 4 && side_merges(sides, (s + n - 1) & 3, (s + n) & 3)) {
-      n++;
-    }
-    if ((r = run_path(c, &outer->r, &inner.r, s, n, side_joins(&sides[(s + 3) & 3]), side_joins(&sides[(s + n) & 3]), &wedge)) != GLAYPAINT_OK) {
-      return r;
-    }
-    if ((r = clip_push_path(c, wedge, map)) != GLAYPAINT_OK) {
-      return r;
-    }
-    if (sides[s].style == BS_DOTTED || sides[s].style == BS_DASHED) {
-      r = run_stroke(c, map, outer, sides, s, n);
-    }
-    else {
-      r = side_ring(c, map, outer, sides, s);
-    }
-    if (r != GLAYPAINT_OK) {
-      return r;
-    }
-    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
-      return r;
-    }
-  }
-  return GLAYPAINT_OK;
+  return draw_border_runs(c, map, outer, sides);
 }
 
 /**
@@ -2383,7 +2609,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw[k])) {
       return GLAYPAINT_ERR_INTERNAL;
     }
-    if (sides[k].style == BS_NONE) {
+    if (!style_has_width(sides[k].style)) {
       bw[k] = 0;
     }
     memset(sides[k].rgba, 0, sizeof sides[k].rgba);
@@ -2785,16 +3011,17 @@ static RRect grown(const RRect * mid, double g) {
 /** The band between `mid` grown by `outer` and `mid` shrunk by `inner`. */
 static GLAYPAINT_Result focus_band(Ctx * c, Aff map, const RRect * mid, double outer, double inner, const double rgba[4]) {
   GSHGEOM_Path * path = NULL;
+  GSHGEOM_Fill_Rule rule;
   RRect a = grown(mid, outer), b = grown(mid, -inner);
   GLAYPAINT_Result r;
   if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
   }
-  if ((r = path_add_rrect(path, &a)) != GLAYPAINT_OK || (r = path_add_rrect(path, &b)) != GLAYPAINT_OK) {
+  if ((r = path_add_band(path, &a, &b, &rule)) != GLAYPAINT_OK) {
     gshgeom_path_destroy(path);
     return r;
   }
-  return fill_path(c, path, GSHGEOM_FILL_EVEN_ODD, rgba, map);
+  return fill_path(c, path, rule, rgba, map);
 }
 
 /**
@@ -3157,7 +3384,7 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
     if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw[k])) {
       return GLAYPAINT_ERR_INTERNAL;
     }
-    if (read_border_style(gmark_css_computed_root(style, P->border_style[k])) == BS_NONE) {
+    if (!style_has_width(read_border_style(gmark_css_computed_root(style, P->border_style[k])))) {
       bw[k] = 0;
     }
   }
@@ -3783,7 +4010,7 @@ static GLAYPAINT_Result box_surface(Ctx * c, const GLAY_PaintItem * it, const GM
   for (int s = 0; s < 4; s++) {
     const GMARK_CSS_Value * bs = gmark_css_computed_root(style, P->border_style[s]);
     bw[s] = 0;
-    if (read_border_style(bs) != BS_NONE && !glaypaint__read_length(gmark_css_computed_root(style, P->border_width[s]), zoom, c->dpr, 0, &bw[s])) {
+    if (style_has_width(read_border_style(bs)) && !glaypaint__read_length(gmark_css_computed_root(style, P->border_width[s]), zoom, c->dpr, 0, &bw[s])) {
       return GLAYPAINT_ERR_INTERNAL;
     }
   }

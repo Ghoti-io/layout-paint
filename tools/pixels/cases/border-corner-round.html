@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-corner-round</title>
+<meta name="spec" content="css-backgrounds-3 §corner-transitions">
+<meta name="assert" content="Two sides that meet at a round corner are each cut along the slanted line, the left and right ones drawn over the top and bottom ones and the less transparent over the more a solid one over a shaded one. Small windows on the line, clear of the curves of the edges.">
+<meta name="pixel-viewport" content="50 80">
+<style>
+body { margin: 0; background: #00f; }
+div { position: absolute; width: 24px; height: 24px; border: 8px solid; border-color: #f00 #0f0; }
+div { border-radius: 16px; }
+section { position: absolute; width: 5px; height: 5px; overflow: hidden; }
+</style>
+<section style="left:5px;top:5px"><div style="left:-5px;top:-5px;"></div></section>
+<section style="left:15px;top:5px"><div style="left:-30px;top:-5px;"></div></section>
+<section style="left:25px;top:5px"><div style="left:-30px;top:-30px;"></div></section>
+<section style="left:35px;top:5px"><div style="left:-5px;top:-30px;"></div></section>
+<section style="left:5px;top:15px"><div style="left:-5px;top:-5px;border-color:#ff000080 #00ff0080"></div></section>
+<section style="left:15px;top:15px"><div style="left:-30px;top:-5px;border-color:#ff000080 #00ff0080"></div></section>
+<section style="left:25px;top:15px"><div style="left:-30px;top:-30px;border-color:#ff000080 #00ff0080"></div></section>
+<section style="left:35px;top:15px"><div style="left:-5px;top:-30px;border-color:#ff000080 #00ff0080"></div></section>
+<section style="left:5px;top:25px"><div style="left:-5px;top:-5px;border-color:#ff000080 #00ff0040"></div></section>
+<section style="left:15px;top:25px"><div style="left:-30px;top:-5px;border-color:#ff000080 #00ff0040"></div></section>
+<section style="left:25px;top:25px"><div style="left:-30px;top:-30px;border-color:#ff000080 #00ff0040"></div></section>
+<section style="left:35px;top:25px"><div style="left:-5px;top:-30px;border-color:#ff000080 #00ff0040"></div></section>
+<section style="left:5px;top:35px"><div style="left:-5px;top:-5px;border-color:#ff000040 #00ff0080 #ff0000c0 #0f0"></div></section>
+<section style="left:15px;top:35px"><div style="left:-30px;top:-5px;border-color:#ff000040 #00ff0080 #ff0000c0 #0f0"></div></section>
+<section style="left:25px;top:35px"><div style="left:-30px;top:-30px;border-color:#ff000040 #00ff0080 #ff0000c0 #0f0"></div></section>
+<section style="left:35px;top:35px"><div style="left:-5px;top:-30px;border-color:#ff000040 #00ff0080 #ff0000c0 #0f0"></div></section>
+<section style="left:5px;top:45px"><div style="left:-5px;top:-5px;border-style:inset;border-color:#963 #369"></div></section>
+<section style="left:15px;top:45px"><div style="left:-30px;top:-5px;border-style:inset;border-color:#963 #369"></div></section>
+<section style="left:25px;top:45px"><div style="left:-30px;top:-30px;border-style:inset;border-color:#963 #369"></div></section>
+<section style="left:35px;top:45px"><div style="left:-5px;top:-30px;border-style:inset;border-color:#963 #369"></div></section>
+<section style="left:5px;top:55px"><div style="left:-5px;top:-5px;border-style:solid inset"></div></section>
+<section style="left:15px;top:55px"><div style="left:-30px;top:-5px;border-style:solid inset"></div></section>
+<section style="left:25px;top:55px"><div style="left:-30px;top:-30px;border-style:solid inset"></div></section>
+<section style="left:35px;top:55px"><div style="left:-5px;top:-30px;border-style:solid inset"></div></section>
+<section style="left:5px;top:65px"><div style="left:-5px;top:-5px;border-style:solid inset;border-color:#ff000080 #00ff0080"></div></section>
+<section style="left:15px;top:65px"><div style="left:-30px;top:-5px;border-style:solid inset;border-color:#ff000080 #00ff0080"></div></section>
+<section style="left:25px;top:65px"><div style="left:-30px;top:-30px;border-style:solid inset;border-color:#ff000080 #00ff0080"></div></section>
+<section style="left:35px;top:65px"><div style="left:-5px;top:-30px;border-style:solid inset;border-color:#ff000080 #00ff0080"></div></section>

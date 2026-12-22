@@ -117,6 +117,11 @@ border-clip-no-fr-ref	0	0	40000	0
 border-clip-overlong-ref	0	0	40000	0
 border-clip-percent-ref	0	0	40000	0
 border-clip-physical-ref	0	0	40000	0
+border-corner-double	64	1968	12500	5
+border-corner-part-round	108	2131	20000	6
+border-corner-round	85	270	4000	275
+border-corner-round-groove	27	6	1500	174
+border-corner-square	85	8336	50000	108
 border-currentcolor	3	12	40000	1
 border-dashed-radius	204	1172	40000	-
 border-dashed-thin	255	1164	40000	-
@@ -187,6 +192,7 @@ border-solid	0	0	40000	0
 border-triangle-ref	0	0	40000	0
 border-uniform-fast	0	0	40000	0
 border-widths-colors	36	44	40000	1
+border-zero-width-curve	103	1458	36000	-
 box-border-1px	0	0	40000	0
 box-dpr-2	0	0	40000	0
 box-offset-half	0	0	40000	0

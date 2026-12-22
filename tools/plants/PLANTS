@@ -1,7 +1,7 @@
 # Planted defects of the painter: each edit, made to a scratch copy of the library, must make the named case of the pixel
 # corpus fail (tools/check-plants.sh), while the unedited copy passes it. Tab separated: name, case, source file, text, replacement;
 # `\n`, `\t` and `\\` stand for a newline, a tab and a backslash. tools/check-plant-anchors.py reads this in `make test`.
-corner-join-side	border-widths-colors	src/lower.c	cut_end(oc[end_corner], ic[end_corner], center, pts[count]);	cut_end(oc[end_corner], ic[(end_corner + 3) & 3], center, pts[count]);
+corner-join-side	border-widths-colors	src/lower.c	cut_end(o, in, center, out[0]);	out[0][0] = in[1];\n    out[0][1] = in[0];
 double-middle-filled	border-double-9	src/lower.c	        at[k] = third;	        at[k] = w[k] - third;
 groove-ridge-swapped	shaded-side-groove	src/lower.c	bool outer_dark = tl == (sides[s].style == BS_GROOVE);	bool outer_dark = tl == (sides[s].style == BS_RIDGE);
 limit-sides-extent-doubled	border-limit-sides	src/partial.c	half = dmin(len, hi - lo) / 2;	half = dmin(len, hi - lo);
@@ -15,7 +15,6 @@ outline-in-borders-phase	outline-over-later-sibling	src/lower.c	r = outside(c, i
 visibility-hides-descendants	visibility-hidden-child-visible	src/lower.c	  if (!is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  zoom =	  {\n    static int hidden_seen;\n    if (!is_visible(c, style)) {\n      hidden_seen = 1;\n    }\n    if (hidden_seen) {\n      return GLAYPAINT_OK;\n    }\n  }\n  zoom =
 snapping-skipped	box-offset-half	src/lower.c	  x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);\n  y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);\n  x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);\n  y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend	  x0 = unit_px(it->rect.x) * c->dpr;\n  y0 = unit_px(it->rect.y) * c->dpr;\n  x1 = (unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr;\n  y1 = (unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr;\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend
 dpr-applied-twice	box-dpr-2	src/lower.c	? environment->device_pixel_ratio : 1.0;	? environment->device_pixel_ratio * environment->device_pixel_ratio : 1.0;
-hidden-border-takes-a-corner	border-hidden-keeps-width	src/lower.c	side_joins(&sides[(s + 3) & 3]), side_joins(&sides[(s + n) & 3]), &wedge)	true, true, &wedge)
 alpha-not-quantized	bg-color-alpha	src/style.c	double a8 = gmath_trunc(raw[3] * 255.0 + 0.5);	double a8 = raw[3] * 255.0;
 canvas-not-painted	canvas-root-color	src/lower.c	  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under */	  gshgeom_path_destroy(path);\n  return GLAYPAINT_OK;
 underline-without-gap	text-decoration-thickness	src/decor.c	      top_f = baseline + (d->offset_auto ? gap : offset);	      top_f = baseline + (d->offset_auto ? 0.0 : offset);
@@ -93,7 +92,7 @@ view-box-scale-ignored	object-view-box-inset-fill	src/layer.c	double sx = ow / v
 view-box-ratio-ignored	object-view-box-contain	src/layer.c	    nat_ratio = view[2] / view[3];	    nat_ratio = pic.ratio;
 view-box-origin-ignored	object-view-box-xywh	src/layer.c	double px0 = ox - view[0] * sx, py0 = oy - view[1] * sy,	double px0 = ox, py0 = oy - view[1] * sy,
 view-box-clips-the-picture	object-view-box-contain	src/layer.c	      region.x = rx0;\n      region.y = ry0;\n      region.w = rx1 - rx0;\n      region.h = ry1 - ry0;	      region.x = ox > rx0 ? ox : rx0;\n      region.y = oy > ry0 ? oy : ry0;\n      region.w = (ox + ow < rx1 ? ox + ow : rx1) - region.x;\n      region.h = (oy + oh < ry1 ? oy + oh : ry1) - region.y;
-border-join-to-a-transparent-side-is-square	border-join-transparent-neighbor	src/lower.c	side_joins(&sides[(s + 3) & 3]), side_joins(&sides[(s + n) & 3]), &wedge)	side_visible(&sides[(s + 3) & 3]), side_visible(&sides[(s + n) & 3]), &wedge)
+border-join-to-a-transparent-side-is-square	border-join-transparent-neighbor	src/lower.c	return s->w <= 0 ? END_TAPER : s->style == BS_NONE	return s->w <= 0 ? END_TAPER : s->rgba[3] <= 0 || s->style == BS_NONE
 annotation-track-shifted	ruby-text	src/marks.c	a->annotation, false, tx + a->dx,	a->annotation, false, tx + a->dx + 4.0,
 leader-copies-off-grid	leader-fill	src/marks.c	copy.pos = run.run->leader_pos + (double)k * ll->extent;	copy.pos = run.run->leader_pos + (double)k * ll->extent + 0.5 * ll->extent;
 initial-letter-lowered	initial-letter-sink	src/text.c	glay_unit_to_px(item->rect.y), item->node);	glay_unit_to_px(item->rect.y) + 2.0, item->node);
@@ -217,7 +216,7 @@ inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host
 svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	"preserveAspectRatio", "none", 4);	"preserveAspectRatio", "meet", 4);
 svg-border-image-sliced-at-the-area	svg-image-border-image	src/borderimage.c	pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_SVG	pic.kind != GLAYPAINT_PIC_RASTER
 shaped-dash-starts-with-a-dash	corner-shape-dashed-bevel	src/lower.c	      plan.offset = plan.dash;\n	      plan.offset = 0;\n
-shaped-partial-not-cut	border-limit-shaped-corners	src/lower.c	  if (c->partial) {\n    return draw_border_partial(c, map, outer, sides);\n  }	  if (c->partial && !outer->shaped) {\n    return draw_border_partial(c, map, outer, sides);\n  }
+shaped-partial-not-cut	border-limit-shaped-corners	src/lower.c	  if (c->partial) {\n    return draw_border_runs(c, map, outer, sides);	  if (c->partial && outer->shaped) {\n    c->partial = NULL;\n  }\n  if (c->partial) {\n    return draw_border_runs(c, map, outer, sides);
 border-area-layer-not-cut	bg-clip-border-area-shaped-layer	src/layer.c	return glaypaint__area_clipped(s, s->clip_border, paint_one, &o);	return paint_one(s, &o);
 canvas-forced-by-body-adjust	forced-colors-canvas-body-opts-out	src/lower.c	root_forced.forced &&\n	root_forced.forced && 0 &&\n
 webkit-gradient-angle-clockwise	gradient-webkit-linear	src/gradient.c	g->angle = 90 - d;	g->angle = d;
@@ -271,7 +270,7 @@ outline-ignores-border-shape	border-shape-outline	src/lower.c	if (o->shaped) {	i
 border-shape-none-side-uncolored	border-shape-outline	src/lower.c	if (sides[side].style == BS_NONE) {\n        /* No side	if (0) {\n        /* No side
 corner-radius-keyword-ignored	clip-path-corner-radius	src/clippath.c	if (kw[k] && corner[k]) {	if (0) {
 empty-view-box-draws-nothing	object-view-box-empty	src/layer.c	return view[2] > 0 && view[3] > 0;	return view[2] > -1e9 && view[3] > -1e9;
-wedges-meet-at-outer-middle	border-triangle	src/lower.c	double center[2] = {in->x + in->w / 2, in->y + in->h / 2};	double center[2] = {o->x + o->w / 2, o->y + o->h / 2};
+wedges-meet-at-outer-middle	border-triangle	src/lower.c	double center[2] = {in->x + in->w / 2, in->y + in->h / 2}, e[2][2];	double center[2] = {o->x + o->w / 2, o->y + o->h / 2}, e[2][2];
 corner-overlap-crosses	corner-shape-inner-overlap	src/contour.c	  if (meets) {\n    size_t start = 0;	  if (meets && h < 0) {\n    size_t start = 0;
 run-start-not-rounded	golden:text-run-split-position	src/text.c	  return glay_unit_from_measure(run, &at, &clamped) ?	  return glay_unit_from_measure(run, &at, &clamped) && run < -1e30 ?
 inset-percent-without-padding	text-decoration-inset-box	src/decor.c	      base += pad + edge;	      base += edge;
@@ -307,3 +306,12 @@ rule-inline-direction-ignored	gap-rule-flow	src/lower.c	rule.inline_reversed = i
 rule-not-snapped	gap-rule-fractions	src/lower.c	r.x = glaypaint__snap(g->x + px[0]);	r.x = g->x + px[0];
 highlight-marks-over-line-through	highlight-emphasis	src/highlight.c	  /* A layer's inner shadows are over its text	  r = r == GLAYPAINT_OK ? glaypaint__marks_emphasis(t, item, run, g) : r;\n  /* A layer's inner shadows are over its text
 highlight-marks-not-drawn	highlight-emphasis-drawn	src/highlight.c	    r = glaypaint__marks_emphasis(t, item, run, g);	    r = GLAYPAINT_OK;
+border-zero-width-cuts-curve	border-zero-width-curve	src/lower.c	return s->w <= 0 ? END_TAPER :	return s->w <= 0 ? END_SQUARE :
+border-zero-width-cut-at-middle	border-zero-width-curve	src/lower.c	return lo > hi ? (lo + hi) / 2 : dmin(dmax(middle, lo), hi);	return lo > hi ? (lo + hi) / 2 : middle;
+border-corner-cut-on-both-sides	border-corner-square	src/lower.c	return END_SQUARE;\n  }\n  return end;	return END_MITER;\n  }\n  return end;
+border-corner-top-over-left	border-corner-round	src/lower.c	(horizontal && vertical ? 1 : vertical ? 2 : 0)	(horizontal && vertical ? 1 : vertical ? 0 : 2)
+border-corner-alphas-in-one-level	border-corner-round	src/lower.c	level[k] / (k > 0 ? level[k - 1] : 1.0);\n      if	level[k] / (k > 0 ? level[0] : 1.0);\n      if
+border-shaded-over-solid	border-corner-round	src/lower.c	style == BS_SOLID ? 2 : 1;	style == BS_SOLID ? 1 : 1;
+border-round-groove-bands-apart	border-corner-round-groove	src/lower.c	ring(c, map, outer, zero, rrect_is_round(outer) ? w : band, col)	ring(c, map, outer, zero, band, col)
+border-hidden-side-has-width	border-zero-width-curve	src/lower.c	return style != BS_NONE && style != BS_HIDDEN;\n}\n	return style != BS_NONE;\n}\n
+border-part-round-bands-covered	border-corner-part-round	src/lower.c	 && !(rrect_is_round(p->outer) && style_is_banded(p->sides[s].style))	 && true

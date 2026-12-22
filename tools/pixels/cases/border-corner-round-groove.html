@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-corner-round-groove</title>
+<meta name="spec" content="css-backgrounds-3 §corner-transitions">
+<meta name="assert" content="The two bands of a groove or ridge leave nothing of the background between them along the curve of a round corner. Windows of one pixel where the bands and the slanted line meet.">
+<meta name="pixel-viewport" content="50 30">
+<style>
+body { margin: 0; background: #00f; }
+div { position: absolute; width: 24px; height: 24px; border: 8px solid; border-color: #f00 #0f0; }
+div { border-style: groove; border-radius: 16px; }
+section { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+</style>
+<section style="left:5px;top:5px"><div style="left:-7px;top:-7px;border-color:#963 #369"></div></section>
+<section style="left:35px;top:5px"><div style="left:-7px;top:-32px;border-color:#963 #369"></div></section>
+<section style="left:5px;top:15px"><div style="left:-7px;top:-7px;border-color:#99663380 #33669980"></div></section>
+<section style="left:35px;top:15px"><div style="left:-7px;top:-32px;border-color:#99663380 #33669980"></div></section>
+<section style="left:15px;top:25px"><div style="left:-32px;top:-7px;border-style:ridge;border-color:#963 #369"></div></section>
+<section style="left:25px;top:25px"><div style="left:-32px;top:-32px;border-style:ridge;border-color:#963 #369"></div></section>
