@@ -38,7 +38,6 @@
 #   stroke-limit      the scene refuses a stroke (resource-limit) that the geometry library cannot expand within its limits: the page
 #                     ends in an error here, not in a wrong picture
 css/css-flexbox/flex-container-line-if-empty-vertical-writing-mode.html	no-editing-model	contenteditable
-css/css-flexbox/select-element-zero-height-002.html	caller-replaced	a select
 css/css-flexbox/flexbox-anonymous-items-001.html	text-fraction	42 pixels at up to 4 levels, all text pixels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 17 pixels at up to 4 levels
 css/css-flexbox/flexbox_first-line.html	text-fraction	1376 pixels at up to 5 levels (text made transparent: identical); Ahem at 16, 16.015625 and 16.5 px: identical; at 16.01 and 16.3 px: 48 and 66 pixels at up to 4 levels
 css/css-flexbox/css-box-justify-content.html	text-fraction	the flex row lies at x 636 units and the reference inline-blocks at 637, the width of an item holding a no-break space (a fractional advance); identical in Ahem at 10 px
