@@ -76,6 +76,10 @@ font-palette-clip-text	ENVELOPE	1	120	10800
 font-palette-opacity	ENVELOPE	1	6480	19800
 foreign-object-equals-html-reference	ENVELOPE	0	0	40000
 foreign-object-opacity	ENVELOPE	1	2400	40000
+gap-rule-break	ENVELOPE	1	24	96000
+gap-rule-flex	ENVELOPE	0	0	185600
+gap-rule-insets	ENVELOPE	1	144	174000
+gap-rule-painting	ENVELOPE	1	3960	96000
 gradient-alpha-oklab	ENVELOPE	1	2435	20000
 gradient-default-oklab	ENVELOPE	1	8000	20000
 gradient-in-display-p3	ENVELOPE	1	7900	20000
