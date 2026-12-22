@@ -138,6 +138,10 @@ mathml/presentation-markup/operators/mo-lspace-rspace.html	wpt-wrong	it wants 3/
 mathml/presentation-markup/operators/op-dict-3.html	default-font	symmetric and not symmetric are alike where nothing is stretched
 mathml/presentation-markup/operators/op-dict-5.html	default-font	stretchy and not stretchy are alike where the font has no larger form
 mathml/presentation-markup/operators/op-dict-7.html	default-font	largeop is the same as none where the font has no larger form
+mathml/presentation-markup/scripts/stretchy-mover-2a.html	wpt-wrong	it wants the operator of a `mover` that is alone in its row not to grow; MathML Core stretches it to the ink of the whole `mover`, its script included, and layout and both pinned browsers do
+mathml/presentation-markup/scripts/stretchy-mover-3.html	wpt-wrong	it wants the operator of a `mover` that is alone in its row not to grow; MathML Core stretches it to the ink of the whole `mover`, its script included, and layout and Chromium do; Firefox does not
+mathml/presentation-markup/scripts/stretchy-munderover-1e.html	wpt-wrong	it wants an operator that is alone in its row to have no space; MathML Core gives it the space of the dictionary, and layout and Chromium do; Firefox does not
+mathml/presentation-markup/scripts/stretchy-munderover-2g.html	wpt-wrong	as stretchy-munderover-1e
 mathml/relations/css-styling/first-line-first-letter-pseudo-elements-002.html	wpt-wrong	it wants ::first-line on an HTML element of `display: inline math`, which MathML Core computes to `inline`, and an inline box has no first line; layout does as Chromium
 mathml/relations/css-styling/first-line-first-letter-pseudo-elements-004.html	wpt-wrong	it wants ::first-line on a span in an `mtext`, which MathML Core lays out as a block box, so that the span is an inline box; layout does as Firefox
 mathml/relations/css-styling/padding-border-margin/padding-border-margin-002.html	font-scale	one row of 300 pixels at 4 levels: the scale of 300px over 1000 units is rounded to 1/65536, which makes the sign of 5000 units 1/64 px taller than 1500px
