@@ -2678,6 +2678,27 @@ static const GMARK_CSS_Computed_Style * item_style(const Ctx * c, const GLAY_Pai
   return it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
 }
 
+/* Whether a row, a column or a group of them shows something of its own; a border there is not one of the separated model. */
+static GLAYPAINT_Result part_shows(Ctx * c, const GLAY_PaintItem * it, bool * shows) {
+  const GLAYPAINT_Props * P = &c->painter->props;
+  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+  double rgba[4];
+  bool ok = false;
+  GLAYPAINT_Result r;
+  *shows = false;
+  if (!style || glay_box_force_hidden(it->box) || !is_visible(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = take_forced(c, it->box, style, P->background_color, gmark_css_computed_root(style, P->background_color), rgba, &ok)) !=
+      GLAYPAINT_OK) {
+    return r;
+  }
+  *shows = (ok && rgba[3] > 0) || !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") ||
+           !glaypaint__is_keyword(gmark_css_computed_root(style, P->box_shadow_offset), "none") ||
+           !glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "none");
+  return GLAYPAINT_OK;
+}
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
   const GMARK_CSS_Computed_Style * style = item_style(c, it);
@@ -5389,6 +5410,15 @@ static GLAYPAINT_Result walk(Ctx * c) {
         }
         plane_enter(c, here);
         c->outline_count = from;
+        break;
+      }
+      case GLAY_PAINT_TABLE_PART: {
+        bool shows = false;
+        r = outside(c, it->box) ? GLAYPAINT_OK : part_shows(c, it, &shows);
+        if (r == GLAYPAINT_OK && shows) {
+          const char * feature = NULL, * owner = NULL;
+          r = glaypaint__later_item(it->kind, &feature, &owner) ? refuse(c, feature, owner) : GLAYPAINT_ERR_INTERNAL;
+        }
         break;
       }
       case GLAY_PAINT_TABLE_BORDERS:

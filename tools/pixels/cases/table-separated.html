@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>table-separated</title>
+<meta name="spec" content="css2 §17.5.1; css2 §17.6.1; css-tables-3 §drawing-backgrounds-and-borders">
+<meta name="assert" content="A table's background and border are drawn once and its transform moves it once, though it has a wrapper; its cells have their own backgrounds and borders to the height of the row, and a border of a row, a row group, a column or a column group is not drawn in the separated model.">
+<meta name="pixel-viewport" content="300 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/10px Ahem; }
+table { border-spacing: 6px 4px; border: 5px solid #00f; background: #ff0; margin: 10px; padding: 3px; }
+td { padding: 2px; border: 2px solid #f00; background: #0f0; vertical-align: top; }
+tr, tbody, col, colgroup { border: 8px solid #000; }
+</style>
+</head>
+<body>
+<table>
+<colgroup><col><col></colgroup>
+<tr><td>X<td style="height: 40px; vertical-align: middle; background: #0ff">XX<td rowspan="2" style="vertical-align: bottom">X</tr>
+<tr><td colspan="2" style="background: none; position: relative; left: 4px; top: 4px">XXX</tr>
+</table>
+<table style="transform: translate(14px, 6px); width: 200px"><tr><td>X<td style="visibility: hidden">X<td></table>
+</body>
+</html>

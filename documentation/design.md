@@ -137,7 +137,8 @@ it does not draw, by name, from the same table.
 
 A kind of paint item it does not draw yet is refused by name in the same way (`glaypaint__later_item()`): a table's
 collapsed borders and the borders of frames (7.PT2), the background of a `::first-line` (7.PT3) and the marks of a page
-(7.PT4). A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
+(7.PT4). A row, a column or a group of them is refused where it would show a background, a shadow or an outline (7.PT2), and is
+passed over where it would not: it has no border in the separated model. A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
 
 What a formula draws besides its text (`src/math.c`) takes the `color` and the `visibility` of its element and nothing else that text
 takes: MathML Core paints a fraction bar, a radical and a stretched operator "with the color" of the element. A bar is snapped to

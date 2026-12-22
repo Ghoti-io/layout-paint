@@ -906,3 +906,8 @@ drawn, since css-backgrounds-3 applies it to every element, and the border is no
   harness) and is judged by the same picture under a rotation.
 * **Not in the cases.** Under `direction: rtl` Firefox mirrors the surd by the font's `rtlm` feature and Chromium does not. Chromium
   stretches `|` by itself beside a tall box, Firefox does not.
+
+## 36. Tables
+
+`table-separated`: both browsers draw a table's background and border once, round its cells, and no border of a row, a row group, a column
+or a column group in the separated model; a cell's background and border are as tall as its row, with its content where `vertical-align` puts it.

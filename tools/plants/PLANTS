@@ -341,3 +341,4 @@ math-clips-a-background	math-fraction-clip-text	src/lower.c	    if ((it->kind !=
 math-in-fill-color	golden:math-operator-color	src/math.c	t->h.painter->props.color)	t->p.fill_color)
 math-sign-from-the-top	golden:math-radical	src/math.c	    p->y = p->pen_y = at.y;	    p->y = p->pen_y = at.y + 1;
 math-sign-not-turned	math-radical-turned	src/math.c	  g.quarter_turns = walk.quarter_turns;	  g.quarter_turns = 0;
+table-part-as-a-box	table-separated	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : part_shows(c, it, &shows);	r = draw_decorations(c, it);

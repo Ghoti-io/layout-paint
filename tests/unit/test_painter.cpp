@@ -50,9 +50,10 @@ TEST(Painter, EveryKindOfItemIsDrawnOrRefusedByItsSlice) {
       {GLAY_PAINT_FIRST_LINE, "the background of a ::first-line (7.PT3)"},
       {GLAY_PAINT_FRAME_BORDERS, "the borders of frames (7.PT2)"},
       {GLAY_PAINT_PAGE_MARKS, "marks (7.PT4)"},
+      {GLAY_PAINT_TABLE_PART, "the background of a row or a column (7.PT2)"},
   };
   EXPECT_EQ(later, want);
-  EXPECT_EQ(GLAY_PAINT_LAST, 16) << "a kind was added: draw it in the walk of the list, or refuse it by its slice";
+  EXPECT_EQ(GLAY_PAINT_LAST, 17) << "a kind was added: draw it in the walk of the list, or refuse it by its slice";
 }
 
 TEST(Painter, DefaultOptionsNameTheirOwnSize) {

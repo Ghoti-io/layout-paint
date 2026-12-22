@@ -66,6 +66,7 @@ bool glaypaint__later_item(GLAY_PaintKind kind, const char ** feature, const cha
       {GLAY_PAINT_FIRST_LINE, "the background of a ::first-line", "7.PT3"},
       {GLAY_PAINT_FRAME_BORDERS, "the borders of frames", "7.PT2"},
       {GLAY_PAINT_PAGE_MARKS, "marks", "7.PT4"},
+      {GLAY_PAINT_TABLE_PART, "the background of a row or a column", "7.PT2"},
   };
   for (size_t i = 0; i < sizeof later / sizeof later[0]; i++) {
     if (later[i].kind == kind) {
@@ -122,6 +123,7 @@ GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Er
   FIND(p->background_color, "background-color");
   FIND(p->background_clip, "background-clip");
   FIND(p->background_image, "background-image");
+  FIND(p->box_shadow_offset, "box-shadow-offset");
   FIND(p->outline_color, "outline-color");
   FIND(p->outline_style, "outline-style");
   FIND(p->outline_width, "outline-width");

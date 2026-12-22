@@ -163,7 +163,7 @@ def render(args, path, out, printed):
             return None, pictures(handle.read())
     if done.returncode < 0:
         return "crash", "signal %d" % -done.returncode
-    refused = re.findall(r"^refused: (\S+) \(owner ([^)]*)\)", errors, re.M)
+    refused = re.findall(r"^refused: (.+?) \(owner ([^)]*)\)", errors, re.M)
     if done.returncode == 3 and refused:
         return "refused-painter", ",".join(sorted({"%s:%s" % r for r in refused}))
     layout = re.findall(r"^render: layout refuses (\S+?):? (.*)$", errors, re.M)
