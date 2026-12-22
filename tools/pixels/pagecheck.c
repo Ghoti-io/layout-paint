@@ -284,8 +284,9 @@ static void the_locale_of_the_caller(void) {
   static const struct {
     const char * name, * body;
   } pages[] = {
-      /* the width is a percentage, so that of the size the drawing is told is not the size it would find for itself */
-      {"an inline svg", "<div style=\"width:101px\"><svg style=\"display:block;width:50%;height:90.25px\" viewBox=\"0 0 10 10\">"
+      /* The size the drawing is told is the box's, which stands on whole device pixels: it has a fraction only under a zoom (76 / 1.5). The
+         svg's own width is a percentage, which is another size when the one it is told is lost. */
+      {"an inline svg", "<div style=\"zoom:1.5;width:101px\"><svg style=\"display:block;width:50%;height:90.25px\" viewBox=\"0 0 10 10\">"
                         "<rect width=\"7.5\" height=\"5\" fill=\"#00d\"/></svg></div>"},
       {"an svg image with no viewBox", "<img style=\"display:block;width:60px;height:40px\" src=\"data:image/svg+xml,"
                                        "<svg xmlns='http://www.w3.org/2000/svg' width='40.5' height='20.25'><rect width='20' height='10' fill='blue'/></svg>\">"},
