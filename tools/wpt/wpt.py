@@ -123,7 +123,7 @@ def discover(root, paths):
 
 def not_runnable(path, text):
     """Why a page cannot be run here at all, or None."""
-    if "reftest-wait" in text or re.search(r"<(?:\w+:)?script\b", text, re.I):
+    if "reftest-wait" in text or re.search(r"<(?:\w+:)?script\b|<(?:body|html|svg)\b[^<>]*\sonload\s*=", text, re.I):
         return "script"
     return None
 
@@ -330,6 +330,7 @@ TWO = "48x28:ffffff+1,1:0000ff 48x28:ffffff+2,2:0000ff"
 SELFTEST = [
     ("same.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", "", "pass"),
     ("blank.html", "screen: 80x60:ffffff", "screen: 80x60:ffffff", "", "pass-blank"),
+    ("onload.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", '<body onload="a()">', "script"),
     ("one-pixel.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+4,3:ff0000", "", "fail"),
     ("one-level.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:fe0000", "", "fail"),
     ("fuzzy.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:fe0000", '<meta name="fuzzy" content="0-1;0-1">', "pass"),
