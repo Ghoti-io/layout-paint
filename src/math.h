@@ -39,14 +39,15 @@ extern "C" {
 #endif
 
 /**
- * @brief Add the shape of `item`, which is not one of glyphs, to `path` in device px, to be filled by the even-odd rule. An item
- * that covers nothing adds nothing.
+ * @brief Add the shape of item `index` of `math`, which is not one of glyphs, to `path` in device px, to be filled by the even-odd
+ * rule. An item that covers nothing adds nothing. Where a bar ends at the edge of another that crosses it, it is drawn to where that
+ * edge is drawn.
  *
  * @param flow, width, height The flow and the physical size of the fragment whose item it is.
  * @param x, y The fragment's top left corner on the page, in layout px.
  */
-GLAYPAINT_Result glaypaint__math_shape(const GLAY_MathItem * item, const GMARK_CSS_Flow * flow, GLAY_Unit width, GLAY_Unit height, double x,
-    double y, double dpr, GSHGEOM_Path * path);
+GLAYPAINT_Result glaypaint__math_shape(const GLAY_FragmentMath * math, size_t index, const GMARK_CSS_Flow * flow, GLAY_Unit width, GLAY_Unit height,
+    double x, double y, double dpr, GSHGEOM_Path * path);
 
 #ifdef __cplusplus
 }

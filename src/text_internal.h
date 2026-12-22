@@ -187,6 +187,12 @@ GLAYPAINT_Result glaypaint__text_color_glyph(GLAYPAINT_Text * t, const TextFace 
 /** A path made by the text lowering: filled and destroyed by glaypaint__text_fill_path(). */
 GLAYPAINT_Result glaypaint__text_path_new(GLAYPAINT_Text * t, GSHGEOM_Path ** out);
 
+/** Begin a group in the list, whose content is composited as one with `opacity` and the operator. The clip state is what it is: a caller that
+ * has drawn nothing for its node activates it first. */
+GLAYPAINT_Result glaypaint__text_group_begin(GLAYPAINT_Text * t, double opacity, uint32_t composite);
+/** End it: `r`, or the end's own failure where that is no failure. */
+GLAYPAINT_Result glaypaint__text_group_end(GLAYPAINT_Text * t, GLAYPAINT_Result r);
+
 /**
  * @brief Fill `path` (which is destroyed) in a straight color, through the chain node's map, in the clip state of the node.
  *

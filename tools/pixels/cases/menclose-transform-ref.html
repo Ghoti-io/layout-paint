@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>menclose-transform-ref</title>
+<meta name="spec" content="mathml-core §mathml-elements-and-attributes">
+<meta name="assert" content="The picture of menclose-transform: its strokes worked by hand from the size of the contents, the font size and the font's numbers.">
+<meta name="pixel-viewport" content="420 190">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; line-height: 0; white-space: nowrap; color: #00f; transform-origin: 0 0; }
+svg { position: absolute; left: 0; top: 0; overflow: visible; }
+</style>
+<div class="b" style="left:60px;top:5px;transform:rotate(30deg);"><svg width="1" height="1"><g fill="currentColor"><path fill-rule="evenodd" d="M0 7h95v66h-95zM4 11h87v58h-87z"/><path d="M27.5312 55L67.5312 25" stroke-width="4" stroke="currentColor"/></g></svg></div>
+<div class="b" style="left:150px;top:5px;transform:scale(1.5);"><svg width="1" height="1"><g fill="currentColor"><path fill-rule="evenodd" d="M0 40a47.5312 32.9062 0 1 1 95.0625 0a47.5312 32.9062 0 1 1 -95.0625 0zM4 40a43.5312 28.9062 0 1 1 87.0625 0a43.5312 28.9062 0 1 1 -87.0625 0z"/><path d="M46 25h4v30h-4z"/></g></svg></div>
+<div class="b" style="left:290px;top:30px;transform:skewX(20deg);"><svg width="1" height="1"><g fill="currentColor"><path d="M0 69h95v4h-95z"/><path d="M0 7h4v66h-4z"/><path d="M27.5312 40L67.5312 40" stroke-width="4" stroke="currentColor"/><path d="M67.5312 40L50.2107 50" stroke-width="4" stroke="currentColor"/><path d="M67.5312 40L50.2107 30" stroke-width="4" stroke="currentColor"/></g></svg></div>
+<div class="b" style="left:250px;top:85px;opacity:0.5;transform:rotate(90deg);color:rgb(0,128,0);"><svg width="1" height="1"><g fill="currentColor"><path fill-rule="evenodd" d="M27.5312 7h39.9375a27.5312 17.9062 0 0 1 27.5312 17.9062v30.1875a27.5312 17.9062 0 0 1 -27.5312 17.9062h-39.9375a27.5312 17.9062 0 0 1 -27.5312 -17.9062v-30.1875a27.5312 17.9062 0 0 1 27.5312 -17.9062zM27.5312 11h39.9375a23.5312 13.9062 0 0 1 23.5312 13.9062v30.1875a23.5312 13.9062 0 0 1 -23.5312 13.9062h-39.9375a23.5312 13.9062 0 0 1 -23.5312 -13.9062v-30.1875a23.5312 13.9062 0 0 1 23.5312 -13.9062z"/><path d="M28 38h40v4h-40z"/></g></svg></div>

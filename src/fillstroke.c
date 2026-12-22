@@ -542,7 +542,7 @@ static GLAYPAINT_Result scene(GSHSCENE_Result s) {
                                                                                                            : GLAYPAINT_ERR_INTERNAL;
 }
 
-static GLAYPAINT_Result push(GLAYPAINT_Text * t, double opacity, uint32_t composite) {
+GLAYPAINT_Result glaypaint__text_group_begin(GLAYPAINT_Text * t, double opacity, uint32_t composite) {
   GLAYPAINT_GroupEffect e;
   GLAYPAINT_Result r;
   memset(&e, 0, sizeof e);
@@ -554,7 +554,7 @@ static GLAYPAINT_Result push(GLAYPAINT_Text * t, double opacity, uint32_t compos
   return glaypaint__group_push(t->h.list, &e);
 }
 
-static GLAYPAINT_Result pop(GLAYPAINT_Text * t, GLAYPAINT_Result r) {
+GLAYPAINT_Result glaypaint__text_group_end(GLAYPAINT_Text * t, GLAYPAINT_Result r) {
   GLAYPAINT_Result q = glaypaint__group_pop(t->h.list);
   return r != GLAYPAINT_OK ? r : q;
 }
@@ -935,7 +935,7 @@ static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_Te
     r = GLAYPAINT_ERR_OOM;
   }
   if (r == GLAYPAINT_OK) {
-    r = push(t, paint->rgba[3], GSHSCENE_COMPOSITE_SRC_OVER);
+    r = glaypaint__text_group_begin(t, paint->rgba[3], GSHSCENE_COMPOSITE_SRC_OVER);
   }
   if (r != GLAYPAINT_OK) {
     al->free_fn(al->ctx, seg);
@@ -1000,10 +1000,10 @@ static GLAYPAINT_Result stroke_by_subpath(GLAYPAINT_Text * t, const GLAYPAINT_Te
   al->free_fn(al->ctx, seg);
   al->free_fn(al->ctx, ends);
   if (r == GLAYPAINT_OK && p->corner != GLAYPAINT_CORNER_NONE && style->alignment == GSHSCENE_STROKE_ALIGN_OUTSIDE &&
-      (r = push(t, 1.0, GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
-    r = pop(t, fill_shapes(t, run, &opaque, false)); /* a corner of a hole turns into the glyph, which an outset stroke never covers */
+      (r = glaypaint__text_group_begin(t, 1.0, GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
+    r = glaypaint__text_group_end(t, fill_shapes(t, run, &opaque, false)); /* a corner of a hole turns into the glyph, which an outset stroke never covers */
   }
-  return pop(t, r);
+  return glaypaint__text_group_end(t, r);
 }
 
 /** A stroke of the outlines of the run, as the glyphs are, in `paint`. */
@@ -1051,20 +1051,20 @@ static GLAYPAINT_Result stroke_outline(GLAYPAINT_Text * t, const GLAYPAINT_TextP
 static GLAYPAINT_Result band_side(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run, double a, double b,
     bool inside, const GSHSCENE_Paint * paint) {
   GLAYPAINT_TextPaint centered = *p;
-  GLAYPAINT_Result r = push(t, 1.0, GSHSCENE_COMPOSITE_SRC_OVER);
+  GLAYPAINT_Result r = glaypaint__text_group_begin(t, 1.0, GSHSCENE_COMPOSITE_SRC_OVER);
   if (r != GLAYPAINT_OK) {
     return r;
   }
   centered.stroke.alignment = GSHSCENE_STROKE_ALIGN_CENTER;
   p = &centered;
   r = stroke_outline(t, p, run, 2 * b, paint);
-  if (r == GLAYPAINT_OK && a > 0 && (r = push(t, 1.0, GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
-    r = pop(t, stroke_outline(t, p, run, 2 * a, paint));
+  if (r == GLAYPAINT_OK && a > 0 && (r = glaypaint__text_group_begin(t, 1.0, GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
+    r = glaypaint__text_group_end(t, stroke_outline(t, p, run, 2 * a, paint));
   }
-  if (r == GLAYPAINT_OK && (r = push(t, 1.0, inside ? GSHSCENE_COMPOSITE_DEST_IN : GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
-    r = pop(t, fill_shapes(t, run, paint, false));
+  if (r == GLAYPAINT_OK && (r = glaypaint__text_group_begin(t, 1.0, inside ? GSHSCENE_COMPOSITE_DEST_IN : GSHSCENE_COMPOSITE_DEST_OUT)) == GLAYPAINT_OK) {
+    r = glaypaint__text_group_end(t, fill_shapes(t, run, paint, false));
   }
-  return pop(t, r);
+  return glaypaint__text_group_end(t, r);
 }
 
 /**
@@ -1086,7 +1086,7 @@ static GLAYPAINT_Result stroke_run(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint
   hi = lo + width;
   opaque = *paint;
   opaque.rgba[3] = 1.0;
-  if ((r = push(t, paint->rgba[3], GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+  if ((r = glaypaint__text_group_begin(t, paint->rgba[3], GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
     return r;
   }
   if (hi > 0) {
@@ -1095,7 +1095,7 @@ static GLAYPAINT_Result stroke_run(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint
   if (r == GLAYPAINT_OK && lo < 0) {
     r = band_side(t, p, run, hi < 0 ? -hi : 0, -lo, true, &opaque);
   }
-  return pop(t, r);
+  return glaypaint__text_group_end(t, r);
 }
 
 /** The fill of the run's shapes in `paint`, a synthetic bold's stroke with it where `bold`. */
@@ -1178,18 +1178,18 @@ static GLAYPAINT_Result image_layer(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
   if ((r = t->h.surface(t->h.user, at, &surface)) != GLAYPAINT_OK) {
     return r;
   }
-  if ((r = push(t, opacity, GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+  if ((r = glaypaint__text_group_begin(t, opacity, GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
     return r;
   }
   r = glaypaint__draw_layer(&surface, &g, &ids, index);
-  if (r == GLAYPAINT_OK && (r = push(t, 1.0, GSHSCENE_COMPOSITE_DEST_IN)) == GLAYPAINT_OK) {
+  if (r == GLAYPAINT_OK && (r = glaypaint__text_group_begin(t, 1.0, GSHSCENE_COMPOSITE_DEST_IN)) == GLAYPAINT_OK) {
     GSHSCENE_Paint black;
     const double k[4] = {0, 0, 0, 1};
     solid(t, k, 1.0, &black);
     r = stroke ? stroke_run(t, p, run, width, &black) : fill_run(t, run, &black);
-    r = pop(t, r);
+    r = glaypaint__text_group_end(t, r);
   }
-  return pop(t, r);
+  return glaypaint__text_group_end(t, r);
 }
 
 /** Whether the image at `v` loads: a layer with no image, or an invalid one, shows its color. */
@@ -1232,7 +1232,7 @@ static GLAYPAINT_Result draw_fill(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint 
   if (p->fill_opacity <= 0) {
     return GLAYPAINT_OK;
   }
-  if (group && (r = push(t, p->fill_opacity, GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+  if (group && (r = glaypaint__text_group_begin(t, p->fill_opacity, GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
     return r;
   }
   if (color) {
@@ -1245,7 +1245,7 @@ static GLAYPAINT_Result draw_fill(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint 
       r = image_layer(t, p, run, false, 0, group ? 1.0 : p->fill_opacity, i);
     }
   }
-  return group ? pop(t, r) : r;
+  return group ? glaypaint__text_group_end(t, r) : r;
 }
 
 /** The stroke: `-webkit-text-stroke`'s one, or the layers of `stroke-color` and `stroke-image`, the first on top. */
@@ -1260,7 +1260,7 @@ static GLAYPAINT_Result draw_stroke(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
     solid(t, p->legacy_rgba, 1.0, &paint);
     return stroke_run(t, p, run, p->legacy_width, &paint);
   }
-  if (p->stroke_opacity < 1.0 && p->layers > 1 && (r = push(t, p->stroke_opacity, GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+  if (p->stroke_opacity < 1.0 && p->layers > 1 && (r = glaypaint__text_group_begin(t, p->stroke_opacity, GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
     return r;
   }
   for (size_t i = p->layers; i-- > 0 && r == GLAYPAINT_OK;) {
@@ -1281,7 +1281,7 @@ static GLAYPAINT_Result draw_stroke(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
       r = stroke_run(t, p, run, width, &paint);
     }
   }
-  return p->stroke_opacity < 1.0 && p->layers > 1 ? pop(t, r) : r;
+  return p->stroke_opacity < 1.0 && p->layers > 1 ? glaypaint__text_group_end(t, r) : r;
 }
 
 /** A stroke of the run's outlines with round joins: what grows or shrinks a filled outline by half of `width`. */
@@ -1326,7 +1326,7 @@ static GLAYPAINT_Result silhouette(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint
   const bool both = p->stroke_visible && rgba[3] < 1.0;
   GSHSCENE_Paint paint;
   GLAYPAINT_Result r = GLAYPAINT_OK;
-  if (both && (r = push(t, rgba[3], GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
+  if (both && (r = glaypaint__text_group_begin(t, rgba[3], GSHSCENE_COMPOSITE_SRC_OVER)) != GLAYPAINT_OK) {
     return r;
   }
   solid(t, rgba, 1.0, &paint);
@@ -1338,7 +1338,7 @@ static GLAYPAINT_Result silhouette(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint
       width = w > width ? w : width;
     }
     r = grown_silhouette(t, p, run, width, &paint);
-    return both ? pop(t, r) : r;
+    return both ? glaypaint__text_group_end(t, r) : r;
   }
   r = fill_run(t, run, &paint);
   if (r == GLAYPAINT_OK && p->stroke_visible) {
@@ -1354,7 +1354,7 @@ static GLAYPAINT_Result silhouette(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint
       }
     }
   }
-  return both ? pop(t, r) : r;
+  return both ? glaypaint__text_group_end(t, r) : r;
 }
 
 GLAYPAINT_Result glaypaint__textpaint_draw(GLAYPAINT_Text * t, const GLAYPAINT_TextPaint * p, const GLAYPAINT_PaintedRun * run,

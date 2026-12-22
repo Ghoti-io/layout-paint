@@ -2,13 +2,16 @@
  * @file
  *
  * The shapes of a formula's bars and strokes (src/math.h), in every writing mode. Layout gives the items of a fraction and of a root;
- * the straight and round strokes of an enclosure have no element yet, so the items here are made by hand, and what each covers is
+ * an enclosure has straight and round strokes too. The items here are made by hand, and what each covers is
  * worked from its place in the fragment's flow.
  *
  * Copyright 2026 by Corey Pennycuff
  */
 
 #include <gtest/gtest.h>
+
+#include <cmath>
+#include <vector>
 
 #include <ghoti.io/shape-geometry/flatten.h>
 #include <ghoti.io/shape-geometry/hit.h>
@@ -33,9 +36,19 @@ struct Shape {
 
   Shape(const GLAY_MathItem & item, const GMARK_CSS_Flow & f, double dpr = 1, double x = 10, double y = 20) {
     EXPECT_EQ(gshgeom_path_create(nullptr, nullptr, 2, &path), GSHGEOM_OK);
-    result = glaypaint__math_shape(&item, &f, u(100), u(60), x, y, dpr, path);
+    const GLAY_FragmentMath math{&item, 1};
+    result = glaypaint__math_shape(&math, 0, &f, u(100), u(60), x, y, dpr, path);
     EXPECT_EQ(result, GLAYPAINT_OK);
   }
+  /* One of several items of the fragment. */
+  Shape(const std::vector<GLAY_MathItem> & items, size_t index, const GMARK_CSS_Flow & f, double dpr, double x, double y) {
+    const GLAY_FragmentMath math{items.data(), items.size()};
+    EXPECT_EQ(gshgeom_path_create(nullptr, nullptr, 2, &path), GSHGEOM_OK);
+    result = glaypaint__math_shape(&math, index, &f, u(100), u(60), x, y, dpr, path);
+    EXPECT_EQ(result, GLAYPAINT_OK);
+  }
+  Shape(const Shape &) = delete;
+  Shape & operator=(const Shape &) = delete;
   ~Shape() { gshgeom_path_destroy(path); }
   void covers(double x0, double y0, double x1, double y1) {
     GSHGEOM_Bounds b{};
@@ -90,6 +103,71 @@ TEST(MathShape, ABarIsItsRectangleInTheFlowOnDevicePixels) {
   EXPECT_EQ(gshgeom_path_element_count(Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB)).path), 0u);
 }
 
+/* A bar across the line is thin along it: it is a line there, and never gone. */
+TEST(MathShape, AnUprightBarIsThinAlongTheLine) {
+  GLAY_MathItem bar = item(GLAY_MATH_ITEM_BAR, 30, 5, 0.25, 40);
+  bar.upright = true;
+  for (double x = 10; x < 11; x += 0.125) {
+    GSHGEOM_Bounds b{};
+    Shape shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, x);
+    ASSERT_EQ(gshgeom_path_bounds(shape.path, &b), GSHGEOM_OK);
+    EXPECT_EQ(b.max.x - b.min.x, 1) << x;
+  }
+  bar = item(GLAY_MATH_ITEM_BAR, 30, 5, 1.5, 40);
+  bar.upright = true;
+  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, 10.25, 20.25).covers(40, 25, 42, 65);
+  Shape(bar, flow(GMARK_CSS_WRITING_MODE_VERTICAL_LR), 1, 10.25, 20.25).covers(15, 50, 55, 52);
+}
+
+/* Sides that meet in layout meet on the page, wherever between two pixels they are and as thin as they are. */
+TEST(MathShape, BarsThatMeetEndWhereTheOtherIsDrawn) {
+  for (const double t : {0.25, 0.75, 1.5, 3.390625, 4.0}) {
+    std::vector<GLAY_MathItem> sides = {item(GLAY_MATH_ITEM_BAR, 5, 10, 60, t), item(GLAY_MATH_ITEM_BAR, 5, 10 + t, t, 40), item(GLAY_MATH_ITEM_BAR, 65 - t, 10 + t, t, 40)};
+    sides[1].upright = sides[2].upright = true;
+    for (const double dpr : {1.0, 1.5, 2.0}) {
+      for (double at = 10; at < 11; at += 0.09375) {
+        GSHGEOM_Bounds b[3];
+        for (size_t i = 0; i < 3; i++) {
+          Shape shape(sides, i, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), dpr, at, at + 0.3);
+          ASSERT_EQ(gshgeom_path_bounds(shape.path, &b[i]), GSHGEOM_OK);
+        }
+        EXPECT_EQ(b[0].min.x, b[1].min.x) << t << " " << dpr << " " << at;
+        EXPECT_EQ(b[0].max.x, b[2].max.x) << t << " " << dpr << " " << at;
+        EXPECT_EQ(b[0].max.y, b[1].min.y) << t << " " << dpr << " " << at;
+        EXPECT_EQ(b[0].max.y, b[2].min.y) << t << " " << dpr << " " << at;
+        EXPECT_GE(b[1].max.x - b[1].min.x, 1);
+      }
+    }
+  }
+}
+
+/* The box of all four is as sharp as they are, and stands where they do; an ellipse stays between pixels. */
+TEST(MathShape, ABoxHasItsSidesOnDevicePixels) {
+  GLAY_MathItem box = item(GLAY_MATH_ITEM_ROUND, 5, 10, 60, 40);
+  box.thickness = u(1.5);
+  const GLAY_MathItem top = item(GLAY_MATH_ITEM_BAR, 5, 10, 60, 1.5), bottom = item(GLAY_MATH_ITEM_BAR, 5, 48.5, 60, 1.5);
+  for (const double radius : {0.0, 8.0}) {
+    box.radius = {u(radius), u(radius)};
+    for (double at = 10; at < 11; at += 0.09375) {
+      GSHGEOM_Bounds b{}, over{}, under{};
+      Shape shape(box, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, at, at), a(top, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, at, at),
+          c(bottom, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, at, at);
+      ASSERT_EQ(gshgeom_path_bounds(shape.path, &b), GSHGEOM_OK);
+      ASSERT_EQ(gshgeom_path_bounds(a.path, &over), GSHGEOM_OK);
+      ASSERT_EQ(gshgeom_path_bounds(c.path, &under), GSHGEOM_OK);
+      EXPECT_EQ(b.min.y, over.min.y) << at;
+      EXPECT_EQ(b.max.y, under.max.y) << at;
+      EXPECT_EQ(b.min.x, std::floor(b.min.x)) << at;
+      EXPECT_EQ(b.max.x, std::floor(b.max.x)) << at;
+      EXPECT_TRUE(shape.at(40, over.max.y - 0.25)) << at;
+      EXPECT_FALSE(shape.at(40, over.max.y + 0.25)) << at;
+      EXPECT_FALSE(shape.at(40, under.min.y - 0.25)) << at;
+    }
+  }
+  box.radius = {u(30), u(20)};
+  Shape(box, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, 10.25, 20.25).covers(15.25, 30.25, 75.25, 70.25);
+}
+
 TEST(MathShape, ALineIsAStrokeWithSquareEnds) {
   GLAY_MathItem line = item(GLAY_MATH_ITEM_LINE, 0, 0, 0, 0);
   line.thickness = u(4);
@@ -139,7 +217,8 @@ TEST(MathShape, AnItemOfGlyphsHasNoShape) {
   GSHGEOM_Path * path = nullptr;
   GMARK_CSS_Flow f = flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB);
   ASSERT_EQ(gshgeom_path_create(nullptr, nullptr, 2, &path), GSHGEOM_OK);
-  EXPECT_EQ(glaypaint__math_shape(&sign, &f, u(1), u(1), 0, 0, 1, path), GLAYPAINT_ERR_INTERNAL);
+  const GLAY_FragmentMath math{&sign, 1};
+  EXPECT_EQ(glaypaint__math_shape(&math, 0, &f, u(1), u(1), 0, 0, 1, path), GLAYPAINT_ERR_INTERNAL);
   gshgeom_path_destroy(path);
 }
 

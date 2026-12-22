@@ -643,6 +643,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->co.tree = glay_markup_tree_interface(pg->adapter);
   pg->co.registry = pg->registry;
   pg->co.strict = false;
+  pg->co.math_extensions = g_ro.math_extensions;
   pg->co.refused = &layout_refused;
   pg->co.fonts = &pg->fonts;
   pg->co.font_metrics = pg->metrics;

@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>menclose-longdiv</title>
+<meta name="spec" content="mathml-core §mathml-elements-and-attributes">
+<meta name="assert" content="The division sign before the contents and the bar over them, whose tops are one line.">
+<meta name="reference" content="menclose-longdiv-ref">
+<meta name="oracle" content="analytic no text gives its measures: Firefox makes the sign of a parenthesis and Chromium draws none">
+<meta name="math-extensions" content="menclose">
+<meta name="pixel-viewport" content="240 160">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; line-height: 0; white-space: nowrap; font: 58.8235px/0 STIXTwoMath; color: #00f; }
+math { font: inherit; }
+i { display: inline-block; width: 0; }
+</style>
+<div class="b" style="left:5px;top:5px;"><i style="height:45px"></i><math><menclose notation="longdiv"><mspace width="30px" height="20px"></mspace></menclose></math></div>
+<div class="b" style="left:75px;top:5px;color:#c00;"><i style="height:45px"></i><math><menclose notation="longdiv"><mspace width="40px" height="25px"></mspace></menclose></math></div>
+<div class="b" style="left:155px;top:5px;color:rgba(0,128,0,0.5);"><i style="height:45px"></i><math><menclose notation="longdiv"><mspace width="30px" height="8px"></mspace></menclose></math></div>

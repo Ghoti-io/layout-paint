@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>menclose-sides-dpr</title>
+<meta name="spec" content="mathml-core §mathml-elements-and-attributes">
+<meta name="assert" content="The strokes of a box are on device pixels.">
+<meta name="reference" content="menclose-sides-dpr-ref">
+<meta name="oracle" content="analytic no text gives the measures of a notation: Firefox draws it with its own and Chromium draws none">
+<meta name="math-extensions" content="menclose">
+<meta name="pixel-viewport" content="330 130">
+<meta name="pixel-dpr" content="1.5">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; line-height: 0; white-space: nowrap; color: #00f; font: 17.6471px/0 STIXTwoMath; transform-origin: 0 0; }
+math { font: inherit; }
+i { display: inline-block; width: 0; }
+</style>
+<div class="b" style="left:5.25px;top:5.1px;"><i style="height:24px"></i><math><menclose notation="left"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:67.5px;top:5.75px;"><i style="height:24px"></i><math><menclose notation="right"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:129.3px;top:5.25px;"><i style="height:24px"></i><math><menclose notation="top"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:191.6px;top:5.9px;"><i style="height:24px"></i><math><menclose notation="bottom"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:253.35px;top:5.5px;"><i style="height:24px"></i><math><menclose notation="box"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:5.95px;top:45.2px;"><i style="height:24px"></i><math><menclose notation="actuarial"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:67.45px;top:45.8px;"><i style="height:24px"></i><math><menclose notation="madruwb"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:129.25px;top:45.4px;"><i style="height:24px"></i><math><menclose notation="left right"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:191.6px;top:45.1px;"><i style="height:24px"></i><math><menclose notation="top bottom"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:253.3px;top:45.75px;"><i style="height:24px"></i><math><menclose notation="left top"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:5.9px;top:85.25px;"><i style="height:24px"></i><math><menclose notation="left bottom right"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:67.35px;top:85.9px;"><i style="height:24px"></i><math><menclose notation="verticalstrike"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:129.95px;top:85.5px;"><i style="height:24px"></i><math><menclose notation="horizontalstrike"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>
+<div class="b" style="left:191.5px;top:85.2px;"><i style="height:24px"></i><math><menclose notation="box verticalstrike horizontalstrike"><mspace width="24px" height="11px" depth="4px"></mspace></menclose></math></div>

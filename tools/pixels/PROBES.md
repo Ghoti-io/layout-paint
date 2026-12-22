@@ -934,6 +934,17 @@ which is drawn; the cases name a color. Where the first border is missing Chromi
 * **Columns.** MathML Core's user-agent sheet gives every element `writing-mode: horizontal-tb !important`, and both browsers have it, so
   no page has a formula in a column. `math-radical-turned` is drawn without that sheet (`user-agent-sheet`, a declaration of the
   harness) and is judged by the same picture under a rotation.
+* **Enclosures** (`menclose-*`). MathML Core has no `menclose` and Chromium draws none. MathML 4 has it and leaves every measure to the
+  renderer; Firefox draws most notations with measures of its own, read here at 58.8px of STIX Two Math, where a stroke is 4px: a
+  box about contents of 60 by 40px is 84 by 72 outside, so its padding is 8px along the line and 12px across it where layout has 0.4em and 0.5ex
+  (23.5 and 13.9), and the ellipse of `circle` is nearly as large as the box. The head of an arrow is filled, and the only one drawn is
+  `updiagonalarrow`, a name the text does not have; `rightarrow`, `northwestarrow`, `updownarrow` and `radical` draw nothing. So its pictures
+  cannot hold ours. Each case is held to a page of the same picture, whose strokes were worked by hand from the size of the contents, the font size
+  and the font's numbers, and which both browsers draw with SVG shapes. The pages of bars alone (`menclose-sides`, `-thin`, `-dpr`) are held
+  to it exactly. `menclose-radical` is held to the picture of `msqrt`.
+  What was taken from Firefox: the sides of a box are on whole pixels, as those of a CSS border are, and an ellipse is between them.
+  What was not: where two strokes of one element cross in a color that lets the page through, Firefox draws the crossing darker, each stroke
+  being painted by itself. The element is one drawing in one color here. No text says either.
 * **Not in the cases.** Under `direction: rtl` Firefox mirrors the surd by the font's `rtlm` feature and Chromium does not. Chromium
   stretches `|` by itself beside a tall box, Firefox does not.
 

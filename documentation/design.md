@@ -140,7 +140,17 @@ background of a `::first-line` (7.PT3) and the marks of a page (7.PT4). A test h
 
 What a formula draws besides its text (`src/math.c`) takes the `color` and the `visibility` of its element and nothing else that text
 takes: MathML Core paints a fraction bar, a radical and a stretched operator "with the color" of the element. A bar is snapped to
-device pixels as a line is, a sign is drawn from its unhinted outlines as one run of glyphs, and layout has placed both.
+device pixels as a line is, along the line or across it, and a sign is drawn from its unhinted outlines as one run of glyphs. Layout has
+placed them all.
+
+The strokes of a `menclose`, which layout lays out for a caller that asks for it, are the same items and two kinds more. A straight stroke is
+the rectangle it covers, its ends cut square, where layout has it. A round one is the ring between two rounded rectangles or two
+ellipses. One with straight sides has them where bars there would be, so that a box is as sharp as its four sides and as large; an ellipse is
+not snapped. A bar that ends at the edge of another ends where that edge is drawn, whatever each is rounded to, so that sides that meet in
+layout meet on the page.
+
+All the items of an element are one drawing. In a color that is not opaque they are drawn opaque in a group with the color's alpha,
+so that the page shows through as much where two strokes cross, or a root's sign meets its bar, as anywhere else on them.
 
 ## 8. Content from the caller
 

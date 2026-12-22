@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>menclose-sides-thin</title>
+<meta name="spec" content="mathml-core §mathml-elements-and-attributes">
+<meta name="assert" content="A stroke thinner than a pixel is drawn one pixel thick, at every place between two pixels, and sides that meet still meet.">
+<meta name="reference" content="menclose-sides-thin-ref">
+<meta name="oracle" content="analytic no text gives the measures of a notation: Firefox draws it with its own and Chromium draws none">
+<meta name="math-extensions" content="menclose">
+<meta name="pixel-viewport" content="330 220">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; line-height: 0; white-space: nowrap; color: #00f; font: 8.8235px/0 STIXTwoMath; transform-origin: 0 0; }
+math { font: inherit; }
+i { display: inline-block; width: 0; }
+</style>
+<div class="b" style="left:5px;top:5px;"><i style="height:20px"></i><math><menclose notation="left"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:50.1429px;top:5px;"><i style="height:20px"></i><math><menclose notation="right"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:95.2857px;top:5px;"><i style="height:20px"></i><math><menclose notation="top"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:140.4286px;top:5px;"><i style="height:20px"></i><math><menclose notation="bottom"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:185.5714px;top:5px;"><i style="height:20px"></i><math><menclose notation="box"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:230.7143px;top:5px;"><i style="height:20px"></i><math><menclose notation="actuarial"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:275.8571px;top:5px;"><i style="height:20px"></i><math><menclose notation="madruwb"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:5px;top:40.3333px;"><i style="height:20px"></i><math><menclose notation="left right"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:50.1429px;top:40.3333px;"><i style="height:20px"></i><math><menclose notation="top bottom"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:95.2857px;top:40.3333px;"><i style="height:20px"></i><math><menclose notation="left top"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:140.4286px;top:40.3333px;"><i style="height:20px"></i><math><menclose notation="left bottom right"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:185.5714px;top:40.3333px;"><i style="height:20px"></i><math><menclose notation="verticalstrike"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:230.7143px;top:40.3333px;"><i style="height:20px"></i><math><menclose notation="horizontalstrike"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:275.8571px;top:40.3333px;"><i style="height:20px"></i><math><menclose notation="box verticalstrike horizontalstrike"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:5px;top:75.6667px;"><i style="height:20px"></i><math><menclose notation="left"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:50.1429px;top:75.6667px;"><i style="height:20px"></i><math><menclose notation="right"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:95.2857px;top:75.6667px;"><i style="height:20px"></i><math><menclose notation="top"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:140.4286px;top:75.6667px;"><i style="height:20px"></i><math><menclose notation="bottom"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:185.5714px;top:75.6667px;"><i style="height:20px"></i><math><menclose notation="box"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:230.7143px;top:75.6667px;"><i style="height:20px"></i><math><menclose notation="actuarial"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:275.8571px;top:75.6667px;"><i style="height:20px"></i><math><menclose notation="madruwb"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:5px;top:111px;"><i style="height:20px"></i><math><menclose notation="left right"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:50.1429px;top:111px;"><i style="height:20px"></i><math><menclose notation="top bottom"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:95.2857px;top:111px;"><i style="height:20px"></i><math><menclose notation="left top"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:140.4286px;top:111px;"><i style="height:20px"></i><math><menclose notation="left bottom right"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:185.5714px;top:111px;"><i style="height:20px"></i><math><menclose notation="verticalstrike"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:230.7143px;top:111px;"><i style="height:20px"></i><math><menclose notation="horizontalstrike"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:275.8571px;top:111px;"><i style="height:20px"></i><math><menclose notation="box verticalstrike horizontalstrike"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:5px;top:146.3333px;"><i style="height:20px"></i><math><menclose notation="left"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:50.1429px;top:146.3333px;"><i style="height:20px"></i><math><menclose notation="right"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:95.2857px;top:146.3333px;"><i style="height:20px"></i><math><menclose notation="top"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:140.4286px;top:146.3333px;"><i style="height:20px"></i><math><menclose notation="bottom"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:185.5714px;top:146.3333px;"><i style="height:20px"></i><math><menclose notation="box"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:230.7143px;top:146.3333px;"><i style="height:20px"></i><math><menclose notation="actuarial"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:275.8571px;top:146.3333px;"><i style="height:20px"></i><math><menclose notation="madruwb"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:5px;top:181.6667px;"><i style="height:20px"></i><math><menclose notation="left right"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:50.1429px;top:181.6667px;"><i style="height:20px"></i><math><menclose notation="top bottom"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:95.2857px;top:181.6667px;"><i style="height:20px"></i><math><menclose notation="left top"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:140.4286px;top:181.6667px;"><i style="height:20px"></i><math><menclose notation="left bottom right"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:185.5714px;top:181.6667px;"><i style="height:20px"></i><math><menclose notation="verticalstrike"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:230.7143px;top:181.6667px;"><i style="height:20px"></i><math><menclose notation="horizontalstrike"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>
+<div class="b" style="left:275.8571px;top:181.6667px;"><i style="height:20px"></i><math><menclose notation="box verticalstrike horizontalstrike"><mspace width="20px" height="9px" depth="3px"></mspace></menclose></math></div>

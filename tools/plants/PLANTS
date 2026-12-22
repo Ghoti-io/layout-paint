@@ -336,11 +336,20 @@ filter-region-of-the-first-piece	filter-url-broken-inline	src/lower.c	    Rect b
 frameset-css-border-drawn	frameset-decorations	src/lower.c	sides[k].style = BS_NONE; /* a frameset has no border of CSS, as in both pinned browsers */	sides[k].style = sides[k].style;
 math-bar-as-a-box	math-fraction-bars	src/math.c	  *at = glaypaint__snap(p - w / 2);	  *at = glaypaint__snap(from * dpr);
 math-bar-may-vanish	math-fraction-bars	src/math.c	  *length = most(glaypaint__snap(p + w / 2) - *at, 1);	  *length = glaypaint__snap(p + w / 2) - *at;
-math-visibility-ignored	math-radical	src/math.c	if (!glaypaint__text_visible(t, style)) {	if (0) {
+math-visibility-ignored	math-radical	src/math.c	if (item->index || !glaypaint__text_visible(t, style)) {	if (item->index) {
 math-clips-a-background	math-fraction-clip-text	src/lower.c	    if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_ANNOTATION &&	    if (it->kind == GLAY_PAINT_MODE && it->box && glaypaint__text_in_mask(c->text, it->box) && glaypaint__text_math(c->text, it) == GLAYPAINT_OK) {\n      continue;\n    }\n    if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_ANNOTATION &&
 math-in-fill-color	golden:math-operator-color	src/math.c	t->h.painter->props.color)	t->p.fill_color)
 math-sign-from-the-top	golden:math-radical	src/math.c	    p->y = p->pen_y = at.y;	    p->y = p->pen_y = at.y + 1;
 math-sign-not-turned	math-radical-turned	src/math.c	  g.quarter_turns = walk.quarter_turns;	  g.quarter_turns = 0;
+menclose-upright-bar-lies	menclose-sides-thin	src/math.c	glay_flow_inline_is_horizontal(flow) == item->upright;	false && item->upright;
+menclose-sides-miss	menclose-sides-thin	src/math.c	(end != from.raw && end != from.raw + size.raw)	true
+menclose-box-between-pixels	menclose-sides-dpr	src/math.c	if (rx * 2 < px(p.width) * dpr && ry * 2 < px(p.height) * dpr) {	if (rx > 0 && rx * 2 < px(p.width) * dpr) {
+menclose-circle-filled	menclose-round	src/math.c	r = glaypaint__text_fill_path(t, item->node, path, GSHGEOM_FILL_EVEN_ODD, rgba, 0, 0);	r = glaypaint__text_fill_path(t, item->node, path, GSHGEOM_FILL_NONZERO, rgba, 0, 0);
+menclose-inner-radius-is-outer	golden:menclose-round	src/math.c	rx - t * dpr, ry - t * dpr);	rx, ry);
+menclose-line-half-as-thick	menclose-arrows	src/math.c	nx = -dy / length * (thickness / 2);\n  ny = dx / length * (thickness / 2);	nx = -dy / length * (thickness / 4);\n  ny = dx / length * (thickness / 4);
+menclose-line-ends-swapped	menclose-arrows	src/math.c	(x + x0) * dpr, (y + y0) * dpr, (x + x1) * dpr	(x + x1) * dpr, (y + y0) * dpr, (x + x0) * dpr
+menclose-sign-missing	menclose-longdiv	src/math.c	      r = draw_sign(t, item, i, style, x, y, rgba);\n	      r = i ? draw_sign(t, item, i, style, x, y, rgba) : GLAYPAINT_OK;\n
+menclose-crossing-darker	golden:menclose-alpha	src/math.c	group = math->count > 1 && rgba[3] < 1;	group = false;
 clip-text-floats-left-out	background-clip-text-floats	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed") || (glay_box_parent(b) && !glaypaint__is_keyword(gmark_css_computed_root(s, gmark_css_registry_find_property(t->h.painter->registry, "float", 5)), "none"))) {
 local-origin-turned-round	background-attachment-local-no-room-chromium	src/layer.c	  origin->r.w = origin->r.w > 0 ? origin->r.w : 0;	  ;
 local-clip-turned-round	background-attachment-local-no-room-firefox	src/layer.c	  clip->r.w = clip->r.w > 0 ? clip->r.w : 0;	  ;

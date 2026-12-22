@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>menclose-radical</title>
+<meta name="spec" content="mathml-core §radical-symbol">
+<meta name="spec" content="mathml-core §square-root">
+<meta name="assert" content="The notation radical is drawn as a square root is.">
+<meta name="reference" content="math-radical-ref">
+<meta name="oracle" content="analytic Chromium sets sign and bar lower, and Firefox gives them the fill color of text">
+<meta name="math-extensions" content="menclose">
+<meta name="pixel-viewport" content="280 200">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; line-height: 0; white-space: nowrap; font: 58.8235px/0 STIXTwoMath; color: #00f; }
+math { font: inherit; }
+i { display: inline-block; width: 0; height: 70px; }
+</style>
+<div class="b" style="left:5px;top:5px;"><i></i><math><menclose notation="radical"><mspace width="20px" height="30px"></mspace></menclose></math></div>
+<div class="b" style="left:85px;top:5px;color:#f00"><i></i><math><menclose notation="radical"><mspace width="20px" height="10px"></mspace></menclose></math></div>
+<div class="b" style="left:165px;top:5px;color:rgba(0,128,0,0.5)"><i></i><math><menclose notation="radical"><mspace width="30px" height="30px"></mspace></menclose></math></div>
+<div class="b" style="left:5px;top:75px;visibility:hidden"><i></i><math><menclose notation="radical"><mspace width="20px" height="30px"></mspace></menclose></math></div>
+<div class="b" style="left:85px;top:75px;opacity:0.5"><i></i><math><menclose notation="radical"><mspace width="20px" height="40px"></mspace></menclose></math></div>
+<div class="b" style="left:165px;top:75px;text-shadow:3px 3px #0a0;-webkit-text-stroke:2px #f00"><i></i><math><menclose notation="radical"><mspace width="20px" height="30px"></mspace></menclose></math></div>
