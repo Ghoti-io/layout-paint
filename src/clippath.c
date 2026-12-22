@@ -1141,10 +1141,12 @@ static GMARK_CSS_Property_Id find_prop(const GLAYPAINT_Painter * painter, const 
 
 bool glaypaint__shape_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const char * name, GLAYPAINT_RoundRect * out) {
   if (strcmp(name, "padding-box") == 0) {
-    return glaypaint__box_edge(s, g, 1, out);
+    glaypaint__box_edge(s, g, 1, out);
+    return true;
   }
   if (strcmp(name, "content-box") == 0 || strcmp(name, "fill-box") == 0) {
-    return glaypaint__box_edge(s, g, 2, out);
+    glaypaint__box_edge(s, g, 2, out);
+    return true;
   }
   if (strcmp(name, "half-border-box") == 0) {
     GLAYPAINT_RoundRect b = g->border;

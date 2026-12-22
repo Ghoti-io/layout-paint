@@ -2332,13 +2332,17 @@ static void piece_whole(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Comp
  * The padding layout used, in device pixels: `exact` as it is, and `pad` so that the content edge, like the border edge, is on
  * a device pixel, the one the edge as laid out rounds to. False where the fragment recorded none.
  */
-static bool used_padding(const Ctx * c, const GLAY_PaintItem * it, const RRect * outer, const double bw[4], double pad[4], double exact[4]) {
+static void used_padding(const Ctx * c, const GLAY_PaintItem * it, const RRect * outer, const double bw[4], double pad[4], double exact[4]) {
   const double edge[4] = {unit_px(it->rect.y) * c->dpr, (unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr,
       (unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr, unit_px(it->rect.x) * c->dpr};
   const double drawn[4] = {outer->r.y, outer->r.x + outer->r.w, outer->r.y + outer->r.h, outer->r.x};
   GLAY_Unit used[4];
+  /* Layout records the padding of every box that has one. Where it records none padding does not apply (a row, a column), whatever the
+     style says. */
   if (!it->fragment || !glay_fragment_padding(it->fragment, used)) {
-    return false;
+    for (int k = 0; k < 4; k++) {
+      used[k] = glay_unit_zero();
+    }
   }
   for (int k = 0; k < 4; k++) {
     const double in = k == GMARK_CSS_SIDE_TOP || k == GMARK_CSS_SIDE_LEFT ? 1 : -1;
@@ -2347,7 +2351,6 @@ static bool used_padding(const Ctx * c, const GLAY_PaintItem * it, const RRect *
     exact[k] = unit_px(used[k]) * c->dpr;
     pad[k] = dmax(0, in * (glaypaint__snap(from + in * (bw[k] + exact[k])) - drawn[k]) - bw[k]);
   }
-  return true;
 }
 
 static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, const RRect * outer, const double bw[4],
@@ -2379,7 +2382,7 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
   }
   geometry->scroll_container = sc && sc->scroll_container;
   geometry->zoom = zoom;
-  geometry->pad_used = used_padding(c, it, outer, bw, geometry->pad, geometry->pad_exact);
+  used_padding(c, it, outer, bw, geometry->pad, geometry->pad_exact);
   if (it->has_margin) {
     geometry->margin_used = true;
     for (int k = 0; k < 4; k++) {
@@ -2940,7 +2943,6 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         double ins[4] = {0, 0, 0, 0};
         GSHGEOM_Path * path = NULL;
         RRect area;
-        bool pad_ok = true;
         if (glaypaint__is_keyword(lastv, "padding-box") || glaypaint__is_keyword(lastv, "content-box")) {
           for (int k = 0; k < 4; k++) {
             ins[k] = bw[k];
@@ -2949,28 +2951,21 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         if (glaypaint__is_keyword(lastv, "content-box")) {
           /* The padding layout used, so that a percentage (of the containing block's width) is already a length. */
           double exact[4];
-          pad_ok = used_padding(c, it, &outer, bw, pad, exact);
-          for (int k = 0; pad_ok && k < 4; k++) {
+          used_padding(c, it, &outer, bw, pad, exact);
+          for (int k = 0; k < 4; k++) {
             ins[k] += pad[k];
           }
-          if (!pad_ok) {
-            if ((r = refuse(c, "background-clip", "7.PT1")) != GLAYPAINT_OK) {
-              return r;
-            }
-          }
         }
-        if (pad_ok) {
-          area = rrect_inset(&outer, ins);
-          if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
-            return r;
-          }
-          if ((r = path_add_rrect(path, &area)) != GLAYPAINT_OK) {
-            gshgeom_path_destroy(path);
-            return r;
-          }
-          if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, map)) != GLAYPAINT_OK) {
-            return r;
-          }
+        area = rrect_inset(&outer, ins);
+        if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+          return r;
+        }
+        if ((r = path_add_rrect(path, &area)) != GLAYPAINT_OK) {
+          gshgeom_path_destroy(path);
+          return r;
+        }
+        if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, map)) != GLAYPAINT_OK) {
+          return r;
         }
       }
     }
@@ -3555,9 +3550,10 @@ static GLAYPAINT_Result highlight_wash(Ctx * c, const GLAYPAINT_Surface * surfac
   GLAYPAINT_RoundRect content;
   size_t n = 0;
   GLAYPAINT_Result r = glaypaint__hl_wash(c->text, node, color, WASHES, &n);
-  if (r != GLAYPAINT_OK || !n || !glaypaint__box_edge(surface, geometry, 2, &content)) {
+  if (r != GLAYPAINT_OK || !n) {
     return r;
   }
+  glaypaint__box_edge(surface, geometry, 2, &content);
   for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {
     GSHGEOM_Path * path = NULL;
     if ((r = path_new(c, &path)) != GLAYPAINT_OK) {

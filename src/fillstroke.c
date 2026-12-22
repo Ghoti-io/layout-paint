@@ -1168,7 +1168,6 @@ static GLAYPAINT_Result image_layer(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
   g.border.r.w = area[2] - area[0];
   g.border.r.h = area[3] - area[1];
   g.first = g.last = true;
-  g.pad_used = true;
   g.canvas = true; /* "the fill painting area is infinite": what the run can show of it */
   g.canvas_rect.x = page[0] - 1;
   g.canvas_rect.y = page[1] - 1;

@@ -134,7 +134,6 @@ void glaypaint__images_free(GLAYPAINT_Painter * painter) {
 }
 
 const GLAYPAINT_ImageProps * glaypaint__image_props(GLAYPAINT_Painter * painter, const char ** missing) {
-  static const char * const padding[4] = {"padding-top", "padding-right", "padding-bottom", "padding-left"};
   GLAYPAINT_ImageProps * p;
   if (painter->images) {
     return painter->images;
@@ -192,9 +191,6 @@ const GLAYPAINT_ImageProps * glaypaint__image_props(GLAYPAINT_Painter * painter,
   FIND(p->mask_border_outset, "mask-border-outset");
   FIND(p->mask_border_repeat, "mask-border-repeat");
   FIND(p->mask_border_mode, "mask-border-mode");
-  for (int i = 0; i < 4; i++) {
-    FIND(p->padding[i], padding[i]);
-  }
 #undef FIND
   painter->images = p;
   return p;

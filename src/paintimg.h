@@ -44,7 +44,6 @@ typedef struct GLAYPAINT_ImageProps {
       bg_clip;
   GMARK_CSS_Property_Id border_image_source, border_image_slice, border_image_width, border_image_outset, border_image_repeat;
   GMARK_CSS_Property_Id object_fit, object_position, object_view_box, image_rendering, image_orientation, image_resolution, list_style_image, image_animation, content;
-  GMARK_CSS_Property_Id padding[4];
   GMARK_CSS_Property_Id mask_image, mask_mode, mask_repeat, mask_position, mask_size, mask_origin, mask_clip, mask_composite;
   GMARK_CSS_Property_Id mask_border_source, mask_border_slice, mask_border_width, mask_border_outset, mask_border_repeat, mask_border_mode;
 } GLAYPAINT_ImageProps;
@@ -111,7 +110,6 @@ typedef struct GLAYPAINT_BoxGeometry {
   bool sliced;                 ///< The box is broken over several fragments and each is a slice of one box (`box-decoration-break: slice`).
   GLAYPAINT_Rect whole;        ///< When `sliced`: the border box of the unbroken box, in the same space as `border`.
   double bw_full[4];           ///< The border widths of the unbroken box (the same as `bw` unless `sliced`).
-  bool pad_used;               ///< `pad` is what layout used.
   double pad[4];               ///< The used padding in device pixels, top, right, bottom, left; layout's, so a percentage is already resolved. The content edge it gives is on a device pixel.
   double pad_exact[4];         ///< The same before its edge is put on a device pixel.
   bool scroll_container;       ///< The box clips and scrolls its content.
@@ -244,8 +242,8 @@ size_t glaypaint__layer_count(const GMARK_CSS_Computed_Style * style, GMARK_CSS_
 /** Fill a rectangle with a solid color through `map`. */
 GLAYPAINT_Result glaypaint__fill_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GLAYPAINT_Rect r, const double rgba[4]);
 
-/** The border (0), padding (1) or content (2) edge of a box, rounded as it is, or (3) the unlimited painting area of `no-clip`: false where the padding is not known (layer.c). */
-bool glaypaint__box_edge(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, GLAYPAINT_RoundRect * out);
+/** The border (0), padding (1) or content (2) edge of a box, rounded as it is, or (3) the unlimited painting area of `no-clip` (layer.c). */
+void glaypaint__box_edge(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, GLAYPAINT_RoundRect * out);
 
 /** Add the outline of a rounded rectangle (its corner shaping included) to `path`. */
 GSHGEOM_Result glaypaint__path_add_round_rect(GSHGEOM_Path * path, const GLAYPAINT_RoundRect * rr);

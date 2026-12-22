@@ -159,9 +159,7 @@ static GLAYPAINT_Result draw_alpha_form(const GLAYPAINT_Surface * s, const GLAYP
   if (!luminance) {
     return draw_part(s, g, p);
   }
-  if (!glaypaint__box_edge(s, g, 3, &area)) {
-    return GLAYPAINT_ERR_INTERNAL;
-  }
+  glaypaint__box_edge(s, g, 3, &area);
   if (gshscene_list_create(NULL, NULL, s->store, &sub) != GSHSCENE_OK) {
     return GLAYPAINT_ERR_OOM;
   }

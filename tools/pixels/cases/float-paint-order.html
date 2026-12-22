@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>float-paint-order</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="A float is over the backgrounds of the blocks before and after it, under the text of every line, and over an earlier float; what is positioned or has a negative z-index is over or under it">
+<meta name="pixel-viewport" content="300 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+body { font: 20px/20px Ahem; }
+.c { position: absolute; width: 120px; height: 80px; background: #ddd; }
+.f { float: left; width: 50px; height: 40px; background: #c33; }
+.b { height: 30px; background: #39c; }
+</style>
+<div class=c style="left:10px;top:10px"><div class=f></div><div class=b></div><div class=b style="background:#6b6;margin-top:-10px"></div></div>
+<div class=c style="left:160px;top:10px;color:#00c"><div style="margin-bottom:-20px">XXXX</div><div class=f></div><div class=f style="margin-left:-30px;margin-top:10px;background:#fc0"></div></div>
+<div class=c style="left:10px;top:110px"><div style="position:relative;z-index:-1;height:30px;background:#000;margin-bottom:-20px"></div><div class=f></div><div style="position:relative;top:10px;height:20px;width:90px;background:#939"></div></div>
+<div class=c style="left:160px;top:110px;color:#00c"><div class=f style="margin-right:-40px"></div>XXX<div class=f style="position:relative;margin:0 0 0 -30px;background:#6b6"></div></div>

@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>float-paint-group</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="A float is painted as one, its blocks, floats and lines together, in what it is painted with: another float, an inline block, a positioned inline box; its positioned descendants are not in it">
+<meta name="pixel-viewport" content="300 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+body { font: 20px/20px Ahem; }
+.c { position: absolute; width: 130px; height: 90px; background: #ddd; }
+.f { float: left; width: 60px; height: 50px; background: #c33; }
+.g { float: left; width: 30px; height: 30px; background: #fc0; }
+</style>
+<div class=c style="left:10px;top:10px;color:#00c"><div class=f>X<div style="height:15px;margin-top:-10px;background:#6b6"></div></div><div class=f style="margin-left:-30px;background:#39c"><div class=g></div>XX</div></div>
+<div class=c style="left:160px;top:10px;color:#00c"><div class=f><div style="position:relative;left:20px;top:10px;width:60px;height:20px;background:#6b6"></div></div><div class=f style="margin-left:-20px;background:#39c"></div></div>
+<div class=c style="left:10px;top:115px;color:#00c">X<span style="display:inline-block;width:60px;background:#6b6"><span class=g></span>XX</span><span style="margin-left:-30px;color:#939">X</span></div>
+<div class=c style="left:160px;top:115px;color:#00c"><span style="position:relative;background:#6b6">XX<span class=f style="height:15px;margin-right:-40px"></span></span><span style="margin-left:-30px;color:#939">X</span></div>

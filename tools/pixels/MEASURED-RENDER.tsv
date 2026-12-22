@@ -24,6 +24,7 @@ background-attachment-local-clip-content	ENVELOPE	0	0	40000
 background-clip-text	ENVELOPE	0	0	28600
 background-clip-text-canvas	ENVELOPE	0	0	20000
 background-clip-text-descendant-opacity	ENVELOPE	1	581	20000
+background-clip-text-floats	ENVELOPE	1	3858	60000
 background-clip-text-inline	ENVELOPE	1	80	18000
 background-clip-text-layer-list	ENVELOPE	1	387	20000
 background-clip-text-layers	ENVELOPE	0	0	20000

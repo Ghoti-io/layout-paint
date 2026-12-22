@@ -177,6 +177,9 @@ a browser oracle, and the thickness is the browser's, so those cases are recorde
   square over the curve (`scrollbar-chromium-radius`, recorded in it only, the curve anti-aliased by the browser) and Firefox
   squares the corner; the text is silent and the painter follows Chromium. `background-attachment: local` agrees between the two
   to the pixel in fourteen cases: the layer is positioned in the scrolling area and clipped to the scrollport.
+  Where the scrollbars leave no room for the padding the content box has no size: a layer and a color clipped to it show nothing,
+  and a layer of a fixed size at `100% 100%` ends at its corner (`background-attachment-local-no-room-*`). A layer sized by it shows nothing, and
+  Firefox then leaves the color out too; the text paints the color below the layers whatever their size, as Chromium does.
 
 ## 7. Blur
 
@@ -533,6 +536,8 @@ Measured with `background-clip-text*` pages in Ahem, a gradient under transparen
 * **An absolutely positioned descendant:** Chromium includes its text; Firefox does not, as the text says (in-flow and floated).
 * **A transformed descendant:** Firefox carries the cut with the descendant, Chromium cuts to where it would be untransformed.
 * **A descendant with `opacity: .5`:** Chromium's background is whole, Firefox's is thinned by the opacity.
+* **Floated descendants:** Chromium includes their text, as the text says (in-flow and floated); Firefox leaves it out, at any depth
+  (`background-clip-text-floats`). A float that cuts its own background to its own text is alike in both.
 * **A list of clips longer than the layers** (`text, padding-box` over one gradient and a color): Chromium takes the first for
   the gradient and the color's clip from the list cut to the layers (so `text`); Firefox cuts to the text the layers below
   as well.

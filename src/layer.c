@@ -110,11 +110,9 @@ static GLAYPAINT_RoundRect inset(const GLAYPAINT_RoundRect * o, const double ins
 
 /**
  * The area `which` names, from the border box: the piece's own (`whole` false: what is painted) or, for a box cut by a line
- * break under `slice`, the unbroken box's (`whole`: what the positioning area is made from). False when it cannot be
- * found: a percentage padding that layout did not report.
+ * break under `slice`, the unbroken box's (`whole`: what the positioning area is made from).
  */
-static bool area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, bool whole, GLAYPAINT_RoundRect * out) {
-  const GLAYPAINT_ImageProps * P = s->painter->images;
+static void area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, bool whole, GLAYPAINT_RoundRect * out) {
   const double * bw = whole && g->sliced ? g->bw_full : g->bw;
   GLAYPAINT_RoundRect base = g->border;
   double ins[4] = {0, 0, 0, 0};
@@ -123,7 +121,7 @@ static bool area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g
   }
   if (which == AREA_BORDER || which == AREA_TEXT) {
     *out = base;
-    return true;
+    return;
   }
   if (which == AREA_NOCLIP) {
     /* No painting limit: a square rectangle about the border box, as far out as the viewport is wide and high on each side, which
@@ -134,31 +132,17 @@ static bool area_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g
     out->r.y = base.r.y - ey;
     out->r.w = base.r.w + 2 * ex;
     out->r.h = base.r.h + 2 * ey;
-    return true;
+    return;
   }
   for (int k = 0; k < 4; k++) {
-    ins[k] = bw[k];
-  }
-  if (which == AREA_CONTENT) {
-    for (int k = 0; k < 4; k++) {
-      const GMARK_CSS_Value * pv = gmark_css_computed_root(g->style, P->padding[k]);
-      double px;
-      if (g->pad_used) {
-        px = g->pad[k];
-      }
-      else if (!pv || pv->kind == GMARK_CSS_VAL_PERCENTAGE || !glaypaint__read_length(pv, g->zoom, s->dpr, 0, &px)) {
-        return false;
-      }
-      ins[k] += px;
-    }
+    ins[k] = bw[k] + (which == AREA_CONTENT ? g->pad[k] : 0);
   }
   *out = inset(&base, ins);
-  return true;
 }
 
-/** The border (0), padding (1) or content (2) edge of the box, rounded as it is, or (3) the unlimited painting area of `mask-clip: no-clip` (clippath.c, mask.c): false where the padding is not known. */
-bool glaypaint__box_edge(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, GLAYPAINT_RoundRect * out) {
-  return area_of(s, g, which == 0 ? AREA_BORDER : which == 1 ? AREA_PADDING : which == 2 ? AREA_CONTENT : AREA_NOCLIP, false, out);
+/** The border (0), padding (1) or content (2) edge of the box, rounded as it is, or (3) the unlimited painting area of `mask-clip: no-clip` (clippath.c, mask.c). */
+void glaypaint__box_edge(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, GLAYPAINT_RoundRect * out) {
+  area_of(s, g, which == 0 ? AREA_BORDER : which == 1 ? AREA_PADDING : which == 2 ? AREA_CONTENT : AREA_NOCLIP, false, out);
 }
 
 /**
@@ -171,13 +155,12 @@ bool glaypaint__box_edge(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometr
  * scrollport (rounded by the padding edge's radii where no scrollbar lies at a corner), `*clip` the area `background-clip` names
  * (in the box's space, as scrolled) and `*origin` the positioning area (in the content's space, unscrolled).
  */
-static bool local_areas(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int clip_kind, int origin_kind,
+static void local_areas(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int clip_kind, int origin_kind,
     GLAYPAINT_RoundRect * visible, GLAYPAINT_RoundRect * clip, GLAYPAINT_RoundRect * origin) {
   GLAYPAINT_RoundRect padding, content;
   double pad[4];
-  if (!g->local_ok || !area_of(s, g, AREA_PADDING, false, &padding) || !area_of(s, g, AREA_CONTENT, false, &content)) {
-    return false;
-  }
+  area_of(s, g, AREA_PADDING, false, &padding);
+  area_of(s, g, AREA_CONTENT, false, &content);
   /* The used padding on each side, from the two boxes. */
   pad[GLAYPAINT_TOP] = content.r.y - padding.r.y;
   pad[GLAYPAINT_LEFT] = content.r.x - padding.r.x;
@@ -230,7 +213,11 @@ static bool local_areas(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry
   else {
     *clip = *visible;
   }
-  return origin->r.w >= 0 && origin->r.h >= 0 && clip->r.w >= 0 && clip->r.h >= 0;
+  /* Padding wider than the scrolling area (the scrollbars take their room from it) leaves an area of no size, not one that is turned round. */
+  origin->r.w = origin->r.w > 0 ? origin->r.w : 0;
+  origin->r.h = origin->r.h > 0 ? origin->r.h : 0;
+  clip->r.w = clip->r.w > 0 ? clip->r.w : 0;
+  clip->r.h = clip->r.h > 0 ? clip->r.h : 0;
 }
 
 /* ---- size -------------------------------------------------------------------------------------------------------- */
@@ -489,13 +476,14 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     clip_kind = AREA_BORDER; /* painted over the border box; draw_layer_masked cuts it to the border */
   }
   local = attach == ATTACH_LOCAL && g->scroll_container;
-  if (!area_of(s, g, clip_kind, false, &clip_area) || !area_of(s, g, origin_kind, true, &origin_area)) {
-    r = glaypaint_report_refuse(s->report, "padding", "7.PT1");
+  if (local && !g->local_ok) {
+    r = GLAYPAINT_ERR_INTERNAL; /* a scroll container's fragment has its scrolling area */
     goto done;
   }
-  if (local && !local_areas(s, g, clip_kind, origin_kind, &visible, &clip_area, &origin_area)) {
-    r = glaypaint_report_refuse(s->report, "padding", "7.PT1");
-    goto done;
+  area_of(s, g, clip_kind, false, &clip_area);
+  area_of(s, g, origin_kind, true, &origin_area);
+  if (local) {
+    local_areas(s, g, clip_kind, origin_kind, &visible, &clip_area, &origin_area);
   }
   if (g->canvas) {
     /* The painting area of the canvas is all of it, square. */
@@ -932,9 +920,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   }
   memset(&pic, 0, sizeof pic);
   if (pseudo == 0 && glaypaint__nested_replaced(s, element)) {
-    if (!area_of(s, g, AREA_CONTENT, false, &box)) {
-      return glaypaint_report_refuse(s->report, "padding", "7.PT1");
-    }
+    area_of(s, g, AREA_CONTENT, false, &box);
     return glaypaint__draw_nested(s, g, element, &box, g->zoom);
   }
   generated = glaypaint__generated_image(P, content_style, pseudo, content_image);
@@ -963,10 +949,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   if (pic.kind == GLAYPAINT_PIC_NONE) {
     return GLAYPAINT_OK;
   }
-  if (!area_of(s, g, AREA_CONTENT, false, &box)) {
-    glaypaint__picture_release(s, &pic);
-    return glaypaint_report_refuse(s->report, "padding", "7.PT1");
-  }
+  area_of(s, g, AREA_CONTENT, false, &box);
   if (!(pic.w > 0 && pic.h > 0) && pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {
     /* A gradient has no natural size, so its concrete object size is the default object size, which layout set to the box (the marker
        image's 1em square): the picture is as large as the content box and has its ratio (CSS Images 3, 5.3). */
@@ -1024,7 +1007,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   /* The object is sized and placed in the content box as laid out; only its own edges are then rounded, once. */
   real = box.r;
   if (g->unsnapped.w > 0 && g->unsnapped.h > 0) {
-    const double * exact = g->pad_used ? g->pad_exact : g->pad;
+    const double * exact = g->pad_exact;
     real.x += g->unsnapped.x - g->border.r.x + exact[GLAYPAINT_LEFT] - g->pad[GLAYPAINT_LEFT];
     real.y += g->unsnapped.y - g->border.r.y + exact[GLAYPAINT_TOP] - g->pad[GLAYPAINT_TOP];
     real.w += g->unsnapped.w - g->border.r.w - (exact[GLAYPAINT_LEFT] + exact[GLAYPAINT_RIGHT] - g->pad[GLAYPAINT_LEFT] - g->pad[GLAYPAINT_RIGHT]);

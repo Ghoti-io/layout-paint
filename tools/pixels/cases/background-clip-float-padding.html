@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-clip-float-padding</title>
+<meta name="spec" content="css-backgrounds-4 §background-clip">
+<meta name="spec" content="css-backgrounds-4 §background-origin">
+<meta name="assert" content="A float's percentage padding, of the width of its containing block, bounds its content box: a color, an image and their origin, in a column too">
+<meta name="pixel-viewport" content="300 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { scrollbar-width: none; }
+html, body { margin: 0; background: #fff; }
+.c { position: absolute; width: 130px; height: 80px; background: #ddd; }
+.f { float: left; padding: 10%; width: 60px; height: 30px; border: 3px solid #000; background: #39c content-box; }
+.g { background: conic-gradient(#c33 25%, #fc0 0 50%, #6b6 0 75%, #39c 0) content-box; }
+</style>
+<div class=c style="left:10px;top:10px"><div class=f></div></div>
+<div class=c style="left:160px;top:10px"><div class="f g" style="float:right;padding:5% 10% 15%"></div></div>
+<div class=c style="left:10px;top:110px"><div class="f g" style="writing-mode:vertical-rl"></div></div>
+<div class=c style="left:160px;top:110px"><canvas class=f width=60 height=30></canvas></div>

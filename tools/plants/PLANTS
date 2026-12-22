@@ -61,7 +61,7 @@ corner-notch-and-square-swapped	corner-shape-notch	src/style.c	return a->text.da
 corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[0] = sN[0] * wx;      adjS[1] = er + sN[1] * wx;	adjS[0] = wx;              adjS[1] = er;
 padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	    exact[k] = unit_px(used[k]) * c->dpr;	    exact[k] = 0 * unit_px(used[k]) * c->dpr;
 slice-positioned-in-the-piece	bdb-slice-image	src/lower.c	whole->x = forward ? piece->x - offset	whole->x = forward ? piece->x - 0 * offset
-padding-percent-ignored-by-the-layers	background-origin-content-percent	src/layer.c	        px = g->pad[k];	        px = 0 * g->pad[k];
+padding-percent-ignored-by-the-layers	background-origin-content-percent	src/layer.c	? g->pad[k] : 0);	? 0 * g->pad[k] : 0);
 local-layer-not-moved-by-the-offset	background-attachment-local-gradient-block	src/layer.c	glaypaint__aff_translate(g->scroll_dx, g->scroll_dy));	glaypaint__aff_translate(0 * g->scroll_dx, 0 * g->scroll_dy));
 local-layer-drawn-under-the-border	background-attachment-local-gradient-block	src/layer.c	  visible->r.x = g->scrollport[0];\n  visible->r.y = g->scrollport[1];\n  visible->r.w = g->scrollport[2];\n  visible->r.h = g->scrollport[3];\n	  visible->r = g->border.r;\n
 local-size-percent-of-the-scrollport	background-attachment-local-percent	src/scroll.c	  area[2] = aw;\n  area[3] = ah;\n	  area[2] = port[2];\n  area[3] = port[3];\n
@@ -142,7 +142,7 @@ mask-subtract-as-intersect	mask-composite	src/mask.c	if (glaypaint__is_keyword(v
 mask-exclude-as-add	mask-composite	src/mask.c	if (glaypaint__is_keyword(v, "exclude")) return GSHSCENE_COMPOSITE_XOR;	if (glaypaint__is_keyword(v, "exclude")) return GSHSCENE_COMPOSITE_SRC_OVER;
 mask-luminance-read-as-alpha	mask-mode-luminance	src/mask.c	m.mode = luminance ? GSHSCENE_MASK_LUMINANCE : GSHSCENE_MASK_ALPHA;	m.mode = luminance ? GSHSCENE_MASK_ALPHA : GSHSCENE_MASK_ALPHA;
 clip-path-evenodd-ignored	clip-path-polygon	src/clippath.c	  bool option = false;\n  if (eat(e, "evenodd")) {\n    *rule = GSHGEOM_FILL_EVEN_ODD;	  bool option = false;\n  if (eat(e, "evenodd")) {\n    *rule = GSHGEOM_FILL_NONZERO;
-clip-path-padding-box-as-border	clip-path-geometry-box	src/clippath.c	    return glaypaint__box_edge(s, g, 1, out);\n  }\n  if (strcmp(name, "content-box")	    return glaypaint__box_edge(s, g, 0, out);\n  }\n  if (strcmp(name, "content-box")
+clip-path-padding-box-as-border	clip-path-geometry-box	src/clippath.c	    glaypaint__box_edge(s, g, 1, out);	    glaypaint__box_edge(s, g, 0, out);
 emphasis-mark-size-grown	text-emphasis-size	src/marks.c	  g.size = run->size;\n	  g.size = run->size * 1.5;\n
 palette-override-first-wins	font-palette-values-override	src/colorglyph.c	    for (size_t i = 0; i < rule.override_count; i++) {	    for (size_t i = rule.override_count; i-- > 0;) {
 palette-light-is-dark	font-palette-keywords	src/colorglyph.c	case GLAYPAINT_PALETTE_BASE_LIGHT: return first_marked(face, count, GFNT_PALETTE_USABLE_ON_LIGHT);	case GLAYPAINT_PALETTE_BASE_LIGHT: return first_marked(face, count, GFNT_PALETTE_USABLE_ON_DARK);
@@ -342,3 +342,6 @@ math-in-fill-color	golden:math-operator-color	src/math.c	t->h.painter->props.col
 math-sign-from-the-top	golden:math-radical	src/math.c	    p->y = p->pen_y = at.y;	    p->y = p->pen_y = at.y + 1;
 math-sign-not-turned	math-radical-turned	src/math.c	  g.quarter_turns = walk.quarter_turns;	  g.quarter_turns = 0;
 table-part-as-a-box	table-separated	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : part_shows(c, it, &shows);	r = draw_decorations(c, it);
+clip-text-floats-left-out	background-clip-text-floats	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed") || (glay_box_parent(b) && !glaypaint__is_keyword(gmark_css_computed_root(s, gmark_css_registry_find_property(t->h.painter->registry, "float", 5)), "none"))) {
+local-origin-turned-round	background-attachment-local-no-room-chromium	src/layer.c	  origin->r.w = origin->r.w > 0 ? origin->r.w : 0;	  ;
+local-clip-turned-round	background-attachment-local-no-room-firefox	src/layer.c	  clip->r.w = clip->r.w > 0 ? clip->r.w : 0;	  ;

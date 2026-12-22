@@ -302,7 +302,8 @@ reorders: stacking is layout's, tested there.
   unbroken box: its border box is this piece's, moved back by the inline extents of the pieces before it and as long as
   all of them together, and its clip is the piece's own.
 * **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
-  `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment.
+  `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment. A fragment with none
+  recorded is of a box padding does not apply to (a table's row or column), and its padding is zero whatever its style says.
 * **Background layers.** `background-image` is a list drawn last layer first. Each layer resolves its picture (a `url()`
   asked of the content table, a gradient, `image-set()` by the device pixel ratio, `image()` with its color fallback),
   takes its tile size from `background-size` (CSS Backgrounds 3, 2.9, with CSS Images 3, 5.3 for the default size), the
@@ -480,13 +481,13 @@ ancestor) or after it. Where the browsers split, the decisions are:
   (Chromium; Firefox shows the background under the ring).
 * **An absolutely positioned or fixed descendant's text is not in the geometry,** neither being in-flow or floated (Firefox;
   Chromium includes it). A relatively positioned one is in-flow and is.
+* **A floated descendant's text is in the geometry,** at any depth, though a float is painted before the lines (Chromium; Firefox
+  leaves it out).
 * **A descendant's transform carries its text's place** (Firefox; Chromium cuts to the untransformed place), and **its opacity
   does not thin the background** (Chromium; Firefox applies it): the geometry is where the text is, not how it is painted.
 * **The color takes the clip of the last layer,** after the list is repeated or cut to the number of layers; a list longer than
   the layers does not reach it.
 * **The root's, or the body's, background that went to the canvas** is the canvas's whatever the clip says: it fills the viewport.
-
-Layout makes no floats yet; drawing them is slice 7.PT1. The painter takes the text of a floated descendant like any other's.
 
 ### 13.5 Color fonts and `font-palette`
 

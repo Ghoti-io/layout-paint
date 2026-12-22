@@ -54,6 +54,8 @@ background-attachment-local-content-origin	1f83fef8583753e8	05c3bf55a0c01705
 background-attachment-local-gradient-block	62d41caa78d275a4	c42fa2aea54f81c5
 background-attachment-local-gradient-both	858979bdd233052d	17ff76b300e91745
 background-attachment-local-image-repeat	d04ef978765fbbe2	20f1a1e84d5898cb
+background-attachment-local-no-room-chromium	a4cd3503e88c78b3	1c6d7a254346c46b
+background-attachment-local-no-room-firefox	50f1b008c46f955d	9c7fe36761d122c5
 background-attachment-local-padding-origin	2beed226cc702aac	43dd50a12ae21827
 background-attachment-local-percent	afab666da663d4ac	cce89bea704410b7
 background-attachment-local-radius	6bd75ed242d1fd49	ef0d891435405625
@@ -69,6 +71,7 @@ background-clip-border-area-text	840e78aa8c66e814	2283b29045865425
 background-clip-border-area-text-ref	b65ba2cd016b296a	2283b29045865425
 background-clip-content-box	55c9e50fabfec932	931c5059b3950945
 background-clip-content-percent	0eeda4cc3e1055b1	fd8d52710ac4b265
+background-clip-float-padding	d4f578e8deb986a4	cd40997235836955
 background-clip-image-radius	cac091860f074684	b616eaf083a44bd1
 background-clip-text	0887d1532db9bc48	caa8f0c7e5375455
 background-clip-text-border	03be398eb7bce927	68c1f22813c70e0d
@@ -77,6 +80,7 @@ background-clip-text-decorations	ae85fd193074e712	6f6ebc5a79029085
 background-clip-text-descendant-opacity	c40776d1da1b4b2a	5d39df96d655bf85
 background-clip-text-descendant-transform	a594a7457a1d9501	f6bb7f6f5934c625
 background-clip-text-dpr2	fa439208bdddab3b	a1763172c690e905
+background-clip-text-floats	1ff33b4cfe6e9464	1ca5b89cf2ba4265
 background-clip-text-inline	f10f98f9de541fe1	df06cceb288e3de5
 background-clip-text-layer-list	1155770af26d1ee5	2f9774c5130a9955
 background-clip-text-layers	612f51c454fe7d02	bcea877b90f1d0c5
@@ -555,6 +559,9 @@ first-line-box	ac8c892c4703a569	c2f0844761fe88e5
 first-line-box-ref	ac8c892c4703a569	c2f0844761fe88e5
 flex-collapsed-items	e0ab3e7daa56a567	78a358d8e9f4b205
 flex-item-paint-order	39e1dc31b7c8fb8d	f27b43c2c1b2aba9
+float-paint-context	c33c408ecc909964	21b374d72224a1ee
+float-paint-group	d4f467bfb907cd3d	899e0cd14fc93fb5
+float-paint-order	cd94abede4f2d7d4	76cd93603da3ae8d
 font-palette-clip-text	e27ce0633d9f2110	e2eb04828e3da57d
 font-palette-dpr2	8f2e9bccffaf52e1	4b7d3777fd6ed325
 font-palette-inherit	2e1d4cca0a749725	7f1c74bca5b33925
