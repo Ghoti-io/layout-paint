@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ruby-annotation-metrics</title>
+<meta name="spec" content="css-ruby-1 §box-style; css-ruby-1 §interlinear-layout">
+<meta name="assert" content="line-height does not apply to an annotation, and it is stacked on its base with no space between them: where a face's ascent and descent add up to less than the em, the two are their content areas, with nothing added to reach the em box, over and under. The base under the first is transparent: its ink reaches the annotation, and which of the two is drawn on top is not what this case is of.">
+<meta name="pixel-viewport" content="360 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: CanvasTestAscent256; src: url(/fonts/CanvasTest-ascent256.ttf); }
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; left: 10px; color: #222; }
+rt { font-size: 50%; color: #c00; }
+.a { top: 10px; font: 40px/110px CanvasTestAscent256; }
+.o { color: transparent; }
+.r { left: 190px; }
+</style>
+<div class="a o"><ruby>AAAA<rt>BB</rt></ruby></div>
+<div class="a r"><ruby style="ruby-position: under">AAAA<rt>BB</rt></ruby></div>

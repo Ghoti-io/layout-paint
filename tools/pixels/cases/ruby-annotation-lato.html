@@ -1,8 +1,8 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>ruby-annotation-lato</title>
-<meta name="spec" content="css-ruby-1 §default-ua-ruby">
-<meta name="assert" content="An annotation is set with line-height: 1, so it and the base it stands over are the em box of their face: where a face's ascent and descent add up to more or less than the em, the annotation stands the half-leaded ascent of its base and the half-leaded descent of its own line from the base's baseline.">
+<meta name="spec" content="css-ruby-1 §box-style; css-inline-3 §line-fill">
+<meta name="assert" content="Where a face's ascent and descent add up to more than the em, an annotation and the base it stands over are held to the em box: css-inline-3 leaves the height of the content area to the user agent, and both browsers do this for ruby.">
 <meta name="pixel-viewport" content="360 220">
 <meta name="oracle" content="chromium Firefox puts the base of a Lato line one pixel lower; the annotation over it stands where both put it">
 <link rel="stylesheet" href="/fonts/ahem.css">

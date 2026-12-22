@@ -642,15 +642,21 @@ distance, in either browser: the line height of neither box is read.
   add up to more than the em (Lato 1.2, Liberation Sans 1.12) it stands between the two, to about a pixel and a half either side
   of the em-scaled reading `A / (A + D)`, which the typographic and the hhea readings (Lato .805/.195 and .987/.213) each miss by
   more at the other faces. No formula of the face's metrics fitted every face, so it is a split and not a rule.
-* **Followed: Firefox, the specification's.** css-ruby-1's sample style sheet (default-ua-ruby) gives `rt` and `rtc` `line-height: 1`,
-  and the annotation container's `line-height` does not apply. `layout-inline`'s `ruby_em_leading`, which `layout` sets, is what makes ours follow it. The case
+* **Probed again 2026-12-21** in Chromium 159 and Firefox 162 (Lato, Liberation Mono and Sans, the three test faces, all four pairs
+  of sizes, with the sample sheet's `line-height: 1` and with `normal`, which again changes nothing). Firefox no longer raises a face whose ascent and
+  descent add up to less than the em: for `-ascent256` and `-descent0` it keeps the content area, over and under, and has every
+  distance Chromium has. Where they add up to more it still has the em box, its ascent and descent half-leaded; Chromium's two
+  distances add up to the em there too, to a pixel, divided otherwise (Lato at 120/30: 103 over and 49 under, Firefox 110 and 40).
+* **Followed: the content area, held to the em box.** css-ruby-1 §box-style says `line-height` "does not apply" to a ruby annotation, so the
+  sample sheet's `line-height: 1` gives it no leading, and §interlinear-layout stacks the containers "without any intervening
+  space"; how high the content area is, css-inline-3 leaves to the user agent (`inline-sizing: normal`, "this specification does not
+  specify how"), and both browsers hold it to the em; how what is over is divided is Firefox's. `layout-inline`'s `ruby_em_leading`, which
+  `layout` sets, is this. The case `ruby-annotation-metrics` holds the first half (`-ascent256`), judged by both browsers. The case
   `ruby-annotation-lato` sets Lato at 40 px over a 100 px line, where the annotation over it stands where both browsers put it
   and Firefox alone puts the base a pixel lower. `-descent0` (a pixel off, at a half-pixel distance) is not in a case.
-* **Open: Firefox 162 no longer does this for a face whose ascent and descent add up to less than the em.** For `-ascent256` it now
-  keeps the content area, over and under, in either box, and its pictures are Chromium's to the pixel. The text is on that side
-  too: css-ruby-1 §box-style says `line-height` does not apply to a ruby annotation, so the sample sheet's `line-height: 1` gives
-  the annotation no em box, and the containers are stacked with no space between them (§interlinear-block). Ours still sets the em box,
-  so the case that held it, `ruby-annotation-metrics`, is out of the corpus until `layout-inline` follows.
+* **Open: an annotation over the ink of its base.** `-ascent256`'s glyphs reach past its ascent into the annotation over them. Both browsers draw
+  the annotation on top, as its box follows its base's in tree order; ours draws a line's annotations with the line's first
+  item, under its text (`src/marks.c`). The base of the case's first line is transparent so that it is held to the metrics alone.
 
 ## 23. 3D rendering contexts, drawn
 

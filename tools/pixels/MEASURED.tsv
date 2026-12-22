@@ -751,6 +751,7 @@ radius-slice-cut-corners	79	438	44000	8
 radius-style-transition	121	1071	40000	8
 radius-uniform	58	224	40000	1
 radius-webkit-aliases	60	287	40000	1
+ruby-annotation-metrics	0	0	79200	0
 ruby-text	0	0	36000	0
 scheme-dark-canvas-ref	0	0	30000	0
 scheme-dark-explicit-root-ref	0	0	30000	0
