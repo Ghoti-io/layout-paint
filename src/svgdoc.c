@@ -120,6 +120,7 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
   const GLAY_StyledTree * tree = painter->tree;
   GMARK_CSS_Computed_Style * style = NULL;
   GMARK_Tree_Sink sink = {text_write, h};
+  GMARK_CSS_Serialize_Options options = gmark_css_serialize_options_default();
   GLAY_Error error;
   uint64_t version;
   bool outer = !is_svg(element, "svg") ? false : true;
@@ -141,6 +142,7 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
     }
   }
   h->text_length = 0;
+  options.numbers = GMARK_CSS_NUMBERS_EXACT; /* the drawing reads the declarations again: a number keeps every digit */
   memset(&error, 0, sizeof error);
   if (!tree || !tree->style || tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
     return NULL;
@@ -153,7 +155,7 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
       continue;
     }
     if (!text_add(h, name, strlen(name)) || !text_add(h, ":", 1) ||
-        gmark_css_computed_serialize(style, id, NULL, &sink) != GMARK_CSS_OK || !text_add(h, "!important;", 11)) {
+        gmark_css_computed_serialize(style, id, &options, &sink) != GMARK_CSS_OK || !text_add(h, "!important;", 11)) {
       h->text_length = mark;
     }
   }

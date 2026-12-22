@@ -211,6 +211,7 @@ shadow-offset-in-the-page-axes	box-shadow-rotated-parent	src/shadow.c	GLAYPAINT_
 foreign-object-origin-as-the-roots	foreign-object-boxes	src/svgdoc.c	if (clamped[1]) result->y = values[1];	result->x = 0;\n  result->y = 0;\n  if (clamped[1]) result->y = values[1];
 foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (!grouped || outside(c, it->box) || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {	if (!grouped || outside(c, it->box)) {
 inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_specified	clip = false && !(gmark_css_computed_specified
+inline-svg-of-the-numbers-that-are-shown	inline-svg-digits-of-a-number	src/svgdoc.c	  options.numbers = GMARK_CSS_NUMBERS_EXACT;	  options.numbers = GMARK_CSS_NUMBERS_CSSOM;
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
 svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	"preserveAspectRatio", "none", 4);	"preserveAspectRatio", "meet", 4);
 svg-border-image-sliced-at-the-area	svg-image-border-image	src/borderimage.c	pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_SVG	pic.kind != GLAYPAINT_PIC_RASTER
