@@ -9,3 +9,6 @@
 18aa07e1153199befa1de88fec969cb38a2ca176cede2236f3168fb5aa185b4a	svg2-embedded.bs	https://github.com/w3c/svgwg.git	d34127e2c13bd29b46735ec152617db995210cd6	master/embedded.bs
 # MathML Core: what a formula draws besides its text, and in which color.
 77e00e17bed41ee4e5fb7a0fa3ff76ae62f5bd0ea4c20fbc9e7ca16f36dce1e4	mathml-core.html	https://github.com/w3c/mathml-core.git	41fc7bb115190397debcdfe00512759cf9c354b2	spec.html
+# CSS Overflow 4, ahead of the other drafts: the room for the block overflow ellipsis was settled anew after their commit
+# (csswg-drafts 14448 and 14792, November and December 2026).
+77e9ceadb61ad74fb7e1dd0c6b5532ae4e4016055e7703bad6c20bcb679c8b8c	css-overflow-4.bs	https://github.com/w3c/csswg-drafts.git	0a7722fef29ae0d71cdf54a0efed58a5d6d03649	css-overflow-4/Overview.bs
