@@ -418,6 +418,7 @@ filter-url-broken-inline	54	4400	20000	135
 filter-url-missing-reference	0	0	14000	0
 filter-url-transform	4	7327	33600	4
 filter-webkit-prefix	1	4000	12800	6
+first-letter-background	0	0	40000	0
 first-line-box-ref	0	0	40000	0
 flex-collapsed-items	255	13440	120000	-
 flex-item-paint-order	153	1000	120000	0
@@ -813,6 +814,7 @@ position-fixed-relative	0	0	40000	0
 position-visibility-always	0	0	40000	0
 position-visibility-anchor-visible	0	0	40000	0
 position-visibility-anchor-visible-shown	0	0	40000	0
+position-visibility-text	0	0	40000	0
 print-color-adjust-economy-ref	0	0	30000	0
 print-color-adjust-exact-ref	0	0	30000	0
 radius-corner-transition	49	347	40000	7

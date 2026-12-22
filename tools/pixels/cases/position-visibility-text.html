@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>position-visibility-text</title>
+<meta name="spec" content="css-anchor-position-1 §position-visibility">
+<meta name="assert" content="Nothing in a box that is hidden because it overflows is drawn: its text, a decoration, and a child that says it is visible.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+body { margin: 0; font: 20px/20px Ahem; color: #246; }
+.g { width: 100px; height: 100px; position: relative; left: 40px; top: 20px; background: #eee; }
+.a { position: absolute; left: 20px; top: 40px; width: 40px; height: 30px; background: #33aa55; anchor-name: --a; }
+.t { position: absolute; position-visibility: no-overflow; position-anchor: --a; top: anchor(top); }
+.v { visibility: visible; }
+</style>
+<div class=g><div class=a></div>
+<div class=t style="left:anchor(right);width:60px">X <u>X</u></div>
+<div class=t style="right:anchor(left);width:40px">X<span class=v>X</span></div>
+<div class=t style="left:anchor(right);top:0;width:40px">XX</div>
+</div>

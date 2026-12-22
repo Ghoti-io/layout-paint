@@ -354,7 +354,7 @@ menclose-crossing-darker	golden:menclose-alpha	src/math.c	group = math->count > 
 clip-text-floats-left-out	background-clip-text-floats	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed") || (glay_box_parent(b) && !glaypaint__is_keyword(gmark_css_computed_root(s, gmark_css_registry_find_property(t->h.painter->registry, "float", 5)), "none"))) {
 local-origin-turned-round	background-attachment-local-no-room-chromium	src/layer.c	  origin->r.w = origin->r.w > 0 ? origin->r.w : 0;	  ;
 local-clip-turned-round	background-attachment-local-no-room-firefox	src/layer.c	  clip->r.w = clip->r.w > 0 ? clip->r.w : 0;	  ;
-table-part-as-a-box	table-separated	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_part(c, it);	r = draw_decorations(c, it);
+table-part-as-a-box	table-separated	src/lower.c	r = unseen(c, it->box) ? GLAYPAINT_OK : draw_part(c, it);	r = draw_decorations(c, it);
 part-positioned-in-the-cell	table-parts	src/lower.c	    b.geometry.part = true;	    b.geometry.part = false;
 part-shown-in-a-hidden-cell	table-parts	src/lower.c	|| !is_visible(c, own) || (cell->empty	|| (cell->empty
 part-shown-in-an-empty-cell	table-empty-cells	src/lower.c	 || (cell->empty && hides_empty(c, own))	 || (false && cell->empty)

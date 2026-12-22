@@ -605,6 +605,11 @@ static bool outside(const Ctx * c, const GLAY_Box * box) {
   return true;
 }
 
+/** Whether nothing of `box`'s text, formula or table parts is drawn, whatever its style says of its `visibility`. */
+static bool unseen(const Ctx * c, const GLAY_Box * box) {
+  return outside(c, box) || (box && glay_box_force_hidden(box));
+}
+
 /** Pop what the clip node `id` pushed: a scene clip, or the masked group of a `border-shape` of one shape. */
 static GLAYPAINT_Result node_pop(Ctx * c, size_t id) {
   return c->clip_group && c->clip_group[id] ? glaypaint__group_pop(c->list) : clip_pop(c);
@@ -5798,13 +5803,13 @@ static GLAYPAINT_Result walk(Ctx * c) {
         r = outside(c, it->box) ? GLAYPAINT_OK : draw_content(c, it);
         break;
       case GLAY_PAINT_TEXT:
-        r = outside(c, it->box) ? GLAYPAINT_OK : text_line(c, it);
+        r = unseen(c, it->box) ? GLAYPAINT_OK : text_line(c, it);
         break;
       case GLAY_PAINT_ANNOTATION:
-        r = outside(c, it->box) ? GLAYPAINT_OK : glaypaint__text_annotation(c->text, it);
+        r = unseen(c, it->box) ? GLAYPAINT_OK : glaypaint__text_annotation(c->text, it);
         break;
       case GLAY_PAINT_MODE:
-        r = outside(c, it->box) ? GLAYPAINT_OK : glaypaint__text_math(c->text, it);
+        r = unseen(c, it->box) ? GLAYPAINT_OK : glaypaint__text_math(c->text, it);
         break;
       case GLAY_PAINT_OUTLINES: {
         size_t from = c->frame_count ? c->frames[c->frame_count - 1] : 0;
@@ -5823,13 +5828,13 @@ static GLAYPAINT_Result walk(Ctx * c) {
         break;
       }
       case GLAY_PAINT_TABLE_PART:
-        r = outside(c, it->box) ? GLAYPAINT_OK : draw_part(c, it);
+        r = unseen(c, it->box) ? GLAYPAINT_OK : draw_part(c, it);
         break;
       case GLAY_PAINT_TABLE_BORDERS:
-        r = outside(c, it->box) ? GLAYPAINT_OK : draw_table_borders(c, it);
+        r = unseen(c, it->box) ? GLAYPAINT_OK : draw_table_borders(c, it);
         break;
       case GLAY_PAINT_FRAME_BORDERS:
-        r = outside(c, it->box) ? GLAYPAINT_OK : draw_frame_borders(c, it);
+        r = unseen(c, it->box) ? GLAYPAINT_OK : draw_frame_borders(c, it);
         break;
       case GLAY_PAINT_FIRST_LINE:
       case GLAY_PAINT_PAGE_MARKS: {

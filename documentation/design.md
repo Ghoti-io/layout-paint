@@ -607,7 +607,7 @@ Layout gives the chain; the painter gives each node its map and each clip node i
 * **Containment.** `contain: paint` (and `strict` and `content`) and `content-visibility: hidden` or `auto` are clips and
   skipped contents that layout has already made, in the chain and in what it paints; the painter draws what it is given.
 * **`position-visibility`.** Layout hides a box whose default anchor is wholly clipped, at the scroll offsets the view
-  source gives it, and a hidden box is not in the paint list; the caller's offsets must therefore be known to the view
+  source gives it, and the painter draws nothing of a hidden box or of what is in it, whatever `visibility` they say; the caller's offsets must therefore be known to the view
   source when layout runs, not only when the painter does.
 
 What the pixel gate says about it. A scrollbar's shape is not recorded in a browser: thumbs are compared with a page of
