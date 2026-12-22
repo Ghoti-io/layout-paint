@@ -229,7 +229,9 @@ GLAYPAINT_Result glaypaint__hl_plan(GLAYPAINT_Text * t, const GLAY_PaintItem * i
     glaypaint__hl_free(t, plan);
     return r;
   }
-  qsort(plan->layers, plan->count, sizeof *plan->layers, cmp_layer);
+  if (plan->count > 1) {
+    qsort(plan->layers, plan->count, sizeof *plan->layers, cmp_layer);
+  }
   {
     const GMARK_CSS_Property_Id color_id = t->h.painter->props.color, bg_id = t->h.painter->props.background_color;
     for (size_t i = 0; i < plan->count && r == GLAYPAINT_OK; i++) {
@@ -388,7 +390,9 @@ GLAYPAINT_Result glaypaint__hl_wash(GLAYPAINT_Text * t, GLAY_Node element, doubl
     layer->order = si;
     n++;
   }
-  qsort(layers, n, sizeof *layers, cmp_layer);
+  if (n > 1) {
+    qsort(layers, n, sizeof *layers, cmp_layer);
+  }
   for (size_t i = 0; i < n && r == GLAYPAINT_OK && *count < cap; i++) {
     HlLayer * layer = &layers[i];
     const double none[4] = {0, 0, 0, 0};

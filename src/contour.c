@@ -272,7 +272,9 @@ static GSHGEOM_Result path_add_overlapped(GSHGEOM_Path * path, double x, double 
       }
     }
   }
-  qsort(at, nx, sizeof *at, compare_double);
+  if (nx > 1) {
+    qsort(at, nx, sizeof *at, compare_double);
+  }
   nbreak = nx;
   /* The columns: between breakpoints every boundary is straight, so split also where two of them cross. Top points are kept
      at the front of `ring` and bottom points from its middle. */
@@ -299,7 +301,9 @@ static GSHGEOM_Result path_add_overlapped(GSHGEOM_Path * path, double x, double 
         }
       }
     }
-    qsort(split, ns, sizeof *split, compare_double);
+    if (ns > 1) {
+      qsort(split, ns, sizeof *split, compare_double);
+    }
     for (size_t k = 0; k + 1 < ns; k++) {
       double t0 = split[k], t1 = split[k + 1], tm = (t0 + t1) / 2, hi = -1e300, lo = 1e300;
       int it = 0, ib = 0;
