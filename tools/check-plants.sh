@@ -77,7 +77,9 @@ open(path, "w", encoding="utf-8").write(text.replace(old, new))
 PY
   then echo "check-plants: $name: the edit did not apply exactly once"; status=1; continue; fi
   if ! build "$copy"; then verdict="BUILD-FAILED"; else verdict="$(score "$copy" "$case")"; fi
-  if [ "$verdict" = "PASS" ] || [ "$verdict" = "PENDING" ]; then
+  if [ "$verdict" = "BUILD-FAILED" ]; then
+    echo "check-plants: $name: the copy with the defect does not build, which proves nothing about the gate"; status=1
+  elif [ "$verdict" = "PASS" ] || [ "$verdict" = "PENDING" ]; then
     echo "check-plants: $name: $case still gives $verdict with the defect planted: the gate cannot see it"; status=1
   else
     echo "check-plants: $name: $case gives $verdict with the defect planted (PASS without it)"
