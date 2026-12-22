@@ -487,7 +487,7 @@ Emphasis marks have none either, and are drawn with the run they mark, in the or
 of Text Decorations"): shadows, theirs among them, underlines, overlines, the text, the marks, line-throughs. The text of a
 ruby annotation is an item of the paint list (`GLAY_PAINT_ANNOTATION`), at its box's place in tree order: CSS Ruby 1 says
 nothing of painting, so it is painted as any inline box (CSS Positioned Layout 4, "Painting order"), over its base with the base's decorations and under
-the text after it, and with its box where that is positioned. A hyphen has the style of the text it ends, the other marks the block's.
+the text after it, and with its box where that is positioned. A hyphen has the style of the text its hyphenation point is in, the other marks the block's.
 Each is drawn from where layout puts it, at its fraction of a pixel, as the same characters in the text would be: in both pinned
 browsers the pictures of the two are the same (`marks-fraction`). An emphasis mark is a glyph of its font at half the
 size (CSS Text Decoration 4, "scaled down 50%"; the three agree to the pixel, `text-emphasis-size`; where the font lacks the mark's

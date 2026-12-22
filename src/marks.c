@@ -247,7 +247,6 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
   GLAYPAINT_Result r;
   bool vertical = false;
   const GMARK_CSS_Computed_Style * block = NULL;
-  const GMARK_CSS_Computed_Style * previous = NULL;
   block = item->box ? block_style(t, item->box) : NULL;
   /* The runs that stand for no text of a box, and a leader's copies. */
   for (size_t i = 0; i < line->run_count; i++) {
@@ -259,9 +258,6 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
       return GLAYPAINT_ERR_INTERNAL;
     }
     vertical = run.vertical;
-    if (run.style && run.kind == GLAY_TEXT_RUN_TEXT) {
-      previous = (const GMARK_CSS_Computed_Style *)run.style;
-    }
     if (t->mask_on && run.box && !glaypaint__text_in_mask(t, run.box)) {
       continue;
     }
@@ -293,8 +289,8 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     if (run.kind != GLAY_TEXT_RUN_HYPHEN && run.kind != GLAY_TEXT_RUN_TRUNCATION && run.kind != GLAY_TEXT_RUN_BLOCK_ELLIPSIS) {
       continue;
     }
-    /* A hyphen is in the style of the text it ends; the others in the block's. */
-    style = run.kind == GLAY_TEXT_RUN_HYPHEN ? (previous ? previous : block) : block;
+    /* A hyphen is in the style of the text its hyphenation point is in; the others in the block's. */
+    style = run.kind == GLAY_TEXT_RUN_HYPHEN && run.style ? (const GMARK_CSS_Computed_Style *)run.style : block;
     if (!style || !glaypaint__text_visible(t, style)) {
       continue;
     }
