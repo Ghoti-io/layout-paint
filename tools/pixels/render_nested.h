@@ -139,6 +139,7 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
       gmark_cssom_document_register_html_ua_sheet(g_rf[i].doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
       gmark_cssom_document_register_html_ua_sheet(g_rf[i].doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK ||
       gmark_cssom_document_register_html_presentational_hints(g_rf[i].doc, NULL, NULL) != GMARK_CSS_OK ||
+        gmark_cssom_document_register_mathml_presentational_hints(g_rf[i].doc, NULL) != GMARK_CSS_OK ||
       gmark_cssom_markup_binding_new(g_rf[i].doc, gmark_cssom_document_scope(g_rf[i].doc), g_rf[i].markup, &bo, &g_rf[i].binding) != GMARK_CSS_OK ||
       gmark_cssom_markup_sync(g_rf[i].binding, NULL) != GMARK_CSS_OK) {
     die("the styles of a srcdoc", NULL);

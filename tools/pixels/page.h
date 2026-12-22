@@ -553,7 +553,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
       gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK ||
       (pg->mode == GMARK_TREE_MODE_QUIRKS &&
           gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_QUIRKS, NULL, NULL) != GMARK_CSS_OK) ||
-      gmark_cssom_document_register_html_presentational_hints(pg->doc, NULL, NULL) != GMARK_CSS_OK) {
+      gmark_cssom_document_register_html_presentational_hints(pg->doc, NULL, NULL) != GMARK_CSS_OK ||
+      gmark_cssom_document_register_mathml_presentational_hints(pg->doc, NULL) != GMARK_CSS_OK) {
     die(case_path, "the CSSOM document or the user-agent sheet");
   }
   g_rp_doc = pg->doc;
