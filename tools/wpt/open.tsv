@@ -7,7 +7,8 @@
 #
 # They count as fails in the score. A run fails on a failing test that is neither here nor in triage.tsv, and on a test here that no longer
 # fails (`wpt.py --prune RESULTS` takes those out). Nothing is added: a new fail is repaired, or explained in triage.tsv. The
-# exceptions are new tests, by a change of COMMIT or DIRS, and a test that was refused before and is drawn now.
+# exceptions are new tests, by a change of COMMIT or DIRS, a test that was refused before and is drawn now, and a loss that is accepted
+# (`wpt.py --record RESULTS --lost TEST`).
 compat/webkit-box-clamp-bottom-border.html	fail	unsorted
 css/CSS2/abspos/static-inside-inline-002.html	fail	unsorted
 css/CSS2/backgrounds/background-003.xht	fail	unsorted

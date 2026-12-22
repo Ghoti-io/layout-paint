@@ -1,10 +1,12 @@
 # The reftests that are refused, and those whose picture and reference are equal and blank: tab-separated,
 #
 #   test     its path under the root of web-platform-tests
-#   verdict  refused (by layout or the painter, whichever comes first), or pass-blank
+#   verdict  refused (by layout or the painter, whichever comes first), pass-blank, or xhtml-as-html (its markup nests when it is read as
+#            HTML, and it fails)
 #
 # A test that is not here, in open.tsv or in triage.tsv passed at the last landing, which is how a run tells what is lost. `wpt.py --prune
-# RESULTS` takes out what is drawn by now; `wpt.py --record RESULTS` writes the file from a run, and names what it adds.
+# RESULTS` takes out what is drawn by now; `wpt.py --record RESULTS` writes both lists from a run, and leaves a lost test out unless it is
+# told to write it.
 compat/webkit-input-placeholder.html	pass-blank
 compat/webkit-text-stroke-colr-foreground-color-003.html	pass-blank
 compat/webkit-text-stroke-colr-foreground-color-005.html	pass-blank
@@ -49,7 +51,14 @@ css/CSS2/floats-clear/clear-applies-to-014.xht	refused
 css/CSS2/floats-clear/clear-applies-to-015.xht	refused
 css/CSS2/floats-clear/float-applies-to-013.xht	refused
 css/CSS2/floats-clear/float-applies-to-014.xht	refused
+css/CSS2/floats-clear/float-replaced-height-006.xht	xhtml-as-html
+css/CSS2/floats-clear/float-replaced-width-007.xht	xhtml-as-html
+css/CSS2/floats-clear/float-replaced-width-008.xht	xhtml-as-html
+css/CSS2/floats-clear/float-replaced-width-009.xht	xhtml-as-html
 css/CSS2/floats-clear/floats-038.xht	refused
+css/CSS2/floats-clear/floats-118.xht	xhtml-as-html
+css/CSS2/floats-clear/floats-119.xht	xhtml-as-html
+css/CSS2/floats-clear/floats-120.xht	xhtml-as-html
 css/CSS2/floats-clear/floats-clear-multicol-000.html	refused
 css/CSS2/floats-clear/floats-clear-multicol-001.html	refused
 css/CSS2/floats-clear/floats-clear-multicol-002.html	refused
@@ -82,12 +91,15 @@ css/CSS2/floats/floats-wrap-bfc-006.xht	refused
 css/CSS2/floats/table-sizing-with-adjacent-floats.html	refused
 css/CSS2/fonts/font-applies-to-007.xht	refused
 css/CSS2/fonts/font-family-applies-to-007.xht	refused
+css/CSS2/fonts/font-size-123.xht	xhtml-as-html
 css/CSS2/fonts/font-style-applies-to-007.xht	refused
 css/CSS2/fonts/font-variant-applies-to-007.xht	refused
 css/CSS2/fonts/font-weight-applies-to-007.xht	refused
 css/CSS2/generated-content/after-content-display-007.xht	refused
 css/CSS2/generated-content/before-after-display-types-001.xht	refused
 css/CSS2/generated-content/before-content-display-007.xht	refused
+css/CSS2/generated-content/quotes-035.xht	xhtml-as-html
+css/CSS2/generated-content/quotes-035a.xht	xhtml-as-html
 css/CSS2/generated-content/quotes-applies-to-014.xht	refused
 css/CSS2/generated-content/quotes-applies-to-015.xht	refused
 css/CSS2/linebox/line-height-applies-to-014.xht	refused
@@ -108,7 +120,21 @@ css/CSS2/margin-padding-clear/padding-bottom-applies-to-014.xht	refused
 css/CSS2/margin-padding-clear/padding-left-applies-to-014.xht	refused
 css/CSS2/margin-padding-clear/padding-right-applies-to-014.xht	refused
 css/CSS2/margin-padding-clear/padding-top-applies-to-014.xht	refused
+css/CSS2/normal-flow/block-replaced-height-006.xht	xhtml-as-html
+css/CSS2/normal-flow/block-replaced-width-002.xht	xhtml-as-html
 css/CSS2/normal-flow/height-applies-to-014.xht	refused
+css/CSS2/normal-flow/inline-block-replaced-height-006.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-block-replaced-height-009.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-block-replaced-width-002.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-block-replaced-width-003.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-block-replaced-width-007.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-block-replaced-width-008.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-replaced-height-006.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-replaced-height-009.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-replaced-width-002.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-replaced-width-003.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-replaced-width-008.xht	xhtml-as-html
+css/CSS2/normal-flow/inline-replaced-width-009.xht	xhtml-as-html
 css/CSS2/normal-flow/inline-table-002a.xht	refused
 css/CSS2/normal-flow/inline-table-002b.xht	refused
 css/CSS2/normal-flow/inline-table-003.xht	refused
@@ -168,6 +194,33 @@ css/CSS2/pagination/table-page-break-inside-avoid-5-print.html	refused
 css/CSS2/pagination/table-page-break-inside-avoid-6-print.html	refused
 css/CSS2/pagination/table-page-break-inside-avoid-7-print.html	refused
 css/CSS2/pagination/table-page-break-inside-avoid-8-print.html	refused
+css/CSS2/positioning/absolute-replaced-height-006.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-height-013.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-height-020.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-height-027.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-height-034.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-002.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-003.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-004.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-009.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-010.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-011.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-023.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-024.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-025.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-030.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-031.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-032.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-037.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-038.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-039.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-051.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-052.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-053.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-065.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-066.xht	xhtml-as-html
+css/CSS2/positioning/absolute-replaced-width-067.xht	xhtml-as-html
+css/CSS2/positioning/abspos-001.xht	xhtml-as-html
 css/CSS2/selectors/first-letter-inherit-001.xht	refused
 css/CSS2/selectors/first-line-inherit-001.xht	pass-blank
 css/CSS2/tables/border-collapse-empty-row.html	refused
@@ -1599,6 +1652,20 @@ css/css-flexbox/flex-vertical-align-effect.html	pass-blank
 css/css-flexbox/flexbox-align-self-baseline-horiz-001a.xhtml	refused
 css/css-flexbox/flexbox-align-self-baseline-horiz-001b.xhtml	refused
 css/css-flexbox/flexbox-align-self-horiz-001-table.xhtml	refused
+css/css-flexbox/flexbox-basic-block-horiz-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-block-horiz-001v.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-block-vert-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-block-vert-001v.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-canvas-horiz-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-canvas-horiz-001v.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-canvas-vert-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-canvas-vert-001v.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-fieldset-horiz-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-fieldset-vert-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-textarea-horiz-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-textarea-vert-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-video-horiz-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-basic-video-vert-001.xhtml	xhtml-as-html
 css/css-flexbox/flexbox-break-request-horiz-001a.html	refused
 css/css-flexbox/flexbox-break-request-horiz-001b.html	refused
 css/css-flexbox/flexbox-break-request-horiz-002a.html	refused
@@ -1607,6 +1674,42 @@ css/css-flexbox/flexbox-break-request-vert-001a.html	refused
 css/css-flexbox/flexbox-break-request-vert-001b.html	refused
 css/css-flexbox/flexbox-break-request-vert-002a.html	refused
 css/css-flexbox/flexbox-break-request-vert-002b.html	refused
+css/css-flexbox/flexbox-items-as-stacking-contexts-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-horiz-001a.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-horiz-001b.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-horiz-002.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-horiz-003.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-horiz-004.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-horiz-005.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-horiz-006.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-vert-001a.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-vert-001b.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-vert-002.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-vert-003.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-vert-004.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-vert-005.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-vert-006.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-justify-content-wmvert-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-margin-auto-horiz-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-margin-auto-horiz-002.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-001-reverse.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-001-rtl-reverse.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-001-rtl.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-002a.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-002b.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-002v.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-003-reverse.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-003.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-003v.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-mbp-horiz-004.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-paint-ordering-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-paint-ordering-002.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-sizing-horiz-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-sizing-vert-001.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-whitespace-handling-001a.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-whitespace-handling-001b.xhtml	xhtml-as-html
+css/css-flexbox/flexbox-whitespace-handling-002.xhtml	xhtml-as-html
 css/css-flexbox/flexbox-with-multi-column-property.html	refused
 css/css-flexbox/flexbox_block.html	pass-blank
 css/css-flexbox/flexbox_columns-flexitems-2.html	refused

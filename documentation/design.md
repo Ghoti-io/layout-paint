@@ -997,11 +997,13 @@ not draw and has no refusal for (`error`, `crash`, `timeout`), and is in neither
   browsers differ, the feature is owed by a named slice.
 * `tools/wpt/open.tsv` lists the tests that fail and are neither explained nor repaired, each with a suspected cause or `unsorted`. They
   count as fails.
-* `tools/wpt/refused.tsv` lists the tests that are refused or drawn blank. A test in none of the three files passed at the last landing, so a run
-  says `lost` of one that passed and now fails, is refused or is blank, and `newly drawn` of one that was refused and fails; each stops it.
+* `tools/wpt/refused.tsv` lists the tests that are refused or drawn blank, and the XHTML pages that nest when they are read as HTML. A test in none of the three files passed at the last landing, so a run
+  says `lost` of one that passed and now fails, is refused or is blank, and `newly drawn` of one that was refused and fails. A run goes to its end
+  and names all of them, those that pass now too, and fails if there is one.
 
 An entry of any of them whose test ends otherwise now is stale and fails the run too, so a repair takes its tests out of the list in the
-same commit (`wpt.py --prune RESULTS`), and what passes once is held.
+same commit (`wpt.py --prune RESULTS`), and what passes once is held. `wpt.py --record RESULTS` writes both lists from a run; a test
+that is lost it names and leaves out, unless `--lost TEST` says that the loss is accepted.
 
 A print reftest (`-print` before the extension, or under a directory `print`) and its reference are laid out on pages instead, 480 by
 288 px with 48 px margins unless their `@page` rules say otherwise, and compared page by page; `reftest-pages` limits the pages.
