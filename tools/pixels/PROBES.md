@@ -988,3 +988,13 @@ Chromium also cuts the row's background so behind such a cell; Firefox and the p
 **Not in the cases.** At a ratio of 1.5 a border one device pixel wide is 42/64 px in layout's units, so an edge that lies on half a device pixel in
 both browsers can fall just short of it here and round the other way. It is not a matter of tables: of 45 nests, stacks and flex containers of boxes with
 solid borders of 1 to 3 px, whole pixels in every other length, 30 have an edge one device pixel off at 1.5, and none at 1 or 2.
+
+## 37. Initial letters
+
+`initial-letter-lato`: drop caps in Lato, whose ascent (0.987em) is far over its capitals (0.718em). Firefox does not implement the property.
+Chromium puts a sunk letter where the text does: its capitals' top at that of the first line's capitals, its foot on the last line's baseline, its
+box as wide as its outline, with the padding round it. Two things keep it from being the case's reference. It rounds the outline's box out to
+whole pixels, so that the text beside a letter begins up to one pixel later (68px for 66.7px beside a raised "H"). And it leaves over a raised
+letter the space that the first line has over its capitals (6.5px at 16px/24px), where CSS Inline 3 has the letter's margin edge at the block's
+content edge. The reference `initial-letter-lato-ref` therefore has each letter, its background and each line of text absolutely positioned at
+the numbers that the face gives, and both browsers draw that alike.

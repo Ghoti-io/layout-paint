@@ -1041,11 +1041,13 @@ GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem
   const GLAYINLINE_Line * line = NULL;
   const char * text = NULL;
   size_t length = 0;
-  if (!item->fragment || !item->box || !glay_text_letter(item->fragment, &line, &text, &length) || !line) {
+  double x, y;
+  if (!item->fragment || !item->box || !glay_text_letter(item->fragment, &line, &text, &length) || !line ||
+      !glay_text_letter_origin(item->fragment, &x, &y)) {
     return GLAYPAINT_OK;
   }
-  return glaypaint__marks_letter(t, (const GMARK_CSS_Computed_Style *)glay_box_style(item->box), line, glay_unit_to_px(item->rect.x),
-      glay_unit_to_px(item->rect.y), item->node);
+  return glaypaint__marks_letter(t, (const GMARK_CSS_Computed_Style *)glay_box_style(item->box), line, glay_unit_to_px(item->rect.x) + x,
+      glay_unit_to_px(item->rect.y) + y, item->node);
 }
 
 /**

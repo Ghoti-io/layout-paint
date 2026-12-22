@@ -672,6 +672,7 @@ image-rendering-pixelated-reduce	0	0	40000	0
 image-set-type-ref	0	0	40000	0
 image-srgb-chunk	0	0	20000	0
 image-svg-fractional-size	0	0	24000	0
+initial-letter-lato-ref	194	13429	270000	19
 initial-letter-sink	255	17425	66000	-
 inline-svg-basic	0	0	40000	0
 inline-svg-clip	0	0	40000	0
