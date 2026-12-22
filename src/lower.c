@@ -2799,7 +2799,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
             ins[k] += pad[k];
           }
           if (!pad_ok) {
-            if ((r = refuse(c, "background-clip", "6,7")) != GLAYPAINT_OK) {
+            if ((r = refuse(c, "background-clip", "7.PT1")) != GLAYPAINT_OK) {
               return r;
             }
           }

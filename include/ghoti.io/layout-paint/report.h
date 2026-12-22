@@ -45,7 +45,7 @@ extern "C" {
 /** @brief A property, value or feature that is not drawn. Both strings are static. */
 typedef struct GLAYPAINT_Refusal {
   const char * property; ///< The ledger's name of the property, or the feature (`paint-list`) when it is not one.
-  const char * owner;    ///< The slice that builds it (`5.2` to `5.14`, or a later step: `9` for `paint()`), or who is short of it: `host`, `layout`, `vector`, `limit`.
+  const char * owner;    ///< The slice that builds it (`5.2` to `5.14`, `7.PT1` to `7.PT4` for floats, tables, fragments and pages, or a later step: `9` for `paint()`), or who is short of it: `host`, `layout`, `vector`, `limit`.
 } GLAYPAINT_Refusal;
 
 /** @brief What kind of thing a diagnostic reports. */

@@ -470,7 +470,7 @@ ancestor) or after it. Where the browsers split, the decisions are:
   the layers does not reach it.
 * **The root's, or the body's, background that went to the canvas** is the canvas's whatever the clip says: it fills the viewport.
 
-Floats are the layout's step 7; the painter takes the text of a floated descendant like any other's.
+Layout makes no floats yet; drawing them is slice 7.PT1. The painter takes the text of a floated descendant like any other's.
 
 ### 13.5 Color fonts and `font-palette`
 

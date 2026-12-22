@@ -490,11 +490,11 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   }
   local = attach == ATTACH_LOCAL && g->scroll_container;
   if (!area_of(s, g, clip_kind, false, &clip_area) || !area_of(s, g, origin_kind, true, &origin_area)) {
-    r = glaypaint_report_refuse(s->report, "padding", "6,7");
+    r = glaypaint_report_refuse(s->report, "padding", "7.PT1");
     goto done;
   }
   if (local && !local_areas(s, g, clip_kind, origin_kind, &visible, &clip_area, &origin_area)) {
-    r = glaypaint_report_refuse(s->report, "padding", "6,7");
+    r = glaypaint_report_refuse(s->report, "padding", "7.PT1");
     goto done;
   }
   if (g->canvas) {
@@ -932,7 +932,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   memset(&pic, 0, sizeof pic);
   if (pseudo == 0 && glaypaint__nested_replaced(s, element)) {
     if (!area_of(s, g, AREA_CONTENT, false, &box)) {
-      return glaypaint_report_refuse(s->report, "padding", "6,7");
+      return glaypaint_report_refuse(s->report, "padding", "7.PT1");
     }
     return glaypaint__draw_nested(s, g, element, &box, g->zoom);
   }
@@ -964,7 +964,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   }
   if (!area_of(s, g, AREA_CONTENT, false, &box)) {
     glaypaint__picture_release(s, &pic);
-    return glaypaint_report_refuse(s->report, "padding", "6,7");
+    return glaypaint_report_refuse(s->report, "padding", "7.PT1");
   }
   if (!(pic.w > 0 && pic.h > 0) && pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {
     /* A gradient has no natural size, so its concrete object size is the default object size, which layout set to the box (the marker
