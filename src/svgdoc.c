@@ -220,7 +220,7 @@ static GLAYPAINT_Result paint_layout(const GLAYPAINT_Surface * s, const GLAY_Sty
 
 /** A length of a foreignObject's rectangle as a layout unit, truncated toward zero; `*clamped` set where it saturates. */
 static GLAY_Unit unit_of(double px, bool * clamped) {
-  double raw = trunc(px * 64.0); /* toward zero */
+  double raw = trunc(px * GLAY_UNIT_PER_PX); /* toward zero */
   return glay_unit_from_raw(raw >= 9.0e18 ? INT64_MAX : raw <= -9.0e18 ? INT64_MIN : glaypaint__i64(raw), clamped);
 }
 
@@ -257,10 +257,10 @@ static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, G
   y = unit_of(q->y, &clamped[1]);
   block.width = unit_of(q->width, &clamped[2]);
   block.height = unit_of(q->height, &clamped[3]);
-  values[0] = (double)glay_unit_to_raw(x) / 64.0;
-  values[1] = (double)glay_unit_to_raw(y) / 64.0;
-  values[2] = (double)glay_unit_to_raw(block.width) / 64.0;
-  values[3] = (double)glay_unit_to_raw(block.height) / 64.0;
+  values[0] = glay_unit_to_px(x);
+  values[1] = glay_unit_to_px(y);
+  values[2] = glay_unit_to_px(block.width);
+  values[3] = glay_unit_to_px(block.height);
   /* Only a saturated side is a change to the rectangle: the truncation to 1/64 px moves no device pixel of it. */
   if (clamped[0]) result->x = values[0];
   if (clamped[1]) result->y = values[1];

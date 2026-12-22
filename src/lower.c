@@ -34,6 +34,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "scale.h"
 #include "dash.h"
 #include "gaps.h"
 #include "internal.h"
@@ -895,7 +896,7 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
       surface_make(c, c->map[n->parent], &surface);
       memset(&geometry, 0, sizeof geometry);
       geometry.style = style;
-      geometry.zoom = gmark_css_computed_effective_zoom(style);
+      geometry.zoom = glaypaint__used_zoom(style);
       geometry.border.r.x = shape.border[0];
       geometry.border.r.y = shape.border[1];
       geometry.border.r.w = shape.border[2];
@@ -1017,7 +1018,7 @@ static const GMARK_CSS_Value * value_at(const GMARK_CSS_Value * v, size_t i) {
 }
 
 static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * style, Rect border, double width, double height, RRect * out) {
-  double zoom = gmark_css_computed_effective_zoom(style), f = 1;
+  double zoom = glaypaint__used_zoom(style), f = 1;
   memset(out, 0, sizeof *out);
   out->r = border;
   if (glaypaint__border_shape_active(c->painter, style)) {
@@ -2687,7 +2688,7 @@ static GLAYPAINT_Result widget_draw(Ctx * c, const GLAY_PaintItem * it, const GM
   req.width = border->w;
   req.height = border->h;
   req.device_pixel_ratio = c->dpr;
-  req.zoom = gmark_css_computed_effective_zoom(style);
+  req.zoom = glaypaint__used_zoom(style);
   if ((r = w->paint(w->user, &req, c->store, &picture)) != GLAYPAINT_OK) {
     return r;
   }
@@ -2869,7 +2870,7 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
   }
   const bool over = over_borders(c, it->box);
   const bool framed = !t->column && is_visible(c, style);
-  const double zoom = gmark_css_computed_effective_zoom(style);
+  const double zoom = glaypaint__used_zoom(style);
   if ((r = activate(c, it->node)) != GLAYPAINT_OK || (r = style_radii(c, style, border, unit_px(it->rect.width) * c->dpr, unit_px(it->rect.height) * c->dpr, &outer)) != GLAYPAINT_OK) {
     return r;
   }
@@ -3150,7 +3151,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   /* In the collapsed model a table and its cells draw no border of their own, nor an image of one. */
   const bool collapsed = table && (table->collapsed || table->has_border);
   const bool over = collapsed && !table->collapsed && over_borders(c, box);
-  zoom = gmark_css_computed_effective_zoom(style);
+  zoom = glaypaint__used_zoom(style);
   map = c->map[it->node];
   if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
     return r;
@@ -3581,7 +3582,7 @@ static GLAYPAINT_Result draw_focus_ring(Ctx * c, const Outline * o, const GMARK_
     const RRect * base, double offset, const double rgba[4]) {
   static const double white[4] = {1, 1, 1, 1};
   const GLAYPAINT_Props * P = &c->painter->props;
-  double zoom = gmark_css_computed_effective_zoom(style), u = c->dpr, thinnest = 0, expand;
+  double zoom = glaypaint__used_zoom(style), u = c->dpr, thinnest = 0, expand;
   Aff map = c->map[o->node];
   RRect mid;
   GLAYPAINT_Result r;
@@ -3637,7 +3638,7 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
   }
   focus = glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "auto");
   bs = focus ? BS_SOLID : read_border_style(gmark_css_computed_root(style, P->outline_style));
-  zoom = gmark_css_computed_effective_zoom(style);
+  zoom = glaypaint__used_zoom(style);
   if (!glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, c->dpr, 0, &width) ||
       !glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, c->dpr, 0, &offset)) {
     return GLAYPAINT_ERR_INTERNAL;
@@ -3914,7 +3915,7 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
       return GLAYPAINT_OK;
     }
   }
-  zoom = gmark_css_computed_effective_zoom(style);
+  zoom = glaypaint__used_zoom(style);
   map = c->map[it->node];
   if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
     return r;
@@ -4036,7 +4037,7 @@ static GLAYPAINT_Result draw_gaps(Ctx * c, const GLAY_PaintItem * it) {
     return r;
   }
   in.gaps = gaps;
-  in.zoom = gmark_css_computed_effective_zoom(style);
+  in.zoom = glaypaint__used_zoom(style);
   in.dpr = c->dpr;
   for (int x = 0; x < 2; x++) {
     const GMARK_CSS_Value * brk = gmark_css_computed_root(style, P->rule_break[x]), * items = gmark_css_computed_root(style, P->rule_items[x]);
@@ -4390,7 +4391,7 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
   const GSHSCENE_Resource * res = NULL;
   Rect border;
   RRect outer;
-  double zoom = gmark_css_computed_effective_zoom(style), x0, y0, x1, y1;
+  double zoom = glaypaint__used_zoom(style), x0, y0, x1, y1;
   Aff map = c->map[it->node];
   const double none[4] = {0, 0, 0, 0};
   const GSHSCENE_Resource * mask = NULL;
@@ -4580,7 +4581,7 @@ static GLAYPAINT_Result box_surface(Ctx * c, const GLAY_PaintItem * it, const GM
   const GLAYPAINT_Props * P = &c->painter->props;
   Rect border;
   RRect outer;
-  double bw[4], zoom = gmark_css_computed_effective_zoom(style);
+  double bw[4], zoom = glaypaint__used_zoom(style);
   GLAYPAINT_Result r;
   border = device_border_box(c, it);
   if ((r = style_radii(c, style, border, unit_px(it->rect.width) * c->dpr, unit_px(it->rect.height) * c->dpr, &outer)) != GLAYPAINT_OK) {
@@ -4691,7 +4692,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
     Rect border = device_bounding_box(c, it);
     GLAYPAINT_Rect box = {border.x, border.y, border.w, border.h};
     surface_make(c, c->map[it->node], &surface);
-    if ((r = glaypaint__filter_read(&surface, style, gmark_css_computed_effective_zoom(style), false, &box, &chain)) != GLAYPAINT_OK) {
+    if ((r = glaypaint__filter_read(&surface, style, glaypaint__used_zoom(style), false, &box, &chain)) != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -4913,7 +4914,7 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
           double px = 0;
           const GMARK_CSS_Value * sv = gmark_css_computed_root(style, st);
           if (!glaypaint__is_keyword(sv, "none") && !glaypaint__is_keyword(sv, "hidden") &&
-              glaypaint__read_length(gmark_css_computed_root(style, w), gmark_css_computed_effective_zoom(style), c->dpr, 0, &px)) {
+              glaypaint__read_length(gmark_css_computed_root(style, w), glaypaint__used_zoom(style), c->dpr, 0, &px)) {
             out->border[k] = px >= 1 ? (double)(long)px : px > 0 ? 1 : 0;
           }
         }
@@ -5154,7 +5155,7 @@ static GLAYPAINT_Result ink_reach(Ctx * c, const GMARK_CSS_Computed_Style * styl
   const GLAYPAINT_Props * P = &c->painter->props;
   GLAYPAINT_Shadow * shadows = NULL;
   size_t count = 0;
-  double zoom = gmark_css_computed_effective_zoom(style);
+  double zoom = glaypaint__used_zoom(style);
   GLAYPAINT_Result r;
   *reach = 0;
   if (text) {

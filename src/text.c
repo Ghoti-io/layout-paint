@@ -33,6 +33,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "scale.h"
 #include "text_internal.h"
 #include "shadow.h"
 
@@ -1320,7 +1321,7 @@ GLAYPAINT_Result glaypaint__text_shadows(GLAYPAINT_Text * t, const GLAY_PaintIte
   if (t->mask_on || t->measure_on || t->shadow_on) {
     return GLAYPAINT_OK; /* a shadow is not the geometry of the text */
   }
-  if ((r = glaypaint__shadows_read(t->h.painter, t->h.dpr, style, gmark_css_computed_effective_zoom(style), true, NULL, t->h.refuse, t->h.user,
+  if ((r = glaypaint__shadows_read(t->h.painter, t->h.dpr, style, glaypaint__used_zoom(style), true, NULL, t->h.refuse, t->h.user,
            &list, &n)) != GLAYPAINT_OK || !n) {
     return r;
   }

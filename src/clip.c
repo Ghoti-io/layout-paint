@@ -32,6 +32,7 @@
  * "when overflow on both axes is not visible").
  */
 
+#include "scale.h"
 #include "scroll.h"
 
 #include <ghoti.io/shape-geometry/curve.h>
@@ -133,7 +134,7 @@ GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const 
     bool horizontal = glay_flow_inline_is_horizontal(flow);
     double bw = unit_px(horizontal ? size.inline_size : size.block_size), bh = unit_px(horizontal ? size.block_size : size.inline_size);
     double in[4]; /* distance from the border edge in to the clip edge, per physical side (top, right, bottom, left) */
-    double zoom = gmark_css_computed_effective_zoom(style);
+    double zoom = glaypaint__used_zoom(style);
     double bwd[4];
     GLAY_LogicalRect edge = n->kind == GLAY_PAINT_NODE_SCROLL ? sc->scrollport : sc->clip;
     double ls = unit_px(edge.offset.inline_offset), le = unit_px(size.inline_size) - ls - unit_px(edge.size.inline_size);

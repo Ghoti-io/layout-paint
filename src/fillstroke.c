@@ -30,6 +30,7 @@
 #include <math.h>
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "scale.h"
 #include "fillstroke.h"
 #include "group.h"
 
@@ -164,7 +165,7 @@ static GLAYPAINT_Result stroke_color_at(GLAYPAINT_Text * t, const GMARK_CSS_Comp
 
 static double stroke_width_at(const GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, size_t layer) {
   double w = 0;
-  if (!length_of(t, item_at(value_of(t, style, t->p.stroke_width), layer, NULL), gmark_css_computed_effective_zoom(style), &w) || !(w > 0)) {
+  if (!length_of(t, item_at(value_of(t, style, t->p.stroke_width), layer, NULL), glaypaint__used_zoom(style), &w) || !(w > 0)) {
     return 0;
   }
   return w;
@@ -193,7 +194,7 @@ static void read_join(const GMARK_CSS_Value * v, GSHSCENE_Stroke_Style * s, GLAY
 
 static GLAYPAINT_Result read_geometry(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, GLAYPAINT_TextPaint * p) {
   GSHSCENE_Stroke_Style * s = &p->stroke;
-  const double zoom = gmark_css_computed_effective_zoom(style);
+  const double zoom = glaypaint__used_zoom(style);
   const GMARK_CSS_Value * v;
   v = value_of(t, style, t->p.stroke_miterlimit);
   if (v && v->kind == GMARK_CSS_VAL_NUMBER) {
@@ -275,7 +276,7 @@ GLAYPAINT_Result glaypaint__textpaint_read(GLAYPAINT_Text * t, const GMARK_CSS_C
     p->stroke_opacity = v->number < 0 ? 0 : v->number > 1 ? 1 : v->number;
   }
   if (!is_initial(style, t->p.text_stroke_width) && length_of(t, value_of(t, style, t->p.text_stroke_width),
-          gmark_css_computed_effective_zoom(style), &w) && w > 0) {
+          glaypaint__used_zoom(style), &w) && w > 0) {
     p->legacy_width = w;
     p->layers = 1;
     if ((r = color_of(t, style, t->p.text_stroke_color, value_of(t, style, t->p.text_stroke_color), p->legacy_rgba)) != GLAYPAINT_OK) {
@@ -1173,7 +1174,7 @@ static GLAYPAINT_Result image_layer(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
   g.canvas_rect.y = page[1] - 1;
   g.canvas_rect.w = page[2] - page[0] + 2;
   g.canvas_rect.h = page[3] - page[1] + 2;
-  g.zoom = gmark_css_computed_effective_zoom(run->glyphs->paint_style);
+  g.zoom = glaypaint__used_zoom(run->glyphs->paint_style);
   if ((r = t->h.surface(t->h.user, at, &surface)) != GLAYPAINT_OK) {
     return r;
   }
@@ -1204,7 +1205,7 @@ static GLAYPAINT_Result image_valid(GLAYPAINT_Text * t, const GLAYPAINT_PaintedR
     return r;
   }
   memset(&pic, 0, sizeof pic);
-  r = glaypaint__picture_resolve(&surface, run->glyphs->paint_style, gmark_css_computed_effective_zoom(run->glyphs->paint_style), v, &pic);
+  r = glaypaint__picture_resolve(&surface, run->glyphs->paint_style, glaypaint__used_zoom(run->glyphs->paint_style), v, &pic);
   if (r == GLAYPAINT_OK) {
     *valid = pic.kind != GLAYPAINT_PIC_NONE;
   }
