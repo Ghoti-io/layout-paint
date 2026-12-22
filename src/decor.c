@@ -778,9 +778,13 @@ static void face_of(const GLAY_TextRun * run, double dpr, double scale, Face * f
   }
   if (upm &&
       gfnt_face_post(run->run->face, &post, NULL) == GFNT_OK && post && post->underline_thickness > 0) {
+    /* Of a variable face, at the location the text is set at (MVAR). */
+    int32_t thickness = post->underline_thickness, position = post->underline_position;
+    (void)gfnt_face_mvar_value(run->run->face, GFNT_TAG('u', 'n', 'd', 's'), thickness, run->run->variation, &thickness, NULL);
+    (void)gfnt_face_mvar_value(run->run->face, GFNT_TAG('u', 'n', 'd', 'o'), position, run->run->variation, &position, NULL);
     f->has_post = true;
-    f->post_thickness = (double)post->underline_thickness * f->size / (double)upm;
-    f->post_position = -(double)post->underline_position * f->size / (double)upm;
+    f->post_thickness = (double)thickness * f->size / (double)upm;
+    f->post_position = -(double)position * f->size / (double)upm;
   }
 }
 

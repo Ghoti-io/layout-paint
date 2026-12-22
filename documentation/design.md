@@ -453,7 +453,7 @@ and overline) or over them (line-through). Layout says which stretches of a line
   the ascent, the descent and the baseline are whole device pixels; a thickness that is a length is rounded to whole rows before
   anything is placed by it, as css-text-decor-4 asks ("The UA should round the actual value to the nearest integer device
   pixel"); an automatic thickness is a tenth of the font size, at least one row; an underline sits below the baseline by half its thickness (at least one row) unless an offset replaces
-  that gap; `from-font` reads the face's own underline position and thickness; `under` clears the descent.
+  that gap; `from-font` reads the face's own underline position and thickness, at the location of a variable face; `under` clears the descent.
 * **A propagated line is the decorating box's.** Its thickness and position come from the font size of the box that set the
   decoration, over every run it covers, so one continuous line passes under a larger or smaller descendant. A descendant's
   `position: relative` offset along the line moves its text and the stretch under it, never the line's place across the line.
