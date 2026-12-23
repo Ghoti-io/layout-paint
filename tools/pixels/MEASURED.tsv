@@ -432,6 +432,9 @@ float-line-clamp-ref	0	0	60000	0
 float-paint-context	2	2000	60000	3
 float-paint-group	0	0	66000	0
 float-paint-order	0	0	60000	0
+font-face-broken-file	0	0	12000	0
+font-face-missing-file	0	0	12000	0
+font-face-unicode-range	44	369	12000	14
 font-palette-clip-text	1	1869	10800	1
 font-palette-dpr2	0	0	79200	0
 font-palette-inherit	0	0	24000	0
@@ -993,6 +996,8 @@ text-decoration-sideways-wavy	255	2748	49400	-
 text-decoration-size-sweep	255	3607	80000	-
 text-decoration-skip-box	0	0	33800	0
 text-decoration-skip-ink	255	3990	60000	-
+text-decoration-skip-ink-thick	255	5296	96000	-
+text-decoration-skip-ink-thick-dpr2	255	20539	384000	-
 text-decoration-skip-self-ref	0	0	33800	0
 text-decoration-skip-spaces-ref	0	0	38400	0
 text-decoration-spelling-error	255	534	20000	-
@@ -1013,6 +1018,7 @@ text-emphasis-paint-order	0	0	80000	0
 text-emphasis-size	0	0	35200	0
 text-emphasis-vertical-side	0	0	60000	0
 text-fill-color	0	0	40000	0
+text-hyphen-color	0	0	66000	0
 text-hyphen-marks	0	0	60000	0
 text-lato	44	608	40000	22
 text-overflow-marks	28	725	27000	20
