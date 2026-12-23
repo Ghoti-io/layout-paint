@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-filter-border-ref</title>
+<meta name="spec" content="filter-effects-1 §FilterCSSImageValue">
+<meta name="assert" content="The picture image-filter-border stands for.">
+<meta name="pixel-viewport" content="220 140">
+<style>
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 100px; height: 60px; border: 12px solid; border-image: url(/images/nine-12x12.png) 4 / 12px; image-rendering: pixelated; filter: invert(1); }
+</style>
+<div class=b></div>

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-filter-shadow</title>
+<meta name="spec" content="filter-effects-1 §FilterCSSImageValue">
+<meta name="assert" content="The shadow of the image function filter() is of the image at the size it is drawn, its lengths are not scaled with it, and what falls outside the image is cut.">
+<meta name="oracle" content="analytic neither pinned browser has the image function filter(); the reference filters an element">
+<meta name="reference" content="image-filter-shadow-ref">
+<meta name="pixel-viewport" content="220 140">
+<style>
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 20px; width: 100px; height: 100px; background: filter(linear-gradient(to right, #080 50%, transparent 50%), drop-shadow(20px 30px 0 #00c)) 0 0 / 80px 80px no-repeat; }
+.t { left: 120px; transform: rotate(90deg); transform-origin: 40px 40px; }
+</style>
+<div class=b></div><div class="b t"></div>

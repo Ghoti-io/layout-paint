@@ -713,6 +713,11 @@ image-animation-stopped-cover-reference	0	0	40000	0
 image-animation-stopped-first-frame-reference	0	0	40000	0
 image-chrm-p3	0	0	20000	0
 image-cmyk-jpeg	0	0	4800	0
+image-filter-blur-ref	0	0	30800	0
+image-filter-border-ref	1	2664	30800	3
+image-filter-content-ref	1	800	30800	7
+image-filter-shadow-ref	0	0	30800	0
+image-filter-tiles-ref	0	0	30800	0
 image-gama-linear	2	3072	20000	4
 image-gama-srgb	0	0	20000	0
 image-icc-background	0	0	20000	0

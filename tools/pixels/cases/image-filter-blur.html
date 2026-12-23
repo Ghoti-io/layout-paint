@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-filter-blur</title>
+<meta name="spec" content="filter-effects-1 §FilterCSSImageValue">
+<meta name="assert" content="A blur of the image function filter() takes the edge of the image as going on (its edgeMode is duplicate): the picture does not fade at its edge.">
+<meta name="oracle" content="analytic neither pinned browser has the image function filter(); the reference filters an element">
+<meta name="reference" content="image-filter-blur-ref">
+<meta name="pixel-viewport" content="220 140">
+<style>
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background: filter(linear-gradient(to right, #c00 50%, #00c 50%), blur(8px)); }
+</style>
+<div class=b></div>

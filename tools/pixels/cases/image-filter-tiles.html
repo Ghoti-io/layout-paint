@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-filter-tiles</title>
+<meta name="spec" content="filter-effects-1 §FilterCSSImageValue">
+<meta name="assert" content="Each tile of a repeated background is filtered and cut to itself: the shadow of the left half of every tile fills its right half.">
+<meta name="oracle" content="analytic neither pinned browser has the image function filter(); the reference filters an element">
+<meta name="reference" content="image-filter-tiles-ref">
+<meta name="pixel-viewport" content="220 140">
+<style>
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; background: filter(linear-gradient(to right, #080 50%, transparent 50%), drop-shadow(20px 0 0 #00c)) 0 0 / 40px 40px; }
+</style>
+<div class=b></div>

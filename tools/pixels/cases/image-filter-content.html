@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-filter-content</title>
+<meta name="spec" content="filter-effects-1 §FilterCSSImageValue">
+<meta name="assert" content="The image function filter() as generated content has the size of its image, and its functions apply in their order, one inside another.">
+<meta name="oracle" content="analytic neither pinned browser has the image function filter(); the reference filters an element">
+<meta name="reference" content="image-filter-content-ref">
+<meta name="pixel-viewport" content="220 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { font: 10px/1 Ahem; margin: 0; background: #fff; }
+div { position: absolute; top: 10px; }
+.a { left: 10px; }
+.a::before { content: filter(url(/images/fixed.svg), invert(1)); }
+.b { left: 110px; background: #080; }
+.b::before { content: filter(filter(url(/images/fixed.svg), brightness(0)), invert(1)); }
+</style>
+<div class=a></div><div class=b></div>

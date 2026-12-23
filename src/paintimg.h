@@ -140,12 +140,14 @@ typedef enum GLAYPAINT_PictureKind {
   GLAYPAINT_PIC_GRADIENT, ///< A gradient function, sized when it is drawn.
   GLAYPAINT_PIC_COLOR,    ///< A flat color: `image(<color>)`.
   GLAYPAINT_PIC_CROSSFADE, ///< A weighted mix of images and colors: `cross-fade()` (crossfade.c).
+  GLAYPAINT_PIC_FILTER,    ///< An image through filter functions: `filter()` (filterimage.c).
   GLAYPAINT_PIC_SVG,       ///< An SVG image the caller gave, lowered at the size it is drawn at (svgdoc.c).
   GLAYPAINT_PIC_ELEMENT    ///< `element()`: the element's painting, in `prep`, of `w` by `h` device px.
 } GLAYPAINT_PictureKind;
 
 typedef struct GLAYPAINT_GradientSpec GLAYPAINT_GradientSpec;
 typedef struct GLAYPAINT_CrossFade GLAYPAINT_CrossFade;
+typedef struct GLAYPAINT_FilterImage GLAYPAINT_FilterImage;
 
 /**
  * A resolved CSS `<image>`. The natural dimensions are in device pixels (the image's own pixels at its resolution, times the
@@ -160,6 +162,7 @@ typedef struct GLAYPAINT_Picture {
   int orientation;                 ///< A raster: the EXIF orientation to apply, 1 to 8.
   GLAYPAINT_GradientSpec * gradient;
   GLAYPAINT_CrossFade * cross;     ///< A cross-fade: its arguments and their weights.
+  GLAYPAINT_FilterImage * filtered; ///< A filtered image: its image and the function.
   double rgba[4];                  ///< A flat color.
   bool repeat_x, repeat_y;         ///< A raster: what is drawn is one pattern of it, repeated along the axis as it is shown.
   bool pattern;                    ///< Another picture: what is drawn is one pattern of it, repeated both ways without gaps.
@@ -175,7 +178,7 @@ typedef struct GLAYPAINT_Picture {
   char * fragment;                 ///< An SVG image: the fragment of its URL; NULL for none.
   GMARK_CSS_Link_Parameters link;  ///< An SVG image: the link parameters it is loaded with.
   double unit;                     ///< An SVG image: device px per CSS px where it is used.
-  const GMARK_CSS_Computed_Style * style; ///< An SVG image: whose color scheme it is loaded with.
+  const GMARK_CSS_Computed_Style * style; ///< An SVG image: whose color scheme it is loaded with; a filtered image: whose the functions are.
 } GLAYPAINT_Picture;
 
 /** The properties, found on first use. NULL on out of memory; sets `*missing` to a property the registry lacks. */
@@ -197,6 +200,9 @@ double glaypaint__sqrt(double v);
  */
 GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
     const GMARK_CSS_Value * v, GLAYPAINT_Picture * out);
+
+/** The image that is filtered by a `filter()`, however many are around it; any other picture is its own. */
+const GLAYPAINT_Picture * glaypaint__picture_source(const GLAYPAINT_Picture * pic);
 
 /** Release what a picture holds (the interned raster, a parsed gradient). Safe on a zeroed picture. */
 void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture * pic);

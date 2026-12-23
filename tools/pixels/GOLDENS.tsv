@@ -963,6 +963,16 @@ image-animation-stopped-first-frame	dbce8027c8454333	eecf9448ad926ba5
 image-animation-stopped-first-frame-reference	1c89bccfc166dc1a	eecf9448ad926ba5
 image-chrm-p3	316fcdc11be79b0a	b383773b33c8e4a5
 image-cmyk-jpeg	64fdd1dae6f3b5c2	e906dd2e605e86f5
+image-filter-blur	dfac1ddf17029198	41fb74a881a7f235
+image-filter-blur-ref	9d64d04d878300a5	1002dd9d60e9a905
+image-filter-border	82974e5eb0560ea4	824229b0d07c5925
+image-filter-border-ref	194cb7632409c999	824229b0d07c5925
+image-filter-content	4b1eb1f36722973e	85f6f273abf36fb5
+image-filter-content-ref	88f3fe1c912d7d8e	85f6f273abf36fb5
+image-filter-shadow	c8160c1413a1ef70	f1936214729603e5
+image-filter-shadow-ref	0b48849162395fd1	f1936214729603e5
+image-filter-tiles	a096f0718cd76e1c	f1deb38fd87bf8e5
+image-filter-tiles-ref	a4de0744640f4662	f1deb38fd87bf8e5
 image-gama-linear	a935f570c5aa6a12	fbb29e0b14fee0a5
 image-gama-srgb	78b2b0f48367acd3	3529aa770b79d4a5
 image-icc-background	316fcdc11be79b0a	b383773b33c8e4a5

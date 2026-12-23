@@ -568,8 +568,19 @@ static bool ri_image_set(const GMARK_CSS_Value * v, const char ** url, size_t * 
       ri_set_option(&v->children[0], 0, url, length, resolution) && *url;
 }
 
-/** layout's `image`: a url() in generated content or a marker image is measured, alone or the one option of an image-set(); any other
-    image function has no size. */
+/** The image that a `filter()` filters (Filter Effects 1: "the dimension and origin of the original image must be preserved"); any other value is its own. */
+static const GMARK_CSS_Value * ri_filtered(const GMARK_CSS_Value * v) {
+  while (v && v->kind == GMARK_CSS_VAL_FUNCTION && v->text.length == 6 && memcmp(v->text.data, "filter", 6) == 0 && v->child_count) {
+    v = &v->children[0];
+    while (v->kind == GMARK_CSS_VAL_LIST && v->child_count) {
+      v = &v->children[0];
+    }
+  }
+  return v;
+}
+
+/** layout's `image`: a url() in generated content or a marker image is measured, alone, in a filter() or the one option of an image-set(); any
+    other image function has no size. */
 static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_Pseudo pseudo, const GMARK_CSS_Value * image, bool * valid,
     GLAY_Replaced * out, GLAY_Error * error) {
   const char * url;
@@ -581,6 +592,7 @@ static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_P
   (void)error;
   double resolution = 0;
   *valid = true;
+  image = ri_filtered(image);
   if (ri_value_url(image, &url, &length) || ri_image_set(image, &url, &length, &resolution)) {
     if ((ri = ri_find_value(image, url, length))) {
       ri_describe(ri, out);

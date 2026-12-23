@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-filter-border</title>
+<meta name="spec" content="filter-effects-1 §FilterCSSImageValue">
+<meta name="assert" content="A border image of the image function filter() is the image filtered and then cut into nine.">
+<meta name="oracle" content="analytic neither pinned browser has the image function filter(); the reference filters an element">
+<meta name="reference" content="image-filter-border-ref">
+<meta name="pixel-viewport" content="220 140">
+<style>
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 100px; height: 60px; border: 12px solid; border-image: filter(url(/images/nine-12x12.png), invert(1)) 4 / 12px; image-rendering: pixelated; }
+</style>
+<div class=b></div>

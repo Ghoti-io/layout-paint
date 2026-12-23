@@ -76,6 +76,13 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     const GLAYPAINT_Rect * box, GLAYPAINT_FilterChain * chain);
 
 /**
+ * @brief The list of the image function `filter()`, as glaypaint__filter_read() gives that of a style: the functions are the `n` `toks`, and `region` is
+ * the image's rectangle, which every step is cut to and a blur takes the edge of. `s->map` is the identity: the steps are in the box's space.
+ */
+GLAYPAINT_Result glaypaint__filter_read_image(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
+    const GLAYPAINT_Tok * toks, size_t n, const GLAYPAINT_Rect * region, GLAYPAINT_FilterChain * chain);
+
+/**
  * @brief Draw `content`, a list that is consumed, into `s->list` through `step`.
  *
  * The content's items are in the target's space. A step that is not `skew` is a filtered group of them; a `skew` one puts them in

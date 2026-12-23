@@ -1104,7 +1104,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     return GLAYPAINT_OK;
   }
   area_of(s, g, AREA_CONTENT, false, &box);
-  if (!(pic.w > 0 && pic.h > 0) && pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {
+  if (!(pic.w > 0 && pic.h > 0) && glaypaint__picture_source(&pic)->kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {
     /* A gradient has no natural size, so its concrete object size is the default object size, which layout set to the box (the marker
        image's 1em square): the picture is as large as the content box and has its ratio (CSS Images 3, 5.3). */
     pic.w = box.r.w;

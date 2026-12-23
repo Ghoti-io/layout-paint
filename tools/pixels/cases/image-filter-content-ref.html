@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-filter-content-ref</title>
+<meta name="spec" content="filter-effects-1 §FilterCSSImageValue">
+<meta name="assert" content="The picture image-filter-content stands for.">
+<meta name="pixel-viewport" content="220 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { font: 10px/1 Ahem; margin: 0; background: #fff; }
+div { position: absolute; top: 10px; }
+.a { left: 10px; }
+.a img { filter: invert(1); }
+.b { left: 110px; background: #080; }
+.b img { filter: brightness(0) invert(1); }
+</style>
+<div class=a><img src="/images/fixed.svg" alt=""></div><div class=b><img src="/images/fixed.svg" alt=""></div>

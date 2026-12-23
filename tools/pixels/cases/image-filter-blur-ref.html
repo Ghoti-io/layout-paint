@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-filter-blur-ref</title>
+<meta name="spec" content="filter-effects-1 §FilterCSSImageValue">
+<meta name="assert" content="The picture image-filter-blur stands for.">
+<meta name="pixel-viewport" content="220 140">
+<style>
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 20px; top: 20px; width: 160px; height: 100px; overflow: hidden; }
+.b > div { margin: -60px; width: 280px; height: 220px; background: linear-gradient(to right, #c00 50%, #00c 50%); filter: blur(8px); }
+</style>
+<div class=b><div></div></div>

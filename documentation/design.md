@@ -748,6 +748,15 @@ is the weighted average of the sizes of the arguments that are images with one (
 browser draws the unprefixed function, so its cases are analytic, with a reference page built from isolated `plus-lighter` groups
 that both draw.
 
+**`filter()`, the image.** The image function of Filter Effects 1 is drawn as the text has it: the image at its concrete object
+size, then the functions, whose lengths are the page's and are not scaled with the image, in the space of the box, so that a
+transform turns their result. The filter region is the image's rectangle, "since the dimension and origin of the original image must be
+preserved", and a blur's edge mode is `duplicate`. The natural size is the image's; a `border-image` slices the filtered image as it
+would the image, and the lengths are not scaled with the slice (web-platform-tests' filter-function-006.html); a slice under a blur, a shadow or a referenced filter is drawn from the whole filtered
+image, so that where it is made larger its edge is blended with what is next to it, as that of an SVG image's slice is. In the tile of a repeated background the region is the cell with a pixel around it, as for any picture in one.
+Neither pinned browser has the function, so its cases are analytic, with a page that filters an element as their reference. The
+`<string>` the text of 2026-10 also took was removed (w3c/csswg-drafts issue 14833).
+
 **The rounding ruling.** The scene rounds an alpha to the nearest level where both browsers truncate: every composite of a group
 or of a translucent color in the two browsers is `round(s*k/255) + d - ((d*k + 255) >> 8)` per channel for a source `s` of alpha
 `k/255` over a backdrop `d` (Chromium's opacity and colors and Firefox's colors, without exception over the whole of 12288

@@ -98,7 +98,7 @@ static bool is(const GMARK_CSS_Value * f, const char * name) {
 /** The lengths of `drop-shadow()`: the color (when given), the two offsets and the deviation (zero when left out). */
 static GLAYPAINT_Result drop_shadow_args(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * f, double zoom,
     double rgba[4], double * dx, double * dy, double * sigma, bool * reads_current, bool * ok) {
-  const GMARK_CSS_Value * color = NULL, * offs = NULL, * blur = NULL;
+  const GMARK_CSS_Value * color = NULL, * offs = NULL, * blur = NULL; /* `offs`: the two offsets, and the deviation after them where `blur` is NULL */
   static const GMARK_CSS_Value current = {.kind = GMARK_CSS_VAL_KEYWORD, .text = {.data = "currentcolor", .length = 12}};
   GLAYPAINT_Result r = GLAYPAINT_OK;
   GLAYPAINT_ColorKind k;
@@ -134,7 +134,10 @@ static GLAYPAINT_Result drop_shadow_args(const GLAYPAINT_Surface * s, const GMAR
   /* No color is `currentcolor` (Filter Effects 1, `drop-shadow()`). */
   *reads_current = !color || (color->kind == GMARK_CSS_VAL_KEYWORD && color->text.length == 12 && strncasecmp(color->text.data, "currentcolor", 12) == 0) ||
       (color->kind == GMARK_CSS_VAL_COLOR && color->color && color->color->kind == GMARK_CSS_COLOR_KEYWORD && color->color->keyword == GMARK_CSS_COLOR_KW_CURRENTCOLOR);
-  if (!offs || offs->child_count != 2 || !glaypaint__read_length(&offs->children[0], zoom, 0, dx) ||
+  if (offs && offs->child_count == 3 && !blur) {
+    blur = &offs->children[2]; /* the lengths as they are written: `<length>{2,3}` */
+  }
+  if (!offs || offs->child_count < 2 || offs->child_count > (blur ? 3 : 2) || !glaypaint__read_length(&offs->children[0], zoom, 0, dx) ||
       !glaypaint__read_length(&offs->children[1], zoom, 0, dy) || (blur && !glaypaint__read_length(blur, zoom, 0, sigma))) {
     return GLAYPAINT_ERR_INTERNAL;
   }
@@ -161,7 +164,7 @@ void glaypaint__filter_chain_release(GLAYPAINT_FilterChain * chain) {
 
 /** The run of functions gathered so far, interned as one filter and appended to the chain. */
 static GLAYPAINT_Result flush(const GLAYPAINT_Surface * s, const GSHSCENE_Filter_Primitive * prim, size_t * used, bool skew,
-    GLAYPAINT_FilterChain * chain) {
+    const GLAYPAINT_Rect * region, GLAYPAINT_FilterChain * chain) {
   GSHSCENE_Filter filter;
   GLAYPAINT_FilterStep * step;
   GLAYPAINT_Result r;
@@ -173,6 +176,13 @@ static GLAYPAINT_Result flush(const GLAYPAINT_Surface * s, const GSHSCENE_Filter
   }
   memset(&filter, 0, sizeof filter);
   filter.region_mode = GSHSCENE_FILTER_REGION_AUTO;
+  if (region) {
+    filter.region_mode = GSHSCENE_FILTER_REGION_EXPLICIT;
+    filter.region[0] = region->x;
+    filter.region[1] = region->y;
+    filter.region[2] = region->w;
+    filter.region[3] = region->h;
+  }
   filter.color_space = GSHSCENE_FILTER_SPACE_SRGB;
   filter.primitive_count = *used;
   filter.primitives = prim;
@@ -410,22 +420,26 @@ static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain
   return r;
 }
 
-GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, bool backdrop,
-    const GLAYPAINT_Rect * box, GLAYPAINT_FilterChain * chain) {
-  const GMARK_CSS_Value * list = root_of(s->painter, style, backdrop);
+/** The functions of a filter list: a value (one function, or a list of them), or the tokens of the image function `filter()`. */
+typedef struct {
+  const GMARK_CSS_Value * value;
+  const GLAYPAINT_Tok * toks;
+  size_t count;
+} functions;
+
+/** Read `fns` into `chain`: the `filter` of an element, its `backdrop-filter`, or with `region` an image's (glaypaint__filter_read_image()). */
+static GLAYPAINT_Result read_functions(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, bool backdrop,
+    functions fns, const GLAYPAINT_Rect * box, const GLAYPAINT_Rect * region, GLAYPAINT_FilterChain * chain) {
   const char * prop = backdrop ? "backdrop-filter" : "filter";
   const GLAYPAINT_Allocator * al = &s->painter->allocator;
   static const GSHSCENE_Filter_Input previous = {GSHSCENE_FILTER_INPUT_PREVIOUS, 0};
   GSHSCENE_Filter_Primitive * prim = NULL;
   double * words = NULL;
-  size_t n, used = 0;
+  const size_t n = fns.count;
+  size_t used = 0;
   double kx = 1, ky = 1;
   bool uneven, spatial = false;
   GLAYPAINT_Result r = GLAYPAINT_OK;
-  memset(chain, 0, sizeof *chain);
-  if (!glaypaint__filter_active(s->painter, style, backdrop)) {
-    return GLAYPAINT_OK;
-  }
   uneven = !glaypaint__map_scales(&s->map, &kx, &ky);
   if (uneven && backdrop) {
     /* A box scaled unevenly and not turned (a turned one is read again in the box's own space): the functions are filtered along the
@@ -437,7 +451,6 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
   else if (uneven) {
     kx = ky = 1; /* a spatial step is then in the box's own space */
   }
-  n = list->kind == GMARK_CSS_VAL_LIST ? list->child_count : 1;
   prim = al->calloc_fn(al->ctx, n ? n : 1, sizeof *prim);
   words = al->calloc_fn(al->ctx, n ? n : 1, WORDS * sizeof *words);
   if (!prim || !words) {
@@ -447,14 +460,14 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
   /* Filter Effects 1 taints a step that reads `currentcolor`, and what follows it in the list takes a tainted source. */
   bool tainted = false;
   for (size_t i = 0; i < n; i++) {
-    const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;
+    const GMARK_CSS_Value * f = fns.toks ? fns.toks[i].v : fns.value->kind == GMARK_CSS_VAL_LIST ? &fns.value->children[i] : fns.value;
     GSHSCENE_Filter_Primitive * p;
     double * w;
     double a;
     if (glaypaint__is_url(f)) {
       GVEC_Effect effect;
       GLAYPAINT_Aff local;
-      if ((r = flush(s, prim, &used, uneven && spatial, chain)) != GLAYPAINT_OK) {
+      if ((r = flush(s, prim, &used, uneven && spatial, region, chain)) != GLAYPAINT_OK) {
         goto done;
       }
       spatial = false;
@@ -515,7 +528,7 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
       /* A very large blur is held at the largest deviation Chromium's blurs take (Filter Effects 1 lets a user agent approximate). */
       p->sx = sd * kx < GLAYPAINT_BLUR_MAX ? sd * kx : GLAYPAINT_BLUR_MAX;
       p->sy = sd * ky < GLAYPAINT_BLUR_MAX ? sd * ky : GLAYPAINT_BLUR_MAX;
-      p->edge_mode = GSHSCENE_FILTER_EDGE_NONE;
+      p->edge_mode = region ? GSHSCENE_FILTER_EDGE_DUPLICATE : GSHSCENE_FILTER_EDGE_NONE;
       spatial = true;
       if (backdrop) {
         /* A backdrop's blur takes the edge of the clipped, transformed border box as its edge, mirrored (Filter Effects 2, "Filtering and
@@ -633,7 +646,7 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     }
     used++;
   }
-  r = flush(s, prim, &used, uneven && spatial, chain);
+  r = flush(s, prim, &used, uneven && spatial, region, chain);
   if (r == GLAYPAINT_OK && backdrop) {
     bool skew = false;
     for (size_t k = 0; k < chain->count; k++) {
@@ -651,4 +664,22 @@ done:
     glaypaint__filter_chain_release(chain);
   }
   return r;
+}
+
+GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, bool backdrop,
+    const GLAYPAINT_Rect * box, GLAYPAINT_FilterChain * chain) {
+  functions fns = {root_of(s->painter, style, backdrop), NULL, 0};
+  memset(chain, 0, sizeof *chain);
+  if (!glaypaint__filter_active(s->painter, style, backdrop)) {
+    return GLAYPAINT_OK;
+  }
+  fns.count = fns.value->kind == GMARK_CSS_VAL_LIST ? fns.value->child_count : 1;
+  return read_functions(s, style, zoom, backdrop, fns, box, NULL, chain);
+}
+
+GLAYPAINT_Result glaypaint__filter_read_image(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
+    const GLAYPAINT_Tok * toks, size_t n, const GLAYPAINT_Rect * region, GLAYPAINT_FilterChain * chain) {
+  const functions fns = {NULL, toks, n};
+  memset(chain, 0, sizeof *chain);
+  return read_functions(s, style, zoom, false, fns, region, region, chain);
 }

@@ -174,6 +174,9 @@ group-opacity-text	ENVELOPE	1	4000	40000
 group-opacity-twice-not	ENVELOPE	1	26200	40000
 highlight-replaced-selection	ENVELOPE	1	973	30000
 image-cmyk-jpeg	ENVELOPE	1	200	4800
+image-filter-blur-ref	BLUR	1	4	30800
+image-filter-border-ref	ENVELOPE	0	0	30800
+image-filter-content-ref	ENVELOPE	0	0	30800
 image-pixelated-translate-dpr15	ENVELOPE	1	432	90000
 image-rendering-bilinear-enlarge	FILTER	21	375	40000
 inline-block-within-decorations	ENVELOPE	1	2820	120000

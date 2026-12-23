@@ -174,6 +174,9 @@ def bikeshed_headings(text):
             i += 2
             continue
         mh = MD_HASH.match(line)
+        # A `# Title # {#id}` is not counted (the drafts pinned here number from their `##`), and its id may be named.
+        if mh and len(mh.group(1)) == 1 and MD_ID.search(line):
+            anchors.setdefault(MD_ID.search(line).group(1), len(out) - 1)
         if mh and len(mh.group(1)) >= 2:
             level = len(mh.group(1))
             title = mh.group(2)

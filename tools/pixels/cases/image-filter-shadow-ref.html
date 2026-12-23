@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-filter-shadow-ref</title>
+<meta name="spec" content="filter-effects-1 §FilterCSSImageValue">
+<meta name="assert" content="The picture image-filter-shadow stands for.">
+<meta name="pixel-viewport" content="220 140">
+<style>
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; left: 10px; top: 20px; width: 80px; height: 80px; overflow: hidden; }
+.b > div { width: 40px; height: 80px; background: #080; filter: drop-shadow(20px 30px 0 #00c); }
+.t { left: 120px; transform: rotate(90deg); }
+</style>
+<div class=b><div></div></div><div class="b t"><div></div></div>

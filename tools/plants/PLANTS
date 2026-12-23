@@ -107,7 +107,7 @@ initial-letter-decorated-at-its-size	initial-letter-decorations	src/decor.c	own_
 initial-letter-crossed-at-the-blocks	initial-letter-text	src/decor.c	face.text_asc = own.asc;	face.text_asc = face.asc;
 initial-letter-without-its-ruby	initial-letter-text	src/text.c	a.annotation->kind == GLAYINLINE_ANNOTATION_RUBY && a.style &&	a.annotation->kind != GLAYINLINE_ANNOTATION_RUBY && a.style &&
 marker-image-not-resolved-from-the-style	list-style-image-url	src/image.c	    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;	    return image && glaypaint__is_keyword(image, "none") ? image : NULL;
-gradient-marker-has-no-object-size	list-style-image-gradient	src/layer.c	pic.kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {	pic.kind == GLAYPAINT_PIC_NONE && box.r.w > 0 && box.r.h > 0) {
+gradient-marker-has-no-object-size	list-style-image-gradient	src/layer.c	glaypaint__picture_source(&pic)->kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {	pic.kind == GLAYPAINT_PIC_NONE && box.r.w > 0 && box.r.h > 0) {
 marker-box-asked-as-the-element	list-style-image-inside	src/lower.c	node, (int)glay_box_pseudo(box),	node, 0,
 animation-not-told-for-a-css-image	image-animation-background	src/image.c	  ci.animation = glaypaint__animation_of(s, style);	  ci.animation = 0;
 animation-not-told-for-a-replaced-element	image-animation-stopped-cover	src/layer.c	    ci.animation = glaypaint__animation_of(s, g->style);	    ci.animation = 0;
@@ -127,8 +127,8 @@ shadow-list-first-below	box-shadow-multiple	src/shadow.c	for (size_t i = n; i-- 
 inset-starts-at-border-edge	box-shadow-inset-border	src/shadow.c	i.r.x += bw[GLAYPAINT_LEFT];	i.r.x += 0 * bw[GLAYPAINT_LEFT];
 text-shadow-list-first-below	text-shadow-multiple	src/text.c	for (size_t i = n; i-- > 0 && r == GLAYPAINT_OK;) {\n    if (list[i].inset != inset) {	for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {\n    if (list[i].inset != inset) {
 text-shadow-decoration-in-its-own-color	text-shadow-decoration	src/text.c	map = taff_map(m);\n  paint_of(t->h.painter, t->mask_on ? mask_rgba : t->shadow_on ? t->shadow_rgba : rgba, &paint);	map = taff_map(m);\n  paint_of(t->h.painter, t->mask_on ? mask_rgba : rgba, &paint);
-filter-list-applied-in-reverse	filter-list-order	src/filter.c	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[n - 1 - i] : list;
-drop-shadow-before-blur	filter-drop-shadow-order	src/filter.c	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[i] : list;	const GMARK_CSS_Value * f = list->kind == GMARK_CSS_VAL_LIST ? &list->children[n - 1 - i] : list;
+filter-list-applied-in-reverse	filter-list-order	src/filter.c	fns.value->kind == GMARK_CSS_VAL_LIST ? &fns.value->children[i]	fns.value->kind == GMARK_CSS_VAL_LIST ? &fns.value->children[n - 1 - i]
+drop-shadow-before-blur	filter-drop-shadow-order	src/filter.c	fns.value->kind == GMARK_CSS_VAL_LIST ? &fns.value->children[i]	fns.value->kind == GMARK_CSS_VAL_LIST ? &fns.value->children[n - 1 - i]
 grayscale-matrix-amount-for-remainder	filter-grayscale	src/filter.c	const double m[20] = {0.2126 + 0.7874 * q,	const double m[20] = {0.2126 + 0.7874 * a,
 invert-table-swapped	filter-invert	src/filter.c	w[0] = a;\n      w[1] = 1.0 - a;	w[0] = 1.0 - a;\n      w[1] = a;
 backdrop-filter-on-own-picture	backdrop-filter-invert	src/shadow.c	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_BACKDROP : GSHSCENE_FILTER_MODE_OWN;	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_OWN : GSHSCENE_FILTER_MODE_OWN;
@@ -211,7 +211,7 @@ url-clip-not-pushed	clip-path-url	src/clippath.c	i < effect.clip_count && r	i < 
 url-effect-box-at-the-origin	clip-path-url	src/effects.c	glaypaint__aff_translate(box->x, box->y)	glaypaint__aff_translate(0 * box->x, 0 * box->y)
 url-mask-mode-not-asked	mask-image-url	src/mask.c	(uint32_t)GSHSCENE_MASK_ALPHA : 0	0 * (uint32_t)GSHSCENE_MASK_ALPHA : 0
 backdrop-blur-edge-not-mirrored	backdrop-filter-blur	src/filter.c	p->edge_mode = GSHSCENE_FILTER_EDGE_MIRROR;	p->edge_mode = GSHSCENE_FILTER_EDGE_DUPLICATE;
-skewed-blur-in-the-group-space	filter-blur-skew	src/filter.c	r = flush(s, prim, &used, uneven && spatial, chain);\n  if	r = flush(s, prim, &used, false && uneven && spatial, chain);\n  if
+skewed-blur-in-the-group-space	filter-blur-skew	src/filter.c	r = flush(s, prim, &used, uneven && spatial, region, chain);\n  if	r = flush(s, prim, &used, false && uneven && spatial, region, chain);\n  if
 skewed-box-shadow-blur-in-the-group-space	box-shadow-blur-skew	src/shadow.c	*skew = true;	*skew = false;
 skewed-text-shadow-blur-in-the-group-space	text-shadow-blur-skew	src/text.c	b->skew = true;	b->skew = false;
 sliced-shadow-not-cut	box-shadow-slice	src/shadow.c	g->cut[GLAYPAINT_RIGHT] ?	false ?
@@ -230,7 +230,7 @@ inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_sp
 inline-svg-of-the-numbers-that-are-shown	inline-svg-digits-of-a-number	src/svgdoc.c	  options.numbers = GMARK_CSS_NUMBERS_EXACT;	  options.numbers = GMARK_CSS_NUMBERS_CSSOM;
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
 svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	load.image = shown == SHOWN_IMAGE;	load.image = false;
-svg-border-image-sliced-at-the-area	svg-image-border-image	src/borderimage.c	pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_SVG	pic.kind != GLAYPAINT_PIC_RASTER
+svg-border-image-sliced-at-the-area	svg-image-border-image	src/borderimage.c	source->kind != GLAYPAINT_PIC_RASTER && source->kind != GLAYPAINT_PIC_SVG	source->kind != GLAYPAINT_PIC_RASTER
 shaped-dash-starts-with-a-dash	corner-shape-dashed-bevel	src/lower.c	      plan.offset = plan.dash;\n	      plan.offset = 0;\n
 shaped-partial-not-cut	border-limit-shaped-corners	src/lower.c	  if (c->partial) {\n    return draw_border_runs(c, map, outer, sides);	  if (c->partial && outer->shaped) {\n    c->partial = NULL;\n  }\n  if (c->partial) {\n    return draw_border_runs(c, map, outer, sides);
 border-area-layer-not-cut	bg-clip-border-area-shaped-layer	src/layer.c	return glaypaint__area_clipped(s, s->clip_border, paint_one, &o);	return paint_one(s, &o);
@@ -445,6 +445,9 @@ background-of-an-inline-svg-painted-twice	inline-svg-paint-on-the-outermost	src/
 svg-reference-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/svgjoin.c	|| glaypaint__svg_off(roots->painter, target)) {	|| (0 && glaypaint__svg_off(roots->painter, target))) {
 effect-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/effects.c	  if (page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {	  if (0 && page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {
 effect-document-without-link-parameters	svg-effect-link-parameters	src/effects.c	  if (!page && (r = glaypaint__link_parameters(	  if (0 && !page && (r = glaypaint__link_parameters(
+border-image-of-a-filter-sliced-at-the-area	image-filter-border	src/borderimage.c	source = glaypaint__picture_source(&pic);	source = &pic;
+image-filter-fades-at-the-edge	image-filter-blur	src/filter.c	region ? GSHSCENE_FILTER_EDGE_DUPLICATE : GSHSCENE_FILTER_EDGE_NONE	GSHSCENE_FILTER_EDGE_NONE
+image-filter-inner-list-dropped	image-filter-content	src/filterimage.c	for (size_t k = 0; r == GLAYPAINT_OK && k < chain.count; k++) {	for (size_t k = 0; r == GLAYPAINT_OK && k < chain.count && pic->filtered->image.kind != GLAYPAINT_PIC_FILTER; k++) {
 svg-pseudo-of-the-page-not-asked	svg-text-first-letter	src/svgdoc.c	GLAY_PSEUDO_FIRST_LINE : GLAY_PSEUDO_FIRST_LETTER	GLAY_PSEUDO_FIRST_LINE : GLAY_PSEUDO_FIRST_LINE
 moved-image-past-its-edge	background-svg-lone-translate	src/image.c	const double lo = begins && first < *a ? *a : first, hi = ends && last > b ? b : last;	const double lo = begins ? *a : first, hi = ends ? b : last;
 one-image-covered-twice-at-corners	background-svg-lone-translate-round	src/layer.c	(vector && xs[0].a <= c0x	(0 && vector && xs[0].a <= c0x

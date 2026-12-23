@@ -129,6 +129,7 @@ css/css-writing-modes/box-offsets-rel-pos-vlr-005.xht	default-font	the reference
 css/css-writing-modes/box-offsets-rel-pos-vrl-004.xht	default-font	the reference centers its image by the descent of the default font, which it takes to be 4px at 16px; with the harness's the image stands half a pixel lower
 css/css-writing-modes/table-cell-align-006.html	default-font	the space between its tables is one of the default font, which is no whole number of px wide in the harness's: the edges of the glyphs then let through a little of the red behind them
 css/filter-effects/filter-function-cross-origin-iframe-001.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
+css/filter-effects/filter-function/filter-function-008.html	wpt-wrong	it scales a mask of 20 by 10 pixels to 100 by 100 and wants a hard edge in the middle, without the `image-rendering: crisp-edges` that filter-function-007.html, the same picture as a background, has; the edge is smoothed as any scaled image is
 css/filter-effects/filter-url-cross-origin-iframe-001.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-002.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-003.tentative.html	caller-replaced	the filtered content is a nested document, which the harness does not load
@@ -378,7 +379,6 @@ svg/styling/use-element-animations.html	css-animation	the clone of a `use` is an
 svg/styling/css-linked-parameters/link-parameters-feimage-resolution.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
 svg/styling/css-linked-parameters/link-parameters-feimage-subregion.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
 svg/styling/css-linked-parameters/link-parameters-geometry.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
-svg/styling/css-linked-parameters/link-parameters-filter-function.html	needs-markup	the `filter()` image of css-images, which no pinned browser and not the style engine has
 svg/text/reftests/text-bidi-controls-anchors-1.svg	default-font	a kerning pair is apart in the test, across the edge of an embedding, and whole in the reference, as in Chromium
 svg/text/reftests/text-bidi-controls-anchors-2.svg	default-font	a kerning pair is apart in the test, across the edge of an embedding, and whole in the reference, as in Chromium
 svg/text/reftests/text-inline-size-005.svg	default-font	the page's first line is wider than its `inline-size` in the harness's font

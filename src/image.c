@@ -33,6 +33,7 @@
 #include "svgdoc.h"
 #include "contour.h"
 #include "crossfade.h"
+#include "filterimage.h"
 #include "effects.h"
 #include "group.h"
 #include "paintimg.h"
@@ -978,6 +979,9 @@ void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture *
   if (pic->cross) {
     glaypaint__crossfade_release(s, pic);
   }
+  if (pic->filtered) {
+    glaypaint__filterimage_release(s, pic);
+  }
   if (pic->svg) {
     s->painter->allocator.free_fn(s->painter->allocator.ctx, pic->svg);
   }
@@ -1008,7 +1012,7 @@ static bool fn_is(const GMARK_CSS_Value * f, const char * name) {
 
 /** Whether a value of `content` is an `<image>`: a url() or an image function (and not a counter, a string, a quote or the like). */
 static bool is_image_item(const GMARK_CSS_Value * v) {
-  static const char * const names[] = {"image-set", "-webkit-image-set", "cross-fade", "-webkit-cross-fade", "image", "element", "-moz-element", "paint"};
+  static const char * const names[] = {"image-set", "-webkit-image-set", "cross-fade", "-webkit-cross-fade", "image", "element", "-moz-element", "paint", "filter"};
   if (v->kind == GMARK_CSS_VAL_URL) {
     return true;
   }
@@ -1404,6 +1408,9 @@ GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const G
     if (fn_is(v, "cross-fade")) {
       return glaypaint__crossfade_resolve(s, style, zoom, v, out);
     }
+    if (fn_is(v, "filter")) {
+      return glaypaint__filterimage_resolve(s, style, zoom, v, out);
+    }
     if (fn_is(v, "element") || fn_is(v, "-moz-element")) {
       return resolve_element(s, v, out);
     }
@@ -1773,6 +1780,8 @@ GLAYPAINT_Result glaypaint__picture_draw(const GLAYPAINT_Surface * s, GLAYPAINT_
       return draw_svg(s, fill_map, pic, size_w, size_h, to_local, clip, window);
     case GLAYPAINT_PIC_CROSSFADE:
       return glaypaint__crossfade_draw(s, fill_map, pic, size_w, size_h, to_local, clip, window);
+    case GLAYPAINT_PIC_FILTER:
+      return glaypaint__filterimage_draw(s, fill_map, pic, size_w, size_h, to_local, clip, window);
     default:
       return GLAYPAINT_OK;
   }

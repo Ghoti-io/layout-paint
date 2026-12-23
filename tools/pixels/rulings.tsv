@@ -135,6 +135,9 @@ filter-blur*	both	BLUR	PROBES.md §14	filter-effects-1 §feGaussianBlurElement: 
 filter-drop-shadow-blur	both	BLUR	PROBES.md §14	filter-effects-1 §dropshadowEquivalent: the blur of drop-shadow() is blur() of the alpha, the same kernel
 filter-drop-shadow-dpr2	both	BLUR	PROBES.md §14	filter-effects-1 §dropshadowEquivalent: as filter-drop-shadow-blur, at a ratio of two
 filter-drop-shadow-order*	both	BLUR	PROBES.md §14	filter-effects-1 §supported-filter-functions: blur() and drop-shadow() in a list, the same kernel
+image-filter-blur-ref	both	BLUR	PROBES.md §14	filter-effects-1 §feGaussianBlurElement: as filter-blur
+image-filter-border*	chromium	ENVELOPE	MEASURED.tsv	filter-effects-1 §invertEquivalent: Firefox rounds an inverted channel to another level (one level); Chromium's is the nearest
+image-filter-content*	chromium	ENVELOPE	MEASURED.tsv	filter-effects-1 §invertEquivalent: as image-filter-border
 filter-contrast	both	ENVELOPE	PROBES.md §14	filter-effects-1 §contrastEquivalent: both browsers apply the linear transfer in eight bits and agree to the bit; the scene rounds a result to nearest where they truncate (one level)
 backdrop-filter-radius	chromium	TEXTINK	PROBES.md §14	filter-effects-2 §backdrop-filter-operation: the rounded edge of the clip is anti-aliased by the engine's own rasterizer (up to 81 levels on the pixels of the edge)
 box-shadow-radius-spread-small	chromium	TEXTINK	PROBES.md §14	css-borders-4 §shadow-shape: a spread larger than the radius grows the radius by the outset-adjusted algorithm of the draft (about 1px for a 2px radius at a 40px spread); Chromium does, and Firefox grows it by the sum (42px); the draft is followed, and a curve is anti-aliased by the engine own rasterizer
