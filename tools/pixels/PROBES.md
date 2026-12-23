@@ -1064,3 +1064,9 @@ its outline stands at the exact length, rounded with the box's edge. Chromium is
 `scroll-half-pixel-dpr15`: at 1.5 a scroll of 71px is 106.5 device pixels and one of 63px 94.5. Chromium moves the content by 107 and 95,
 and in Firefox every edge in the scroll container is one pixel further to the right and the bottom, where the half rounds an edge to.
 Both draw sharp edges. The text gives a position no precision; Chromium is followed.
+
+`device-px-borders-dpr125`, `-dpr15`, `-dpr3`: 54 small pages in one, of boxes with borders of 1, 2 and 3px, nested, stacked with and without margins,
+floated and in flex containers. The two browsers draw each of the three pictures alike to the pixel. A border is a whole number of device pixels wide, and what
+stands around it is laid out from that width.
+
+Chromium refuses the viewport of a case at a ratio of 3 unless its window is given a size (`--window-size`, from there on only).

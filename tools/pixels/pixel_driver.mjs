@@ -55,6 +55,12 @@ const WebSocket = require('ws');
 const TIMEOUT_MS = 60000;
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 
+// Chromium opens its headless window in device px, which at a ratio of 3 or more is too few CSS px for the browser: it
+// refuses the viewport that is then asked for. A size in CSS px is enough; the viewport is still the case's.
+function windowFlags(ratio) {
+  return ratio >= 3 ? ['--window-size=800,600'] : [];
+}
+
 export function engines(config) {
   const ratio = config.ratio === undefined ? 1 : config.ratio;
   return {
@@ -69,7 +75,7 @@ export function engines(config) {
           args: ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run',
             '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--disable-sync',
             '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--mute-audio']
-            .concat([`--force-device-scale-factor=${ratio}`], config.flags),
+            .concat([`--force-device-scale-factor=${ratio}`], windowFlags(ratio), config.flags),
         },
       },
     },
@@ -425,6 +431,11 @@ function selftest() {
   named.write('IDAT', 12, 'latin1');
   if (pngSize(named) !== null) {
     fail('selftest: a PNG with another first chunk is accepted');
+  }
+  const window = (ratio) => engines({ flags: [], prefs: {}, reps: 1, ratio }).chromium.capabilities['goog:chromeOptions'].args
+    .filter((a) => a.startsWith('--window-size=')).join();
+  if (window(1) !== '' || window(2.25) !== '' || window(3) !== '--window-size=800,600') {
+    fail('selftest: the window size is not given from a ratio of 3 on, and only there');
   }
   const e = engines({ flags: ['--x'], prefs: { a: 1 }, reps: 1, ratio: 1.25 });
   if (!e.chromium.capabilities['goog:chromeOptions'].args.includes('--x') ||

@@ -354,6 +354,9 @@ content-visibility-auto-relevant	43	157	40000	1
 content-visibility-hidden	0	0	40000	0
 corner-shape-notch-opposite-ref	0	0	67600	0
 corner-shape-opposite-ref	0	0	40000	0
+device-px-borders-dpr125	0	0	853875	0
+device-px-borders-dpr15	0	0	1229580	0
+device-px-borders-dpr3	0	0	4918320	0
 display-contents-no-box	0	0	40000	0
 fieldset-legend-border	205	1419	31200	1
 fieldset-legend-decorations	223	669	31200	-

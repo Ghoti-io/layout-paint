@@ -483,6 +483,9 @@ corner-shape-scoop	5153be112885522d	9c25f23880940fe5
 corner-shape-square	c0fced373247c565	63347bc9e39ca225
 corner-shape-squircle	223ebc9dff30ef0a	67f125bfe4fc669d
 corner-shape-superellipse	d5f915e7d3501624	35718487441d57f6
+device-px-borders-dpr125	6c9a88b19212e280	bb11e4b1090fc2bc
+device-px-borders-dpr15	a4d04b0a2064d9f1	5b260131027b30e5
+device-px-borders-dpr3	535c9848f6a4b660	db6679dc9e23402c
 display-contents-no-box	c8c3063fc5e9ad1b	e788dea23ea2dae5
 element-image	144e2f640d959cf9	c68e09818a279425
 fieldset-legend-border	ff86cc5dfad79b54	2f5c444cb543184d
