@@ -4189,9 +4189,9 @@ static GLAYPAINT_Result draw_gaps(Ctx * c, const GLAY_PaintItem * it) {
       goto done;
     }
     for (size_t i = 0; i < gaps->count[x]; i++) {
-      const BorderStyle s = read_border_style(glaypaint__rule_list_at(&styles[x], i, gaps->count[x]));
+      const BorderStyle s = read_border_style(glaypaint__rule_value(&styles[x], gaps, (GLAY_GapAxis)x, i));
       if (s != BS_NONE && s != BS_HIDDEN &&
-          !glaypaint__read_length(glaypaint__rule_list_at(&width[x], i, gaps->count[x]), in.zoom, c->dpr, 0, &widths[x][i])) {
+          !glaypaint__read_length(glaypaint__rule_value(&width[x], gaps, (GLAY_GapAxis)x, i), in.zoom, c->dpr, 0, &widths[x][i])) {
         r = GLAYPAINT_ERR_INTERNAL;
         goto done;
       }
@@ -4223,7 +4223,7 @@ static GLAYPAINT_Result draw_gaps(Ctx * c, const GLAY_PaintItem * it) {
       if (widths[x][i] <= 0) {
         continue;
       }
-      if ((r = take_forced(c, it->box, style, P->rule_color[x], glaypaint__rule_list_at(&color[x], i, gaps->count[x]), rule.rgba, &ok)) != GLAYPAINT_OK) {
+      if ((r = take_forced(c, it->box, style, P->rule_color[x], glaypaint__rule_value(&color[x], gaps, (GLAY_GapAxis)x, i), rule.rgba, &ok)) != GLAYPAINT_OK) {
         goto done;
       }
       if (!ok || rule.rgba[3] <= 0) {
@@ -4232,7 +4232,7 @@ static GLAYPAINT_Result draw_gaps(Ctx * c, const GLAY_PaintItem * it) {
       rule.column = x == GLAY_GAP_COLUMN;
       rule.low = middle - widths[x][i] / 2;
       rule.high = middle + widths[x][i] / 2;
-      rule.style = read_border_style(glaypaint__rule_list_at(&styles[x], i, gaps->count[x]));
+      rule.style = read_border_style(glaypaint__rule_value(&styles[x], gaps, (GLAY_GapAxis)x, i));
       if ((r = glaypaint__rule_stretches(&in, (GLAY_GapAxis)x, i, c->painter->limits.max_items, &c->rule_work, gap_stretch, &rule)) != GLAYPAINT_OK) {
         goto done;
       }

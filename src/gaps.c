@@ -152,6 +152,10 @@ const GMARK_CSS_Value * glaypaint__rule_list_at(const GLAYPAINT_RuleList * list,
   return index >= trailing ? part_at(list, &list->part[2], index - trailing) : part_at(list, &list->part[1], index - leading);
 }
 
+const GMARK_CSS_Value * glaypaint__rule_value(const GLAYPAINT_RuleList * list, const GLAY_FragmentGaps * gaps, GLAY_GapAxis axis, size_t index) {
+  return glaypaint__rule_list_at(list, gaps->gaps[axis][index].number, gaps->total[axis]);
+}
+
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* The stretches                                                                                                     */
 /* ---------------------------------------------------------------------------------------------------------------- */

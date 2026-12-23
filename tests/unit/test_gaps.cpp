@@ -171,6 +171,32 @@ TEST(Gaps, AnAutoRepeaterFillsWhatIsBetweenTheEnds) {
   EXPECT_EQ(assigned(v.repeat(0, "xyz"), 5), "xyzxy");
 }
 
+// A fragment of a container that breaks has the third and the fifth of seven gaps: the fourth went with a break.
+TEST(Gaps, AFragmentsGapsTakeTheValuesOfTheirNumbers) {
+  Values v;
+  GLAY_Gap in[2] = {};
+  GLAY_FragmentGaps gaps{};
+  in[0].number = 2;
+  in[1].number = 4;
+  gaps.gaps[GLAY_GAP_ROW] = in;
+  gaps.count[GLAY_GAP_ROW] = 2;
+  gaps.total[GLAY_GAP_ROW] = 7;
+  auto taken = [&](const GMARK_CSS_Value & value) {
+    GLAYPAINT_RuleList l;
+    std::string s;
+    EXPECT_EQ(glaypaint__rule_list_read(glaypaint_allocator_default(), &value, &l), GLAYPAINT_OK);
+    for (size_t i = 0; i < 2; i++) {
+      const GMARK_CSS_Value * at = glaypaint__rule_value(&l, &gaps, GLAY_GAP_ROW, i);
+      s += at ? std::string(at->text.data, at->text.length) : "?";
+    }
+    glaypaint__rule_list_free(glaypaint_allocator_default(), &l);
+    return s;
+  };
+  EXPECT_EQ(taken(v.letters("abcdefg")), "ce");
+  EXPECT_EQ(taken(v.letters("ab")), "aa");
+  EXPECT_EQ(taken(v.list({v.key("a"), v.repeat(0, "xyz"), v.key("b"), v.key("c"), v.key("d")})), "yb"); // of a, xyz, bcd
+}
+
 TEST(Gaps, ACommaKeptAsATokenIsNoValue) {
   Values v;
   EXPECT_EQ(assigned(v.list({v.repeat(0, "x"), v.list({v.word(GMARK_CSS_VAL_TOKEN, ","), v.letters("b")})}), 3), "xxb");

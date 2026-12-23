@@ -70,6 +70,11 @@ void glaypaint__rule_list_free(const GLAYPAINT_Allocator * a, GLAYPAINT_RuleList
 /** The value gap `index` of `gaps` takes ("Assigning gap decoration values to gaps"); NULL from an empty list. */
 const GMARK_CSS_Value * glaypaint__rule_list_at(const GLAYPAINT_RuleList * list, size_t index, size_t gaps);
 
+/** The same of gap `index` of `axis` in a container's record. The gap counts by its number in the whole container and not by its
+    place in the list, which has only the gaps of one fragment: one that a break takes out "still consumes a gap decoration
+    value" (CSS Gap Decorations 1). */
+const GMARK_CSS_Value * glaypaint__rule_value(const GLAYPAINT_RuleList * list, const GLAY_FragmentGaps * gaps, GLAY_GapAxis axis, size_t index);
+
 typedef enum GLAYPAINT_RuleBreak { GLAYPAINT_BREAK_NORMAL = 0, GLAYPAINT_BREAK_NONE, GLAYPAINT_BREAK_INTERSECTION } GLAYPAINT_RuleBreak;
 typedef enum GLAYPAINT_RuleItems {
   GLAYPAINT_ITEMS_NORMAL = 0,
