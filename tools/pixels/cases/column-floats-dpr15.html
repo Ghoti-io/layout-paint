@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>column-floats-dpr15</title>
+<meta name="spec" content="css-multicol-1 §filling-columns">
+<meta name="spec" content="css-shapes-1 §shape-outside-property">
+<meta name="assert" content="At a device pixel ratio of 1.5. Text in columns flows round a picture and its shape that go to the next column whole, and beside a float of blocks that goes on there">
+<meta name="pixel-dpr" content="1.5">
+<meta name="pixel-viewport" content="310 300">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+body { font: 10px/10px Ahem; color: #204080; }
+.m { position: absolute; columns: 3; column-fill: auto; column-gap: 10px; width: 290px; height: 80px; orphans: 1; widows: 1; }
+.p { float: left; width: 50px; height: 50px; shape-outside: polygon(0 0, 20px 0, 50px 30px, 50px 40px, 10px 50px, 0 50px); }
+.k { height: 30px; contain: size; }
+</style>
+<div class=m style="left: 10px; top: 10px"><div class=k style="height: 40px; background: #ddd"></div><canvas class=p width=50 height=50 style="background: #c33;"></canvas>XX XXX XX X XXXX XX X XX XXX X XX XX XXX X XX XXXX XX X XX X XXX XX XX X XXX XX</div>
+<div class=m style="left: 10px; top: 110px">XX X XX<br>X XXX<div style="float: right; width: 30px"><div class=k style="background: #c33"></div><div class=k style="background: #fc0"></div><div class=k style="background: #6b6"></div><div class=k style="background: #c33"></div></div> XX XXX XX X XXXX XX X XX XXX X XX XX XXX X XX XXXX XX X XX X XXX XX XX</div>
+<div class=m style="left: 10px; top: 210px"><div class=k style="height: 50px; background: #ddd"></div><img class=p src="/images/quad-8x6.png" style="float: right; image-rendering: pixelated; shape-outside: inset(10px 0 10px 20px); shape-margin: 5px">XX XXX XX X XXXX XX X XX XXX X XX XX XXX X XX XXXX XX X XX X XXX XX XX</div>

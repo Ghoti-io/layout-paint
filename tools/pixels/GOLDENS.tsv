@@ -478,6 +478,8 @@ colrv1-var-gradient-negative-start	477c01c6e3116ac5	beaa38d90795c73b
 colrv1-var-rotate	bb455440c106f246	ec9175cb31f34d24
 colrv1-var-sweep	adcc8113849f831a	12188a662e85d3af
 colrv1-var-transform	a7570e5c05dbfe86	771036ae79146bed
+column-floats	e499f1b5f131df92	614151bb2141d43f
+column-floats-dpr15	e92702593dadf13d	34adb8743cc10df7
 column-rule	975542aece83abc0	9eca8bdb80899f65
 column-rule-ref	1ceb5197dd9acb18	9eca8bdb80899f65
 contain-content-clips	f4245f4991b54b47	e83140f689a7e225
