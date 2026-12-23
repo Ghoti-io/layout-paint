@@ -330,6 +330,8 @@ reorders: stacking is layout's, tested there.
   the corners at it are square) or `clone` (each piece is a whole box). Under `slice` the background's positioning area is the
   unbroken box: its border box is this piece's, moved back by the inline extents of the pieces before it and as long as
   all of them together, and its clip is the piece's own.
+  The parts of an inline box that a block broke are boxes of their own in layout and pieces of one box here: an inline box's
+  pieces are found by its element (`piece_key()`).
 * **What is shown over again.** A table header or footer that a later column or page repeats is the same fragments in another place,
   so the paint list has items of one box and one line for each place, and `GLAY_PaintItem::copy` says which. Items of another copy
   are not more pieces of a box that was cut, nor more runs of a line: each copy is drawn whole. A `clip-path`, a `mask` or a filter on

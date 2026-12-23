@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-block-within-rtl-ref</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="The boxes of inline-block-within-rtl, each part by itself.">
+<meta name="oracle" content="chromium its corners and dashes are those followed">
+<meta name="pixel-viewport" content="480 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+.l { position: absolute; width: 180px; font: 20px/40px Ahem; color: #0808; }
+.b { height: 20px; background: #8cf; }
+.k0 { direction: rtl; border: solid #246; border-width: 4px 2px 4px 8px; padding: 3px; background: linear-gradient(90deg, #fc8, #0a0); }
+</style>
+<div class="l" style="left: 20px; top: 10px; width: 85px; height: 40px; overflow: hidden"><div style="margin-left: -51px; white-space: nowrap"><span class="k0">xxxxxx</span></div></div>
+<div class="l" style="left: 20px; top: 70px; width: 51px; height: 40px; overflow: hidden"><div style="margin-left: -0px; white-space: nowrap"><span class="k0">xxxxxx</span></div></div>
+<div class="l b" style="left: 20px; top: 50px"></div>
+<div class="l b" style="left: 260px; top: 50px"></div>
+<div class="l" style="left: 260px; top: 10px"><span class="k0">xxxx</span></div>
+<div class="l" style="left: 260px; top: 70px"><span class="k0">xx</span></div>

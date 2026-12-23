@@ -731,6 +731,9 @@ initial-letter-first-line	255	13660	70400	-
 initial-letter-lato-ref	194	13429	270000	19
 initial-letter-sink	255	17425	66000	-
 initial-letter-text-boxes	0	0	40000	0
+inline-block-within-decorations	98	4566	120000	56
+inline-block-within-round	59	312	62400	3
+inline-block-within-shadow	221	9	62400	9
 inline-box-goes-on	0	0	64000	0
 inline-svg-basic	0	0	40000	0
 inline-svg-clip	0	0	40000	0

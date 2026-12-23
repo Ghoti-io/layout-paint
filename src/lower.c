@@ -137,7 +137,8 @@ typedef struct Outline {
 } Outline;
 
 typedef struct Piece {
-  const GLAY_Box * box; ///< Hash key with `copy`; NULL for a free slot.
+  const void * of;      ///< Hash key with `pseudo` and `copy`, of piece_key(); NULL for a free slot.
+  GLAY_Pseudo pseudo;   ///< Of an inline box, whose `of` is its element: which of its boxes.
   size_t copy;          ///< GLAY_PaintItem::copy: what is shown over again in a repeated table header is no more pieces of one box.
   size_t count;         ///< Its DECORATIONS items in that copy.
   size_t seen;          ///< How many the walk has passed.
@@ -2390,16 +2391,43 @@ static bool is_visible(Ctx * c, const GMARK_CSS_Computed_Style * style) {
   return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");
 }
 
+/** Whether `box` is an inline box (`display: inline`). */
+static bool is_inline(const Ctx * c, const GLAY_Box * box) {
+  const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
+  const GMARK_CSS_Value * v = style ? gmark_css_computed_root(style, c->painter->props.display) : NULL;
+  if (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 2 && glaypaint__is_keyword(&v->children[1], "flow")) {
+    v = &v->children[0]; /* `display: inline flow` */
+  }
+  return glaypaint__is_keyword(v, "inline");
+}
+
+/** What tells the pieces of one box from those of another: the box, or for an inline box its element, since the parts of one that a block broke
+    (CSS 2, 9.2.1.1) are boxes of their own and yet pieces of one box, with no border and no padding where it was broken. */
+static const void * piece_key(const Ctx * c, const GLAY_Box * box, GLAY_Pseudo * pseudo) {
+  const void * node = glay_box_anonymous(box) || !is_inline(c, box) ? NULL : glay_box_node(box);
+  *pseudo = node ? glay_box_pseudo(box) : GLAY_PSEUDO_NONE;
+  return node ? node : box;
+}
+
+/** Whether the pieces of `a` and `b` are of one box. */
+static bool same_box(const Ctx * c, const GLAY_Box * a, const GLAY_Box * b) {
+  GLAY_Pseudo pa, pb;
+  return a == b || (a && b && piece_key(c, a, &pa) == piece_key(c, b, &pb) && pa == pb);
+}
+
 /** The boxes with more than one DECORATIONS item (an inline box broken over lines): how many, and how many the walk has passed. */
 static Piece * piece_find(Ctx * c, const GLAY_Box * box, size_t copy, bool insert) {
-  size_t mask = c->piece_cap - 1, h = (size_t)((((uintptr_t)box >> 4) ^ copy) * 11400714819323198485ull) & mask;
+  GLAY_Pseudo pseudo;
+  const void * of = piece_key(c, box, &pseudo);
+  size_t mask = c->piece_cap - 1, h = (size_t)((((uintptr_t)of >> 4) ^ copy ^ ((size_t)pseudo << 16)) * 11400714819323198485ull) & mask;
   for (size_t n = 0; n < c->piece_cap; n++, h = (h + 1) & mask) {
-    if (c->pieces[h].box == box && c->pieces[h].copy == copy) {
+    if (c->pieces[h].of == of && c->pieces[h].pseudo == pseudo && c->pieces[h].copy == copy) {
       return &c->pieces[h];
     }
-    if (!c->pieces[h].box) {
+    if (!c->pieces[h].of) {
       if (insert) {
-        c->pieces[h].box = box;
+        c->pieces[h].of = of;
+        c->pieces[h].pseudo = pseudo;
         c->pieces[h].copy = copy;
         return &c->pieces[h];
       }
@@ -5094,7 +5122,7 @@ static Rect device_bounding_box(Ctx * c, const GLAY_PaintItem * it) {
   y1 = b.y + b.h;
   for (size_t i = 0; i < glay_paint_list_count(c->plist); i++) {
     const GLAY_PaintItem * k = glay_paint_list_item(c->plist, i);
-    if (k->kind == GLAY_PAINT_DECORATIONS && k->box == it->box && k->copy == it->copy) {
+    if (k->kind == GLAY_PAINT_DECORATIONS && k->copy == it->copy && same_box(c, k->box, it->box)) {
       const Rect p = device_border_box(k);
       x1 = dmax(x1, p.x + p.w);
       y1 = dmax(y1, p.y + p.h);

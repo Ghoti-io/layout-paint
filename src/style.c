@@ -117,6 +117,7 @@ GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Er
     FIND(p->border_limit, "border-limit");
   }
   FIND(p->background_color, "background-color");
+  FIND(p->display, "display");
   FIND(p->background_clip, "background-clip");
   FIND(p->empty_cells, "empty-cells");
   FIND(p->background_image, "background-image");

@@ -169,6 +169,9 @@ highlight-replaced-selection	ENVELOPE	1	973	30000
 image-cmyk-jpeg	ENVELOPE	1	200	4800
 image-pixelated-translate-dpr15	ENVELOPE	1	432	90000
 image-rendering-bilinear-enlarge	FILTER	21	375	40000
+inline-block-within-decorations	ENVELOPE	1	2820	120000
+inline-block-within-rtl-ref	ENVELOPE	1	3874	62400
+inline-block-within-shadow	ENVELOPE	0	0	62400
 inline-svg-effects-once	ENVELOPE	1	2400	40000
 list-style-image-gradient-reference	ENVELOPE	0	0	40000
 mask-border-reference	ENVELOPE	1	3660	49400

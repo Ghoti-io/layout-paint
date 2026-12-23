@@ -1182,6 +1182,15 @@ a clip for each column (`slice`), or each fragment is a box of its own (`clone`)
 * **A box that has ended** (`box-fragments-ended`): in the columns that only what overflows it reaches both draw its outline, round a fragment without height, and
   nothing else of it.
 
+**An inline box that a block breaks** (`inline-block-within-decorations`, `inline-block-within-round`) is one box in two parts, as one that a line's end breaks. Under
+`slice` both browsers leave out its border, its padding, its corners and the side of its shadow where it is broken; under `clone` both parts have them all. A gradient
+goes over the two parts laid end to end in Firefox, to the pixel as in the painter. Chromium adds the length of the block between them. Under `direction: rtl` Firefox
+has the two parts in the wrong order, so `inline-block-within-rtl` is held to a copy made by hand.
+Under `slice` a moved shadow is under the start of the second part too, in Chromium (`inline-block-within-shadow`): css-break-3 has the box drawn as if rendered with no
+breaks and sliced afterwards, and what is there is the shadow of the undivided box, not one of the broken edge. Firefox leaves it out there, as far as the shadow is moved.
+Such an inline box as a stacking context (`opacity`, `filter`, `mask`, `isolation`) is painted over the block in Chromium, as CSS 2, Appendix E, has it, and as it is
+without one; Firefox then paints the block over the part before it.
+
 ## 44. The modifiers of a url()
 
 `url-integrity` gives a background image and a font the hashes of `integrity()`. Chromium 159 loads the file when any hash of the strongest algorithm

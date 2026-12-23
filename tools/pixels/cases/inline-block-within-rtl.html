@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-block-within-rtl</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="Under slice the parts of a right-to-left inline box that a block breaks are one box laid end to end, the first part at its right end.">
+<meta name="oracle" content="analytic Chromium has the length of the block between the parts too, and Firefox has the parts in the wrong order: the undivided box behind a clip">
+<meta name="reference" content="inline-block-within-rtl-ref">
+<meta name="pixel-viewport" content="480 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+.l { position: absolute; width: 180px; font: 20px/40px Ahem; color: #0808; }
+.b { height: 20px; background: #8cf; }
+.k0 { direction: rtl; border: solid #246; border-width: 4px 2px 4px 8px; padding: 3px; background: linear-gradient(90deg, #fc8, #0a0); }
+</style>
+<div class="l" style="left: 20px; top: 10px"><span class="k0" style="box-decoration-break: slice">xxxx<div class="b"></div>xx</span></div>
+<div class="l" style="left: 260px; top: 10px"><span class="k0" style="box-decoration-break: clone">xxxx<div class="b"></div>xx</span></div>

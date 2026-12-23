@@ -431,3 +431,4 @@ ended-box-drawn-again	box-fragments-ended	src/lower.c	&place) && place.past) {\n
 overflow-corners-at-every-cut	box-fragments-overflow	src/lower.c	  if (!port && shape.boxed && clip_whole(c, n, &whole)) {	  if (0 && !port && shape.boxed && clip_whole(c, n, &whole)) {
 cell-of-a-part-uncut	box-fragments-table	src/lower.c	cut ? of_cell.whole : box, cut	box, cut
 svg-tiles-between-pixels	background-svg-fraction	src/layer.c	(vector && (between_pixels(rep_x, tw, ox) ||	(0 && vector && (between_pixels(rep_x, tw, ox) ||
+border-where-a-block-breaks-an-inline	inline-block-within-decorations	src/lower.c	glay_box_anonymous(box) || !is_inline(c, box) ? NULL	1 || glay_box_anonymous(box) || !is_inline(c, box) ? NULL

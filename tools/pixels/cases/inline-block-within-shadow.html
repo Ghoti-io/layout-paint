@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-block-within-shadow</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="An inline box that a block breaks is one box in two parts: under slice its shadow goes on through the break, and under clone each part has its own.">
+<meta name="pixel-viewport" content="480 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+.l { position: absolute; width: 180px; font: 20px/40px Ahem; color: #0808; }
+.l div { height: 20px; background: #8cf; }
+.k2 { padding: 3px; background: #fc8; box-shadow: 3px 3px #246; }
+</style>
+<div class="l" style="left: 20px; top: 10px"><span class="k2" style="box-decoration-break: slice">xxxx<div></div>xx</span></div>
+<div class="l" style="left: 260px; top: 10px"><span class="k2" style="box-decoration-break: clone">xxxx<div></div>xx</span></div>
