@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-box-goes-on</title>
+<meta name="spec" content="css-backgrounds-3 §border-style">
+<meta name="assert" content="An inline box whose text ends where the line is broken goes on to the next line when it ends with an empty box that holds a positioned one: its background and end border are drawn there before the next text, and with box-decoration-break: clone all four borders on both lines.">
+<meta name="pixel-viewport" content="200 320">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+body { margin: 10px; font: 20px/20px Ahem; }
+div { width: 160px; margin-bottom: 30px; color: #cccccc; }
+s { text-decoration: none; background: #ffe9a8; border: 4px solid #336699; padding: 0 8px; }
+b { font-weight: 400; background: #99cc66; padding: 0 6px; }
+i { position: absolute; width: 4px; height: 12px; background: #cc0033; }
+.c { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.r { direction: rtl; }
+.r i { background: none; }
+</style>
+<div><s>aaaa <b><i></i></b></s>bbb</div>
+<div><s class="c">aaaa <b><i></i></b></s>bbb</div>
+<div><s><s>aaaa <b><i></i></b></s></s>bbb</div>
+<div class="r"><s>aaaa <b><i></i></b></s>bbb</div>
