@@ -309,7 +309,7 @@ border-area-without-text	background-clip-border-area-text	src/lower.c	return r =
 filter-reach-unused	filter-sees-past-the-viewport	tools/pixels/page.h	if (found) {	if (false) {
 border-shape-spread-rounded	golden:border-shape-shadow-spread-corners	src/bordershape.c	style.join = GSHSCENE_STROKE_JOIN_MITER;	style.join = GSHSCENE_STROKE_JOIN_ROUND;
 contained-root-hands-body-canvas	body-background-contained-html	src/lower.c	  if (!c->canvas_style && c->painter->tree && !contained(c, style)) {	  if (!c->canvas_style && c->painter->tree) {
-contained-body-reaches-canvas	body-background-contained-body	src/lower.c	      if (!ks || contained(c, ks)) {	      if (!ks) {
+contained-body-reaches-canvas	body-background-contained-body	src/lower.c	    if (ks && !contained(c, ks)) {	    if (ks) {
 slice-cut-corner-kept-round	radius-slice-cut-corners	src/lower.c	    out->c[k].rx = c->square_corners >> k & 1 ? 0 : dmax(0, rx);	    out->c[k].rx = dmax(0, rx);
 rule-list-trailing-dropped	gap-rule-lists	src/gaps.c	return index >= trailing ? part_at(list, &list->part[2], index - trailing)	return index >= gaps ? part_at(list, &list->part[2], index - trailing)
 rule-join-without-the-crossing-rule	gap-rule-insets	src/gaps.c	-(across + crossing) / 2 : 0;	-(across + 0 * crossing) / 2 : 0;

@@ -3747,6 +3747,16 @@ static bool cut_shows(const Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_
       !glaypaint__is_keyword(gmark_css_computed_root(style, P->box_shadow_offset), "none") || glaypaint__border_shape_active(c->painter, style);
 }
 
+/** Whether `box` is `of`, or the grid box of `of`, a table's wrapper box: the table's background and borders are on the grid box (CSS 2,
+    17.4), so what is asked of the root's or the body's background is asked there. */
+static bool box_or_grid(const GLAY_Box * box, const GLAY_Box * of) {
+  if (!box || !of) {
+    return false;
+  }
+  return box == of || (glay_box_parent(box) == of && glay_box_node(box) && glay_box_node(box) == glay_box_node(of) &&
+                       glay_box_pseudo(box) == GLAY_PSEUDO_NONE && glay_box_pseudo(of) == GLAY_PSEUDO_NONE && !glay_box_anonymous(box));
+}
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
   const GMARK_CSS_Computed_Style * style = item_style(c, it);
@@ -3960,7 +3970,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
 
   /* `background-blend-mode`: the color and the layers of an element's own background blend with each other, and with nothing behind
      the element, so they are one isolated group (Compositing and Blending 1, "background-blend-mode"). */
-  if (!(box == c->root_box ? c->root_propagates : box == c->body) && !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") &&
+  if (!(box_or_grid(box, c->root_box) ? c->root_propagates : box_or_grid(box, c->body)) && !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") &&
       glaypaint__bbm_active(c->painter, style)) {
     GLAYPAINT_GroupEffect plain;
     memset(&plain, 0, sizeof plain);
@@ -3975,7 +3985,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   {
     double rgba[4];
     const GMARK_CSS_Value * bg = gmark_css_computed_root(style, P->background_color);
-    bool propagated = box == c->root_box ? c->root_propagates : box == c->body;
+    bool propagated = box_or_grid(box, c->root_box) ? c->root_propagates : box_or_grid(box, c->body);
     if (!propagated && (r = take_forced(c, box, style, P->background_color, bg, rgba, &ok)) != GLAYPAINT_OK) {
       return r;
     }
@@ -4075,8 +4085,8 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   /* The background layers (images and gradients), over the color and under the border. The root's, or the body's when the root
      has none, are the canvas's: they are drawn here, in the root's box, over the whole canvas. */
   {
-    bool canvas = box == c->root_box && c->canvas_style;
-    if ((canvas || !(box == c->root_box ? c->root_propagates : box == c->body)) && (canvas || !drop)) {
+    bool canvas = box_or_grid(box, c->root_box) && c->canvas_style;
+    if ((canvas || !(box_or_grid(box, c->root_box) ? c->root_propagates : box_or_grid(box, c->body))) && (canvas || !drop)) {
       GLAYPAINT_Surface surface;
       GLAYPAINT_BoxGeometry geometry;
       if (canvas) {
@@ -4134,7 +4144,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         geometry.whole.w = whole.w;
         geometry.whole.h = whole.h;
       }
-      geometry.is_root = box == c->root_box;
+      geometry.is_root = box_or_grid(box, c->root_box);
       geometry.inside_borders = over;
       if (canvas) {
         /* The canvas is the viewport, in the box's own space. What is above the root is a scroll, which is a shift, and a zoom of
@@ -4185,7 +4195,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       return r;
     }
   }
-  if (c->canvas_group && box == c->root_box) {
+  if (c->canvas_group && box_or_grid(box, c->root_box)) {
     /* The canvas's color and layers are done; the root's border and the rest are drawn over the group, in the chain's clips. */
     if ((r = canvas_group_end(c)) != GLAYPAINT_OK || (r = activate(c, it->node)) != GLAYPAINT_OK) {
       return r;
@@ -4440,6 +4450,32 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
 /* The canvas and what is not drawn                                                                                   */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
+/** The box of the document's body in the root's box `in`: its child, or in a root that is a table, in the anonymous parts round it. */
+static const GLAY_Box * body_box(const GLAY_StyledTree * t, const GLAY_Box * root) {
+  const GLAY_Box * k = glay_box_first_child(root);
+  if (!t->kind || !t->html_name) {
+    return NULL;
+  }
+  while (k) {
+    const GLAY_Node node = glay_box_node(k);
+    const bool through = glay_box_anonymous(k) || (node == glay_box_node(root) && glay_box_pseudo(k) == GLAY_PSEUDO_NONE);
+    const char * name;
+    if (!through && node && glay_box_pseudo(k) == GLAY_PSEUDO_NONE && t->kind(t->user, node) == GLAY_NODE_ELEMENT &&
+        (name = t->html_name(t->user, node)) && strcmp(name, "body") == 0) {
+      return k;
+    }
+    if (through && glay_box_first_child(k)) {
+      k = glay_box_first_child(k);
+      continue;
+    }
+    while (k && k != root && !glay_box_next_sibling(k)) {
+      k = glay_box_parent(k);
+    }
+    k = !k || k == root ? NULL : glay_box_next_sibling(k);
+  }
+  return NULL;
+}
+
 /** Whether any containment is asked of the element of `style`: on the root or on body it keeps body's background off the canvas
     (CSS Containment 2, "Containment": propagation from body is disabled when the html or the body element has any). */
 static bool contained(const Ctx * c, const GMARK_CSS_Computed_Style * style) {
@@ -4471,19 +4507,9 @@ static GLAYPAINT_Result canvas_color(Ctx * c, const GLAY_PaintItem * it, double 
   /* A root with no background at all (a transparent color and no image) hands the canvas to its body (CSS Backgrounds 3,
      2.11.2), an HTML document only. */
   if (!c->canvas_style && c->painter->tree && !contained(c, style)) {
-    const GLAY_StyledTree * t = c->painter->tree;
-    for (const GLAY_Box * k = glay_box_first_child(it->box); k; k = glay_box_next_sibling(k)) {
-      GLAY_Node node = glay_box_node(k);
-      const char * name;
-      const GMARK_CSS_Computed_Style * ks;
-      if (!node || glay_box_anonymous(k) || glay_box_pseudo(k) != GLAY_PSEUDO_NONE || !t->kind || !t->html_name ||
-          t->kind(t->user, node) != GLAY_NODE_ELEMENT || !(name = t->html_name(t->user, node)) || strcmp(name, "body") != 0) {
-        continue;
-      }
-      ks = (const GMARK_CSS_Computed_Style *)glay_box_style(k);
-      if (!ks || contained(c, ks)) {
-        break;
-      }
+    const GLAY_Box * k = body_box(c->painter->tree, it->box);
+    const GMARK_CSS_Computed_Style * ks = k ? (const GMARK_CSS_Computed_Style *)glay_box_style(k) : NULL;
+    if (ks && !contained(c, ks)) {
       c->body = k;
       if (!glaypaint__is_keyword(gmark_css_computed_root(ks, c->painter->props.background_image), "none")) {
         c->canvas_style = ks;
@@ -4505,7 +4531,6 @@ static GLAYPAINT_Result canvas_color(Ctx * c, const GLAY_PaintItem * it, double 
         }
       }
       *have = ok && rgba[3] > 0;
-      break;
     }
   }
   return GLAYPAINT_OK;

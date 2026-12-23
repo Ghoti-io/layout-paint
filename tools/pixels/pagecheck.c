@@ -398,6 +398,21 @@ static void groups_of_a_table(void) {
   same_pictures("a table", kSame, sizeof kSame / sizeof kSame[0]);
 }
 
+/* The body's background is the canvas's in a root that is a table too, and is not drawn a second time. */
+static void canvas_of_a_table(void) {
+#define ROOT_(html, body) "<html style=\"background:transparent;" html "\"><body style=\"background:transparent;" body "\"><div></div>"
+  static const char * const kSame[][2] = {
+      {ROOT_("display:table", "background:rgba(0,0,255,.5)"), ROOT_("", "background:rgba(0,0,255,.5)")},
+      {ROOT_("display:table", "display:table;background:rgba(0,0,255,.5)"), ROOT_("", "background:rgba(0,0,255,.5)")},
+      {ROOT_("", "display:table;background:rgba(0,0,255,.5)"), ROOT_("", "background:rgba(0,0,255,.5)")},
+      {ROOT_("display:table;background:rgba(0,0,255,.5)", ""), ROOT_("background:rgba(0,0,255,.5)", "")},
+      {ROOT_("display:table;background:linear-gradient(rgba(0,0,255,.5),rgba(0,0,255,.5))", ""), ROOT_("background:rgba(0,0,255,.5)", "")},
+      {ROOT_("display:table", "background:linear-gradient(rgba(0,0,255,.5),rgba(0,0,255,.5))"), ROOT_("", "background:rgba(0,0,255,.5)")},
+  };
+#undef ROOT_
+  same_pictures("the canvas of a table", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
 /* What a backdrop filter reads ends at the nearest backdrop root, and what it makes is composited over what it read. */
 static void backdrops(void) {
 #define ON_BLUE(style, filter)                                                                                                         \
@@ -795,6 +810,7 @@ int main(int argc, char ** argv) {
   groups_of_a_table();
   flat_planes();
   backdrops();
+  canvas_of_a_table();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();
