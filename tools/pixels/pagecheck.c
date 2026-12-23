@@ -342,6 +342,24 @@ static bool far_pixels(const char * form, const char * length, uint64_t * pixels
   return r == GLAYPAINT_OK;
 }
 
+/** A repeating gradient whose stops are at one place is its last color; one too short to be seen, the average of its colors. */
+static void repeats_of_no_length(void) {
+  static const char * const kSame[][2] = {
+      {"repeating-linear-gradient(#d00 50%,#0d0 50%,#00d 50%)", "#00d"},
+      {"repeating-conic-gradient(#d00 50%,#00d 50%)", "#00d"},
+      {"repeating-radial-gradient(#d00 50%,#00d 50%)", "#00d"},
+      {"repeating-radial-gradient(40px 0,#e00,#00e)", "#770077"},
+      {"repeating-radial-gradient(0 40px,#e00,#00e)", "#770077"},
+      {"repeating-linear-gradient(#e00 0,#00e .0001px,#00e .0003px)", "#2800c6"},
+  };
+  for (size_t i = 0; i < sizeof kSame / sizeof kSame[0]; i++) {
+    uint64_t drawn = 0, color = 1;
+    CHECK(far_pixels("<p style=\"background:@\">X", kSame[i][0], &drawn) && far_pixels("<p style=\"background:@\">X", kSame[i][1], &color),
+        "%s is not painted", kSame[i][0]);
+    CHECK(drawn == color, "%s is not %s", kSame[i][0], kSame[i][1]);
+  }
+}
+
 /*
  * What lies outside the picture shows nothing, however far it is, and the part of a thing that is inside is drawn whatever its length:
  * the page is the one of a length that is only a few pictures long.
@@ -675,6 +693,7 @@ int main(int argc, char ** argv) {
   angles_past_the_range();
   runs_of_a_line();
   prefixed_image_sets();
+  repeats_of_no_length();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();

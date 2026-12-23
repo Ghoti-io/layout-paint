@@ -404,6 +404,9 @@ reorders: stacking is layout's, tested there.
   (a conic one is a sweep repeated over one turn). Stops are fixed up as CSS Images 3, 3.4.3 says; a color hint is
   subdivided into stops that follow the curve the text gives (packed near the start when the curve is steep there) and
   the diagnostic of kind approximation says how far the segments are from it. Interpolation is premultiplied. A
+  repeating gradient whose first and last stops are at one place is the last stop's color, which both pinned browsers and
+  the tests of web-platform-tests have where CSS Images 3, 3.5 has the average of its colors; one whose stops are less than
+  1/64px apart is that average. A
   gradient interpolated in a space the scene carries (`srgb-linear`, `display-p3`, `a98-rgb`, `rec2020`) is drawn in it;
   any other is sampled (section 4). The painter does not dither: Chromium does (by one level in a
   smooth gradient) and Firefox does not, so a smooth gradient is an ENVELOPE case and a gradient with hard stops EXACT.

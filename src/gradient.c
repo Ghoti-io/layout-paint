@@ -867,6 +867,8 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
   size_t n = g->stop_count, outn = 0, hints = 0;
   double L = 1, den = 1; /* the length the percentages of a position are of, and the length offset 1 is */
   double cx = 0, cy = 0, rx = 0, ry = 0;
+  double least = 0.015625; /* a repeated length no device shows the colors of: a part of a pixel, or of a turn */
+  bool flat = false;
   GLAYPAINT_Result rr = GLAYPAINT_OK;
   GSHSCENE_Result sr;
   GSHGEOM_Result gr;
@@ -947,18 +949,19 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
       }
       (void)ax;
       (void)ay;
-      /* A zero radius is a very thin ellipse (CSS Images 3, 3.2.1), not a missing gradient. */
-      if (rx <= 0 || ry <= 0) {
-        if (rx <= 0 && ry <= 0) {
-          rx = 0.01;
-          ry = 1.0e6;
-        }
-        else if (rx <= 0) {
-          rx = 0.01;
-        }
-        else {
-          ry = 0.01;
-        }
+      /* A radius of zero (CSS Images 3, "Degenerate Radial Gradients"): a very small circle, an ellipse very high and thin, or one
+         very wide and flat, whose gradient line its stops then cross in no height at all. */
+      if (rx <= 0 && ry <= 0 && g->circle) {
+        rx = ry = 0.01;
+      }
+      else if (rx <= 0) {
+        rx = 0.01;
+        ry = 1.0e6;
+      }
+      else if (ry <= 0) {
+        rx = 1.0e6;
+        ry = 0.01;
+        flat = true;
       }
       /* A radius or a center may be any length (`calc(infinity * 1px)`): past any picture's size it looks as at this one, and
          the map is kept invertible. */
@@ -993,6 +996,7 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
       sg.a1 = sg.a0 + 360.0;
       L = 1;
       den = 1;
+      least = 1e-6;
       break;
   }
   sg.extend = g->repeating ? GSHSCENE_EXTEND_REPEAT : GSHSCENE_EXTEND_PAD;
@@ -1150,19 +1154,32 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
       outn++;
     }
   }
-  /* A repeating gradient with no length to repeat is the average color of its stops (CSS Images 3, 3.5). */
-  if (g->repeating && outn > 0 && !(out[outn - 1].offset - out[0].offset > 0)) {
+  /* A repeating gradient whose first and last stops are at one place is the last one's color, in both pinned browsers and in the tests
+     of web-platform-tests; CSS Images 3, 3.5 has it be the average color, as it has one whose stops are too near for any device to
+     show, which is drawn so. */
+  if (g->repeating && outn > 0 && (!(r[n - 1].pos - r[0].pos >= least) || flat)) {
+    const double total = r[n - 1].pos - r[0].pos;
     double acc[4] = {0, 0, 0, 0}, pm[4], avg[4];
-    size_t cnt = 0;
-    for (size_t i = 0; i < n; i++) {
-      if (!r[i].hint) {
-        premul(r[i].rgba, pm);
-        for (int c4 = 0; c4 < 4; c4++) acc[c4] += pm[c4];
-        cnt++;
+    if (total > 0) {
+      const size_t none = (size_t)-1;
+      for (size_t i = 0, was = none; i < n; i++) {
+        if (r[i].hint) {
+          continue;
+        }
+        if (was != none) {
+          const double weight = (r[i].pos - r[was].pos) / total / 2;
+          premul(r[was].rgba, pm);
+          for (int c4 = 0; c4 < 4; c4++) acc[c4] += pm[c4] * weight;
+          premul(r[i].rgba, pm);
+          for (int c4 = 0; c4 < 4; c4++) acc[c4] += pm[c4] * weight;
+        }
+        was = i;
       }
+      unpremul(acc, avg);
     }
-    for (int c4 = 0; c4 < 4; c4++) acc[c4] /= (double)cnt;
-    unpremul(acc, avg);
+    else {
+      memcpy(avg, r[n - 1].rgba, sizeof avg);
+    }
     for (int c4 = 0; c4 < 4; c4++) {
       out[0].color.rgba[c4] = out[1].color.rgba[c4] = avg[c4];
     }
