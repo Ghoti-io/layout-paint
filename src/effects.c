@@ -405,6 +405,18 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_
     return glaypaint_report_refuse(s->report, property, REFUSAL_OWNER);
   }
   page = hash == v->text.data;
+  if (!page) {
+    /* `document_element` is not told what the modifiers ask: another document is not followed as though they asked nothing. */
+    GMARK_CSS_Url_Request * asked = NULL;
+    const bool any = (r = glaypaint__url_request(v, &asked)) == GLAYPAINT_OK && asked;
+    gmark_css_url_request_free(asked);
+    if (r != GLAYPAINT_OK) {
+      return r;
+    }
+    if (any) {
+      return glaypaint_report_refuse(s->report, GLAYPAINT_URL_REQUEST, REFUSAL_OWNER);
+    }
+  }
   node = page ? element_of(s->painter, id, length)
               : external_element(s->painter, v->text.data, (size_t)(hash - v->text.data), id, length);
   for (; node; node = gmark_tree_node_parent(node)) {

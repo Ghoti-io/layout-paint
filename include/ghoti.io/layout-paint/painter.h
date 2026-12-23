@@ -242,6 +242,14 @@ typedef struct GLAYPAINT_Content {
    * asks: an image loads no resource.
    */
   GLAYPAINT_Result (*resource)(void * user, const char * url, size_t url_length, const void ** bytes, size_t * size, bool * found);
+  /**
+   * As `image`, for a `url()` with request modifiers (`integrity()`, `cross-origin()`, `referrer-policy()`; CSS Values 5): `request` says
+   * what they ask, and is the painter's. A picture whose bytes do not match `request->integrity` is not found. The same URL may be asked
+   * with other modifiers, or by `image` with none, and need not be the same picture then, nor have the same `key`. Without this callback
+   * such an image is refused: the painter does not load it as though nothing had been asked. Added after the first version.
+   */
+  GLAYPAINT_Result (*image_request)(void * user, const char * url, size_t length, const GMARK_CSS_Url_Request * request,
+      GLAYPAINT_ContentImage * out, bool * found);
 } GLAYPAINT_Content;
 
 /**

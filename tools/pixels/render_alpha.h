@@ -99,7 +99,7 @@ static GLAY_Result ra_image_alpha(void * user, const GMARK_Tree_Node * element, 
   (void)user;
   (void)element;
   (void)pseudo;
-  if ((ri_value_url(image, &url, &length) || ri_image_set(image, &url, &length, &resolution)) && !ri_find(url, length)) {
+  if ((ri_value_url(image, &url, &length) || ri_image_set(image, &url, &length, &resolution)) && !ri_find_value(image, url, length)) {
     *valid = false;
     return GLAY_OK;
   }

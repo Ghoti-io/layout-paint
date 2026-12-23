@@ -37,10 +37,13 @@
 #include <ghoti.io/layout/markup_tree.h>
 #include <ghoti.io/math/decimal.h>
 
+#include "render_integrity.h"
+
 #define RI_MAX 32
 
 typedef struct RiImage {
   char name[512];
+  char path[4800]; ///< Its file.
   GIMG_Doc * doc;
   GIMG_Raster * raster;
   /** What `image-animation: stopped` shows (the cover frame, else the first frame) and what the others show (ri_animation_frames). All are `raster` for a picture that is not animated. */
@@ -277,6 +280,7 @@ static RiImage * ri_find(const char * url, size_t length) {
       return NULL;
     }
     fclose(f);
+    memcpy(ri->path, path, sizeof ri->path);
     if (strlen(path) > 4 && strcmp(path + strlen(path) - 4, ".svg") == 0) {
       ri->loaded = ri_svg_load(ri, path);
       return ri->loaded ? ri : NULL;
@@ -440,6 +444,36 @@ static bool ri_value_url(const GMARK_CSS_Value * v, const char ** url, size_t * 
   return true;
 }
 
+/** The `url()` of an image that ri_value_url() or ri_image_set() reads. */
+static const GMARK_CSS_Value * ri_url_of(const GMARK_CSS_Value * v, int depth) {
+  const GMARK_CSS_Value * found = v && v->kind == GMARK_CSS_VAL_URL ? v : NULL;
+  for (size_t i = 0; v && !found && depth < 6 && i < v->child_count; i++) {
+    found = ri_url_of(&v->children[i], depth + 1);
+  }
+  return found;
+}
+
+/**
+ * The picture a `url()` names, if it is what the modifiers of the `url()` ask for. All a page names here is of its own origin, so
+ * `cross-origin()` and `referrer-policy()` change nothing of what is loaded.
+ */
+static RiImage * ri_find_asked(const char * url, size_t length, const GMARK_CSS_Url_Request * request) {
+  RiImage * ri = ri_find(url, length);
+  return ri && request && request->has_integrity && !ig_matches(ri->path, request->integrity.data, request->integrity.length) ? NULL : ri;
+}
+
+static RiImage * ri_find_value(const GMARK_CSS_Value * image, const char * url, size_t length) {
+  const GMARK_CSS_Value * v = ri_url_of(image, 0);
+  GMARK_CSS_Url_Request * request = NULL;
+  RiImage * ri;
+  if (v && gmark_css_url_request_from_value(v, &request) != GMARK_CSS_OK) {
+    die("a url()", "reading its modifiers");
+  }
+  ri = ri_find_asked(url, length, request);
+  gmark_css_url_request_free(request);
+  return ri;
+}
+
 /** The leaves of one `image-set()` option: its `url()` (one) and its resolution. */
 static bool ri_set_option(const GMARK_CSS_Value * v, int depth, const char ** url, size_t * length, double * resolution) {
   if (v->kind == GMARK_CSS_VAL_LIST && depth < 4 && !(v->separator == GMARK_CSS_SEP_COMMA && v->child_count > 1)) {
@@ -479,7 +513,7 @@ static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_P
   double resolution = 0;
   *valid = true;
   if (ri_value_url(image, &url, &length) || ri_image_set(image, &url, &length, &resolution)) {
-    if ((ri = ri_find(url, length))) {
+    if ((ri = ri_find_value(image, url, length))) {
       ri_describe(ri, out);
       /* The resolution is a raster's; an SVG image keeps its dimensions (CSS Images 4, "image-set()"). */
       if (resolution > 0 && !ri->svg) {
@@ -540,8 +574,9 @@ static GLAYPAINT_Result ri_content_replaced(void * user, GLAY_Node element, int 
   return GLAYPAINT_OK;
 }
 
-static GLAYPAINT_Result ri_content_image(void * user, const char * url, size_t length, GLAYPAINT_ContentImage * out, bool * found) {
-  RiImage * ri = ri_find(url, length);
+static GLAYPAINT_Result ri_content_request(void * user, const char * url, size_t length, const GMARK_CSS_Url_Request * request,
+    GLAYPAINT_ContentImage * out, bool * found) {
+  RiImage * ri = ri_find_asked(url, length, request);
   (void)user;
   *found = ri != NULL;
   if (ri) {
@@ -627,7 +662,12 @@ static const GMARK_Tree_Node * ri_document_element(void * user, const char * url
   return element_by_id(g_ri_resources[i].tree, id, length);
 }
 
-static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &ri_resource};
+static GLAYPAINT_Result ri_content_image(void * user, const char * url, size_t length, GLAYPAINT_ContentImage * out, bool * found) {
+  return ri_content_request(user, url, length, NULL, out, found);
+}
+
+static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &ri_resource,
+    &ri_content_request};
 
 static void ri_free(void) {
   for (size_t i = 0; i < g_ri_resource_count; i++) {

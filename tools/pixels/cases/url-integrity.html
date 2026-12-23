@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>url-integrity</title>
+<meta name="spec" content="css-values-5 §request-url-modifiers">
+<meta name="assert" content="A picture and a font whose bytes do not match the integrity() of their url() fail to load; the strongest algorithm named decides, any hash of it may match, metadata naming no known algorithm asks for nothing, and a url() with two integrity() modifiers is invalid.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<style>
+@font-face { font-family: Ahem; src: url("/fonts/Lato-Medium.ttf" integrity("sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")), url("/fonts/Ahem.ttf" integrity("sha384-w4xf1vlV5+NPiDF/7K8XA+JCeRlbDvxUHAu37KJUCXLG4A7uii/uYUSslO877bNW")); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; width: 24px; height: 18px; background: #ccc 0 0 / 24px 18px no-repeat; image-rendering: pixelated; }
+.b0 { left: 10px; top: 10px; background-image: url("/images/quad-8x6.png" integrity("sha256-zoM1+fxnnchivUUyGN9XJm+r7B2s9jWyeEpk9Z5LjoI=")); }
+.b1 { left: 40px; top: 10px; background-image: url("/images/quad-8x6.png" integrity("sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")); }
+.b2 { left: 70px; top: 10px; background-image: url("/images/quad-8x6.png" integrity("sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= sha256-zoM1+fxnnchivUUyGN9XJm+r7B2s9jWyeEpk9Z5LjoI=")); }
+.b3 { left: 100px; top: 10px; background-image: url("/images/quad-8x6.png" integrity("sha256-zoM1+fxnnchivUUyGN9XJm+r7B2s9jWyeEpk9Z5LjoI= sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==")); }
+.b4 { left: 130px; top: 10px; background-image: url("/images/quad-8x6.png" integrity("sha384-n2plLEve7SNcGiTxfUfmgEbQKFRfbvFhpBufWk0EQKhHzR40ooyYeCkXjsqk9WYn")); }
+.b5 { left: 10px; top: 40px; background-image: url("/images/quad-8x6.png" integrity("md5-abc")); }
+.b6 { left: 40px; top: 40px; background-image: url("/images/quad-8x6.png" integrity("")); }
+.b7 { left: 70px; top: 40px; background-image: url("/images/quad-8x6.png" integrity("sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=") integrity("sha512-QVMrhHK0TNxMJqb+8iJyAdCAQvOD8+gS/8ETHBCCmTSydrUK2qizFMw/vuvwv52nNyhYqfhgpcY6KKpGsQPACw==")); }
+.b8 { left: 100px; top: 40px; background-image: url("/images/tile-4x4.png" cross-origin(anonymous) integrity("sha256-zoM1+fxnnchivUUyGN9XJm+r7B2s9jWyeEpk9Z5LjoI=")); }
+p { position: absolute; left: 10px; top: 70px; margin: 0; font: 20px/1 Ahem; color: #06c; }
+</style>
+<div class=b0></div><div class=b1></div><div class=b2></div><div class=b3></div><div class=b4></div><div class=b5></div><div class=b6></div><div class=b7></div><div class=b8></div>
+<p>Xp

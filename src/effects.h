@@ -41,6 +41,12 @@ typedef struct GLAYPAINT_Effects GLAYPAINT_Effects;
 GLAYPAINT_Effects * glaypaint__effects_new(const GLAYPAINT_Painter * painter, GSHSCENE_Store * store);
 void glaypaint__effects_free(GLAYPAINT_Effects * effects);
 
+/** The name a `url()` with request modifiers is refused under, where the caller's table has no way to be told them. */
+#define GLAYPAINT_URL_REQUEST "url()-request-modifiers"
+
+/** The request modifiers of a `url()` (to free with gmark_css_url_request_free()), NULL for none (image.c). */
+GLAYPAINT_Result glaypaint__url_request(const GMARK_CSS_Value * url, GMARK_CSS_Url_Request ** out);
+
 /** Whether `v` is a `url()`. */
 bool glaypaint__is_url(const GMARK_CSS_Value * v);
 

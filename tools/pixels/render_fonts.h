@@ -147,6 +147,9 @@ static bool wf_source(WebFace * w, const GMARK_CSS_Font_Src * src, const char * 
   else if (!wf_path(base, src->url.data, src->url.length, case_path, path, sizeof path)) {
     return false;
   }
+  else if (src->request.has_integrity && !ig_matches(path, src->request.integrity.data, src->request.integrity.length)) {
+    return false; /* a source that fails to load: the next one is tried */
+  }
   if (gfnt_blob_create_file(path, NULL, NULL, &w->blob, NULL) != GFNT_OK) {
     w->blob = NULL;
     return false;

@@ -776,6 +776,9 @@ static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * bas
     }
     pg->content.svg_fonts = g_rn.fonts;
     pg->content.user = pg->markup;
+    if (g_ro.no_requests) {
+      pg->content.image_request = NULL;
+    }
     po.content = &pg->content;
     po.target_space = g_target;
     po.scrollbar_buttons = g_ro.buttons;

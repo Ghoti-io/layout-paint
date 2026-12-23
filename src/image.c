@@ -33,6 +33,7 @@
 #include "svgdoc.h"
 #include "contour.h"
 #include "crossfade.h"
+#include "effects.h"
 #include "paintimg.h"
 
 #include <ghoti.io/color/transform.h>
@@ -1035,10 +1036,16 @@ int glaypaint__animation_of(const GLAYPAINT_Surface * s, const GMARK_CSS_Compute
   return GLAYPAINT_ANIMATION_NORMAL;
 }
 
+GLAYPAINT_Result glaypaint__url_request(const GMARK_CSS_Value * url, GMARK_CSS_Url_Request ** out) {
+  const GMARK_CSS_Status st = gmark_css_url_request_from_value(url, out);
+  return st == GMARK_CSS_OK ? GLAYPAINT_OK : st == GMARK_CSS_E_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+}
+
 static GLAYPAINT_Result resolve_url(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, const GMARK_CSS_Value * v,
     GLAYPAINT_Picture * out) {
   const GLAYPAINT_Content * content = s->painter->content;
   GLAYPAINT_ContentImage ci;
+  GMARK_CSS_Url_Request * request = NULL;
   bool found = false;
   GLAYPAINT_Result r;
   memset(out, 0, sizeof *out);
@@ -1046,10 +1053,20 @@ static GLAYPAINT_Result resolve_url(const GLAYPAINT_Surface * s, const GMARK_CSS
     glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "an image url() has no content table to ask");
     return GLAYPAINT_OK;
   }
+  if ((r = glaypaint__url_request(v, &request)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (request && (content->size < offsetof(GLAYPAINT_Content, image_request) + sizeof content->image_request || !content->image_request)) {
+    gmark_css_url_request_free(request);
+    return glaypaint_report_refuse(s->report, GLAYPAINT_URL_REQUEST, "5.4.2");
+  }
   memset(&ci, 0, sizeof ci);
   ci.size = sizeof ci;
   ci.animation = glaypaint__animation_of(s, style);
-  if ((r = content->image(content->user, v->text.data, v->text.length, &ci, &found)) != GLAYPAINT_OK) {
+  r = request ? content->image_request(content->user, v->text.data, v->text.length, request, &ci, &found)
+              : content->image(content->user, v->text.data, v->text.length, &ci, &found);
+  gmark_css_url_request_free(request);
+  if (r != GLAYPAINT_OK) {
     return r;
   }
   if (!found) {

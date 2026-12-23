@@ -346,7 +346,9 @@ reorders: stacking is layout's, tested there.
   `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment. A fragment with none
   recorded is of a box padding does not apply to (a table's row or column), and its padding is zero whatever its style says.
 * **Background layers.** `background-image` is a list drawn last layer first. Each layer resolves its picture (a `url()`
-  asked of the content table, a gradient, `image-set()` by the device pixel ratio, `image()` with its color fallback),
+  asked of the content table (`image_request` when it has request modifiers such as `integrity()`, which is refused when the
+  table has no such callback: a check the author asked for is not left out in silence), a gradient, `image-set()` by the
+  device pixel ratio, `image()` with its color fallback),
   takes its tile size from `background-size` (CSS Backgrounds 3, 2.9, with CSS Images 3, 5.3 for the default size), the
   tiles from `background-repeat` and the position from `background-position` (the four-value forms, the logical
   longhands, calculations), and is clipped to `background-clip` and placed in `background-origin`. `space` and `round` are
@@ -800,7 +802,8 @@ browser skips the one function and the other draws nothing at all.
 **Another document.** A `url()` of `filter`, `clip-path` or `mask-image` whose fragment is not the page's own is followed through
 `GLAYPAINT_Content::document_element` (the URL without its fragment, and the id); the page's style sheets do not reach that
 document. A `mask-image` of another document is a mask element where its fragment is a `mask` there, and otherwise an image. A
-reference the caller cannot follow names nothing.
+reference the caller cannot follow names nothing. One with request modifiers (`integrity()`, `cross-origin()`, `referrer-policy()`)
+is refused, since `document_element` is not told of them.
 
 What SVG in the page names outside its own document (an image or `feImage` file, a `clipPath` or `use` target of another document) is
 asked of `GLAYPAINT_Content::resource`, which gives the bytes; without the callback the reference is refused. An SVG used as an image

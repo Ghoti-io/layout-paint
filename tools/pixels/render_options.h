@@ -40,6 +40,7 @@ typedef struct RoOptions {
   bool economy;      /* the output is a print without background graphics */
   bool backplate;    /* the forced colors backplate is drawn */
   bool widget;       /* the test widget painter is installed */
+  bool no_requests;  /* the content table has no image_request() */
   bool no_ua;        /* the document has no style sheet of the user agent */
   uint32_t math_extensions; /* `<meta name="math-extensions" content="...">`: GLAY_ContextOptions::math_extensions */
   GLAYPAINT_HighlightSet sets[RO_MAX_SETS];
@@ -166,6 +167,9 @@ static void ro_read(GMARK_Tree_Document * markup, const char * file) {
     }
     else if (name.value_length == 14 && memcmp(name.value, "widget-painter", 14) == 0) {
       g_ro.widget = true;
+    }
+    else if (name.value_length == 16 && memcmp(name.value, "no-image-request", 16) == 0) {
+      g_ro.no_requests = true;
     }
     else if (name.value_length == 16 && memcmp(name.value, "user-agent-sheet", 16) == 0) {
       g_ro.no_ua = true;

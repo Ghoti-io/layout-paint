@@ -1163,3 +1163,11 @@ a clip for each column (`slice`), or each fragment is a box of its own (`clone`)
 * **Outlines**: both close the outline round each fragment. The text does not say.
 * **A box that has ended** (`box-fragments-ended`): in the columns that only what overflows it reaches both draw its outline, round a fragment without height, and
   nothing else of it.
+
+## 44. The modifiers of a url()
+
+`url-integrity` gives a background image and a font the hashes of `integrity()`. Chromium 159 loads the file when any hash of the strongest algorithm
+named is the file's, also when the metadata names no known algorithm or is empty, and shows nothing when none is. Firefox 162 implements no request
+modifier (Mozilla bug 2038424): the declaration is invalid there, so neither the images nor the font load, whether the hash is right or wrong. Chromium
+takes a `url()` with the same modifier twice for invalid, which the CSS Working Group resolved (w3c/csswg-drafts issue 12151); the grammar of the text,
+`url( <string> <url-modifier>* )`, does not say it yet.
