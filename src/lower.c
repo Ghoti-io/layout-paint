@@ -6617,6 +6617,21 @@ static GLAYPAINT_Result flush_planes(Ctx * c, const GLAY_Box * owner) {
       if ((r = count_item(c)) != GLAYPAINT_OK) {
         break;
       }
+      {
+        /* A whole plane that no perspective bends is drawn as what a 2D transform would make of it, not from a sampled picture. */
+        const double reach = dmax(fabs((double)q->window[0]) + fabs((double)q->window[2]), fabs((double)q->window[1]) + fabs((double)q->window[3]));
+        size_t pieces = 0;
+        for (size_t v = 0; v < out_n; v++) {
+          pieces += out[v].plane == out[i].plane;
+        }
+        if (pieces == 1 && fabs(glaypaint__poly_area(&out[i].poly) - glaypaint__poly_area(&q->region)) < 1e-9 * glaypaint__poly_area(&q->region) &&
+            hom[8] > 0 && (fabs(hom[6]) + fabs(hom[7])) * reach < 1e-9 * hom[8]) {
+          const GSHGEOM_Map map = aff_to_map((Aff){hom[0] / hom[8], hom[3] / hom[8], hom[1] / hom[8], hom[4] / hom[8], hom[2] / hom[8], hom[5] / hom[8]});
+          s = gshscene_list_instance(c->list, q->picture, &map, 0, 0.0);
+          r = s == GSHSCENE_ERR_INVALID ? GLAYPAINT_OK : from_scene(s); /* (Edge-on, as below.) */
+          continue;
+        }
+      }
       s = gshscene_list_projective(c->list, q->picture, q->window, hom, poly, out[i].poly.n, GSHSCENE_IMAGE_FILTER_LINEAR,
           GSHSCENE_IMAGE_FILTER_AREA, 0, 0.0);
       /* The window and the filters are sound, so the scene refuses only a degenerate piece: a plane so near edge-on that

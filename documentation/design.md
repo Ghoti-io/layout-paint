@@ -97,6 +97,8 @@ Transforms 2 requires and Chromium does) and draws each convex piece through the
   of its context, or the plane's own box). The root of a context that has no transform of its own has a plane that is its own.
   Everything under a node that does flatten is drawn as before, through the affine map of the chain to the nearest plane, so a
   chain of 2D transforms stays six numbers.
+* **A plane no perspective bends.** A plane that is whole (nothing cuts it) and whose homography is affine is drawn as an instance of
+  its picture through that map, so its edges are the ones a 2D transform gives, and not those of a sampled picture.
 * **Placing a plane.** The plane's matrix into the space its context is seen in is the product of the chain from the node that
   flattens (the context's root, or the viewport), taken with the node's own depth. A plane is hidden when its box has
   `backface-visibility: hidden` and that matrix turns its back to the viewer (the sign of the plane's normal through the inverse,

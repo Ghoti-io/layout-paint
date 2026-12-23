@@ -72,6 +72,10 @@ bool glaypaint__poly_clip(GLAYPAINT_Poly * poly, double a, double b, double c) {
   return true;
 }
 
+static double dmax(double a, double b) {
+  return a > b ? a : b;
+}
+
 /* The determinant of the 3 by 3 matrix of three 4-vectors with component `skip` left out. */
 static double minor4(const double a[4], const double b[4], const double c[4], int skip) {
   int k[3], n = 0;
@@ -115,15 +119,22 @@ bool glaypaint__plane_equation(const double m[16], double h[4]) {
 }
 
 void glaypaint__plane_line(const double h[4], const double m[16], double out[3], double tol[3]) {
+  /* The terms are off by what a column of the matrix is rounded to, whatever is left of one of them: the sine of half a turn is not 0. */
+  double big[3] = {0, 0, 0};
   out[0] = out[1] = out[2] = 0;
   tol[0] = tol[1] = tol[2] = 0;
+  for (int i = 0; i < 4; i++) {
+    big[0] = dmax(big[0], fabs(m[i]));
+    big[1] = dmax(big[1], fabs(m[4 + i]));
+    big[2] = dmax(big[2], fabs(m[12 + i]));
+  }
   for (int i = 0; i < 4; i++) {
     out[0] += h[i] * m[i];
     out[1] += h[i] * m[4 + i];
     out[2] += h[i] * m[12 + i];
-    tol[0] += fabs(h[i] * m[i]);
-    tol[1] += fabs(h[i] * m[4 + i]);
-    tol[2] += fabs(h[i] * m[12 + i]);
+    for (int k = 0; k < 3; k++) {
+      tol[k] += fabs(h[i]) * big[k];
+    }
   }
   for (int i = 0; i < 3; i++) {
     tol[i] *= 1e-9;

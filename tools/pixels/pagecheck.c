@@ -384,6 +384,33 @@ static void center_of_a_gradient_by_calculation(void) {
   same_pictures("a gradient by a calculation", kSame, sizeof kSame / sizeof kSame[0]);
 }
 
+/* A mask, a clip path and the back face of a table are of its wrapper, the caption in it. */
+#define TABLE(style, caption, cell)                                                                                                    \
+  "<table style=\"border-spacing:0;" style "\"><caption style=\"height:15px;padding:0;" caption "\"></caption><tr><td style=\"width:40px;height:20px;"  \
+  "padding:0;" cell "\"></table>"
+#define HALF(color) "background:linear-gradient(90deg," color " 50%,transparent 0)"
+static void groups_of_a_table(void) {
+  static const char * const kSame[][2] = {
+      {TABLE("mask:linear-gradient(90deg,#000 50%,transparent 0)", "background:red", "background:blue"), TABLE("", HALF("red"), HALF("blue"))},
+      {TABLE("clip-path:inset(0 50% 0 0)", "background:red", "background:blue"), TABLE("", HALF("red"), HALF("blue"))},
+      {TABLE("transform:rotateX(180deg);backface-visibility:hidden", "background:red", "background:blue"), TABLE("", "", "")},
+  };
+  same_pictures("a table", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
+/* A plane of a 3D rendering context that no perspective bends has the edges a 2D transform gives it. */
+static void flat_planes(void) {
+#define IN_3D(style) "<div style=\"transform-style:preserve-3d;width:50px;height:50px\"><p style=\"width:40px;height:30px;background:red;" style "\"></div>"
+  static const char * const kSame[][2] = {
+      {IN_3D("transform:translateZ(5px)"), IN_3D("")},
+      {IN_3D("transform:rotateY(180deg)"), IN_3D("")},
+      {IN_3D("transform:scale3d(.5,.5,3) translateX(5px);border-radius:9px"), "<div style=\"width:50px;height:50px\"><p style=\"width:40px;height:30px;background:red;transform:scale(.5) translateX(5px);border-radius:9px\"></div>"},
+      {IN_3D("transform:rotateX(90deg)"), IN_3D("background:none")},
+  };
+#undef IN_3D
+  same_pictures("a plane", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
 /*
  * What lies outside the picture shows nothing, however far it is, and the part of a thing that is inside is drawn whatever its length:
  * the page is the one of a length that is only a few pictures long.
@@ -719,6 +746,8 @@ int main(int argc, char ** argv) {
   prefixed_image_sets();
   repeats_of_no_length();
   center_of_a_gradient_by_calculation();
+  groups_of_a_table();
+  flat_planes();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();
