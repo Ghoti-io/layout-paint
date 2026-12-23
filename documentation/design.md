@@ -476,7 +476,7 @@ their clusters, the run's rectangle and the style of the box that owns it) and d
 * **Synthesis.** When the font match has no bold (or no italic) face for the weight (or style) the box asks for, the glyphs
   are emboldened by stroking the outline's center line with the width Skia uses, or skewed by the requested oblique angle
   (14 degrees when it names none). The advances never change: layout has already used the face's own. `font-synthesis-weight`
-  and `font-synthesis-style` set to `none` turn each off.
+  and `font-synthesis-style` set to `none` turn each off, and `oblique-only` turns off the skew that would stand for an italic.
 
 ### 13.1 Decorations
 

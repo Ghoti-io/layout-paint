@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-synthesis-oblique-only</title>
+<meta name="spec" content="css-fonts-4 §font-synthesis-style">
+<meta name="assert" content="With font-synthesis-style: oblique-only an upright face is skewed where font-style is oblique and left upright where it is italic; auto skews it for both, and none for neither.">
+<meta name="pixel-viewport" content="260 200">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { font: 24px/30px Lato; padding-left: 10px; }
+.i { font-style: italic; }
+.o { font-style: oblique; }
+</style>
+<div class=i>Hill</div>
+<div class=i style="font-synthesis-style: oblique-only">Hill</div>
+<div class=o style="font-synthesis-style: oblique-only">Hill</div>
+<div class=i style="font-synthesis-style: none">Hill</div>
+<div class=o style="font-synthesis-style: none">Hill</div>

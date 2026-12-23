@@ -980,6 +980,7 @@ static void query_of(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style,
     const GMARK_CSS_Value * s0 = st->kind == GMARK_CSS_VAL_LIST && st->child_count ? &st->children[0] : st;
     if (glaypaint__is_keyword(s0, "italic")) {
       q->slant = GFNT_SLANT_ITALIC;
+      q->italic_not_oblique = glaypaint__is_keyword(gmark_css_computed_root(style, t->p.font_synthesis_style), "oblique-only");
     }
     else if (glaypaint__is_keyword(s0, "oblique")) {
       q->slant = GFNT_SLANT_OBLIQUE;

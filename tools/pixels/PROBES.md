@@ -69,6 +69,9 @@ real faces (Lato, the Roboto subset) are `TEXTINK` (ink box and coverage mass: L
 Firefox, 0.4%). Letter-spacing of 0.25px on Ahem accumulates in both: the right edge of the four glyphs leaves a
 partial column of 69, 99, 98 and 69 levels of ink (Chromium) or 63, 95, 95 and 63 (Firefox).
 
+Under `font-synthesis-style: oblique-only` an upright face is left as it is for `font-style: italic` and skewed for `oblique`: Firefox does
+so, and Chromium takes the value for `auto` and skews both. `none` skews neither in both. The case is `text-synthesis-oblique-only`.
+
 ## 4. Color
 
 * **Neither browser gamut maps.** `color(display-p3 1 0 0)`, `oklch(0.7 0.4 30)`, `oklch(0.9 0.35 150)`, `lab(80 -90 80)`
