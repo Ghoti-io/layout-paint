@@ -182,6 +182,7 @@ inline-block-within-mask-list-item	ENVELOPE	1	7814	72000
 inline-block-within-rtl-ref	ENVELOPE	1	3874	62400
 inline-block-within-shadow	ENVELOPE	0	0	62400
 inline-svg-effects-once	ENVELOPE	1	2400	40000
+inline-svg-reaching-outside	ENVELOPE	1	40	43200
 line-fragments-mask	FILTER	2	11908	105000
 list-style-image-gradient-reference	ENVELOPE	0	0	40000
 mask-border-reference	ENVELOPE	1	3660	49400
@@ -190,6 +191,7 @@ mask-image-url	ENVELOPE	1	420	22400
 mask-origin-clip	ENVELOPE	1	240	49400
 object-fit-filter-fill	FILTER	21	375	40000
 offset-path-shape	ENVELOPE	0	0	40000
+svg-root-background-blend	ENVELOPE	1	2259	30800
 table-collapsed-crossings-column-break	ENVELOPE	1	7040	546000
 table-collapsed-crossings-column-break-dpr-2	ENVELOPE	1	28160	2184000
 table-collapsed-layers	ENVELOPE	1	11992	144000

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-root-background-blend</title>
+<meta name="spec" content="compositing-1 §background-blend-mode">
+<meta name="assert" content="The layers of the background of the root of an SVG document blend with each other and with its color, and with nothing the picture is drawn on.">
+<meta name="pixel-viewport" content="220 140">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 10px; background: #080; }
+img { display: block; }
+</style>
+<div><img alt="" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22 style=%22background: linear-gradient(to right, %23c0c040 50%25, transparent 50%25), linear-gradient(%2340c0c0 50%25, %23fff 50%25) %23c080c0; background-blend-mode: multiply, darken%22/%3E"></div>
