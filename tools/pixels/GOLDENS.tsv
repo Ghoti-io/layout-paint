@@ -1401,6 +1401,9 @@ table-header-repeated-dpr15	834239e9f5217b35	df8a23d7b878db45
 table-header-repeated-effects	3a9b9183900e09d7	42058717d1abfd25
 table-header-repeated-inline	286dc734226e4ddf	863c880917aeee85
 table-header-repeated-inline-ref	f5c54f2853f6b3eb	863c880917aeee85
+table-header-repeated-scroller	abf672f406e6c003	e6f19b38a48a46c5
+table-header-repeated-scroller-ref	646d724b607c3d79	e6f19b38a48a46c5
+table-header-repeated-sticky	34bf59920d88a1d3	35d8efd3975bb225
 table-parts	891b3aa7f829e62d	0aa9aa9795fdc835
 table-parts-columns	ffdb8c5ad2881496	3d840e4b8347a525
 table-parts-first	788d10b65dbbfb97	4fc0aeb5f162eeb5

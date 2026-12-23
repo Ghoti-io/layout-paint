@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-header-repeated-scroller</title>
+<meta name="spec" content="css-tables-3 §repeated-headers">
+<meta name="spec" content="css-position-3 §stickypos-scroll">
+<meta name="assert" content="A scroll container in a header that the next column shows over again is scrolled in both places, and moves the sticky box in it by the same in both. Chromium has the sticky box in both, and the rest of what scrolls in the first alone.">
+<meta name="oracle" content="analytic Chromium loses what scrolls in the second place and Firefox repeats no header in columns">
+<meta name="reference" content="table-header-repeated-scroller-ref">
+<meta name="pixel-viewport" content="400 220">
+<meta name="scroll" content="s 0 30">
+<style>
+body { margin: 0; }
+.c { width: 380px; height: 200px; columns: 2; column-gap: 20px; column-fill: auto; }
+table { width: 180px; border-spacing: 0; }
+thead, tr { break-inside: avoid; }
+td, th { padding: 0; vertical-align: top; }
+th { background: #fd8; height: 48px; }
+tbody div { height: 36px; border: 2px solid #36c; }
+.h { position: sticky; top: 4px; width: 60px; height: 12px; background: #c33; }
+.a { position: absolute; left: 10px; top: 10px; }
+.i { height: 48px; overflow: auto; scrollbar-width: none; }
+.g { height: 120px; background: linear-gradient(#8cf 50%, #048 50%); }
+</style>
+<div class=a><div class=c><table><thead><tr><th><div class=i id=s><div class=h></div><div class=g></div></div></th></tr></thead><tbody><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr></tbody></table></div></div>

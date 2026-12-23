@@ -1023,6 +1023,7 @@ table-collapsed-tracks	204	9502	152000	-
 table-collapsed-units	255	20454	96000	136
 table-empty-cells	221	2240	72000	747
 table-header-repeated-inline-ref	0	0	176000	0
+table-header-repeated-scroller-ref	0	0	88000	0
 table-parts	0	0	180000	0
 table-parts-columns	0	0	96000	0
 table-parts-first	255	219	36000	332

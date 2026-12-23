@@ -185,7 +185,9 @@ bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * en
 typedef struct StickyTable {
   const GLAY_Fragment ** fragment;
   size_t * node;
+  size_t * shifted; /* the scroll container that added to `node` last, by its node, or SIZE_MAX for the viewport; 0: none */
   size_t cap;
+  bool repeats;     /* a fragment has several nodes: a repeated table header or footer holds it */
 } StickyTable;
 
 static size_t pointer_hash(const void * p, size_t cap) {
@@ -195,17 +197,29 @@ static size_t pointer_hash(const void * p, size_t cap) {
 static void sticky_put(StickyTable * t, const GLAY_Fragment * f, size_t node) {
   size_t h = pointer_hash(f, t->cap);
   while (t->fragment[h]) {
+    t->repeats = t->repeats || t->fragment[h] == f;
     h = (h + 1) & (t->cap - 1);
   }
   t->fragment[h] = f;
   t->node[h] = node;
 }
 
-static bool sticky_get(const StickyTable * t, const GLAY_Fragment * f, size_t * node) {
+/* Whether node `n` is under node `under`. */
+static bool node_in(const GLAY_PaintList * list, size_t n, size_t under) {
+  while (n && n != under) {
+    n = glay_paint_list_node(list, n)->parent;
+  }
+  return n == under;
+}
+
+/* A node of fragment `f` that scroll container `by` has not shifted yet: its node, or SIZE_MAX for the viewport where that has none.
+   Where a table's header is repeated its fragments are in each place, with a shift for each. */
+static bool sticky_get(StickyTable * t, const GLAY_PaintList * list, const GLAY_Fragment * f, size_t by, size_t * node) {
   size_t h = pointer_hash(f, t->cap);
   while (t->fragment[h]) {
-    if (t->fragment[h] == f) {
+    if (t->fragment[h] == f && (!t->repeats || (t->shifted[h] != by && (by == SIZE_MAX || node_in(list, t->node[h], by))))) {
       *node = t->node[h];
+      t->shifted[h] = by;
       return true;
     }
     h = (h + 1) & (t->cap - 1);
@@ -213,15 +227,15 @@ static bool sticky_get(const StickyTable * t, const GLAY_Fragment * f, size_t * 
   return false;
 }
 
-/** Add what scroll container `container` shifts below it, at its declared state, to the sticky nodes' shifts. */
+/** Add what scroll container `container` shifts below it, at its declared state, to the sticky nodes' shifts; `by`
+    is as for sticky_get(). */
 static GLAYPAINT_Result add_sticky(const GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_Environment * env,
-    const GLAY_Fragment * container, bool is_viewport, const StickyTable * table, double * dx, double * dy) {
+    const GLAY_PaintList * list, const GLAY_Fragment * container, size_t by, StickyTable * table, double * dx, double * dy) {
   const GLAYPAINT_Allocator * a = &painter->allocator;
   GLAY_ScrollState state;
   GLAY_StickyShift * buf;
   size_t count = 0;
   bool have = read_state(context, env, container, &state);
-  (void)is_viewport;
   if (glay_fragment_sticky_shifts(container, have ? &state : NULL, NULL, 0, &count, NULL) != GLAY_OK) {
     return GLAYPAINT_ERR_INTERNAL;
   }
@@ -238,7 +252,7 @@ static GLAYPAINT_Result add_sticky(const GLAYPAINT_Painter * painter, GLAY_Conte
   }
   for (size_t i = 0; i < count; i++) {
     size_t node;
-    if (sticky_get(table, buf[i].fragment, &node)) {
+    if (sticky_get(table, list, buf[i].fragment, by, &node)) {
       dx[node] += unit_px(buf[i].x);
       dy[node] += unit_px(buf[i].y);
     }
@@ -345,7 +359,8 @@ GLAYPAINT_Result glaypaint__scroll_shifts(const GLAYPAINT_Painter * painter, GLA
   table.cap = cap;
   table.fragment = (const GLAY_Fragment **)a->calloc_fn(a->ctx, cap, sizeof *table.fragment);
   table.node = (size_t *)a->calloc_fn(a->ctx, cap, sizeof *table.node);
-  if (!table.fragment || !table.node) {
+  table.shifted = (size_t *)a->calloc_fn(a->ctx, cap, sizeof *table.shifted);
+  if (!table.fragment || !table.node || !table.shifted) {
     r = GLAYPAINT_ERR_OOM;
     goto done;
   }
@@ -371,11 +386,11 @@ GLAYPAINT_Result glaypaint__scroll_shifts(const GLAYPAINT_Painter * painter, GLA
       const GLAY_PaintNode * k = glay_paint_list_node(list, i);
       if (k->kind == GLAY_PAINT_NODE_SCROLL && k->fragment) {
         icb_listed = icb_listed || k->fragment == icb;
-        r = add_sticky(painter, context, env, k->fragment, k->fragment == icb, &table, dx, dy);
+        r = add_sticky(painter, context, env, list, k->fragment, i, &table, dx, dy);
       }
     }
     if (r == GLAYPAINT_OK && !icb_listed && icb) {
-      r = add_sticky(painter, context, env, icb, true, &table, dx, dy);
+      r = add_sticky(painter, context, env, list, icb, SIZE_MAX, &table, dx, dy);
     }
   }
   if (r == GLAYPAINT_OK) {
@@ -384,5 +399,6 @@ GLAYPAINT_Result glaypaint__scroll_shifts(const GLAYPAINT_Painter * painter, GLA
 done:
   a->free_fn(a->ctx, table.fragment);
   a->free_fn(a->ctx, table.node);
+  a->free_fn(a->ctx, table.shifted);
   return r;
 }

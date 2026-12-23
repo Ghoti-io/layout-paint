@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-header-repeated-sticky</title>
+<meta name="spec" content="css-tables-3 §repeated-headers">
+<meta name="spec" content="css-position-3 §stickypos-scroll">
+<meta name="assert" content="A sticky box in a header that the next column shows over again is moved by the scroll container around the columns, by the same in both places.">
+<meta name="oracle" content="chromium the one pinned browser that repeats a header or a footer in columns">
+<meta name="pixel-viewport" content="400 220">
+<meta name="scroll" content="s 0 20">
+<style>
+body { margin: 0; }
+.c { width: 380px; height: 200px; columns: 2; column-gap: 20px; column-fill: auto; }
+table { width: 180px; border-spacing: 0; }
+thead, tr { break-inside: avoid; }
+td, th { padding: 0; vertical-align: top; }
+th { background: #fd8; height: 48px; }
+tbody div { height: 36px; border: 2px solid #36c; }
+.h { position: sticky; top: 4px; width: 60px; height: 12px; background: #c33; }
+.s { position: absolute; left: 10px; top: 10px; width: 380px; height: 160px; overflow: auto; scrollbar-width: none; }
+.e { height: 200px; }
+</style>
+<div class=s id=s><div class=c><table><thead><tr><th><div class=h></div></th></tr></thead><tbody><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr></tbody></table></div><div class=e></div></div>
