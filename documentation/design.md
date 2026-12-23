@@ -447,7 +447,9 @@ their clusters, the run's rectangle and the style of the box that owns it) and d
   pixel and the pen position is not: the same rule both pinned browsers apply (`PROBES.md`, section 2). A run that a quarter
   turn or a skew has moved (vertical text, synthetic oblique) is drawn through the chain's map composed with that turn.
 * **Hinting.** Glyph outlines are given to the scene with its automatic light hinting, which both pinned browsers apply
-  to a font with no hinting instructions of its own; `text-rendering: geometricPrecision` asks for none.
+  to a font with no hinting instructions of its own; `text-rendering: geometricPrecision` asks for none. The text of
+  a formula has none either (`glay_box_math_text()`): layout makes a token's box as tall as the ink of the unhinted
+  outline, the glyph drawn has to be the one measured, and what is no token stands in the same row. Stretched operators and roots are drawn unhinted too.
 * **One shape.** Runs that follow each other in a line and are of one face, size, color and place in the chain are filled as one
   glyph run, unless something is drawn between them: their edges are then covered once, and letters that join from one box to the next
   (Arabic with a `span` in the word) have no seam where they overlap.

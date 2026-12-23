@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>math-token-outline-ref</title>
+<meta name="spec" content="mathml-core §layout-of-mtext">
+<meta name="assert" content="The tokens of math-token-outline as text of text-rendering: geometricPrecision, which is drawn unhinted.">
+<meta name="oracle" content="chromium Firefox hints text of geometricPrecision as it does the rest: PROBES.md section 35">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; white-space: nowrap; font-family: STIXTwoMath; line-height: 0; }
+span { text-rendering: geometricPrecision; }
+.c { left: 110px; }
+i { display: inline-block; width: 0; height: 40px; }
+</style>
+<div class="b" style="top:0;font-size:17px"><i></i><span>2x5b</span></div>
+<div class="b c" style="top:0;font-size:17px"><i></i>2x5b</div>
+<div class="b" style="top:40px;font-size:21px"><i></i><span>agE8</span></div>
+<div class="b c" style="top:40px;font-size:21px"><i></i>agE8</div>
+<div class="b" style="top:80px;font-size:29px"><i></i><span>63</span></div>
+<div class="b c" style="top:80px;font-size:29px"><i></i>63</div>

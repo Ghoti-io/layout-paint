@@ -958,6 +958,17 @@ which is drawn; the cases name a color. Where the first border is missing Chromi
   (`math-fraction-bars-font`), in Firefox too. A formula whose baseline is elsewhere by part of a pixel can have the other.
 * **Hinting.** Both browsers draw a sign from its unhinted outlines, also where they hint the text beside it: with hinted ones the
   parentheses of `math-operator-color` differed from Chromium by up to 202 levels, with unhinted ones by up to 79.
+* **Tokens.** Both browsers hint the text of a token as they do other text, and take its box from the hinted ink. Layout has no hinter and
+  measures the outline, so it is the outline that is drawn: `math-token-outline`, whose reference has the same characters under
+  `text-rendering: geometricPrecision`. Chromium draws that without hinting, to the pixel as it draws ordinary text with the platform's
+  hinting off. Firefox draws it to the pixel as text without the property, hinted, so its picture is no reference for an outline and
+  the reference is recorded in Chromium alone.
+* **The other text of a formula.** Neither browser tells it from text outside a formula. Two sizes of STIX Two Math and three of Lato, in
+  an `mtext`, in a `span` in an `mtext`, in an `annotation` of `display: inline` and in a `span` in such an `annotation-xml`, are each to the
+  pixel the glyphs of the same text in a `div`, with the platform's hinting and with it off (between the two up to 460 pixels differ,
+  by up to 255 levels). Here a token has to be unhinted, so one of two things both browsers have is lost: that the text beside a
+  token in a formula looks like the token's, or that it looks like the text outside. The first is kept; web-platform-tests asks for
+  it (`non-mathml-children-in-annotation`). A hinter in layout would give both.
 * **The radical.** The text puts the ascent of the surd at the line-over edge of the overbar, so that their tops are one line. Firefox
   does that; Chromium has the overbar half its thickness lower and the surd about a thickness lower. `math-radical` is judged by
   `math-radical-ref`, which sets the same outlines as text and the bars as boxes, by the numbers of the font.

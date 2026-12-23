@@ -300,8 +300,8 @@ GLAYPAINT_Result glaypaint__marks_emphasis(GLAYPAINT_Text * t, const GLAY_PaintI
 /** The synthesis (bold, slant) a style asks of a face. */
 void glaypaint__text_synthesis(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GFNT_Face * face, TextSynth * out);
 
-/** The hinting mode a style asks of the scene. */
-uint32_t glaypaint__text_hint(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style);
+/** The hinting mode the text of `box` asks of the scene. */
+uint32_t glaypaint__text_hint(GLAYPAINT_Text * t, const GLAY_Box * box, const GMARK_CSS_Computed_Style * style);
 
 /** The fill color of a style's text; `*ok` false with an OK result where a refusal was reported instead. */
 GLAYPAINT_Result glaypaint__text_fill(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, double rgba[4], bool * ok);

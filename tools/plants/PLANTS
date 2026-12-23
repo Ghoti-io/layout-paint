@@ -411,3 +411,4 @@ foreign-object-mathml-not-claimed	foreign-object-required-extensions	src/svgdoc.
 foreign-object-zoomed-twice	foreign-object-zoom	src/svgdoc.c	  zoom = glaypaint__used_zoom(style) / s->ratio;	  zoom = 1;
 iframe-document-not-zoomed	iframe-zoom	src/svgdoc.c	box->r.h / unit, unit, &frame	box->r.h / unit, s->ratio, &frame
 scroll-between-pixels	scroll-half-pixel-dpr15	src/scroll.c	if (!glay_fragment_scroll_position(fragment, &state, &state)) {	if (!glay_fragment_scroll_range(fragment, &range)) {
+math-token-hinted	math-token-outline	src/text.c	return glay_box_math_text(box) ||	return (box && false) ||

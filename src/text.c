@@ -1057,9 +1057,10 @@ static GLAYPAINT_Result taken_next(GLAYPAINT_Text * t, const void * fragment, co
 }
 
 /** The hinting a run asks of the scene: the automatic light hinter, which is what both pinned browsers apply (a case, text-lato, is
-    where they do), and none under `text-rendering: geometricPrecision`, which asks for unhinted outlines. */
-uint32_t glaypaint__text_hint(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style) {
-  return glaypaint__is_keyword(gmark_css_computed_root(style, t->p.text_rendering), "geometricprecision") ? GSHSCENE_HINT_NONE
+    where they do), and none under `text-rendering: geometricPrecision`, which asks for unhinted outlines, nor for the
+    text of a formula, whose tokens layout has made as tall as their unhinted ink. */
+uint32_t glaypaint__text_hint(GLAYPAINT_Text * t, const GLAY_Box * box, const GMARK_CSS_Computed_Style * style) {
+  return glay_box_math_text(box) || glaypaint__is_keyword(gmark_css_computed_root(style, t->p.text_rendering), "geometricprecision") ? GSHSCENE_HINT_NONE
                                                                                                          : GSHSCENE_HINT_AUTO;
 }
 
@@ -1492,7 +1493,7 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
   g.paint_style = style;
   g.box = item->box;
   g.line = item->fragment;
-  g.hint = glaypaint__text_hint(t, style);
+  g.hint = glaypaint__text_hint(t, item->box, style);
   glaypaint__text_synthesis(t, style, run->run->face, &synth);
   /* The clusters text-overflow hides. */
   if (line->text_overflow) {

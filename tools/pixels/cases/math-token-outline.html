@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>math-token-outline</title>
+<meta name="spec" content="mathml-core §layout-of-mtext">
+<meta name="assert" content="A formula's token is drawn from its unhinted outlines, which are what its box is as tall as; the same characters to the right of it, in the same font and size, are text as any other.">
+<meta name="reference" content="math-token-outline-ref">
+<meta name="oracle" content="analytic a browser hints a token as its platform's font setup says">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 10px; white-space: nowrap; font-family: STIXTwoMath; line-height: 0; }
+math { font-family: STIXTwoMath; }
+.c { left: 110px; }
+i { display: inline-block; width: 0; height: 40px; }
+</style>
+<div class="b" style="top:0;font-size:17px"><i></i><math><mn>2x5b</mn></math></div>
+<div class="b c" style="top:0;font-size:17px"><i></i>2x5b</div>
+<div class="b" style="top:40px;font-size:21px"><i></i><math><mtext>agE8</mtext></math></div>
+<div class="b c" style="top:40px;font-size:21px"><i></i>agE8</div>
+<div class="b" style="top:80px;font-size:29px"><i></i><math><mn>63</mn></math></div>
+<div class="b c" style="top:80px;font-size:29px"><i></i>63</div>

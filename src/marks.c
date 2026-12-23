@@ -97,7 +97,7 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
   g.paint_style = style;
   g.box = t->line_box;
   g.line = t->line_fragment;
-  g.hint = glaypaint__text_hint(t, style);
+  g.hint = glaypaint__text_hint(t, t->line_box, style);
   glaypaint__text_synthesis(t, style, run->face, &synth);
   if (!shadows) {
     return glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
