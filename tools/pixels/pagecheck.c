@@ -419,7 +419,21 @@ static void flat_planes(void) {
       {THREE("background:red", "background:blue;transform:translateZ(1px)", "background:lime"), THREE("background:red", "background:blue;z-index:1", "background:lime")},
   };
 #undef THREE
+  /* A plane a perspective bends is drawn from a picture of its ink alone, whatever makes the ink. */
+#define TILT "transform:perspective(80px) rotateY(60deg);"
+#define PLAIN "<p style=\"margin:0;width:40px;height:30px;background:red;" TILT "\"></p>"
+  static const char * const kInk[][2] = {
+      {"<p style=\"margin:0;width:40px;height:30px;background:red;filter:brightness(1);" TILT "\"></p>", PLAIN},
+      {"<p style=\"margin:0;width:40px;height:30px;background:red;border-image:linear-gradient(red,red) 1;" TILT "\"></p>", PLAIN},
+      {"<table style=\"border-spacing:0\"><tbody style=\"background:red;" TILT "\"><tr><td style=\"padding:0;width:40px;height:30px\"></table>",
+          "<table style=\"border-spacing:0\"><tbody style=\"" TILT "\"><tr><td style=\"padding:0;width:40px;height:30px;background:red\"></table>"},
+      {"<table style=\"border-spacing:0\"><tbody style=\"background:red;" TILT "\"><tr><td style=\"padding:0;width:40px;height:30px\"></table>",
+          "<div style=\"width:40px;height:30px;background:none\">" PLAIN "</div>"},
+  };
+#undef PLAIN
+#undef TILT
   same_pictures("a coplanar plane", kOrder, sizeof kOrder / sizeof kOrder[0]);
+  same_pictures("a tilted plane", kInk, sizeof kInk / sizeof kInk[0]);
   same_pictures("a plane", kSame, sizeof kSame / sizeof kSame[0]);
 }
 

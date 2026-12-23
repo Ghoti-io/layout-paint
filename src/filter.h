@@ -60,6 +60,14 @@ typedef struct GLAYPAINT_FilterChain {
   GLAYPAINT_FilterStep step[GLAYPAINT_FILTER_STEPS];
 } GLAYPAINT_FilterChain;
 
+/**
+ * @brief How far past its content the filters of `chain` draw.
+ *
+ * `*reach` is in the group's space. A step with a region of its own draws in it wherever the content is: the regions are joined into
+ * `region` (x0, y0, x1, y1), when `*have_region`. False when neither can be said.
+ */
+bool glaypaint__filter_chain_reach(const GLAYPAINT_FilterChain * chain, double * reach, double region[4], bool * have_region);
+
 /** Release the resources of `chain`. */
 void glaypaint__filter_chain_release(GLAYPAINT_FilterChain * chain);
 

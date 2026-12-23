@@ -187,6 +187,31 @@ static GLAYPAINT_Result draw_piece(const GLAYPAINT_Surface * s, GLAYPAINT_Pictur
   return GLAYPAINT_OK;
 }
 
+GLAYPAINT_Result glaypaint__border_image_reach(GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double zoom, double border, double * reach) {
+  const char * missing = NULL;
+  const GLAYPAINT_ImageProps * P = glaypaint__image_props(painter, &missing);
+  GLAYPAINT_Tok * t = NULL;
+  size_t n = 0;
+  GLAYPAINT_Result r;
+  *reach = 0;
+  if (!P || glaypaint__is_keyword(gmark_css_computed_root(style, P->border_image_source), "none")) {
+    return GLAYPAINT_OK;
+  }
+  r = glaypaint__toks_make(painter, gmark_css_computed_root(style, P->border_image_outset), &t, &n);
+  for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {
+    double by = 0;
+    if (is_number(t[i].v)) {
+      by = number_of(t[i].v) * border;
+    }
+    else if (!glaypaint__read_length(t[i].v, zoom, 0, &by)) {
+      by = 0; /* (drawing it is refused) */
+    }
+    *reach = by > *reach ? by : *reach;
+  }
+  glaypaint__toks_free(painter, t);
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool * drawn) {
   const char * missing = NULL;
   const GLAYPAINT_ImageProps * P = glaypaint__image_props(s->painter, &missing);

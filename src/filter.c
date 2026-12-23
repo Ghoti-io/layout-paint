@@ -197,6 +197,61 @@ static GLAYPAINT_Result flush(const GLAYPAINT_Surface * s, const GSHSCENE_Filter
   return GLAYPAINT_OK;
 }
 
+static double dmax(double a, double b) {
+  return a > b ? a : b;
+}
+
+static double dmin(double a, double b) {
+  return a < b ? a : b;
+}
+
+bool glaypaint__filter_chain_reach(const GLAYPAINT_FilterChain * chain, double * reach, double region[4], bool * have_region) {
+  *reach = 0;
+  *have_region = false;
+  for (size_t i = 0; i < chain->count; i++) {
+    GSHSCENE_Filter f;
+    if (chain->step[i].skew || gshscene_resource_filter(chain->step[i].filter, &f) != GSHSCENE_OK) {
+      return false;
+    }
+    for (size_t k = 0; k < f.primitive_count; k++) {
+      const GSHSCENE_Filter_Primitive * p = &f.primitives[k];
+      const double * box = p->subregion_mask == 0xF ? p->subregion : f.region_mode == GSHSCENE_FILTER_REGION_EXPLICIT ? f.region : NULL;
+      const double by = dmax(fabs(p->dx), fabs(p->dy)), spread = dmax(p->sx, p->sy);
+      if (box) {
+        region[0] = *have_region ? dmin(region[0], box[0]) : box[0];
+        region[1] = *have_region ? dmin(region[1], box[1]) : box[1];
+        region[2] = *have_region ? dmax(region[2], box[0] + box[2]) : box[0] + box[2];
+        region[3] = *have_region ? dmax(region[3], box[1] + box[3]) : box[1] + box[3];
+        *have_region = true;
+        continue;
+      }
+      switch (p->kind) {
+      case GSHSCENE_FILTER_OFFSET:
+        *reach += by;
+        break;
+      case GSHSCENE_FILTER_GAUSSIAN_BLUR:
+        *reach += 3 * spread + 2;
+        break;
+      case GSHSCENE_FILTER_DROP_SHADOW:
+        *reach += by + 3 * spread + 2;
+        break;
+      case GSHSCENE_FILTER_MORPHOLOGY:
+        *reach += spread + 1;
+        break;
+      case GSHSCENE_FILTER_MERGE:
+      case GSHSCENE_FILTER_BLEND:
+      case GSHSCENE_FILTER_COMPOSITE:
+      case GSHSCENE_FILTER_COLOR_MATRIX:
+      case GSHSCENE_FILTER_COMPONENT_TRANSFER:
+        break;
+      default:
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 /** Close `list`, which is consumed, and intern it as a picture. */
 static GLAYPAINT_Result picture_of(const GLAYPAINT_Surface * s, GSHSCENE_List * list, const GSHSCENE_Resource ** out) {
   GSHSCENE_Result sr = gshscene_list_close(list);

@@ -334,6 +334,8 @@ GLAYPAINT_Result glaypaint__draw_layers(const GLAYPAINT_Surface * s, const GLAYP
 
 /** Draw a box's `border-image` in place of its border; sets `*drawn` when it did (the border style is then not drawn). */
 GLAYPAINT_Result glaypaint__draw_border_image(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool * drawn);
+/** How far `style`'s border image goes past the border box, whose widest border is `border`: its largest outset. */
+GLAYPAINT_Result glaypaint__border_image_reach(GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double zoom, double border, double * reach);
 
 /** The five properties of a border image: `border-image-*`, or `mask-border-*` (mask.c), which the same slicing draws. */
 typedef struct GLAYPAINT_BorderImageIds {

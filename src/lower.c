@@ -210,6 +210,7 @@ typedef struct Group {
   GSHSCENE_List * outer;       ///< With `chain`: the list to draw the filtered content into.
   GLAYPAINT_FilterChain * chain; ///< The steps the captured content goes through, or NULL.
   size_t floor;                ///< `clip_floor` as it was before this context.
+  double reach;                ///< How far past what is drawn in it its filters draw, and those of the contexts around it, in its space.
 } Group;
 
 typedef struct Ctx {
@@ -5677,6 +5678,20 @@ static void list_set(Ctx * c, GSHSCENE_List * list) {
   glaypaint__text_set_list(c->text, list);
 }
 
+/** The extent of the plane's ink takes in the rectangle `at` (x0, y0, x1, y1). */
+static void plane_join(Plane * p, const double at[4]) {
+  for (int k = 0; k < 4; k++) {
+    if (at[k] - at[k] != 0.0) {
+      return; /* (an infinity: nothing is drawn there) */
+    }
+  }
+  for (int k = 0; k < 2; k++) {
+    p->bb[k] = p->have_bb ? dmin(p->bb[k], at[k]) : at[k];
+    p->bb[2 + k] = p->have_bb ? dmax(p->bb[2 + k], at[2 + k]) : at[2 + k];
+  }
+  p->have_bb = true;
+}
+
 /** A stacking context begins: a scene group when the plan says so (group.c), else only a place in the stack of contexts. */
 static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t index) {
   GLAYPAINT_GroupEffect e;
@@ -5693,6 +5708,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   g = &c->groups[c->group_count++];
   memset(g, 0, sizeof *g);
   g->floor = c->clip_floor;
+  g->reach = c->group_count > 1 ? g[-1].reach : 0;
   if (!grouped || outside(c, it->box)) {
     return GLAYPAINT_OK;
   }
@@ -5725,6 +5741,18 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
       gshscene_resource_release(mask);
       return r;
     }
+  }
+  if (e.filtered && c->planes) {
+    Plane * p = &c->planes[c->cur];
+    double reach = 0, region[4];
+    bool regioned = false;
+    if (!glaypaint__filter_chain_reach(&chain, &reach, region, &regioned)) {
+      p->unbounded = true;
+    }
+    if (regioned) {
+      plane_join(p, region);
+    }
+    g->reach += reach;
   }
   for (size_t k = 0; k < chain.count; k++) {
     capture = capture || chain.step[k].skew;
@@ -6214,11 +6242,8 @@ static void plane_enter(Ctx * c, size_t id) {
   glaypaint__text_set_list(c->text, c->list);
 }
 
-/**
- * How far a box's ink reaches past its border box, in device pixels, and whether that cannot be said: a filter's region, a border
- * image's outset. A plane's picture covers the ink of what is drawn in it and no more.
- */
-static GLAYPAINT_Result ink_reach(Ctx * c, const GMARK_CSS_Computed_Style * style, bool text, double * reach, bool * unbounded) {
+/** How far a box's ink reaches past its border box, in its own pixels. A plane's picture covers the ink of what is drawn in it and no more. */
+static GLAYPAINT_Result ink_reach(Ctx * c, const GMARK_CSS_Computed_Style * style, bool text, double * reach) {
   const GLAYPAINT_Props * P = &c->painter->props;
   GLAYPAINT_Shadow * shadows = NULL;
   size_t count = 0;
@@ -6248,15 +6273,16 @@ static GLAYPAINT_Result ink_reach(Ctx * c, const GMARK_CSS_Computed_Style * styl
       *reach = dmax(*reach, width + dmax(offset, 0) + (glaypaint__is_keyword(os, "auto") ? 8 * zoom : 0));
     }
     {
-      GLAYPAINT_GroupEffect e;
-      const char * missing = NULL;
-      const GLAYPAINT_ImageProps * IP = glaypaint__image_props(c->painter, &missing);
-      if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK) {
+      double border = 0, bw = 0, out = 0;
+      for (int k = 0; k < 4; k++) {
+        if (glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, 0, &bw)) {
+          border = dmax(border, bw);
+        }
+      }
+      if ((r = glaypaint__border_image_reach(c->painter, style, zoom, border, &out)) != GLAYPAINT_OK) {
         return r;
       }
-      if (e.filtered || e.backdrop || !IP || !glaypaint__is_keyword(gmark_css_computed_root(style, IP->border_image_source), "none")) {
-        *unbounded = true;
-      }
+      *reach = dmax(*reach, out);
     }
   }
   return GLAYPAINT_OK;
@@ -6268,58 +6294,59 @@ static GLAYPAINT_Result plane_extent(Ctx * c, const GLAY_PaintItem * it) {
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
   double x0 = unit_px(it->rect.x), y0 = unit_px(it->rect.y);
   double x1 = x0 + unit_px(it->rect.width), y1 = y0 + unit_px(it->rect.height);
-  double m = 2, reach = 0, lo[2] = {INFINITY, INFINITY}, hi[2] = {-INFINITY, -INFINITY};
+  double reach = 0, at[4] = {INFINITY, INFINITY, -INFINITY, -INFINITY};
   Aff map;
   GLAYPAINT_Result r;
   if (!p || it->kind == GLAY_PAINT_CONTEXT_END || it->kind == GLAY_PAINT_CONTAINER_END || it->kind == GLAY_PAINT_OUTLINES || it->node >= c->node_count) {
     return GLAYPAINT_OK;
   }
-  if (it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_TABLE_PART || it->kind == GLAY_PAINT_TABLE_BORDERS) {
-    /* (Nor need a cell a row's background is shown in lie in the row, or a table's borders in its box.) */
+  if (it->kind == GLAY_PAINT_GAPS) {
     p->unbounded = true; /* an inset may be any length, and a track may lie outside the container */
     return GLAYPAINT_OK;
   }
+  if (it->kind == GLAY_PAINT_TABLE_PART || it->kind == GLAY_PAINT_TABLE_BORDERS) {
+    /* A cell that a row's background is shown in need not lie in the row, nor a table's borders in its box. */
+    const GLAY_FragmentTable * t = item_table(it);
+    const bool borders = it->kind == GLAY_PAINT_TABLE_BORDERS;
+    const size_t n = !t ? 0 : borders ? t->border_count : t->cell_count;
+    for (size_t i = 0; i < n; i++) {
+      GLAY_PhysicalRect in;
+      bool clamped = false;
+      if (glay_logical_to_physical(glay_fragment_flow(it->fragment), it->rect.width, it->rect.height, borders ? &t->borders[i].rect : &t->cells[i], &in,
+              &clamped) != GLAY_OK) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+      const double x = unit_px(it->rect.x) + unit_px(in.x), y = unit_px(it->rect.y) + unit_px(in.y);
+      if (borders) {
+        reach = dmax(reach, unit_px(t->borders[i].start_lap) + unit_px(t->borders[i].end_lap));
+      }
+      x0 = dmin(x0, x);
+      y0 = dmin(y0, y);
+      x1 = dmax(x1, x + unit_px(in.width));
+      y1 = dmax(y1, y + unit_px(in.height));
+    }
+  }
   if (style && it->kind != GLAY_PAINT_CANVAS) {
-    bool text = it->kind == GLAY_PAINT_TEXT || it->kind == GLAY_PAINT_ANNOTATION;
-    if ((r = ink_reach(c, style, text, &reach, &p->unbounded)) != GLAYPAINT_OK) {
+    const bool text = it->kind == GLAY_PAINT_TEXT || it->kind == GLAY_PAINT_ANNOTATION;
+    double out = 0;
+    if ((r = ink_reach(c, style, text, &out)) != GLAYPAINT_OK) {
       return r;
     }
-    if (text) {
-      m += 0.3 * (y1 - y0) + reach;
-    }
-    else {
-      m += reach;
-    }
+    reach += out + (text ? 0.3 * (y1 - y0) : 0);
   }
   map = c->map[it->node];
   for (int k = 0; k < 4; k++) {
-    double x = k % 2 ? x1 : x0, y = k < 2 ? y0 : y1;
-    double tx = map.a * x + map.c * y + map.e, ty = map.b * x + map.d * y + map.f;
-    lo[0] = dmin(lo[0], tx);
-    lo[1] = dmin(lo[1], ty);
-    hi[0] = dmax(hi[0], tx);
-    hi[1] = dmax(hi[1], ty);
+    const double x = k % 2 ? x1 + reach : x0 - reach, y = k < 2 ? y0 - reach : y1 + reach;
+    const double tx = map.a * x + map.c * y + map.e, ty = map.b * x + map.d * y + map.f;
+    at[0] = dmin(at[0], tx);
+    at[1] = dmin(at[1], ty);
+    at[2] = dmax(at[2], tx);
+    at[3] = dmax(at[3], ty);
   }
-  if (!((lo[0] - lo[0] == 0.0) && (lo[1] - lo[1] == 0.0) && (hi[0] - hi[0] == 0.0) && (hi[1] - hi[1] == 0.0))) {
-    return GLAYPAINT_OK;
+  for (int k = 0; k < 4; k++) {
+    at[k] += (k < 2 ? -1 : 1) * (2 + (c->group_count ? c->groups[c->group_count - 1].reach : 0));
   }
-  lo[0] -= m;
-  lo[1] -= m;
-  hi[0] += m;
-  hi[1] += m;
-  if (!p->have_bb) {
-    p->bb[0] = lo[0];
-    p->bb[1] = lo[1];
-    p->bb[2] = hi[0];
-    p->bb[3] = hi[1];
-    p->have_bb = true;
-  }
-  else {
-    p->bb[0] = dmin(p->bb[0], lo[0]);
-    p->bb[1] = dmin(p->bb[1], lo[1]);
-    p->bb[2] = dmax(p->bb[2], hi[0]);
-    p->bb[3] = dmax(p->bb[3], hi[1]);
-  }
+  plane_join(p, at);
   return GLAYPAINT_OK;
 }
 
