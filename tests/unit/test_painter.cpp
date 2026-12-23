@@ -47,9 +47,11 @@ TEST(Painter, EveryKindOfItemIsDrawnOrRefusedByItsSlice) {
   }
   const std::map<int, std::string> want = {
       {GLAY_PAINT_PAGE_MARKS, "marks (7.PT4)"},
+      {GLAY_PAINT_PAGE_BACKGROUND, "the background of a page (7.PT4)"},
+      {GLAY_PAINT_PAGE_BORDERS, "the borders of a page (7.PT4)"},
   };
   EXPECT_EQ(later, want);
-  EXPECT_EQ(GLAY_PAINT_LAST, 17) << "a kind was added: draw it in the walk of the list, or refuse it by its slice";
+  EXPECT_EQ(GLAY_PAINT_LAST, 19) << "a kind was added: draw it in the walk of the list, or refuse it by its slice";
 }
 
 TEST(Painter, DefaultOptionsNameTheirOwnSize) {

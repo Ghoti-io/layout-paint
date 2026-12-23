@@ -198,6 +198,9 @@ typedef struct Ctx {
   GLAY_Context * context;
   const GLAY_LayoutResult * result;
   const GLAY_Environment * env;
+  double view_w, view_h; /* what is drawn on, device px: the viewport, or the whole page */
+  Rect canvas;           /* what the canvas covers, device px: all of that, or the border box of the page */
+  bool page;             /* a page is drawn, and no viewport */
   GSHSCENE_Store * store;
   GSHSCENE_List * list;
   GLAYPAINT_Report * report;
@@ -2597,8 +2600,8 @@ static GLAYPAINT_Result draw_viewport_scrollbars(Ctx * c) {
     return GLAYPAINT_OK;
   }
   memset(&outer, 0, sizeof outer);
-  outer.r.w = glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio));
-  outer.r.h = glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio));
+  outer.r.w = glaypaint__snap(c->view_w);
+  outer.r.h = glaypaint__snap(c->view_h);
   if ((r = activate(c, 0)) != GLAYPAINT_OK) {
     return r;
   }
@@ -2626,8 +2629,8 @@ static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   surface->clip_text = &text_mask;
   surface->clip_border = &border_mask;
   surface->clip_border_text = &border_text_mask;
-  surface->viewport_w = glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio));
-  surface->viewport_h = glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio));
+  surface->viewport_w = glaypaint__snap(c->view_w);
+  surface->viewport_h = glaypaint__snap(c->view_h);
 }
 
 /** The border box of the unbroken box of which `piece` is one: moved back by the pieces before it, and as long as all of them. */
@@ -3987,13 +3990,12 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           r = GLAYPAINT_ERR_INTERNAL;
         }
         else {
-          double vw = glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio)), vh = glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio));
-          double x0c = -cmap.e / cmap.a, y0c = -cmap.f / cmap.d;
+          double x0c = (c->canvas.x - cmap.e) / cmap.a, y0c = (c->canvas.y - cmap.f) / cmap.d;
           geometry.canvas = true;
           geometry.canvas_rect.x = x0c;
           geometry.canvas_rect.y = y0c;
-          geometry.canvas_rect.w = vw / cmap.a;
-          geometry.canvas_rect.h = vh / cmap.d;
+          geometry.canvas_rect.w = c->canvas.w / cmap.a;
+          geometry.canvas_rect.h = c->canvas.h / cmap.d;
           r = glaypaint__draw_layers(&surface, &geometry);
         }
         if (r == GLAYPAINT_OK) {
@@ -4394,6 +4396,28 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
   return GLAYPAINT_OK;
 }
 
+/** A rectangle of the list, its edges on device pixels. */
+static Rect rect_device(const GLAY_PhysicalRect * rect) {
+  return snapped(unit_px(rect->x), unit_px(rect->y), unit_px(rect->width), unit_px(rect->height));
+}
+
+/** Whether a page box has nothing to draw for its item: no color and no image, or no borders. */
+static bool page_plain(const Ctx * c, const GLAY_PaintItem * it) {
+  const GLAYPAINT_Props * P = &c->painter->props;
+  const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
+  if (it->kind == GLAY_PAINT_PAGE_BACKGROUND) {
+    double rgba[4];
+    return glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") &&
+        glaypaint__read_color(c->painter, style, gmark_css_computed_root(style, P->background_color), rgba) == GLAYPAINT_COLOR_OK && !(rgba[3] > 0);
+  }
+  for (int k = 0; k < 4; k++) {
+    if (style_has_width(read_border_style(gmark_css_computed_root(style, P->border_style[k])))) {
+      return false;
+    }
+  }
+  return true;
+}
+
 static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
   double rgba[4];
   bool have, fallback;
@@ -4412,8 +4436,7 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
     if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
       return r;
     }
-    if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio)),
-            glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio)), 0, 0) != GSHGEOM_OK) {
+    if (gshgeom_path_add_rect(path, c->canvas.x, c->canvas.y, c->canvas.w, c->canvas.h, 0, 0) != GSHGEOM_OK) {
       gshgeom_path_destroy(path);
       return GLAYPAINT_ERR_INTERNAL;
     }
@@ -4440,12 +4463,11 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
   if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
   }
-  if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio)),
-          glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio)), 0, 0) != GSHGEOM_OK) {
+  if (gshgeom_path_add_rect(path, c->canvas.x, c->canvas.y, c->canvas.w, c->canvas.h, 0, 0) != GSHGEOM_OK) {
     gshgeom_path_destroy(path);
     return GLAYPAINT_ERR_INTERNAL;
   }
-  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under */
+  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under, or a page's border box */
 }
 
 static GLAYPAINT_Result highlight_wash(Ctx * c, const GLAYPAINT_Surface * surface, const GLAYPAINT_BoxGeometry * geometry, GLAY_Node node, Aff map);
@@ -6003,8 +6025,8 @@ static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * plac
   g->v[1][0] = x1; g->v[1][1] = y0;
   g->v[2][0] = x1; g->v[2][1] = y1;
   g->v[3][0] = x0; g->v[3][1] = y1;
-  vw = glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio));
-  vh = glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio));
+  vw = glaypaint__snap(c->view_w);
+  vh = glaypaint__snap(c->view_h);
   /* In front of the viewer in the plane above, and where the viewport is: each a half plane of the plane's own coordinates. */
   {
     const double margin = 4;
@@ -6362,8 +6384,19 @@ static GLAYPAINT_Result walk(Ctx * c) {
         }
         break;
       case GLAY_PAINT_CANVAS:
+        if (c->page) {
+          c->canvas = rect_device(&it->rect); /* its border box; a viewport's canvas is all of it, the gutters too */
+        }
         r = c->painter->element ? GLAYPAINT_OK : draw_canvas(c, it);
         break;
+      case GLAY_PAINT_PAGE_BACKGROUND:
+      case GLAY_PAINT_PAGE_BORDERS: {
+        const char * feature = NULL, * owner = NULL;
+        r = !glaypaint__later_item(it->kind, &feature, &owner) ? GLAYPAINT_ERR_INTERNAL
+            : page_plain(c, it)                                ? GLAYPAINT_OK
+                                                               : refuse(c, feature, owner);
+        break;
+      }
       case GLAY_PAINT_DECORATIONS:
         r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);
         break;
@@ -6460,10 +6493,23 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
   c.context = context;
   c.result = result;
   c.env = environment;
+  c.ratio = glay_layout_result_device_pixel_ratio(result);
+  c.view_w = viewport_px(environment->viewport_width, c.ratio);
+  c.view_h = viewport_px(environment->viewport_height, c.ratio);
+  {
+    const GLAY_Fragment * all = glay_layout_result_fragment(result);
+    if (all && glay_fragment_box(all) && glay_box_pseudo(glay_fragment_box(all)) == GLAY_PSEUDO_PAGE) {
+      const GLAY_LogicalSize page = glay_fragment_size(all); /* its logical sides are its physical ones */
+      c.page = true;
+      c.view_w = unit_px(page.inline_size);
+      c.view_h = unit_px(page.block_size);
+    }
+  }
   c.store = store;
   c.list = list;
   c.report = report;
-  c.ratio = glay_layout_result_device_pixel_ratio(result);
+  c.canvas.w = glaypaint__snap(c.view_w);
+  c.canvas.h = glaypaint__snap(c.view_h);
   {
     GLAY_Result g = glay_context_paint_list(context, result, &plist, &gerror);
     if (g != GLAY_OK) {
@@ -6526,8 +6572,8 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     host.surface = &text_surface;
     host.box_rects = &text_box_rects;
     host.measure = &text_measure;
-    host.viewport_w = viewport_px(c.env->viewport_width, c.ratio);
-    host.viewport_h = viewport_px(c.env->viewport_height, c.ratio);
+    host.viewport_w = c.view_w;
+    host.viewport_h = c.view_h;
     r = glaypaint__text_begin(&host, &c.text);
   }
   if (r == GLAYPAINT_OK) {

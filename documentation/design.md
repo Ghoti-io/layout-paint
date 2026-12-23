@@ -138,7 +138,8 @@ with a painting share, each `drawn` or `refused (slice)`. A gate fails when the 
 row says `drawn` and no pixel case or test names it, and (at exit) when a row is `refused`. The painter reports a property
 it does not draw, by name, from the same table.
 
-A kind of paint item it does not draw yet is refused by name in the same way (`glaypaint__later_item()`): the marks of a page (7.PT4). A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
+A kind of paint item it does not draw yet is refused by name in the same way (`glaypaint__later_item()`): the marks of a page, and its
+background and borders where it has any (7.PT4). A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
 
 What a formula draws besides its text (`src/math.c`) takes the `color` and the `visibility` of its element and nothing else that text
 takes: MathML Core paints a fraction bar, a radical and a stretched operator "with the color" of the element. A bar is snapped to
@@ -931,6 +932,10 @@ says `forced-color-adjust: none`; the other highlights are forced like an elemen
 **Widgets.** A box whose `appearance` is not `none` is offered to `GLAYPAINT_Widgets::paint` with the accent color, scheme, forced
 colors, print adjustment and border box; a picture it returns replaces the box's background and border. Without a painter, a value
 other than `auto` is noted as missing.
+
+**Pages.** A page's result (`glay_context_layout_page()`) is painted as the result of a screen is, and is as
+large as its page: the viewport of the environment is not read for it. The canvas covers the page's border box. A page's
+own background and borders are refused, and a page without either is drawn.
 
 **Print economy.** With `GLAYPAINT_Options::print_economy`, an element whose `print-color-adjust` is `economy` draws no background,
 and the canvas none of the page's.

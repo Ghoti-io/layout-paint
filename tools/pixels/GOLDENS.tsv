@@ -66,9 +66,9 @@ background-attachment-local-scrollbar-chromium	b5c29006dbaf9075	f56d87af5f08c754
 background-attachment-local-scrollbar-firefox	71d53ff5c8afceee	1b047575456a11c5
 background-attachment-local-unscrolled	cef084bb91632d16	b2cdec9560bca193
 background-attachment-local-with-scroll-layer	087cd1f3dad3e809	27dc60a16ca95b05
-background-canvas-body-image	e84db8b43dc894a5	840f3a2e1d07d725
+background-canvas-body-image	59d90a77f5d7cea2	840f3a2e1d07d725
 background-canvas-body-own-image	5dd18d17280fa141	5112b4f57861a6a2
-background-canvas-root-image	e84db8b43dc894a5	840f3a2e1d07d725
+background-canvas-root-image	59d90a77f5d7cea2	840f3a2e1d07d725
 background-clip-border-area-text	840e78aa8c66e814	2283b29045865425
 background-clip-border-area-text-ref	b65ba2cd016b296a	2283b29045865425
 background-clip-content-box	55c9e50fabfec932	931c5059b3950945
@@ -77,7 +77,7 @@ background-clip-float-padding	d4f578e8deb986a4	cd40997235836955
 background-clip-image-radius	cac091860f074684	b616eaf083a44bd1
 background-clip-text	0887d1532db9bc48	caa8f0c7e5375455
 background-clip-text-border	03be398eb7bce927	68c1f22813c70e0d
-background-clip-text-canvas	6b43c26cec1605eb	7a9044a72c78a15d
+background-clip-text-canvas	32633dedd3a453c1	7a9044a72c78a15d
 background-clip-text-decorations	98b7e5f7611c0971	5c73397bef1f10fd
 background-clip-text-descendant-opacity	c40776d1da1b4b2a	5d39df96d655bf85
 background-clip-text-descendant-transform	a594a7457a1d9501	f6bb7f6f5934c625
@@ -390,7 +390,7 @@ box-shadow-zoom	8512e2fb7070fd7d	622d2f0b84093095
 box-solid	2c5c3c2d68fb98e1	5805a0776a4fa8a5
 canvas-alpha-over-white	8497ce87188cb072	81023bc20ad35225
 canvas-body-propagates	f3c6d2ebbee775dc	2aee0fd6eb9a0155
-canvas-image-empty-root	7ac8fa4f3b64c12c	8dde61f4c24b7a25
+canvas-image-empty-root	70afcdf1cf1bae0f	8dde61f4c24b7a25
 canvas-root-color	ed673e8e1cd523ae	5d4531f219d468a5
 canvas-root-keeps-body	c93aa79455344bfa	893859461a00cd15
 clip-abspos-inside-cb	d29057c405c28585	3f85bc846437ef65
@@ -719,7 +719,7 @@ gradient-alpha-oklab	49f69c56bae1f649	2cefeceed0edcc65
 gradient-conic-calc-stop	38d61e6533da307f	37368315c5a7563d
 gradient-conic-oklch	ac7908dd85f79684	8374f5b9c6655966
 gradient-default-oklab	1ea69983d441b24e	a322386568faf61d
-gradient-exact-canvas-root	66559e657e903530	1c70e06ee15d8f25
+gradient-exact-canvas-root	3dfb552b45ba79b9	1c70e06ee15d8f25
 gradient-exact-conic-quadrants	99e916e0af107944	a601da8f1c7b2825
 gradient-exact-linear-flat	11fa5029cef61d13	32186df801621b25
 gradient-exact-linear-hard-stops	089f949872fb313a	895c256fc137bc25
@@ -774,11 +774,11 @@ gradient-wide-stops	9e371f93f2828ee2	7d5586f8529d3225
 gradient-wide-stops-ref	5a9149eaac5d3fbc	c3d108c946a3ea2d
 grid-collapsed-items	16b0b7e1fb9c609d	c8e5e4598cf51e85
 grid-item-paint-order	4e5e0665ff80e889	9dce88affd24db35
-group-bbm-body	f4983b520c2198c3	f4853608a6e4d965
+group-bbm-body	598cafdeedcf457c	f4853608a6e4d965
 group-bbm-border	7ee2fa86f4cb1394	53a2f04634cb6925
-group-bbm-canvas	f4983b520c2198c3	f4853608a6e4d965
-group-bbm-canvas-no-color	1a7d86755179f764	2913ca18249e7de5
-group-bbm-canvas-translucent-color	9701c56c682a4d80	818bba129d617425
+group-bbm-canvas	598cafdeedcf457c	f4853608a6e4d965
+group-bbm-canvas-no-color	596bfa388ea610dd	2913ca18249e7de5
+group-bbm-canvas-translucent-color	90d3d2f9366b85a7	818bba129d617425
 group-bbm-clip	fead23697e608718	093def6ee9a84d25
 group-bbm-layer-outside-color	e3a2de4f0616816d	2cb42189778d8ce5
 group-bbm-list-longer	ddff2fe1649a80bc	9ce1ea665830ba25
@@ -918,9 +918,9 @@ image-animation-background	654df8aea782ff75	5a40542f9122d725
 image-animation-background-reference	dda6e2af3b33508f	5a40542f9122d725
 image-animation-border-image	740379785172a1b3	37e57b724a9cb725
 image-animation-border-image-reference	f54ec8d1f42b5a65	37e57b724a9cb725
-image-animation-canvas-body-only	a2a1499a6a2ca54d	5e5a3063328062a5
+image-animation-canvas-body-only	d719544141c96a1a	5e5a3063328062a5
 image-animation-canvas-body-only-reference	d3509cd2310a38a7	91b798b9964ab7a5
-image-animation-canvas-root	2524be742c40d3f7	e190e9abf5412a25
+image-animation-canvas-root	0ec92a3973bec7f6	e190e9abf5412a25
 image-animation-canvas-root-reference	dda6e2af3b33508f	5a40542f9122d725
 image-animation-inherited	654df8aea782ff75	5a40542f9122d725
 image-animation-inherited-reference	dda6e2af3b33508f	5a40542f9122d725
@@ -1585,7 +1585,7 @@ transform-perspective-translatez	01d89c75fd61e73c	f4b571c4cb668b5d
 transform-perspective-webkit	106ddb9954c26bd8	01a82f73061340cf
 transform-radius	39e476e4bc460b9a	900eda8a1e56d08e
 transform-root-canvas	df3643b2019ce926	dbee85d7cb28e545
-transform-root-canvas-image	fddcef58656f8ffd	3ff190843c740e15
+transform-root-canvas-image	0fdd4fe5b2344c97	3ff190843c740e15
 transform-rotate-45	979c9c5c22936d35	13a712ed6e5fa4d1
 transform-rotate-quarter	f1fce1c6e53e44a4	e84119adf148a8d5
 transform-rotate-units	85909f194ce85f39	57ccbf03bb31ca25

@@ -18,7 +18,7 @@ dpr-applied-twice	box-dpr-2	src/lower.c	  x0 = glaypaint__snap(unit_px(it->rect.
 style-length-in-css-pixels	box-shadow-dpr2	src/scale.h	return gmark_css_computed_effective_zoom(style) * gmark_css_computed_device_pixel_ratio(style);	return gmark_css_computed_effective_zoom(style);
 spelling-wave-in-device-pixels	text-decoration-spelling-error-dpr2	src/decor.c	d.thick_length = t->h.ratio;	d.thick_length = 1.0;
 alpha-not-quantized	bg-color-alpha	src/style.c	double a8 = gmath_trunc(raw[3] * 255.0 + 0.5);	double a8 = raw[3] * 255.0;
-canvas-not-painted	canvas-root-color	src/lower.c	  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under */	  gshgeom_path_destroy(path);\n  return GLAYPAINT_OK;
+canvas-not-painted	canvas-root-color	src/lower.c	  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under, or a page's border box */	  gshgeom_path_destroy(path);\n  return GLAYPAINT_OK;
 underline-without-gap	text-decoration-thickness	src/decor.c	      top_f = baseline + (d->offset_auto ? gap : offset);	      top_f = baseline + (d->offset_auto ? 0.0 : offset);
 line-through-at-half-ascent	text-decoration-lines	src/decor.c	    top_f = baseline - f->text_asc / 3.0 - t_f / 2.0;	    top_f = baseline - f->text_asc / 2.0 - t_f / 2.0;
 decoration-in-run-font	text-decoration-propagation	src/decor.c	own_size > 0 && size > 0 ? size / own_size : 1.0, &face);	(own_size + size) * 0.0 + 1.0, &face);

@@ -514,7 +514,30 @@ typedef struct Page {
   GLAY_Error error;
   GMARK_Tree_Mode mode;
   GLAYPAINT_Content content;
+  GMARK_CSS_Sheet * sheet; /* a printed page's margins, as the user agent's style */
 } Page;
+
+/** Whether the next page_open() is of a document that is printed: `width` by `height` is then the size of its pages, their margins are
+    half an inch where it has no `@page` rule of its own, the medium is `print`, and nothing is laid out: page_print() does that. */
+static bool g_print;
+
+/** What `@media` rules are evaluated in where pages `width` by `height` are printed: `width` and `height` are those of the page's area
+    inside its default margins, whatever its `@page` rules say (both browsers). */
+static GMARK_CSS_Conditions * print_conditions(const GMARK_CSS_Registry * registry, const GMARK_CSS_Environment * env, int width, int height) {
+  GMARK_CSS_Media_Environment media = gmark_css_media_environment_default(env);
+  GMARK_CSS_Conditions_Options options = gmark_css_conditions_options_default();
+  GMARK_CSS_Conditions * conditions = NULL;
+  media.medium = GMARK_CSS_MEDIUM_PRINT;
+  media.viewport.width = width - 96;
+  media.viewport.height = height - 96;
+  media.device.width = width;
+  media.device.height = height;
+  options.media = &media;
+  if (gmark_css_conditions_new(registry, &options, &conditions) != GMARK_CSS_OK) {
+    die("the media environment of a page", NULL);
+  }
+  return conditions;
+}
 
 /**
  * Parses, styles and lays out `length` bytes of HTML, which the page takes (they are freed with it). `case_path` is where its pictures
@@ -533,6 +556,9 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   if (width <= 0 || height <= 0 || !glay_unit_from_px((double)width, &pg->vw, &clamped_size) ||
       !glay_unit_from_px((double)height, &pg->vh, &clamped_size)) {
     die("a viewport size is a positive whole number of CSS px", NULL);
+  }
+  if (g_print && (width <= 96 || height <= 96)) {
+    die("a page is larger than its margins of half an inch", NULL);
   }
   pg->fonts.size = sizeof pg->fonts;
   pg->fonts.match = &match_fonts;
@@ -604,7 +630,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     die(case_path, pg->error.message);
   }
   pg->config.environment = &pg->cenv;
-  pg->conditions = rn_conditions(pg->config.registry, &pg->cenv);
+  pg->conditions = g_print ? print_conditions(pg->config.registry, &pg->cenv, width, height) : rn_conditions(pg->config.registry, &pg->cenv);
   pg->config.conditions = pg->conditions;
   if (gmark_cssom_document_new(&pg->config, &pg->doc) != GMARK_CSS_OK ||
       (!g_ro.no_ua && (gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
@@ -614,6 +640,16 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
       gmark_cssom_document_register_html_presentational_hints(pg->doc, NULL, NULL) != GMARK_CSS_OK ||
       gmark_cssom_document_register_mathml_presentational_hints(pg->doc, NULL) != GMARK_CSS_OK) {
     die(case_path, "the CSSOM document or the user-agent sheet");
+  }
+  if (g_print) {
+    static const char margins[] = "@page { margin: 0.5in }";
+    GMARK_CSS_Tree * tree = NULL;
+    if (gmark_css_parse_stylesheet(margins, sizeof margins - 1, NULL, &tree, NULL) != GMARK_CSS_OK ||
+        gmark_css_sheet_compile(tree, pg->registry, NULL, &pg->sheet, NULL) != GMARK_CSS_OK ||
+        gmark_cssom_document_register_sheet(pg->doc, GMARK_CSS_ORIGIN_USER_AGENT, pg->sheet, NULL) != GMARK_CSS_OK) {
+      die(case_path, "the margins of a printed page");
+    }
+    gmark_css_tree_free(tree);
   }
   g_rp_doc = pg->doc;
   if (g_ro.forced) {
@@ -701,6 +737,9 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     pg->env.scrollbar_thin_thickness = glay_unit_from_raw((int64_t)(thin_px * 64), &clamped);
   }
   pg->env.device_pixel_ratio = pg->dpr;
+  if (g_print) {
+    return;
+  }
   {
     GLAY_Result laid = glay_context_layout(pg->context, &pg->env, &pg->result, &pg->error);
     if (laid != GLAY_OK) {
@@ -933,6 +972,7 @@ static void page_close(Page * pg) {
   gmark_cssom_markup_binding_free(pg->binding);
   gmark_cssom_document_release(pg->doc);
   gmark_css_conditions_free(pg->conditions);
+  gmark_css_sheet_free(pg->sheet);
   glay_font_metrics_destroy(pg->metrics);
   wf_close(&g_wf);
   gmark_css_markup_adapter_free(pg->css);

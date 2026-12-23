@@ -83,8 +83,9 @@ static void on_white(GIMG_Raster * raster) {
   }
 }
 
-static void write_pam(const char * path, const GIMG_Raster * raster) {
-  FILE * f = fopen(path, "wb");
+/** Writes the raster to `path`, or after what is in it: the pages of a printed document are pictures one after the other. */
+static void write_pam(const char * path, const GIMG_Raster * raster, bool after) {
+  FILE * f = fopen(path, after ? "ab" : "wb");
   uint32_t w = gimg_raster_width(raster), h = gimg_raster_height(raster);
   if (!f) {
     die(path, strerror(errno));
@@ -154,7 +155,7 @@ static int render_svg(const char * path, int width, int height, double dpr, cons
   page.dpr = dpr;
   if (!status && !(status = page_raster(&page, list, &raster))) {
     on_white(raster);
-    write_pam(out, raster);
+    write_pam(out, raster, false);
   }
   gimg_raster_destroy(raster);
   gshscene_list_destroy(list);
@@ -164,6 +165,76 @@ static int render_svg(const char * path, int width, int height, double dpr, cons
   gvec_diagnostics_destroy(&diagnostics);
   rn_free();
   free(text);
+  return status;
+}
+
+/** Writes what the painter refused. @return EXIT_REFUSED when there is any, or 0. */
+static int refusals(const GLAYPAINT_Report * report) {
+  for (size_t i = 0; i < glaypaint_report_refusal_count(report); i++) {
+    const GLAYPAINT_Refusal * r = glaypaint_report_refusal(report, i);
+    fprintf(stderr, "refused: %s (owner %s)\n", r->property, r->owner);
+  }
+  return glaypaint_report_refusal_count(report) > 0 ? EXIT_REFUSED : 0;
+}
+
+/** Prints the document that page_open() opened with `g_print` set: each of its pages, at its own size. */
+static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store * store, const char * case_path, const char * out) {
+  const GLAY_Unit width = page->vw, height = page->vh;
+  GLAY_Page before;
+  int status = 0;
+  memset(&before, 0, sizeof before);
+  before.size = sizeof before;
+  for (uint32_t number = 1; !status; number++) {
+    GLAY_PageInput in;
+    GLAY_Page made;
+    GLAYPAINT_Error perror;
+    GLAYPAINT_Report * report = NULL;
+    GSHSCENE_List * list = NULL;
+    GIMG_Raster * raster = NULL;
+    GLAY_Result laid;
+    bool last;
+    memset(&in, 0, sizeof in);
+    memset(&made, 0, sizeof made);
+    memset(&perror, 0, sizeof perror);
+    in.size = sizeof in;
+    made.size = sizeof made;
+    in.number = number;
+    in.width = width;
+    in.height = height;
+    in.after = before.next;
+    if (number > 2000) {
+      die(case_path, "more than 2000 pages");
+    }
+    laid = glay_context_layout_page(page->context, &in, &page->env, &made, &page->error);
+    if (laid != GLAY_OK) {
+      layout_failed(case_path, laid, &page->error);
+    }
+    glay_page_release(&before);
+    if (g_layout_refusals) {
+      die(case_path, "layout refused part of a page, which is not the painter's to paint around");
+    }
+    if (made.rotation) {
+      die(case_path, "a page that is turned for display is not drawn yet (7.PT4)");
+    }
+    page->vw = glay_unit_from_css_px(glay_unit_to_css_px(made.width, page->dpr), 1.0, NULL); /* what page_raster() draws */
+    page->vh = glay_unit_from_css_px(glay_unit_to_css_px(made.height, page->dpr), 1.0, NULL);
+    if (glaypaint_paint(painter, page->context, made.result, &page->env, store, &list, &report, &perror) != GLAYPAINT_OK) {
+      die("the painter", perror.message);
+    }
+    if (!(status = refusals(report)) && !(status = page_raster(page, list, &raster))) {
+      on_white(raster);
+      write_pam(out, raster, number > 1);
+    }
+    gimg_raster_destroy(raster);
+    gshscene_list_destroy(list);
+    glaypaint_report_destroy(report);
+    before = made;
+    last = !made.next;
+    if (last) {
+      break;
+    }
+  }
+  glay_page_release(&before);
   return status;
 }
 
@@ -195,10 +266,6 @@ int main(int argc, char ** argv) {
     fprintf(stderr, "usage: render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam [chromium|firefox|none [display-p3|rec2020|none [print]]]\n");
     return 2;
   }
-  if (argc == 11) {
-    fprintf(stderr, "render: layout cannot go on without pages\n");
-    return 2;
-  }
   case_path = argv[3];
   css_px(argv[4]);
   css_px(argv[5]);
@@ -217,6 +284,7 @@ int main(int argc, char ** argv) {
     return status;
   }
   html = read_file(case_path, &html_length);
+  g_print = argc == 11;
   {
     /* page_close() puts the target back to sRGB, so the arguments' is read above it. */
     page_open(&page, html, html_length, case_path, atoi(argv[4]), atoi(argv[5]), dpr, argc >= 9 ? argv[8] : "none", false);
@@ -227,17 +295,16 @@ int main(int argc, char ** argv) {
   if (!(painter = page_painter(&page, NULL, argv[2], NULL))) {
     die("the painter", "it cannot be made");
   }
+  if (g_print) {
+    status = page_print(&page, painter, store, case_path, argv[7]);
+    goto done;
+  }
   memset(&perror, 0, sizeof perror);
   pr = glaypaint_paint(painter, page.context, page.result, &page.env, store, &list, &report, &perror);
   if (pr != GLAYPAINT_OK) {
     die("the painter", perror.message);
   }
-  if (glaypaint_report_refusal_count(report) > 0) {
-    for (size_t i = 0; i < glaypaint_report_refusal_count(report); i++) {
-      const GLAYPAINT_Refusal * r = glaypaint_report_refusal(report, i);
-      fprintf(stderr, "refused: %s (owner %s)\n", r->property, r->owner);
-    }
-    status = EXIT_REFUSED;
+  if ((status = refusals(report))) {
     goto done;
   }
 
@@ -249,7 +316,7 @@ int main(int argc, char ** argv) {
     if (g_wpt_root) {
       on_white(raster);
     }
-    write_pam(argv[7], raster);
+    write_pam(argv[7], raster, false);
   }
 
 done:
