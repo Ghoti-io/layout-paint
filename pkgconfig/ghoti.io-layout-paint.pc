@@ -1,5 +1,5 @@
 Name: Ghoti.io Layout Paint(BRANCH)
-Description: Lowers laid-out fragments to a shape-scene list (a stub: nothing is painted yet)
+Description: Turns a page laid out by Ghoti.io Layout into a list of things to draw
 Version: (VERSION)
 URL: https://github.com/Ghoti-io/layout-paint
 Libs: -L(PC_LIB_DIR) -l(SUITE)-(PROJECT)(BRANCH)

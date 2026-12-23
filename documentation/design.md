@@ -20,8 +20,10 @@ The options hold what the caller owns and the library must not fetch: the conten
 color palette, the highlight ranges, the widget painter, the paint-worklet seam (refused), and the limits.
 
 **Built:** the painter object, its options, its limits (section 10), its report, the gates and the pixel harness (section 11),
-and the first lowering (section 12): the canvas, backgrounds, borders and radii, outlines, `visibility`, clips and the
-chain of scroll, clip and transform nodes. **Not built** is refused by name, with the slice that will build it (the table of
+and the lowering (section 12 on): the canvas, backgrounds, borders and border images, outlines and shadows, images, clips and
+masks, scrolling and transforms in two and three dimensions, groups with opacity, blending and filters, text with its
+decorations, emphasis marks, shadows and highlights, web and color fonts, initial letters, the borders of tables, gap
+decorations and formulas. **Not built** is refused by name, with the slice that will build it (the table of
 section 7), and the strict form fails on it, so the interface cannot be mistaken for a painter that drew nothing correctly.
 
 ## 2. Dependencies

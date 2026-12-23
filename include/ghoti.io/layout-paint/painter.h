@@ -25,11 +25,11 @@
  * a closed ghoti.io shape-scene list in a store the caller owns, and reports what it refused. It opens no window and
  * links no sink.
  *
- * What is lowered so far: the canvas, background colors and layers (images, gradients, repeat, size, position, origin,
- * clip and attachment), borders in every style and border images, border radii, outlines, replaced images with
- * `object-fit` and `object-position`, visibility and the order the paint list gives, through the chain of clips,
- * scroll offsets and two dimensional transforms. A
- * property or feature that is not drawn yet is reported as a refusal, by its ledger name and the slice that draws it.
+ * What is lowered: backgrounds, borders, border images, outlines and shadows; replaced images; clips, masks, scroll
+ * offsets and transforms in two and three dimensions; opacity, blending and filters; text with its decorations, emphasis
+ * marks, shadows and highlights; and the borders of tables, gap decorations and formulas, in the order the paint list
+ * gives. A property or feature that is not drawn yet is reported as a refusal, by its ledger name and the planned step
+ * that draws it (an identifier of the library's own).
  */
 
 #ifndef GHOTI_IO_GLAYPAINT_PAINTER_H
