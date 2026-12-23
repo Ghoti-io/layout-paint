@@ -422,6 +422,16 @@ static void decorations_of_a_split_inline(void) {
   same_pictures("a decoration of a split inline box", kSame, sizeof kSame / sizeof kSame[0]);
 }
 
+/* A wave goes on from one run of the decorated text to the next. */
+static void wave_over_runs(void) {
+#define WAVE(text) "<p style=\"margin:0;font-size:20px;color:transparent\"><span style=\"text-decoration:underline wavy red;text-decoration-skip-ink:none\">" text "</span></p>"
+  static const char * const kSame[][2] = {
+      {WAVE("AAA<b style=\"font-weight:inherit\">AA</b>AAA"), WAVE("AAAAAAAA")},
+  };
+#undef WAVE
+  same_pictures("a wave", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
 /* A decoration's length that adds a share to a length is of the font size, or of the box for `text-decoration-inset`. */
 static void calculated_decorations(void) {
 #define U(style) "<style>p{margin:0;width:60px;font-size:20px}</style><p><span style=\"text-decoration:underline;" style "\">Aaaa</span></p>"
@@ -847,6 +857,7 @@ int main(int argc, char ** argv) {
   decorations_of_a_split_inline();
   outlines_drawn_in();
   calculated_decorations();
+  wave_over_runs();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();

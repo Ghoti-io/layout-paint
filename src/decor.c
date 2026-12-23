@@ -972,7 +972,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
   GLAY_Result gr;
   GSHGEOM_Path * path = NULL;
   GLAYPAINT_Result r;
-  double wave_x0 = 0;
+  double wave_x0 = 0, run_lo = 0, run_hi = 0;
   GLAYINLINE_DecorationLine layout_kind =
       kind == K_UNDER ? GLAYINLINE_DECORATION_UNDERLINE : kind == K_OVER ? GLAYINLINE_DECORATION_OVERLINE : GLAYINLINE_DECORATION_LINE_THROUGH;
   (void)item;
@@ -1118,8 +1118,14 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     }
     free(gaps.a);
     if (lay.segment_count) {
-      double hi_unused;
-      seg_u(fr, g, &lay.segments[0].box, &wave_x0, &hi_unused);
+      seg_u(fr, g, &lay.segments[0].box, &run_lo, &run_hi);
+      wave_x0 = run_lo;
+      for (size_t i = 1; i < lay.segment_count; i++) {
+        double a, z;
+        seg_u(fr, g, &lay.segments[i].box, &a, &z);
+        run_lo = a < run_lo ? a : run_lo;
+        run_hi = z > run_hi ? z : run_hi;
+      }
     }
     glayinline_decoration_layout_free(&lay);
     r = GLAYPAINT_OK;
@@ -1141,6 +1147,12 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
       return r;
     }
     if (d->style == DECOR_WAVY) {
+      double lo = 0, hi = 0;
+      if ((r = decorated_extent(item, line, td, g, fr, &lo, &hi)) != GLAYPAINT_OK) {
+        free(spans);
+        return r;
+      }
+      wave_x0 = hi > lo ? lo : wave_x0; /* one wave along all that the box decorates on the line, whatever runs that is in */
       /* The wave is drawn as a stroke of its center line: the period and the swing grow with the thickness. */
       const bool own = d->spelling || d->grammar;
       const double px = t->h.ratio; /* the user agent's own line is of CSS px: a wave 6 long and 1.4 to a side, 1 thick */
@@ -1164,7 +1176,9 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
         if ((r = glaypaint__text_path_new(t, &wave)) != GLAYPAINT_OK) {
           break;
         }
-        if ((s = add_wave(wave, fr, x0, x1, own ? wave_x0 + period / 4.0 : wave_x0, center, amp, period)) != GSHGEOM_OK) {
+        /* Where the text goes on in another run so does the stroke, which the rectangle below cuts there. */
+        const double past = 2.0 * width, u0 = x0 <= run_lo && run_lo > lo ? x0 - past : x0, u1 = x1 >= run_hi && run_hi < hi ? x1 + past : x1;
+        if ((s = add_wave(wave, fr, u0, u1, own ? wave_x0 + period / 4.0 : wave_x0, center, amp, period)) != GSHGEOM_OK) {
           gshgeom_path_destroy(wave);
           r = from_geom(s);
           break;
