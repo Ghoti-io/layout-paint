@@ -1017,7 +1017,7 @@ void glaypaint__text_synthesis(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Styl
 /* The items of a line                                                                                                */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-/** The count kept for `fragment` and `box`, from 0. It stays where it is until the next one is asked for. */
+/** The count kept for `fragment` and `box` in the copy being drawn, from 0. It stays where it is until the next one is asked for. */
 static GLAYPAINT_Result taken_of(GLAYPAINT_Text * t, const void * fragment, const void * box, size_t ** count) {
   size_t mask, h;
   if (t->taken_count * 2 >= t->taken_cap) {
@@ -1028,7 +1028,7 @@ static GLAYPAINT_Result taken_of(GLAYPAINT_Text * t, const void * fragment, cons
     }
     for (size_t i = 0; i < t->taken_cap; i++) {
       if (t->taken[i].fragment) {
-        size_t k = (size_t)((((uintptr_t)t->taken[i].fragment >> 4) ^ ((uintptr_t)t->taken[i].box >> 5)) * 11400714819323198485ull) & (ncap - 1);
+        size_t k = (size_t)((((uintptr_t)t->taken[i].fragment >> 4) ^ ((uintptr_t)t->taken[i].box >> 5) ^ t->taken[i].copy) * 11400714819323198485ull) & (ncap - 1);
         while (n[k].fragment) {
           k = (k + 1) & (ncap - 1);
         }
@@ -1040,9 +1040,9 @@ static GLAYPAINT_Result taken_of(GLAYPAINT_Text * t, const void * fragment, cons
     t->taken_cap = ncap;
   }
   mask = t->taken_cap - 1;
-  h = (size_t)((((uintptr_t)fragment >> 4) ^ ((uintptr_t)box >> 5)) * 11400714819323198485ull) & mask;
+  h = (size_t)((((uintptr_t)fragment >> 4) ^ ((uintptr_t)box >> 5) ^ t->copy) * 11400714819323198485ull) & mask;
   while (t->taken[h].fragment) {
-    if (t->taken[h].fragment == fragment && t->taken[h].box == box) {
+    if (t->taken[h].fragment == fragment && t->taken[h].box == box && t->taken[h].copy == t->copy) {
       *count = &t->taken[h].count;
       return GLAYPAINT_OK;
     }
@@ -1050,6 +1050,7 @@ static GLAYPAINT_Result taken_of(GLAYPAINT_Text * t, const void * fragment, cons
   }
   t->taken[h].fragment = fragment;
   t->taken[h].box = box;
+  t->taken[h].copy = t->copy;
   t->taken_count++;
   *count = &t->taken[h].count;
   return GLAYPAINT_OK;
@@ -1418,6 +1419,7 @@ void glaypaint__text_mask_begin(GLAYPAINT_Text * t, const GLAY_Box * root) {
   t->walk_taken = t->taken;
   t->walk_taken_cap = t->taken_cap;
   t->walk_taken_count = t->taken_count;
+  t->walk_copy = t->copy;
   t->taken = NULL;
   t->taken_cap = 0;
   t->taken_count = 0;
@@ -1430,6 +1432,7 @@ void glaypaint__text_mask_end(GLAYPAINT_Text * t) {
   t->taken = t->walk_taken;
   t->taken_cap = t->walk_taken_cap;
   t->taken_count = t->walk_taken_count;
+  t->copy = t->walk_copy;
   t->walk_taken = NULL;
   t->mask_on = false;
   t->mask_root = NULL;
@@ -1438,6 +1441,7 @@ void glaypaint__text_mask_end(GLAYPAINT_Text * t) {
 GLAYPAINT_Result glaypaint__text_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
   GLAY_LineText line;
   GLAY_TextAnnotation a;
+  t->copy = item->copy;
   if (!item->fragment || !glay_fragment_line_text(item->fragment, &line) || !glay_text_annotation(item->fragment, item->annotation, &a)) {
     return GLAYPAINT_ERR_INTERNAL;
   }
@@ -1557,6 +1561,7 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
 GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
   GLAY_LineText line;
   const double x = glay_unit_to_px(item->rect.x), y = glay_unit_to_px(item->rect.y);
+  t->copy = item->copy;
   if (!item->fragment || !item->box || !glay_text_letter(item->fragment, NULL, NULL, NULL) || !glay_fragment_line_text(item->fragment, &line) ||
       (t->mask_on && !glaypaint__text_in_mask(t, item->box))) {
     return GLAYPAINT_OK;
@@ -1606,6 +1611,7 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   GLAYPAINT_Result r;
   size_t *taken, want = 0, seen = 0, copy = 0;
   bool found = false;
+  t->copy = item->copy;
   if (!item->fragment || !glay_fragment_line_text(item->fragment, &line)) {
     return t->h.refuse(t->h.user, "text", "5.3.1");
   }

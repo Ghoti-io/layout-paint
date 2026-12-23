@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-header-repeated</title>
+<meta name="spec" content="css-tables-3 §repeated-headers">
+<meta name="assert" content="A header and a footer that the next column shows over again are whole there: their text, its decoration, an inline box, an inline-block, a picture and a list marker, and each cell with all its borders and its own gradient.">
+<meta name="oracle" content="chromium the one pinned browser that repeats a header or a footer in columns">
+<meta name="pixel-viewport" content="800 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/16px Ahem; color: #335; }
+.c { position: absolute; top: 10px; height: 200px; width: 380px; columns: 2; column-gap: 20px; column-fill: auto; }
+table { width: 180px; border-spacing: 2px; table-layout: fixed; }
+col:nth-child(1) { width: 48px; }
+col:nth-child(2) { width: 30px; }
+col:nth-child(3) { width: 38px; }
+col:nth-child(4) { width: 54px; }
+thead, tfoot, tr { break-inside: avoid; }
+td, th { padding: 2px; border: 2px solid #36c; font-weight: 400; text-align: left; }
+tbody td { height: 40px; background: #eee; }
+thead { background: #fd8; }
+.i { background: #c33; color: #fff; padding: 0 4px; border: 1px solid #000; }
+.u { text-decoration: underline 2px #a3c; text-underline-offset: 3px; }
+.k { display: inline-block; background: #8cf; padding: 0 3px; border: 1px solid #048; }
+.l { display: list-item; list-style: decimal inside; }
+.g { background: linear-gradient(to right, #fff 50%, #48f 50%); }
+img { width: 12px; height: 12px; }
+</style>
+<div class=c style="left:10px"><table><col><col><col><col><thead><tr><th class=g><span class=i>x</span> x</th><th><span class=u>xx</span></th><th><img src="/images/nine-12x12.png"><span class=k>x</span></th><th><span class=l>x</span></th></tr></thead><tbody><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr></tbody></table></div>
+<div class=c style="left:410px"><table><col><col><col><col><tbody><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr></tbody><tfoot><tr><td class=g><span class=i>x</span> x</td><td><span class=u>xx</span></td><td><img src="/images/nine-12x12.png"><span class=k>x</span></td><td><span class=l>x</span></td></tr></tfoot></table></div>

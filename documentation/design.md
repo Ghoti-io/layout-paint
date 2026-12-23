@@ -331,6 +331,10 @@ reorders: stacking is layout's, tested there.
   the corners at it are square) or `clone` (each piece is a whole box). Under `slice` the background's positioning area is the
   unbroken box: its border box is this piece's, moved back by the inline extents of the pieces before it and as long as
   all of them together, and its clip is the piece's own.
+* **What is shown over again.** A table header or footer that a later column or page repeats is the same fragments in another place,
+  so the paint list has items of one box and one line for each place, and `GLAY_PaintItem::copy` says which. Items of another copy
+  are not more pieces of a box that was cut, nor more runs of a line: each copy is drawn whole. A `clip-path`, a `mask` or a filter on
+  a box in several copies would have to be made for each, and is refused (7.PT3).
 * **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
   `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment. A fragment with none
   recorded is of a box padding does not apply to (a table's row or column), and its padding is zero whatever its style says.

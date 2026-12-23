@@ -136,8 +136,9 @@ typedef struct Outline {
 } Outline;
 
 typedef struct Piece {
-  const GLAY_Box * box; ///< Hash key; NULL for a free slot.
-  size_t count;         ///< Its DECORATIONS items in the list.
+  const GLAY_Box * box; ///< Hash key with `copy`; NULL for a free slot.
+  size_t copy;          ///< GLAY_PaintItem::copy: what is shown over again in a repeated table header is no more pieces of one box.
+  size_t count;         ///< Its DECORATIONS items in that copy.
   size_t seen;          ///< How many the walk has passed.
   double total;         ///< The inline extents of all its pieces, in device pixels: the unbroken box's inline size.
   double offset;        ///< The inline extents of the pieces the walk has passed.
@@ -231,6 +232,7 @@ typedef struct Ctx {
   GLAYPAINT_Partial partial_data;    ///< What `partial` points at, released when the next box is drawn.
   const GLAYPAINT_Partial * partial; ///< The stretches of each border side that are drawn (border-limit, border-clip); NULL when the whole border is.
   size_t piece_cap;
+  bool copies;              ///< Something in the list is shown over again (GLAY_PaintItem::copy).
   size_t * item_next;       ///< Per DECORATIONS item, the next one of its box, plus 1; 0 for the last.
 
   /* The canvas. */
@@ -2213,21 +2215,42 @@ static bool is_visible(Ctx * c, const GMARK_CSS_Computed_Style * style) {
 }
 
 /** The boxes with more than one DECORATIONS item (an inline box broken over lines): how many, and how many the walk has passed. */
-static Piece * piece_find(Ctx * c, const GLAY_Box * box, bool insert) {
-  size_t mask = c->piece_cap - 1, h = (size_t)(((uintptr_t)box >> 4) * 11400714819323198485ull) & mask;
+static Piece * piece_find(Ctx * c, const GLAY_Box * box, size_t copy, bool insert) {
+  size_t mask = c->piece_cap - 1, h = (size_t)((((uintptr_t)box >> 4) ^ copy) * 11400714819323198485ull) & mask;
   for (size_t n = 0; n < c->piece_cap; n++, h = (h + 1) & mask) {
-    if (c->pieces[h].box == box) {
+    if (c->pieces[h].box == box && c->pieces[h].copy == copy) {
       return &c->pieces[h];
     }
     if (!c->pieces[h].box) {
       if (insert) {
         c->pieces[h].box = box;
+        c->pieces[h].copy = copy;
         return &c->pieces[h];
       }
       return NULL;
     }
   }
   return NULL;
+}
+
+/** The pieces of `box`, which is round something of the copy `copy`: those of that copy, or of the one place where the box is outside it. */
+static const Piece * piece_round(Ctx * c, const GLAY_Box * box, size_t copy) {
+  const Piece * p = piece_find(c, box, copy, false);
+  return p || !copy ? p : piece_find(c, box, 0, false);
+}
+
+/**
+ * Whether what `it` begins, a clip, a mask or a filter of its box, would have to be made for each of several places: the box, or something
+ * in it, is in a table header or footer that is repeated, and the box itself in more than one of its copies.
+ */
+static bool in_copies(const Ctx * c, const GLAY_PaintItem * it) {
+  for (size_t i = 0; c->copies && i < glay_paint_list_count(c->plist); i++) {
+    const GLAY_PaintItem * k = glay_paint_list_item(c->plist, i);
+    if (k->box == it->box && k->copy != it->copy) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** The inline extent of the piece of a box that `it` is, in device pixels, snapped by its edges like the border box. */
@@ -2261,11 +2284,12 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
   }
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    c->copies = c->copies || it->copy;
     if (it->kind == GLAY_PAINT_TABLE_BORDERS && it->box) {
-      (void)piece_find(c, it->box, true);
+      (void)piece_find(c, it->box, 0, true); /* (whether they are drawn is asked of the box alone) */
     }
     if (it->kind == GLAY_PAINT_DECORATIONS && it->box) {
-      Piece * p = piece_find(c, it->box, true);
+      Piece * p = piece_find(c, it->box, it->copy, true);
       if (!p) {
         return GLAYPAINT_ERR_INTERNAL;
       }
@@ -2404,7 +2428,7 @@ static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
 
 /** The border box of the unbroken box of which `piece` is one: moved back by the pieces before it, and as long as all of them. */
 static void piece_whole(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, const Rect * piece, Rect * whole) {
-  Piece * found = piece_find(c, it->box, false);
+  Piece * found = piece_find(c, it->box, it->copy, false);
   bool forward = true;
   GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
   GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false);
@@ -2825,7 +2849,7 @@ static bool hides_empty(const Ctx * c, const GMARK_CSS_Computed_Style * style) {
 static bool over_borders(Ctx * c, const GLAY_Box * box) {
   /* A cell's row, its row group and the grid. */
   for (int up = 0; box && up < 4; up++, box = glay_box_parent(box)) {
-    const Piece * piece = piece_find(c, box, false);
+    const Piece * piece = piece_find(c, box, 0, false);
     if (piece && piece->bordered) {
       return true;
     }
@@ -2984,7 +3008,7 @@ static GLAYPAINT_Result draw_table_borders(Ctx * c, const GLAY_PaintItem * it) {
   if (!t || !style) {
     return GLAYPAINT_ERR_INTERNAL;
   }
-  Piece * piece = piece_find(c, it->box, false);
+  Piece * piece = piece_find(c, it->box, 0, false);
   if (piece) {
     piece->bordered = true;
   }
@@ -3209,7 +3233,7 @@ static GLAYPAINT_Result draw_boundary(Ctx * c, const GLAY_PaintItem * it, const 
   while (parent && !glay_box_node(parent)) {
     parent = glay_box_parent(parent); /* a box of no element */
   }
-  if (!parent || !(piece = piece_find(c, parent, false)) || !piece->first || !(own.r.w > 0) || !(own.r.h > 0)) {
+  if (!parent || !(piece = piece_round(c, parent, it->copy)) || !piece->first || !(own.r.w > 0) || !(own.r.h > 0)) {
     return GLAYPAINT_OK;
   }
   if ((r = chain_shifted(c, it->node, from)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
@@ -3294,7 +3318,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   if (!box || !style || glay_box_force_hidden(box)) {
     return GLAYPAINT_OK;
   }
-  piece = piece_find(c, box, false);
+  piece = piece_find(c, box, it->copy, false);
   if (piece && piece->divided) {
     /* Each piece has its inline sides, and none is a stretch of a line. */
     if ((!it->fragment || glay_fragment_part(it->fragment) != GLAY_FRAGMENT_REPEATED) && cut_shows(c, it, style)) {
@@ -4724,7 +4748,7 @@ static Rect device_border_box(const GLAY_PaintItem * it) {
  */
 static Rect device_bounding_box(Ctx * c, const GLAY_PaintItem * it) {
   Rect b = device_border_box(it);
-  const Piece * pieces = it->box ? piece_find(c, it->box, false) : NULL;
+  const Piece * pieces = it->box ? piece_find(c, it->box, it->copy, false) : NULL;
   double x1, y1;
   if (!pieces || pieces->count < 2) {
     return b;
@@ -4733,7 +4757,7 @@ static Rect device_bounding_box(Ctx * c, const GLAY_PaintItem * it) {
   y1 = b.y + b.h;
   for (size_t i = 0; i < glay_paint_list_count(c->plist); i++) {
     const GLAY_PaintItem * k = glay_paint_list_item(c->plist, i);
-    if (k->kind == GLAY_PAINT_DECORATIONS && k->box == it->box) {
+    if (k->kind == GLAY_PAINT_DECORATIONS && k->box == it->box && k->copy == it->copy) {
       const Rect p = device_border_box(k);
       x1 = dmax(x1, p.x + p.w);
       y1 = dmax(y1, p.y + p.h);
@@ -4789,6 +4813,9 @@ static GLAYPAINT_Result clip_frame_begin(Ctx * c, const GLAY_PaintItem * it) {
     unsigned pushed = 0;
     if ((kinds[k] && it->kind != GLAY_PAINT_CONTEXT_BEGIN) || !glaypaint__clip_path_active(c->painter, style, kinds[k])) {
       continue;
+    }
+    if (in_copies(c, it)) {
+      return refuse(c, kinds[k] ? "clip" : "clip-path", "7.PT3");
     }
     if ((r = clips_close(c)) != GLAYPAINT_OK || (r = box_surface(c, it, style, &surface, &geometry)) != GLAYPAINT_OK ||
         (r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__clip_path_push(&surface, &geometry, kinds[k], &pushed)) != GLAYPAINT_OK) {
@@ -4855,6 +4882,9 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   }
   if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {
     return r;
+  }
+  if ((e.backdrop || e.filtered || e.masked) && in_copies(c, it)) {
+    return refuse(c, e.masked ? "mask" : e.filtered ? "filter" : "backdrop-filter", "7.PT3");
   }
   if (e.backdrop && (r = backdrop_draw(c, it, style, e.opacity)) != GLAYPAINT_OK) {
     return r;
@@ -5025,11 +5055,11 @@ static GLAYPAINT_Result text_surface(void * user, size_t node, GLAYPAINT_Surface
 }
 
 /** The fragments of a box as the paint list has them, joined: what `content-box`, `padding-box` and `border-box` name for text. */
-static bool text_box_rects(void * user, const GLAY_Box * box, const void * line, GLAYPAINT_BoxRects * out) {
+static bool text_box_rects(void * user, const GLAY_Box * box, const void * line, size_t copy, GLAYPAINT_BoxRects * out) {
   Ctx * c = user;
   const size_t n = glay_paint_list_count(c->plist);
   const GMARK_CSS_Computed_Style * own = (const GMARK_CSS_Computed_Style *)glay_box_style(box);
-  const Piece * pieces = piece_find(c, box, false);
+  const Piece * pieces = piece_round(c, box, copy);
   GMARK_CSS_Flow flow = own ? gmark_css_computed_flow(own) : (GMARK_CSS_Flow){0};
   const GMARK_CSS_Side start = own ? gmark_css_flow_inline_side(&flow, false) : GMARK_CSS_SIDE_LEFT;
   const bool across = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT; /* lines are rows */
@@ -5039,7 +5069,7 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
     /* `clone`: the fragment on this line, which is the one whose rows the line's text stands in. */
     for (size_t i = 0; i < n; i++) {
       const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
-      if (it->kind == GLAY_PAINT_TEXT && (const void *)it->fragment == line) {
+      if (it->kind == GLAY_PAINT_TEXT && (const void *)it->fragment == line && it->copy == copy) {
         mid = across ? (unit_px(it->rect.y) + unit_px(it->rect.height) / 2)
                      : (unit_px(it->rect.x) + unit_px(it->rect.width) / 2);
         break;
@@ -5050,7 +5080,7 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
     const GMARK_CSS_Computed_Style * style;
     double r[4];
-    if (it->kind != GLAY_PAINT_DECORATIONS || it->box != box) {
+    if (it->kind != GLAY_PAINT_DECORATIONS || it->box != box || (pieces && it->copy != pieces->copy)) {
       continue;
     }
     r[0] = glaypaint__snap(unit_px(it->rect.x));
@@ -5110,18 +5140,23 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
 }
 
 /** Run the text of `box` through the text lowering with nothing drawn (`fill-box` and `stroke-box`). */
-static GLAYPAINT_Result text_measure(void * user, const GLAY_Box * box, const void * line, bool stroke, bool sliced) {
+static GLAYPAINT_Result text_measure(void * user, const GLAY_Box * box, const void * line, size_t copy, bool stroke, bool sliced) {
   Ctx * c = user;
+  const Piece * pieces = piece_round(c, box, copy);
   const size_t n = glay_paint_list_count(c->plist);
   GLAYPAINT_Result r = GLAYPAINT_OK;
   glaypaint__text_measure_begin(c->text, box, line, stroke);
   for (size_t i = 0; i < n && r == GLAYPAINT_OK; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
     if (it->kind == GLAY_PAINT_TEXT && it->box && glaypaint__text_in_mask(c->text, it->box)) {
+      const Piece * of = piece_round(c, box, it->copy);
+      if (pieces && of && of != pieces) {
+        continue; /* the same box in another copy of a repeated header */
+      }
       if (sliced) {
         /* Where this line's fragment begins in the unbroken box: what the line covers is kept in that box's coordinates. */
         GLAYPAINT_BoxRects piece;
-        if (!text_box_rects(c, box, it->fragment, &piece)) {
+        if (!text_box_rects(c, box, it->fragment, it->copy, &piece)) {
           continue;
         }
         glaypaint__text_measure_shift(c->text, -piece.whole[0], -piece.whole[1]);

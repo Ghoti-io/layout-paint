@@ -1355,6 +1355,11 @@ table-collapsed-styles	d95d3dd101bee5dc	b25bef1b50ffefe6
 table-collapsed-tracks	c1bafe0f443910af	b20350dc833e28a5
 table-collapsed-units	52654ac116145fbc	33bb4cb039767605
 table-empty-cells	6eb38fc5356634a3	33b4f236b2d8aab5
+table-header-repeated	c7be8472d7ce40d6	4a9a4925cf5fb745
+table-header-repeated-dpr15	834239e9f5217b35	df8a23d7b878db45
+table-header-repeated-effects	0bcc8a69f19292b9	42058717d1abfd25
+table-header-repeated-inline	286dc734226e4ddf	863c880917aeee85
+table-header-repeated-inline-ref	f5c54f2853f6b3eb	863c880917aeee85
 table-parts	891b3aa7f829e62d	0aa9aa9795fdc835
 table-parts-columns	ffdb8c5ad2881496	3d840e4b8347a525
 table-parts-first	788d10b65dbbfb97	4fc0aeb5f162eeb5

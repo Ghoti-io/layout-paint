@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-header-repeated-inline-ref</title>
+<meta name="spec" content="css-tables-3 §repeated-headers">
+<meta name="assert" content="An inline box of a header or a footer that the next column shows over again is whole in each place: css-break-3 (box-decoration-break) has a box drawn as if there were no breaks and then sliced by them, and no break is in this one. Chromium draws half of its background in each. (the reference: a table for each column)">
+<meta name="pixel-viewport" content="800 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/16px Ahem; color: #335; }
+.c { position: absolute; top: 10px; height: 200px; width: 380px; }
+.m { columns: 2; column-gap: 20px; column-fill: auto; }
+table { width: 180px; border-spacing: 0; table-layout: fixed; }
+.c > table + table { position: absolute; left: 200px; top: 0; }
+thead, tfoot, tr { break-inside: avoid; }
+td, th { box-sizing: border-box; height: 40px; padding: 2px 4px; background: #eee; font-weight: 400; text-align: left; }
+.h > * { height: 30px; background: #fff; }
+.i { background: linear-gradient(to right, #c33 50%, #3a5 50%); color: #fff; padding: 0 10px; box-shadow: 2px 2px 0 #888; }
+.p { background: linear-gradient(to right, #c00 50%, #00c 50%); background-clip: text; color: transparent; }
+</style>
+<div class=c style="left:10px"><table><thead><tr class=h><th><span class=i>xx</span></th><th><span class=p>xxxx</span></th></tr></thead><tbody><tr><td>x<td>x</tr><tr><td>x<td>x</tr><tr><td>x<td>x</tr><tr><td>x<td>x</tr></tbody></table><table><thead><tr class=h><th><span class=i>xx</span></th><th><span class=p>xxxx</span></th></tr></thead><tbody><tr><td>x<td>x</tr><tr><td>x<td>x</tr><tr><td>x<td>x</tr><tr><td>x<td>x</tr></tbody></table></div>
+<div class=c style="left:410px"><table><tbody><tr><td>x<td>x</tr><tr><td>x<td>x</tr><tr><td>x<td>x</tr><tr><td>x<td>x</tr></tbody><tfoot><tr class=h><td><span class=i>xx</span></td><td><span class=p>xxxx</span></td></tr></tfoot></table><table><tbody><tr><td>x<td>x</tr><tr><td>x<td>x</tr><tr><td>x<td>x</tr><tr><td>x<td>x</tr></tbody><tfoot><tr class=h><td><span class=i>xx</span></td><td><span class=p>xxxx</span></td></tr></tfoot></table></div>

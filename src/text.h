@@ -69,10 +69,10 @@ typedef struct GLAYPAINT_TextHost {
   double viewport_w, viewport_h; ///< The viewport in device px.
   /** What the image files draw with, at chain node `node`. */
   GLAYPAINT_Result (*surface)(void * user, size_t node, struct GLAYPAINT_Surface * out);
-  /** The fragments of `box` (those of line `line` only, when not NULL); false when it has none. */
-  bool (*box_rects)(void * user, const GLAY_Box * box, const void * line, GLAYPAINT_BoxRects * out);
+  /** The fragments of `box` in the copy `copy` (GLAY_PaintItem::copy) (those of line `line` only, when not NULL); false when it has none. */
+  bool (*box_rects)(void * user, const GLAY_Box * box, const void * line, size_t copy, GLAYPAINT_BoxRects * out);
   /** Measure the text of `box` and its in-flow and floated descendants (glaypaint__text_measure_begin()). */
-  GLAYPAINT_Result (*measure)(void * user, const GLAY_Box * box, const void * line, bool stroke, bool sliced);
+  GLAYPAINT_Result (*measure)(void * user, const GLAY_Box * box, const void * line, size_t copy, bool stroke, bool sliced);
 } GLAYPAINT_TextHost;
 
 /** The text lowering's state for one paint. */

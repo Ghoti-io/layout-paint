@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-header-repeated-effects</title>
+<meta name="spec" content="css-tables-3 §repeated-headers">
+<meta name="assert" content="In a header and a footer that the next column shows over again, a transform, a translucent group, a shadow, a sticky box, a background clipped to the text and ruby are each about the place they are in.">
+<meta name="oracle" content="chromium the one pinned browser that repeats a header or a footer in columns">
+<meta name="pixel-viewport" content="800 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+body { margin: 0; font: 10px/16px Ahem; color: #335; }
+.c { position: absolute; top: 10px; height: 200px; width: 380px; columns: 2; column-gap: 20px; column-fill: auto; }
+table { width: 180px; border-spacing: 2px; table-layout: fixed; }
+col:nth-child(1) { width: 48px; }
+col:nth-child(2) { width: 30px; }
+col:nth-child(3) { width: 38px; }
+col:nth-child(4) { width: 54px; }
+thead, tfoot, tr { break-inside: avoid; }
+td, th { padding: 2px; border: 2px solid #36c; font-weight: 400; text-align: left; }
+tbody td { height: 40px; background: #eee; }
+thead { background: #fd8; }
+.t { display: inline-block; background: #c33; color: #fff; padding: 0 3px; transform: rotate(90deg); }
+.w { background: #fff; }
+.o { display: inline-block; background: rgb(50 170 85); width: 12px; height: 12px; opacity: .4; }
+.r { box-shadow: 2px 2px 0 #888; background: #8cf; }
+.s { position: sticky; top: 0; background: #cfc; }
+.p { background: #c00; background-clip: text; color: transparent; }
+rt { font-size: 5px; }
+</style>
+<div class=c style="left:10px"><table><col><col><col><col><thead><tr><th class=r><span class=t>x</span></th><th class=w><span class=o></span></th><th class=s>x</th><th><span class=p>x</span> <ruby>x<rt>xx</rt></ruby></th></tr></thead><tbody><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr></tbody></table></div>
+<div class=c style="left:410px"><table><col><col><col><col><tbody><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr><tr><td>x<td>x<td>x<td>x</tr></tbody><tfoot><tr><td class=r><span class=t>x</span></td><td class=w><span class=o></span></td><td class=s>x</td><td><span class=p>x</span> <ruby>x<rt>xx</rt></ruby></td></tr></tfoot></table></div>

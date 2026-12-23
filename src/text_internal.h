@@ -76,6 +76,7 @@ typedef struct TextFace {
 typedef struct TextTaken {
   const void * fragment;
   const void * box;
+  size_t copy; ///< GLAY_PaintItem::copy: a line of a repeated table header is drawn in each of its places.
   size_t count;
 } TextTaken;
 
@@ -99,6 +100,7 @@ struct GLAYPAINT_Text {
   size_t face_count, face_cap;
   TextTaken * taken;
   size_t taken_cap, taken_count;
+  size_t copy, walk_copy; ///< GLAY_PaintItem::copy of the item being drawn; the walk's, kept as `walk_taken` is.
   /** A text shadow is being drawn: the run's shapes (and its decorations') are in this color, moved by this offset in the run's own space (device px). */
   bool shadow_on;
   double shadow_rgba[4];
