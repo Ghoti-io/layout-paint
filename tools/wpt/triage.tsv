@@ -95,6 +95,8 @@ css/css-grid/subgrid/grid-gap-007.html	vertical-text-fraction	72 pixels, one col
 css/css-grid/subgrid/subgrid-item-with-margin-left-auto.html	wpt-wrong	the green squares are the same; the page's sentence ends before the reference's "and no red"
 css/css-align/baseline-rules/grid-item-input-type-number.html	caller-replaced	a form control, which the caller sizes and draws
 css/css-align/baseline-rules/grid-item-input-type-text.html	caller-replaced	a form control, which the caller sizes and draws
+css/css-ruby/block-ruby-001.html	browsers-split	its reference keeps eight ideographs, each a base, on one line of a box 2.5em wide, as Firefox does; css-ruby-1 #break-between lets a line break between two adjacent bases "exactly as if the ruby bases were adjacent inline boxes", whose container wraps, as layout and Chromium do; the block rubies above are identical, the one that two columns divide too
+css/css-ruby/break-within-bases/basic.html	browsers-split	wants a line broken within a base whose annotation has no `white-space` of its own, as in Chromium, whose sheet gives rt none; css-ruby-1 #break-within allows it only where the white-space "of the ruby base and all its parallel annotations" does, and the sheet of its Appendix A.1, which Firefox and this harness have, says nowrap for rt
 css/css-sizing/range-percent-intrinsic-size-1.html	caller-replaced	a form control, which the caller sizes and draws
 css/css-sizing/range-percent-intrinsic-size-2.html	caller-replaced	a form control, which the caller sizes and draws
 css/css-sizing/range-percent-intrinsic-size-2a.html	caller-replaced	a form control, which the caller sizes and draws
