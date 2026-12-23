@@ -297,9 +297,7 @@ css/CSS2/text/letter-spacing-applies-to-003.xht	fail	unsorted
 css/CSS2/text/text-decoration-va-length-001.xht	fail	unsorted
 css/CSS2/text/text-decoration-va-length-002.xht	fail	unsorted
 css/CSS2/text/text-indent-014.xht	fail	unsorted
-css/CSS2/text/white-space-007.xht	fail	unsorted
 css/CSS2/text/white-space-collapsing-bidi-001.xht	fail	unsorted
-css/CSS2/text/white-space-collapsing-breaks-001.xht	fail	unsorted
 css/CSS2/text/white-space-mixed-001.xht	fail	unsorted
 css/CSS2/text/white-space-pre-001.xht	fail	unsorted
 css/CSS2/text/word-spacing-applies-to-003.xht	fail	unsorted
@@ -398,7 +396,6 @@ css/css-break/flexbox/multi-line-row-flex-fragmentation-046.html	fail	a flex con
 css/css-break/flexbox/multi-line-row-flex-fragmentation-066.html	fail	a flex container that columns divide
 css/css-break/flexbox/multi-line-row-flex-fragmentation-067.html	fail	a flex container that columns divide
 css/css-break/flexbox/multi-line-row-flex-fragmentation-083d.html	fail	a flex container that columns divide
-css/css-break/flexbox/single-line-column-flex-fragmentation-002.html	fail	a flex container that columns divide
 css/css-break/flexbox/single-line-row-flex-fragmentation-021.html	fail	a flex container that columns divide
 css/css-break/flexbox/single-line-row-flex-fragmentation-026.html	fail	a flex container that columns divide
 css/css-break/ruby-000.html	fail	ruby over a box at the top of its line
@@ -1077,7 +1074,6 @@ css/css-overflow/text-overflow-string-in-textarea-field-sizing-content.html	fail
 css/css-overflow/text-overflow-string-in-textarea-multiline.html	fail	harness: form controls
 css/css-position/position-absolute-iframe-print-001.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
-css/css-position/position-absolute-in-inline-003.html	fail	unsorted
 css/css-position/position-absolute-in-inline-004.html	fail	unsorted
 css/css-position/position-absolute-in-inline-005.html	fail	unsorted
 css/css-position/position-absolute-in-inline-006.html	fail	unsorted
@@ -1368,8 +1364,6 @@ css/css-text/overflow-wrap/overflow-wrap-min-content-size-009.html	fail	unsorted
 css/css-text/overflow-wrap/overflow-wrap-normal-keep-all-001.html	fail	line breaking
 css/css-text/shaping/shaping-arabic-diacritics-002.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-text/tab-size/tab-size-block-ancestor.html	fail	unsorted
-css/css-text/tab-size/tab-size-integer-003.html	fail	unsorted
-css/css-text/tab-size/tab-size-percent-001.html	fail	unsorted
 css/css-text/tab-size/tab-size-spacing-001.html	fail	unsorted
 css/css-text/text-align/text-align-justify-bidi-control.html	fail	unsorted
 css/css-text/text-align/text-align-justify-tabs-001.html	fail	unsorted
@@ -1415,15 +1409,10 @@ css/css-text/white-space/break-spaces-tab-005.html	fail	unsorted
 css/css-text/white-space/break-spaces-tab-006.html	fail	unsorted
 css/css-text/white-space/control-chars-00D.html	fail	unsorted
 css/css-text/white-space/hanging-whitespace-003.tentative.html	fail	unsorted
-css/css-text/white-space/line-edge-white-space-collapse-001.html	fail	unsorted
 css/css-text/white-space/pre-wrap-tab-004.html	fail	unsorted
 css/css-text/white-space/pre-wrap-tab-005.html	fail	unsorted
 css/css-text/white-space/pre-wrap-tab-006.html	fail	unsorted
 css/css-text/white-space/tab-position-with-text-align.html	fail	unsorted
-css/css-text/white-space/tab-stop-threshold-002.html	fail	unsorted
-css/css-text/white-space/tab-stop-threshold-004.html	fail	unsorted
-css/css-text/white-space/tab-stop-threshold-006.html	fail	unsorted
-css/css-text/white-space/tab-stop-threshold-007.html	fail	unsorted
 css/css-text/white-space/text-wrap-balance-float-003.html	fail	unsorted
 css/css-text/white-space/text-wrap-balance-float-004.html	fail	unsorted
 css/css-text/white-space/text-wrap-balance-float-005.html	fail	unsorted
@@ -1450,7 +1439,6 @@ css/css-text/white-space/white-space-pre-wrap-justify-004.html	fail	unsorted
 css/css-text/white-space/white-space-trim-discard-inner-block.html	fail	unsorted
 css/css-text/white-space/white-space-trim-inline-block.html	fail	white space
 css/css-text/white-space/white-space-vs-joiners-002.html	fail	unsorted
-css/css-text/white-space/white-space-wrap-after-nowrap-001.html	fail	white space
 css/css-text/word-break/auto-phrase/word-break-auto-phrase-001.html	fail	line breaking
 css/css-text/word-break/auto-phrase/word-break-auto-phrase-003.html	fail	unsorted
 css/css-text/word-break/auto-phrase/word-break-auto-phrase-004.html	fail	unsorted
