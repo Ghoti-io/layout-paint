@@ -396,6 +396,7 @@ css/css-break/flexbox/multi-line-row-flex-fragmentation-046.html	fail	a flex con
 css/css-break/flexbox/multi-line-row-flex-fragmentation-066.html	fail	a flex container that columns divide
 css/css-break/flexbox/multi-line-row-flex-fragmentation-067.html	fail	a flex container that columns divide
 css/css-break/flexbox/multi-line-row-flex-fragmentation-083d.html	fail	a flex container that columns divide
+css/css-break/flexbox/single-line-column-flex-fragmentation-054.html	fail	a flex container that columns divide
 css/css-break/flexbox/single-line-row-flex-fragmentation-021.html	fail	a flex container that columns divide
 css/css-break/flexbox/single-line-row-flex-fragmentation-026.html	fail	a flex container that columns divide
 css/css-break/ruby-000.html	fail	ruby over a box at the top of its line
@@ -977,6 +978,7 @@ css/css-masking/mask-image/mask-composite-2d.html	fail	svg in the page
 css/css-masking/mask-image/mask-image-3i.html	fail	svg in the page
 css/css-masking/mask-image/mask-image-6.html	fail	unsorted
 css/css-masking/mask-image/mask-image-cross-site-iframe-offset.sub.html	fail	harness: a page or an image in a frame or object
+css/css-masking/mask-image/mask-image-ib-split.html	fail	a mask on an inline box with a block inside
 css/css-masking/mask-image/mask-image-inline-sliced-1.html	fail	unsorted
 css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
 css/css-multicol/baseline-000.html	fail	text at a fraction of a pixel
@@ -1033,6 +1035,8 @@ css/css-overflow/scroll-markers/column-scroll-marker-001.html	fail	scroll marker
 css/css-overflow/scroll-markers/column-scroll-marker-004.html	fail	scroll markers
 css/css-overflow/scroll-markers/column-scroll-marker-006.html	fail	scroll markers
 css/css-overflow/scroll-markers/column-scroll-marker-008.html	fail	scroll markers
+css/css-overflow/scroll-markers/column-scroll-marker-counters.html	fail	scroll markers
+css/css-overflow/scroll-markers/column-scroll-marker-reattach-target-current.html	fail	scroll markers
 css/css-overflow/scroll-markers/root-scroll-marker.html	fail	scroll markers
 css/css-overflow/scroll-markers/scroll-buttons-001.html	fail	scroll markers
 css/css-overflow/scroll-markers/scroll-buttons-003.html	fail	scroll markers
@@ -1123,6 +1127,7 @@ css/css-pseudo/slider/slider-track-001.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-002.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-003.html	fail	harness: form controls
 css/css-pseudo/spelling-error-001.html	fail	unsorted
+css/css-ruby/break-within-bases/basic.html	fail	ruby
 css/css-ruby/break-within-bases/no-break-opportunity-at-end.html	fail	ruby
 css/css-ruby/break-within-bases/nowrap.html	fail	ruby
 css/css-ruby/collapse-trailing-whitespace.html	fail	ruby
