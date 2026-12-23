@@ -25,6 +25,7 @@ one that is there and no longer fails has to come out. A test that cannot be run
     wpt.py --render PROGRAM --fonts DIR [--root third_party/wpt] [--out FILE] [--jobs N] [PATH...]
     wpt.py --prune RESULTS
     wpt.py --record RESULTS [--lost TEST]...
+    wpt.py --crashtests --render PROGRAM --fonts DIR [--root third_party/wpt] [--jobs N] PATH...
     wpt.py --selftest
 
 A print reftest (`-print` before the first dot of the name, as in `-print.tentative.html`, or under a directory `print`) and
@@ -51,6 +52,10 @@ refused and fails, and `now passes` of one that is in a list and passes. It goes
 --prune takes out the entries that ended otherwise in RESULTS. --record writes both lists from RESULTS and says what it adds: a test that
 was refused and fails goes to open.tsv as `unsorted`. A lost test it does not write; it names it and ends in an error, unless --lost
 names the test, or a directory of it, which is for a loss that is accepted and for the new tests of a COMMIT or of DIRS.
+
+--crashtests renders the crash tests of the paths instead (a page under a directory `crashtests`, or named `-crash`), as they are before
+any script runs. They have no picture to compare: what fails the run is a page that crashes, does not end, or ends in an error that is no
+refusal. The pages that are refused are named with what is refused.
 """
 import argparse
 import collections
@@ -362,6 +367,35 @@ def rule(args, results, table, paths, known=None, refused=None):
     return out, wrong
 
 
+def is_crash_test(path):
+    return "crashtests" in path.split("/")[:-1] or os.path.basename(path).split(".")[0].endswith("-crash")
+
+
+def run_crash_test(args, path, tmp):
+    """(path, `drawn` or the cause there is no picture, detail)."""
+    out = os.path.join(tmp, re.sub(r"\W", "_", path)[-200:] + ".pam")
+    cause, detail = render(args, os.path.join(args.root, path), out, False)
+    if os.path.exists(out):
+        os.unlink(out)
+    return path, cause or "drawn", detail if cause else ""
+
+
+def crash_tests(args):
+    """Whether every crash test under the paths was drawn or refused by name; says which were not."""
+    pages = [p for p in discover(args.root, args.paths) if is_crash_test(p)]
+    if not pages:
+        sys.exit("wpt: no crash test under %s" % " ".join(args.paths))
+    with tempfile.TemporaryDirectory() as tmp:
+        with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+            results = list(pool.map(lambda p: run_crash_test(args, p, tmp), pages))
+    for path, verdict, detail in results:
+        if verdict != "drawn":
+            print("wpt: %s: %s %s" % (path, verdict, detail))
+    wrong = [path for path, verdict, _ in results if not (verdict == "drawn" or verdict.startswith("refused-"))]
+    print("wpt: %d crash tests: %s" % (len(results), ", ".join("%d %s" % (n, v) for v, n in collections.Counter(r[1] for r in results).most_common())))
+    return not wrong
+
+
 def run_test(args, path, tmp):
     text = read(os.path.join(args.root, path))
     cause = not_runnable(path, text)
@@ -413,8 +447,14 @@ def run_test(args, path, tmp):
 # WIDTHxHEIGHT:COLOR+X,Y:COLOR for one pixel of another color; `screen` and `print` before them say which is drawn, so a page
 # rendered the wrong way draws nothing.
 STUB = r'''#!%s
-import re, sys
+import os, re, sys
 text = open(sys.argv[3]).read()
+end = re.search("<!-- end: (.*?) -->", text)
+if end and end.group(1) == "crash":
+    os.kill(os.getpid(), 11)
+if end:
+    sys.stderr.write(end.group(1) + "\n")
+    sys.exit(2)
 how = "print" if sys.argv[10:] == ["print"] and sys.argv[4:6] == ["480", "288"] else "screen"
 draw = re.search("<!-- draw " + how + ": (.*?) -->", text)
 if not draw:
@@ -458,6 +498,17 @@ SELFTEST = [
     ("animated-print-none.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", "", "pass"),
     ("not-print-001.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", "", "pass"),
     ("undrawn.html", "print: " + TWO, "print: " + TWO, "", "error"),
+]
+
+
+# (page, how the renderer ends on it, the verdict)
+CRASHES = [
+    ("crashtests/drawn.html", "<!-- draw screen: 8x6:ffffff -->", "drawn"),
+    ("crashtests/deep/dies.html", "<!-- end: crash -->", "crash"),
+    ("crashtests/errs.html", "<!-- end: render: no such thing -->", "error"),
+    ("crashtests/refused.html", "<!-- end: render: layout refuses column-count: (step 7) -->", "refused-layout"),
+    ("named-crash.html", "<!-- draw screen: 8x6:ffffff -->", "drawn"),
+    ("named-crash.tentative.html", "<!-- end: crash -->", "crash"),
 ]
 
 
@@ -601,18 +652,30 @@ def selftest():
             _, verdict, detail = run_test(args, page, work)
             if verdict != want:
                 failures.append("%s: %s (%s), not %s" % (page, verdict, detail, want))
+        for page, text, _ in CRASHES:
+            os.makedirs(os.path.dirname(os.path.join(root, page)), exist_ok=True)
+            with open(os.path.join(root, page), "w", encoding="utf-8") as handle:
+                handle.write(text)
+        found = sorted(os.path.normpath(p) for p in discover(root, ["."]) if is_crash_test(p))
+        if found != sorted(page for page, *_ in CRASHES):
+            failures.append("the crash tests found are %s" % found)
+        for page, _, want in CRASHES:
+            _, verdict, detail = run_crash_test(args, page, work)
+            if verdict != want:
+                failures.append("%s: %s (%s), not %s" % (page, verdict, detail, want))
     for why in failures:
         print("wpt self-test: %s" % why, file=sys.stderr)
     if failures:
         sys.exit("wpt self-test: FAILED (%d)" % len(failures))
     wrong = sum(1 for row in SELFTEST if not row[4].startswith("pass"))
-    print("wpt self-test: %d wrong results of screens and pages found, %d right ones passed; %d results ruled"
-          % (wrong, len(SELFTEST) - wrong, len(RULINGS) + len(LOSSES)))
+    print("wpt self-test: %d wrong results of screens and pages found, %d right ones passed; %d results ruled; %d crash tests told apart"
+          % (wrong, len(SELFTEST) - wrong, len(RULINGS) + len(LOSSES), len(CRASHES)))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--selftest", action="store_true")
+    parser.add_argument("--crashtests", action="store_true")
     parser.add_argument("--prune", metavar="RESULTS")
     parser.add_argument("--record", metavar="RESULTS")
     parser.add_argument("--lost", metavar="TEST", action="append", default=[])
@@ -657,6 +720,10 @@ def main():
     done = subprocess.run(["git", "-c", "safe.directory=*", "-C", args.root, "rev-parse", "HEAD"], capture_output=True, text=True)
     if done.stdout.strip() != want:
         sys.exit("wpt: %s is not a checkout of %s: run tools/wpt/fetch.sh" % (args.root, want))
+    if args.crashtests:
+        if not args.paths:
+            parser.error("--crashtests needs a PATH")
+        sys.exit(0 if crash_tests(args) else 1)
     sets = read_sets(os.path.join(HERE, "DIRS"))
     paths = args.paths or [d for _, dirs in sets for d in dirs]
     tests = [p for p in discover(args.root, paths) if references(read(os.path.join(args.root, p)))]

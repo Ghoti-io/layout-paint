@@ -912,7 +912,13 @@ wpt-score: $(PIXEL_RENDER) check-fonts ## Score the painter on the web-platform-
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -B tools/wpt/wpt.py --render $(PIXEL_RENDER) --fonts $(FONTS_DIR) \
 		--root $(WPT_ROOT) --out $(WPT_RESULTS) $(WPT_PAGES)
 
-.PHONY: wpt-score check-wpt-runner
+# The directories whose crash tests hold: each is drawn, or refused by name.
+WPT_CRASHTESTS ?= mathml
+wpt-crashtests: $(PIXEL_RENDER) check-fonts ## Draw the web-platform-tests crash tests of WPT_CRASHTESTS (tools/wpt/fetch.sh first)
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -B tools/wpt/wpt.py --crashtests --render $(PIXEL_RENDER) --fonts $(FONTS_DIR) \
+		--root $(WPT_ROOT) $(WPT_CRASHTESTS)
+
+.PHONY: wpt-score wpt-crashtests check-wpt-runner
 
 .PHONY: force-flags
 

@@ -1055,6 +1055,10 @@ unless each is found.
 is partial and writes `wpt-results-partial.tsv`, and its figures are not the score. New fails and stale entries among them fail it as a
 whole run does.
 
+`make wpt-crashtests` draws the suite's crash tests of `WPT_CRASHTESTS` (`mathml`), as they are before any script runs. They have no
+picture to compare: a page that crashes, does not end or ends in an unnamed error fails the run, and a refused one is named. Of the 126
+under `mathml`, 122 are drawn and 4 are refused for a multi-column container.
+
 Measured 2026-12-22 at commit `a3eba6b15a620643949764bbf404896b3cd5f2ce`, which the open list was made from:
 
 | set | reftests | pass | need script | refused by layout | refused by the painter | open |
