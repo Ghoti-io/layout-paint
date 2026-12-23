@@ -79,6 +79,9 @@ typedef struct Decor {
   bool spelling, grammar;    ///< `spelling-error` or `grammar-error`: the user agent's own line, which takes no other sub-property.
   bool inset_start_pct, inset_end_pct;
   double inset_start, inset_end; ///< `text-decoration-inset`: layout px (zoomed), or a share of the decorating box's inline size with the flag; positive trims.
+  /// What of these is a calculation, which may add a share to a length: it is read against its basis where that is known. NULL for the rest.
+  const GMARK_CSS_Value * thick_calc, * offset_calc, * inset_start_calc, * inset_end_calc;
+  double zoom;               ///< The zoom of the lengths in them.
   bool clone;                ///< `box-decoration-break: clone`: each fragment is trimmed on its own.
 } Decor;
 
@@ -102,12 +105,33 @@ static bool has_word(const GMARK_CSS_Value * v, const char * word) {
   return glaypaint__is_keyword(v, word);
 }
 
+/** The calculation that a computed <length-percentage> is, or NULL. */
+static const GMARK_CSS_Value * calc_of(const GMARK_CSS_Value * v) {
+  v = v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1 ? &v->children[0] : v;
+  return v && v->kind == GMARK_CSS_VAL_FUNCTION ? v : NULL;
+}
+
+/** A length of a decoration: `calc` against `basis`, or without one `length`, which `share` says is a share of it. */
+static double used_length(const Decor * d, const GMARK_CSS_Value * calc, double length, bool share, double basis) {
+  double out = 0;
+  if (!calc) {
+    return share ? length * basis : length;
+  }
+  return glaypaint__read_length(calc, d->zoom, basis, &out) ? out : length;
+}
+
+/** Whether `text-decoration-inset` may move an end of the line. */
+static bool trims(const Decor * d) {
+  return d->inset_start != 0.0 || d->inset_end != 0.0 || d->inset_start_calc || d->inset_end_calc;
+}
+
 /** What the style asks of a decoration; `*refused` is set where something it asks for is not drawn (and reported). */
 static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GLAY_Box * box, const GMARK_CSS_Computed_Style * style, double zoom, Decor * d) {
   const GMARK_CSS_Value * v;
   const TextProps * p = &t->p;
   GLAYPAINT_ColorKind k;
   memset(d, 0, sizeof *d);
+  d->zoom = zoom;
   v = gmark_css_computed_root(style, p->decoration_line);
   d->under = has_word(v, "underline");
   d->over = has_word(v, "overline");
@@ -148,6 +172,7 @@ static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GLAY_Box * box, con
     else if (!glaypaint__read_length(v, zoom, 0.0, &d->thick_length)) {
       return GLAYPAINT_ERR_INTERNAL;
     }
+    d->thick_calc = calc_of(v);
   }
   v = gmark_css_computed_root(style, p->underline_offset);
   if (glaypaint__is_keyword(v, "auto")) {
@@ -162,6 +187,7 @@ static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GLAY_Box * box, con
     else if (!glaypaint__read_length(v, zoom, 0.0, &d->offset_length)) {
       return GLAYPAINT_ERR_INTERNAL;
     }
+    d->offset_calc = calc_of(v);
   }
   v = gmark_css_computed_root(style, p->underline_position);
   d->position = has_word(v, "under") ? POS_UNDER : has_word(v, "from-font") ? POS_FROM_FONT : POS_AUTO;
@@ -186,10 +212,12 @@ static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GLAY_Box * box, con
       if (k) {
         d->inset_end = len;
         d->inset_end_pct = pct;
+        d->inset_end_calc = calc_of(e);
       }
       else {
         d->inset_start = len;
         d->inset_start_pct = pct;
+        d->inset_start_calc = calc_of(e);
       }
     }
   }
@@ -801,7 +829,7 @@ static void thickness_of(const Decor * d, const Face * f, double * t_f, double *
   else {
     /* A length is rounded first, and all that depends on the thickness on the rounded one (CSS Text Decoration 4: "The UA should
        round the actual value to the nearest integer device pixel, and ensure it is at least one device pixel"). */
-    const double given = d->thick_percent ? d->thick_length * f->em : d->thick_length;
+    const double given = used_length(d, d->thick_calc, d->thick_length, d->thick_percent, f->em);
     *t_f = *rows = rnd(given) < 1.0 ? 1.0 : rnd(given);
   }
   if (*t_f > DECOR_FAR) {
@@ -882,7 +910,7 @@ static GLAYPAINT_Result apply_inset(GLAYPAINT_Text * t, const GLAY_PaintItem * i
     f.before = 0;
   }
   base = (d->clone ? ext : f.total);
-  if ((d->inset_start_pct || d->inset_end_pct) && td->style) {
+  if ((d->inset_start_pct || d->inset_end_pct || d->inset_start_calc || d->inset_end_calc) && td->style) {
     /* The decorating box's size is its border box's: what layout measures is its content. */
     const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)td->style;
     for (int k = fr->vertical ? 0 : 1; k < 4; k += 2) {
@@ -894,8 +922,8 @@ static GLAYPAINT_Result apply_inset(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       base += pad + edge;
     }
   }
-  s = d->inset_start_pct ? d->inset_start * base : d->inset_start;
-  e = d->inset_end_pct ? d->inset_end * base : d->inset_end;
+  s = used_length(d, d->inset_start_calc, d->inset_start, d->inset_start_pct, base);
+  e = used_length(d, d->inset_end_calc, d->inset_end, d->inset_end_pct, base);
   before = f.before;
   after = f.total - before - ext;
   first = f.first;
@@ -955,7 +983,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
   }
   gap = ceil(t_f / 2.0) < 1.0 ? 1.0 : ceil(t_f / 2.0);
   if (kind == K_UNDER) {
-    double offset = d->offset_auto ? 0.0 : d->offset_length * (d->offset_percent ? f->em : 1);
+    double offset = d->offset_auto ? 0.0 : used_length(d, d->offset_calc, d->offset_length, d->offset_percent, f->em);
     offset = offset > DECOR_FAR ? DECOR_FAR : offset < -DECOR_FAR ? -DECOR_FAR : offset;
     if (fr->typographic) {
       /* A column of a vertical typographic mode: the line stands off the edge of the em box, the em box being a square of the font size
@@ -1095,7 +1123,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     }
     glayinline_decoration_layout_free(&lay);
     r = GLAYPAINT_OK;
-    if (span_count && (d->inset_start != 0.0 || d->inset_end != 0.0)) {
+    if (span_count && trims(d)) {
       r = apply_inset(t, item, line, td, run, g, fr, d, spans, &span_count);
     }
     if (r == GLAYPAINT_OK && span_count && spaces) {
@@ -1173,7 +1201,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
           case DECOR_DASHED: {
             double a0 = x0, a1 = x1, w0 = -HUGE_VAL, w1 = HUGE_VAL, lo = 0, hi = 0;
             /* An unbroken stretch that other runs of the decorating box continue is its part of the one line. */
-            if (span_count == 1 && d->inset_start == 0.0 && d->inset_end == 0.0) {
+            if (span_count == 1 && !trims(d)) {
               if ((r = decorated_extent(item, line, td, g, fr, &lo, &hi)) != GLAYPAINT_OK) {
                 break;
               }

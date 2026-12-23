@@ -422,6 +422,19 @@ static void decorations_of_a_split_inline(void) {
   same_pictures("a decoration of a split inline box", kSame, sizeof kSame / sizeof kSame[0]);
 }
 
+/* A decoration's length that adds a share to a length is of the font size, or of the box for `text-decoration-inset`. */
+static void calculated_decorations(void) {
+#define U(style) "<style>p{margin:0;width:60px;font-size:20px}</style><p><span style=\"text-decoration:underline;" style "\">Aaaa</span></p>"
+  static const char * const kSame[][2] = {
+      {U("text-decoration-thickness:calc(10% + 3px)"), U("text-decoration-thickness:5px")},
+      {U("text-decoration-thickness:min(50%,4px)"), U("text-decoration-thickness:4px")},
+      {U("text-underline-offset:calc(10% + 3px)"), U("text-underline-offset:5px")},
+      {U("text-decoration-inset:calc(100% + 1px)"), U("text-decoration:none")},
+  };
+#undef U
+  same_pictures("a calculated decoration", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
 /* CSS UI 4, 3.4: the outside of an outline is never smaller than twice its width, in each dimension on its own, and stays in the middle. */
 static void outlines_drawn_in(void) {
 #define INNER(style) "<style>p{margin:0;position:relative;width:60px;height:30px}b{position:absolute;background:red;" style "}</style>"
@@ -833,6 +846,7 @@ int main(int argc, char ** argv) {
   canvas_of_a_table();
   decorations_of_a_split_inline();
   outlines_drawn_in();
+  calculated_decorations();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();
