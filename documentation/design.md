@@ -1055,7 +1055,8 @@ picture: a pass is not a comparison with a browser.
 
 `DIRS` has two sets, and each has its own score: *painting, boxes and pages*, which was there first, and *text, values and style*, the
 other directories of `css/` that layout and the painter have to do with. `LEFT-OUT.tsv` names every directory of `css/`, `mathml/` and
-`svg/` whose pages are not scored, and why: a run fails for a directory with pages that is in neither file.
+`svg/` whose pages are not scored, and why: a run fails for a directory with pages that is in neither file,
+and prints how many reftests the list says are still to be added.
 
 The score itself has no threshold. What fails a run is a change that nobody named: a test that fails, or that the harness could
 not draw and has no refusal for (`error`, `crash`, `timeout`), and is in neither of the first two of three files.

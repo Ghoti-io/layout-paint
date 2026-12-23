@@ -354,6 +354,19 @@ def left_out_failures(names, scored, left):
         "stale entry of LEFT-OUT.tsv: %s" % d for d in left if not any(under(n, [d]) for n in alone)]
 
 
+def still_to_add(left):
+    """(what is said of the directories of LEFT-OUT.tsv that are to be scored, or None, [what is wrong with the file]), of its rows()."""
+    owed, directories, wrong = collections.Counter(), 0, []
+    for directory, columns in left.items():
+        if len(columns) != 3 or not columns[0].isdigit() or not columns[2] or not re.fullmatch(r"out|to-add:[a-z]+", columns[1]):
+            wrong.append("LEFT-OUT.tsv: %s has not a count, `out` or `to-add:` with an owner, and a reason" % directory)
+        elif columns[1] != "out":
+            owed[columns[1].partition(":")[2]] += int(columns[0])
+            directories += 1
+    said = "still to add: %d reftests in %d directories (%s)" % (sum(owed.values()), directories, ", ".join("%s %d" % o for o in owed.most_common()))
+    return said if directories else None, wrong
+
+
 def under(test, paths):
     """Whether one of `paths` has the test, as discover() reads them."""
     return any(os.path.dirname(test) == t[:-2] if t.endswith("/.") else test == t or test.startswith(t.rstrip("/") + "/") for t in paths)
@@ -667,6 +680,11 @@ def ruling_failures():
                               (["css/x.html", "css/d/x.html"], ["css/."], 1)):
         if len(left_out_failures(names, ["css/a"], left)) != want:
             failures.append("%s with %s left out: not %d wrong" % (names, left, want))
+    for text, want in (("a\t3\tto-add:x\tw\nb\t4\tto-add:y\tw\nc\t9\tout\tw\n", ("still to add: 7 reftests in 2 directories (y 4, x 3)", 0)), ("c\t9\tout\tw\n", (None, 0)),
+                       ("a\t3\tto-add\tw\n", (None, 1)), ("a\t3\tto-add:x\n", (None, 1)), ("a\t3\tout\t\n", (None, 1))):
+        said, bad = still_to_add(rows(text))
+        if (said, len(bad)) != want:
+            failures.append("of %r: %s, %s" % (text, said, bad))
     sets = read_sets(os.path.join(HERE, "DIRS"))
     names = [d for _, dirs in sets for d in dirs]
     if len(sets) < 2 or not all(dirs for _, dirs in sets) or len(set(names)) != len(names):
@@ -791,7 +809,9 @@ def main():
     sets = read_sets(os.path.join(HERE, "DIRS"))
     names = subprocess.run(["git", "-c", "safe.directory=*", "-C", args.root, "ls-tree", "-r", "-z", "--name-only", "HEAD"], capture_output=True, text=True,
                            check=True).stdout.split("\0")
-    unnamed = left_out_failures(names, [d for _, dirs in sets for d in dirs], list(rows(read(os.path.join(HERE, "LEFT-OUT.tsv")))))
+    left = rows(read(os.path.join(HERE, "LEFT-OUT.tsv")))
+    to_add, unnamed = still_to_add(left)
+    unnamed += left_out_failures(names, [d for _, dirs in sets for d in dirs], list(left))
     paths = args.paths or [d for _, dirs in sets for d in dirs]
     tests = [p for p in discover(args.root, paths) if references(read(os.path.join(args.root, p)))]
     if not tests:
@@ -820,6 +840,8 @@ def main():
             total = collections.Counter(r[1] for r in some)
             print("wpt: %s: %d of %d reftests pass (%.1f%%); %s" % (name, total["pass"], len(some), 100.0 * total["pass"] / len(some),
                   ", ".join("%d %s" % (v, k) for k, v in total.most_common() if k != "pass")))
+    if to_add:
+        print("wpt: %s" % to_add)
     if args.paths:
         print("wpt: PARTIAL run, only %s: not the score of the directories" % " ".join(args.paths))
     if wrong:

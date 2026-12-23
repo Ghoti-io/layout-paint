@@ -1,65 +1,67 @@
 # The directories of css/, mathml/ and svg/ in web-platform-tests, at the commit of COMMIT, whose pages tools/wpt/DIRS does not score. A
 # directory that has pages and is in neither file fails a run of the score, and so does a line here that no page is left out by.
-# Columns, tab-separated: directory (with its subdirectories, or `directory/.` for its own files), how many reftests it has, why.
-css/CSS2/generate	0	no reftest
-css/CSS2/other-formats	0	no reftest
-css/WOFF2	298	to add: what a font decoder refuses and what it passes over
-css/css-color-hdr	18	to add: `color()` in the spaces of Rec. 2100
-css/css-device-adapt	0	no reftest
-css/css-easing	0	no reftest
-css/css-env	0	no reftest
-css/css-font-loading	7	every one runs a script
-css/css-forced-color-adjust	0	no reftest
-css/css-forms	17	the look of form controls, which the caller of the library draws
-css/css-gcpm	0	no reftest
-css/css-image-animation	22	all but one run a script
-css/css-layout-api	135	pages that bring their own scripts to lay out
-css/css-link-params	0	no reftest
-css/css-mixins	0	no reftest
-css/css-motion-path	0	no reftest
-css/css-navigation	3	to add with `:link-to()`, which the style engine does not have
-css/css-nesting	17	to add
-css/css-overscroll-behavior	0	no reftest
-css/css-paint-api	116	pages that bring their own scripts to paint
-css/css-painting	1	to add
-css/css-parser-api	0	no reftest
-css/css-properties-values-api	7	to add
-css/css-scroll-anchoring	4	every one runs a script
-css/css-scrollbars	31	to add; twenty of them run a script
-css/css-size-adjust	0	no reftest
-css/css-speech	0	no reftest
-css/css-syntax	1	to add
-css/css-typed-om	5	every one runs a script
-css/css-view-transitions	338	a transition between two states of a page, started by a script
-css/css-will-change	47	to add
-css/css-zoom	0	no reftest
-css/cssom	12	every one runs a script
-css/cssom-view	11	every one runs a script
-css/fetching	0	no reftest
-css/geometry	0	no reftest
-svg/.	0	no reftest
-svg/animations	21	all but three run a script, and those are about a time after the start
-svg/as-image	4	to add, with the rest of svg/
-svg/coordinate-systems	31	to add, with the rest of svg/
-svg/crashtests	0	no reftest
-svg/embedded	44	to add, with the rest of svg/
-svg/extensibility	19	to add, with the rest of svg/
-svg/fonts	1	to add, with the rest of svg/
-svg/geometry	25	to add, with the rest of svg/
-svg/import	0	no reftest
-svg/interact	1	every one runs a script
-svg/layout	13	to add, with the rest of svg/
-svg/linking	74	to add, with the rest of svg/
-svg/painting	152	to add, with the rest of svg/
-svg/path	24	to add, with the rest of svg/
-svg/print	1	to add, with the rest of svg/
-svg/pservers	42	to add, with the rest of svg/
-svg/render	31	to add, with the rest of svg/
-svg/scripted	1	every one runs a script
-svg/shapes	29	to add, with the rest of svg/
-svg/struct	56	to add, with the rest of svg/
-svg/styling	125	to add, with the rest of svg/
-svg/svg-in-svg	0	no reftest
-svg/text	91	to add, with the rest of svg/
-svg/top-level-document	1	to add, with the rest of svg/
-svg/types	0	no reftest
+# Columns, tab-separated: directory (with its subdirectories, or `directory/.` for its own files), how many reftests it has, `out` where it is
+# not to be scored or `to-add:` and the part of the work it is owed by, and why it is out or what the pages are about or wait for. A run
+# prints how many are still to be added.
+css/CSS2/generate	0	out	no reftest
+css/CSS2/other-formats	0	out	no reftest
+css/WOFF2	298	to-add:fonts	what a font decoder refuses and what it passes over
+css/css-color-hdr	18	to-add:css	`color()` in the spaces of Rec. 2100
+css/css-device-adapt	0	out	no reftest
+css/css-easing	0	out	no reftest
+css/css-env	0	out	no reftest
+css/css-font-loading	7	out	every one runs a script
+css/css-forced-color-adjust	0	out	no reftest
+css/css-forms	17	out	the look of form controls, which the caller of the library draws
+css/css-gcpm	0	out	no reftest
+css/css-image-animation	22	out	all but one run a script
+css/css-layout-api	135	out	pages that bring their own scripts to lay out
+css/css-link-params	0	out	no reftest
+css/css-mixins	0	out	no reftest
+css/css-motion-path	0	out	no reftest
+css/css-navigation	3	to-add:css	needs `:link-to()`, which the style engine does not have
+css/css-nesting	17	to-add:css	nothing stands against it
+css/css-overscroll-behavior	0	out	no reftest
+css/css-paint-api	116	out	pages that bring their own scripts to paint
+css/css-painting	1	to-add:css	nothing stands against it
+css/css-parser-api	0	out	no reftest
+css/css-properties-values-api	7	to-add:css	nothing stands against it
+css/css-scroll-anchoring	4	out	every one runs a script
+css/css-scrollbars	31	to-add:css	twenty of them run a script
+css/css-size-adjust	0	out	no reftest
+css/css-speech	0	out	no reftest
+css/css-syntax	1	to-add:css	nothing stands against it
+css/css-typed-om	5	out	every one runs a script
+css/css-view-transitions	338	out	a transition between two states of a page, started by a script
+css/css-will-change	47	to-add:css	nothing stands against it
+css/css-zoom	0	out	no reftest
+css/cssom	12	out	every one runs a script
+css/cssom-view	11	out	every one runs a script
+css/fetching	0	out	no reftest
+css/geometry	0	out	no reftest
+svg/.	0	out	no reftest
+svg/animations	21	out	all but three run a script, and those are about a time after the start
+svg/as-image	4	to-add:svg	nothing stands against it
+svg/coordinate-systems	31	to-add:svg	nothing stands against it
+svg/crashtests	0	out	no reftest
+svg/embedded	44	to-add:svg	nothing stands against it
+svg/extensibility	19	to-add:svg	nothing stands against it
+svg/fonts	1	to-add:svg	nothing stands against it
+svg/geometry	25	to-add:svg	nothing stands against it
+svg/import	0	out	no reftest
+svg/interact	1	out	every one runs a script
+svg/layout	13	to-add:svg	nothing stands against it
+svg/linking	74	to-add:svg	nothing stands against it
+svg/painting	152	to-add:svg	nothing stands against it
+svg/path	24	to-add:svg	nothing stands against it
+svg/print	1	to-add:svg	nothing stands against it
+svg/pservers	42	to-add:svg	nothing stands against it
+svg/render	31	to-add:svg	nothing stands against it
+svg/scripted	1	out	every one runs a script
+svg/shapes	29	to-add:svg	nothing stands against it
+svg/struct	56	to-add:svg	nothing stands against it
+svg/styling	125	to-add:svg	nothing stands against it
+svg/svg-in-svg	0	out	no reftest
+svg/text	91	to-add:svg	nothing stands against it
+svg/top-level-document	1	to-add:svg	nothing stands against it
+svg/types	0	out	no reftest
