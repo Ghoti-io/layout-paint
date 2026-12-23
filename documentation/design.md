@@ -347,6 +347,7 @@ reorders: stacking is layout's, tested there.
   Each page is a layout of its own, which does not say how long a box is that goes on. So a caller lays out all pages and names them
   (`glaypaint_painter_set_pages()`) before it paints the first; of an inline box the pieces on the pages before are counted there too. A
   page that goes on to others and was not named is an error of the caller, and not drawn as if its boxes ended there.
+  The layers on the canvas lie against the undivided root in the same way, and cover each page beyond the root's part on it.
 * **Masks, clips and filters of a box in fragments.** The paint list has a group for each fragment of a box that has one of these, and for
   each copy of it, since "graphical effects ... are applied per fragment" (CSS Fragmentation 3, 5.5). Under `slice` a `mask`, a `clip-path`,
   a `clip` and the edge of a `backdrop-filter` are those of the undivided box, of which the fragment shows its part, and under `clone` the

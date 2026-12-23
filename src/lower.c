@@ -3774,7 +3774,8 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const bool legend_gap = fieldset_legend(it, &border, &gap);
   /* Of a box that was divided what is drawn is the undivided box, clipped to this piece of it. */
   Slice slice;
-  if (it->fragment && slice_find(c, it->fragment, &it->rect, &border, &slice) && cut_shows(c, it, style)) {
+  const bool divided = it->fragment && slice_find(c, it->fragment, &it->rect, &border, &slice);
+  if (divided && cut_shows(c, it, style)) {
     if ((r = style_radii(c, style, slice.whole, slice.width, slice.height, &outer)) != GLAYPAINT_OK || (r = slice_clip(c, &slice, map)) != GLAYPAINT_OK) {
       return r;
     }
@@ -4046,13 +4047,30 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
            with no transform of its own, in the chain without the root's own transform nodes. */
         cnode = canvas_node(c, it);
         cmap = c->map[cnode];
+        if (c->slice.fragment && (r = clip_pop(c)) != GLAYPAINT_OK) {
+          return r; /* (no group is open in it: the root's own background is on the canvas) */
+        }
         if ((r = activate(c, cnode)) != GLAYPAINT_OK) {
           return r;
         }
       }
       surface_make(c, canvas ? cmap : map, &surface);
       surface.animation_style = canvas ? style : NULL; /* only the root's image-animation reaches the canvas */
-      geometry_make(c, it, canvas ? c->canvas_style : style, &outer, bw, zoom, &geometry);
+      if (canvas && divided && !box_cloned(c, style)) {
+        /* They lie against the undivided root, on every page, and cover the page beyond this piece of it. */
+        const Slice was = c->slice;
+        RRect undivided;
+        c->slice = slice;
+        if ((r = style_radii(c, style, slice.whole, slice.width, slice.height, &undivided)) != GLAYPAINT_OK) {
+          return r;
+        }
+        geometry_make(c, it, c->canvas_style, &undivided, bw, zoom, &geometry);
+        geometry.cut_to_piece = false;
+        c->slice = was;
+      }
+      else {
+        geometry_make(c, it, canvas ? c->canvas_style : style, &outer, bw, zoom, &geometry);
+      }
       geometry.first = first;
       geometry.last = last;
       geometry.sliced = (!first || !last) && !cloned;
@@ -4086,6 +4104,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         }
         if (r == GLAYPAINT_OK) {
           r = activate(c, it->node);
+        }
+        if (r == GLAYPAINT_OK && c->slice.fragment) {
+          r = slice_clip(c, &c->slice, map);
         }
       }
       else {
