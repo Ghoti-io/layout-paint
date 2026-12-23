@@ -41,6 +41,7 @@
 #include <ghoti.io/shape-geometry/path.h>
 #include <ghoti.io/shape-scene/image.h>
 #include <ghoti.io/shape-scene/image_paint.h>
+#include <ghoti.io/shape-scene/pattern.h>
 
 #include <stdint.h>
 #include <string.h>
@@ -502,20 +503,12 @@ static GLAYPAINT_Result rect_path(GLAYPAINT_Rect r, GSHGEOM_Path ** out) {
   return from_geom(g);
 }
 
-/** Fill `r` through `map` with `paint`. */
-static GLAYPAINT_Result fill_rect_paint(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GLAYPAINT_Rect r, const GSHSCENE_Paint * paint) {
-  GSHGEOM_Path * path = NULL;
+/** Fill `path`, which is released, with `paint`. */
+static GLAYPAINT_Result fill_path_paint(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GSHGEOM_Path * path, const GSHSCENE_Paint * paint) {
   const GSHSCENE_Resource * res = NULL;
   GSHGEOM_Map m = glaypaint__aff_map(map);
   GLAYPAINT_Result rr;
-  GSHSCENE_Result sr;
-  if (!(r.w > 0 && r.h > 0)) {
-    return GLAYPAINT_OK;
-  }
-  if ((rr = rect_path(r, &path)) != GLAYPAINT_OK) {
-    return rr;
-  }
-  sr = gshscene_store_intern_path(s->store, path, &res);
+  GSHSCENE_Result sr = gshscene_store_intern_path(s->store, path, &res);
   gshgeom_path_destroy(path);
   if (sr != GSHSCENE_OK) {
     return from_scene(sr);
@@ -527,6 +520,34 @@ static GLAYPAINT_Result fill_rect_paint(const GLAYPAINT_Surface * s, GLAYPAINT_A
   sr = gshscene_list_fill(s->list, res, &m, GSHGEOM_FILL_NONZERO, paint, 0, 0.0);
   gshscene_resource_release(res);
   return from_scene(sr);
+}
+
+/** Fill `r` through `map` with `paint`. */
+static GLAYPAINT_Result fill_rect_paint(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GLAYPAINT_Rect r, const GSHSCENE_Paint * paint) {
+  GSHGEOM_Path * path = NULL;
+  GLAYPAINT_Result rr;
+  if (!(r.w > 0 && r.h > 0)) {
+    return GLAYPAINT_OK;
+  }
+  return (rr = rect_path(r, &path)) != GLAYPAINT_OK ? rr : fill_path_paint(s, map, path, paint);
+}
+
+/** Fill what `pic` is drawn in: its outline, or `r` where it has none. */
+static GLAYPAINT_Result fill_outline_paint(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, const GLAYPAINT_Picture * pic, GLAYPAINT_Rect r,
+    const GSHSCENE_Paint * paint) {
+  GSHGEOM_Path * path = NULL;
+  GSHGEOM_Result g;
+  if (!pic->outline) {
+    return fill_rect_paint(s, map, r, paint);
+  }
+  if ((g = gshgeom_path_create(NULL, NULL, 2, &path)) != GSHGEOM_OK) {
+    return from_geom(g);
+  }
+  if ((g = glaypaint__path_add_round_rect(path, pic->outline)) != GSHGEOM_OK) {
+    gshgeom_path_destroy(path);
+    return from_geom(g);
+  }
+  return fill_path_paint(s, map, path, paint);
 }
 
 GLAYPAINT_Result glaypaint__fill_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff map, GLAYPAINT_Rect r, const double rgba[4]) {
@@ -1414,7 +1435,7 @@ static GLAYPAINT_Result draw_raster(const GLAYPAINT_Surface * s, GLAYPAINT_Aff f
   paint.kind = GSHSCENE_PAINT_IMAGE;
   paint.rgba[3] = 1.0;
   paint.resource = res;
-  r = fill_rect_paint(s, fill_map, clip, &paint);
+  r = fill_outline_paint(s, fill_map, pic, clip, &paint);
   gshscene_resource_release(res);
   return r;
 }
@@ -1515,11 +1536,16 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
   /* An SVG image is lowered at its own size, the size drawn but for its rounding; an element's painting is scaled to it. */
   m = glaypaint__aff_map(glaypaint__aff_compose(fill_map, glaypaint__aff_compose(to_local, pic->kind == GLAYPAINT_PIC_SVG
       ? glaypaint__aff_scale(pic->unit * size_w / view_w, pic->unit * size_h / view_h) : glaypaint__aff_scale(size_w / pic->w, size_h / pic->h))));
-  if ((r = glaypaint__clip_round_rect(s, fill_map, &edge)) != GLAYPAINT_OK) {
+  /* In a pattern's tile the cell is what cuts it. A clip there, wherever its edge is, is cut to the cell too, and would weigh the
+     picture's edge once more (shape-scene's PT6). */
+  if (!pic->in_cell && (r = glaypaint__clip_round_rect(s, fill_map, &edge)) != GLAYPAINT_OK) {
     return r;
   }
   if ((r = s->count(s->ctx)) == GLAYPAINT_OK && (sr = gshscene_list_instance(s->list, pic->prep, &m, 0, 0.0)) != GSHSCENE_OK) {
     r = from_scene(sr);
+  }
+  if (pic->in_cell) {
+    return r;
   }
   {
     GLAYPAINT_Result q = glaypaint__clip_pop(s);
@@ -1527,10 +1553,70 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
   }
 }
 
+/**
+ * `pic` as the one tile of a pattern that goes on both ways, each `size_w` by `size_h`, the first at `to_local`: the copies are summed at a
+ * pixel, so that two that meet inside it cover it once (shape-scene's PT6).
+ */
+static GLAYPAINT_Result draw_pattern(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, GLAYPAINT_Picture * pic, double size_w, double size_h,
+    GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip) {
+  /* Drawn past the cell, which is what cuts it: an edge of its own there would be covered twice. */
+  const GLAYPAINT_Rect all = {-1, -1, size_w + 2, size_h + 2};
+  const GSHSCENE_Resource * tile = NULL, * res = NULL;
+  const GLAYPAINT_RoundRect * outline = pic->outline;
+  GLAYPAINT_Surface one = *s;
+  GSHSCENE_Pattern pattern;
+  GSHSCENE_Paint paint;
+  GSHSCENE_Result sr;
+  GLAYPAINT_Result r;
+  if (!(size_w > 0 && size_h > 0)) {
+    return GLAYPAINT_OK;
+  }
+  one.list = NULL;
+  if ((sr = gshscene_list_create(NULL, NULL, s->store, &one.list)) != GSHSCENE_OK) {
+    return from_scene(sr);
+  }
+  one.map = glaypaint__aff_identity();
+  pic->pattern = false;
+  pic->outline = NULL;
+  pic->in_cell = true;
+  r = glaypaint__picture_draw(&one, one.map, pic, size_w, size_h, one.map, all, NULL);
+  pic->pattern = true;
+  pic->outline = outline;
+  pic->in_cell = false;
+  if (r == GLAYPAINT_OK && ((sr = gshscene_list_close(one.list)) != GSHSCENE_OK ||
+      (sr = gshscene_store_intern_picture(s->store, one.list, &tile)) != GSHSCENE_OK)) {
+    r = from_scene(sr);
+  }
+  gshscene_list_destroy(one.list);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  gshscene_pattern_init(&pattern);
+  pattern.tile = tile;
+  pattern.w = pattern.x_step = size_w;
+  pattern.h = pattern.y_step = size_h;
+  pattern.map = glaypaint__aff_map(to_local);
+  sr = gshscene_store_intern_pattern(s->store, &pattern, &res);
+  gshscene_resource_release(tile);
+  if (sr != GSHSCENE_OK) {
+    return from_scene(sr);
+  }
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_PATTERN;
+  paint.rgba[3] = 1.0;
+  paint.resource = res;
+  r = fill_outline_paint(s, fill_map, pic, clip, &paint);
+  gshscene_resource_release(res);
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__picture_draw(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, GLAYPAINT_Picture * pic, double size_w,
     double size_h, GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip, const GLAYPAINT_Rect * window) {
   if (!(clip.w > 0 && clip.h > 0)) {
     return GLAYPAINT_OK;
+  }
+  if (pic->pattern) {
+    return draw_pattern(s, fill_map, pic, size_w, size_h, to_local, clip);
   }
   switch (pic->kind) {
     case GLAYPAINT_PIC_COLOR:

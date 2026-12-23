@@ -28,6 +28,7 @@ background-clip-text-floats	ENVELOPE	1	3858	60000
 background-clip-text-inline	ENVELOPE	1	80	18000
 background-clip-text-layer-list	ENVELOPE	1	387	20000
 background-clip-text-layers	ENVELOPE	0	0	20000
+background-gradient-tiles-translate-dpr15	ENVELOPE	1	635	90000
 background-image-16bit	FILTER	25	1446	40000
 background-image-alpha	FILTER	3	5280	40000
 background-image-dpr2	FILTER	1	45	160000
@@ -39,6 +40,7 @@ background-repeat-space-one	ENVELOPE	0	0	40000
 background-repeat-translate-dpr15	ENVELOPE	1	210	90000
 background-size-enlarge-bilinear	FILTER	1	758	40000
 background-size-no-area	ENVELOPE	0	0	17600
+background-svg-tiles-translate-dpr15	ENVELOPE	1	1204	90000
 bdb-clone-image	ENVELOPE	1	1320	40000
 bdb-slice-image	ENVELOPE	1	1200	40000
 border-corner-part-round	ENVELOPE	1	28	20000

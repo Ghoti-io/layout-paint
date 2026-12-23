@@ -49,6 +49,7 @@ background-clip-text	1	1940	28600	0
 background-clip-text-canvas	1	7466	20000	6
 background-clip-text-inline	1	988	18000	0
 background-clip-text-layers	1	1167	20000	0
+background-gradient-tiles-translate-dpr15	153	4537	90000	1
 background-image-16bit	0	0	40000	0
 background-image-alpha	0	0	40000	0
 background-image-dpr-fractional-tile	255	45	22500	0
@@ -93,6 +94,7 @@ background-repeat-space-one	0	0	40000	0
 background-repeat-translate-dpr15	134	210	90000	1
 background-repeat-x-only	0	0	40000	0
 background-repeat-y-only	0	0	40000	0
+background-round-corners-translate-dpr15	255	12654	90000	41
 background-size-auto-height	0	0	40000	0
 background-size-auto-ratio	0	0	40000	0
 background-size-contain	255	80	40000	40
@@ -104,6 +106,7 @@ background-size-no-area	1	300	17600	0
 background-size-percent	0	0	40000	0
 background-size-percent-auto	0	0	40000	0
 background-size-zero	0	0	40000	0
+background-svg-tiles-translate-dpr15	157	7281	90000	1
 background-webkit-origin-size	0	0	40000	0
 bdb-clone	0	0	40000	0
 bdb-clone-image	1	2235	40000	0

@@ -632,12 +632,6 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       clipped_twice = true;
     }
   }
-  else if (attach == ATTACH_FIXED || needs_clip(s->map, &clip_area)) {
-    if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
-      goto done;
-    }
-    clipped = true;
-  }
   {
     /* `fixed` draws through the viewport's chain; its tiles lie in the viewport's space, the clip in the box's. The clip
        box in the tiles' space is only needed to leave out the tiles that cannot show. */
@@ -691,6 +685,31 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       xs[0].b = xs[xn - 1].b;
       ys[0].b = ys[yn - 1].b;
       yn = xn = 1;
+    }
+    const bool one = xn == 1 && yn == 1 && !pic.repeat_x && !pic.repeat_y;
+    /* Any other picture that is repeated is drawn so by a pattern paint, and a gradient in an area with round corners; a color has no
+       tiles to tell apart. */
+    if (pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_COLOR && !on_pixels(fill_map) && xn > 0 && yn > 0 &&
+        continuous(rep_x) && continuous(rep_y) &&
+        (rep_x != REPEAT_NONE || rep_y != REPEAT_NONE || (pic.kind == GLAYPAINT_PIC_GRADIENT && needs_clip(s->map, &clip_area)))) {
+      pic.pattern = true;
+      xs[0].b = xs[xn - 1].b;
+      ys[0].b = ys[yn - 1].b;
+      xn = yn = 1; /* one fill of all of them */
+    }
+    if (!local && (attach == ATTACH_FIXED || needs_clip(s->map, &clip_area))) {
+      /* One picture all over an area with round corners is filled into its outline, which covers a moved edge once. Tiles in one are
+         clipped, and their edge is covered twice, as in Chromium (PROBES.md, section 40). */
+      if (attach != ATTACH_FIXED && !on_pixels(s->map) && one && xs[0].a <= c0x && xs[0].b >= c1x && ys[0].a <= c0y && ys[0].b >= c1y &&
+          (pic.pattern || pic.kind == GLAYPAINT_PIC_RASTER)) {
+        pic.outline = &clip_area;
+      }
+      else if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
+        goto done;
+      }
+      else {
+        clipped = true;
+      }
     }
     for (size_t j = 0; j < yn; j++) {
       for (size_t i = 0; i < xn; i++) {

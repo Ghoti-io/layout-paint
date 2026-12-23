@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-svg-tiles-translate-dpr15</title>
+<meta name="spec" content="css-backgrounds-3 §background-repeat">
+<meta name="assert" content="The tiles of an SVG image that a transform moves by a part of a device pixel meet without a seam.">
+<meta name="pixel-image" content="ramp.svg 48a04478040828246defafab0a60cf0227266c2f33b5b9b3a56eadcdce7fa604">
+<meta name="pixel-dpr" content="1.5">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; transform: translate(.5px,.25px); }
+</style>
+<div style="left:20px;top:20px;width:40px;height:40px;background:url(/images/ramp.svg) 0 0 / 8px 8px"></div>
+<div style="left:80px;top:20px;width:40px;height:40px;background:url(/images/ramp.svg) 0 0 / 40px 20px"></div>

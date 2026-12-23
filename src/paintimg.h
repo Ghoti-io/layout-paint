@@ -159,6 +159,9 @@ typedef struct GLAYPAINT_Picture {
   GLAYPAINT_CrossFade * cross;     ///< A cross-fade: its arguments and their weights.
   double rgba[4];                  ///< A flat color.
   bool repeat_x, repeat_y;         ///< A raster: what is drawn is one pattern of it, repeated along the axis as it is shown.
+  bool pattern;                    ///< Another picture: what is drawn is one pattern of it, repeated both ways without gaps.
+  bool in_cell;                    ///< It is being drawn as the tile of a pattern, whose cell cuts it.
+  const GLAYPAINT_RoundRect * outline; ///< A raster or a pattern: what is filled with it, in place of the rectangle; NULL: that.
   int rendering;                   ///< The `image-rendering` mode: 0 auto, 1 smooth, 2 pixelated, 3 crisp-edges.
   const GSHSCENE_Resource * prep;  ///< The gradient made for `prep_w` by `prep_h`, kept while tiles are drawn.
   double view_w, view_h;           ///< An SVG image: the size in device px it is lowered at, then scaled to the size drawn; 0: that size.

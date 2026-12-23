@@ -87,7 +87,8 @@ background-clip-text-inline	f10f98f9de541fe1	df06cceb288e3de5
 background-clip-text-layer-list	1155770af26d1ee5	2f9774c5130a9955
 background-clip-text-layers	612f51c454fe7d02	bcea877b90f1d0c5
 background-clip-text-out-of-flow	8758bd34be409ac1	5b0077725fceda85
-background-clip-text-transform	0831d64c9509213d	be1df42ba9f312d2
+background-clip-text-transform	9910faebf4c3bd98	0f23d5f3defa7d49
+background-gradient-tiles-translate-dpr15	19c3fd57dba887fd	2721d0ba4e930ad0
 background-image-16bit	a410a2a3dffc1f0c	7a8c849becee202e
 background-image-alpha	39cc05e1d338d42e	8d5607f0dbef04c5
 background-image-dpr-fractional-tile	260b9584ff0d4a00	30d2ac4b91a9ceda
@@ -137,6 +138,7 @@ background-repeat-space-one	7fad2259aee2c9ef	ef522ff875b19da5
 background-repeat-translate-dpr15	d9aab417de734106	4ecc8da33085d676
 background-repeat-x-only	6b167995f0ab4fc5	db5d6b44ff94d98f
 background-repeat-y-only	347ede7197e746de	563f32719c819519
+background-round-corners-translate-dpr15	b1424b85d4688a60	67c3dc3c663e01c9
 background-size-auto-height	fcfde2bcfca11f00	d516122c8222d723
 background-size-auto-ratio	fcfde2bcfca11f00	d516122c8222d723
 background-size-contain	5e0ff392824acf24	61a916dccde5ee3b
@@ -148,6 +150,7 @@ background-size-no-area	65d99bb253a66bc4	141736acf0d344c5
 background-size-percent	a83066b9fdefd315	9d75914288acf68f
 background-size-percent-auto	fcfde2bcfca11f00	d516122c8222d723
 background-size-zero	3185db8f7740b5fb	9d99bdea179d28c5
+background-svg-tiles-translate-dpr15	b29237a3be566500	8fcca23556c32d41
 background-webkit-origin-size	ceb1c1ba26628217	01eb924912697801
 bdb-clone	0efd7684e703159a	c56263cbd25f1ca5
 bdb-clone-image	45172654ef94c252	6bd7ab9b945636c5
@@ -1518,7 +1521,7 @@ transform-context-identity	51cf3dee3d8c29f2	464925a1af3d23bd
 transform-dpr-125	bacb5dfcbef72b71	832198e862458e95
 transform-dpr2	1553d5039d5fd1a8	dedc405d9ec95d85
 transform-fixed-containing	1b0ddeb51cc55e18	20de85c2e9d2eafb
-transform-gradient	89df691a47e679af	ce10672c113e287e
+transform-gradient	cacb432686616be7	85f6022129bb8a74
 transform-image-pixelated	b5ea67dc1427f965	64e4b190c05a3965
 transform-image-rotate	1cd5753b643b396a	75eebfd49eed1ccd
 transform-individual	321bcbe7cfaaacdc	7dfbacabb3fd9fb9

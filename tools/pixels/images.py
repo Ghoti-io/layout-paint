@@ -63,7 +63,7 @@ NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-
          "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png",
          "frame-12x12.png",
          "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png", "pq-8x8.png",
-         "both.svg", "ratio.svg", "width-only.svg", "fixed.svg", "defs.svg", "cmyk.jpg")
+         "both.svg", "ratio.svg", "width-only.svg", "fixed.svg", "ramp.svg", "defs.svg", "cmyk.jpg")
 
 
 # A 40 by 20 baseline CMYK JPEG with no profile, four vertical stripes of ten: cyan 200, magenta 200, yellow 200, and
@@ -322,6 +322,9 @@ MAKERS.update({
     "ratio.svg": lambda: svg('viewBox="0 0 40 20"'),
     "width-only.svg": lambda: svg('width="40" viewBox="0 0 40 20"'),
     "fixed.svg": lambda: svg('width="40" height="20"'),
+    # No edge inside it, so that a tile drawn into pixels first and one drawn where it stands are alike.
+    "ramp.svg": lambda: ('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><linearGradient id="g"><stop stop-color="#c00"/>'
+                         '<stop offset="1" stop-color="#0a0"/></linearGradient><rect width="40" height="20" fill="url(#g)"/></svg>\n').encode(),
 })
 
 

@@ -352,8 +352,9 @@ reorders: stacking is layout's, tested there.
   `content-box` in `background-clip` cuts at the scrolled content edge (both pinned browsers do this; Chromium and Firefox
   agree to the pixel). A repeating layer has at most 65,536 tiles, and a diagnostic when it would have more. Under a transform
   that leaves edges between pixels a repeated raster is one item with a repeating image paint, so that its tiles have no seams;
-  a picture in an area with square corners is then cut to the area and not clipped to it, so that an edge is covered once. A tile of
-  another kind (a gradient, an SVG image) is still an item each, and a rounded area still a clip.
+  a picture in an area with square corners is then cut to the area and not clipped to it, so that an edge is covered once. The tiles
+  of another picture (a gradient, an SVG image) are then one fill with a pattern paint, whose copies are summed at a pixel. An area with
+  round corners is filled in its outline where one picture covers it, and is a clip where tiles do, as in Chromium.
 * **Pictures.** A raster is interned in the scene store as the caller decoded it (an orientation datum, a resolution and the
   color space come with it) and sampled with the scene's bilinear filter when enlarged and its area filter when reduced, or
   nearest-neighbor under `image-rendering: pixelated` and `crisp-edges`. A device pixel whose center is on the edge between

@@ -1093,6 +1093,19 @@ Measured with a picture of four columns that all differ, over four places of the
 and three eighths down. Chromium covers the pixels at the edges in part (a quarter of a pixel is 190 of 255 over white) and draws the tiles of a background
 without a seam between them; Firefox moves the picture to a whole pixel. Chromium is followed.
 
+`background-gradient-tiles-translate-dpr15`, `background-svg-tiles-translate-dpr15`, `background-round-corners-translate-dpr15`: the same translation, of gradients and of
+an SVG image, and one of half a pixel each way of areas with round corners. Firefox moves each to a whole pixel. In Chromium:
+* No tile of a gradient or an SVG image shows a seam: two tiles that meet inside a pixel cover it once between them.
+* In an area with round corners, one background picture that fills it (a raster, a gradient, an SVG image) covers a moved edge once, as a background color does.
+  Tiles in such an area, of any kind, and an `<img>` cover it twice: a quarter of a pixel is a sixteenth there.
+* An SVG image that is not repeated, and one in an `<img>`, covers its first edge twice too, and leaves out the pixel past its last edge where that is covered
+  by three eighths. The painter covers each edge twice, so the last one shows as a faint line. No case holds this.
+* Chromium draws a gradient's tile into pixels first and samples those, so that a hard stop inside a tile (`#c00 50%, #0a0 0`) blends the two colors in the pixel it
+  falls in, and does the same to an SVG image with hard edges. The painter takes the color at the pixel's center, as for a gradient that is not repeated. No case
+  holds this: the SVG image of the case is a smooth ramp (`images/ramp.svg`).
+* A curved edge is sampled at four rows a pixel there, so the case with round corners is moved by half a pixel each way, whose quarters those rows hold exactly.
+Not measured: an SVG image that is not repeated in an area with round corners.
+
 Chromium refuses the viewport of a case at a ratio of 3 unless its window is given a size (`--window-size`, from there on only).
 
 ## 41. Regions

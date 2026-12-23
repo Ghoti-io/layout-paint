@@ -274,7 +274,7 @@ space-pattern-over-border	background-repeat-space-border	src/layer.c	k0 = floor_
 conic-calc-stop-refused	gradient-conic-calc-stop	src/gradient.c	if (v->math) {\n      /* An <angle-percentage>	if (0) {\n      /* An <angle-percentage>
 inner-curve-uncut	border-radius-inner-longer-than-box	src/lower.c	for (int end = 0; end < 2; end++) {\n      double out	for (int end = 0; end < 0; end++) {\n      double out
 infinite-stop-kept	gradient-radial-infinite-radius	src/gradient.c	r[i].pos = r[i].pos > 1.0e9 ? 1.0e9 :	r[i].pos = r[i].pos > 1.0e9 ? r[i].pos :
-one-texel-tiled	background-repeat-one-texel	src/layer.c	xn = yn = 1;	yn = 0;
+one-texel-tiled	background-repeat-one-texel	src/layer.c	xn = yn = 1;\n	yn = 0;\n
 backdrop-canvas-left-out	backdrop-filter-default-canvas	src/lower.c	|| backdrop_reads_canvas(c));	|| (0 && backdrop_reads_canvas(c)));
 empty-root-picture-dropped	canvas-image-empty-root	src/layer.c	  if (!(tw > 0 && th > 0)) {	  if (!(tw > 0 && th > 0) || (g->canvas && !(aw > 0 && ah > 0))) {
 position-negative-space-unknown	background-position-min-max	src/image.c	if (basis != basis &&	if (!(basis >= 0) &&
@@ -422,3 +422,5 @@ svg-image-a-pixel-at-the-least	background-svg-small	src/layer.c	const double lea
 small-svg-tile-at-its-size	background-svg-small-repeat	src/layer.c	if (vector && rep_x == REPEAT_REPEAT && tw < 1.0) {	if (0 && vector && rep_x == REPEAT_REPEAT && tw < 1.0) {
 first-line-background-dropped	first-line-background	src/lower.c	if (!colored && !images) {\n    return GLAYPAINT_OK;\n  }\n  if ((r = activate(c, it->node))	if (1) {\n    return GLAYPAINT_OK;\n  }\n  if ((r = activate(c, it->node))
 first-line-images-dropped	first-line-background-image	src/lower.c	if (r == GLAYPAINT_OK && images) {\n    geometry_make(c, it, style, &box, none	if (0) {\n    geometry_make(c, it, style, &box, none
+picture-tiles-with-seams	background-gradient-tiles-translate-dpr15	src/layer.c	if (pic.kind != GLAYPAINT_PIC_RASTER && pic.kind	if (0 && pic.kind != GLAYPAINT_PIC_RASTER && pic.kind
+round-corners-covered-twice	background-round-corners-translate-dpr15	src/layer.c	if (attach != ATTACH_FIXED && !on_pixels(s->map) && one	if (0 && attach != ATTACH_FIXED && !on_pixels(s->map) && one
