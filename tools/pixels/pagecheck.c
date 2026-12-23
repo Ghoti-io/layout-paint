@@ -422,6 +422,17 @@ static void decorations_of_a_split_inline(void) {
   same_pictures("a decoration of a split inline box", kSame, sizeof kSame / sizeof kSame[0]);
 }
 
+/* CSS UI 4, 3.4: the outside of an outline is never smaller than twice its width, in each dimension on its own, and stays in the middle. */
+static void outlines_drawn_in(void) {
+#define INNER(style) "<style>p{margin:0;position:relative;width:60px;height:30px}b{position:absolute;background:red;" style "}</style>"
+  static const char * const kSame[][2] = {
+      {INNER("") "<p style=\"outline:4px solid red;outline-offset:-60px\"></p>", INNER("left:26px;top:11px;width:8px;height:8px") "<p><b></b></p>"},
+      {INNER("") "<p style=\"outline:4px solid red;outline-offset:-20px;border-radius:9px\"></p>", INNER("left:16px;top:11px;width:28px;height:8px") "<p><b></b></p>"},
+  };
+#undef INNER
+  same_pictures("an outline drawn in", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
 /* What a backdrop filter reads ends at the nearest backdrop root, and what it makes is composited over what it read. */
 static void backdrops(void) {
 #define ON_BLUE(style, filter)                                                                                                         \
@@ -821,6 +832,7 @@ int main(int argc, char ** argv) {
   backdrops();
   canvas_of_a_table();
   decorations_of_a_split_inline();
+  outlines_drawn_in();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();

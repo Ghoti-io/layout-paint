@@ -4434,8 +4434,14 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
   outline.r.y = border.y - offset - width;
   outline.r.w = border.w + 2 * (offset + width);
   outline.r.h = border.h + 2 * (offset + width);
-  if (outline.r.w < 0 || outline.r.h < 0) {
-    return GLAYPAINT_OK;
+  /* A large negative offset leaves the outside at twice the width, in each dimension on its own. */
+  if (outline.r.w < 2 * width) {
+    outline.r.x = glaypaint__snap(border.x + border.w / 2 - width);
+    outline.r.w = 2 * width;
+  }
+  if (outline.r.h < 2 * width) {
+    outline.r.y = glaypaint__snap(border.y + border.h / 2 - width);
+    outline.r.h = 2 * width;
   }
   for (int k = 0; k < 4; k++) {
     radii_moved(&base, k, offset + width, offset + width, &outline.c[k].rx, &outline.c[k].ry);
