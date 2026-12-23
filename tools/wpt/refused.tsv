@@ -8,7 +8,9 @@
 # RESULTS` takes out what is drawn by now; `wpt.py --record RESULTS` writes both lists from a run, and leaves a lost test out unless it is
 # told to write it.
 compat/webkit-input-placeholder.html	pass-blank
+compat/webkit-text-stroke-colr-foreground-color-001.html	pass-blank
 compat/webkit-text-stroke-colr-foreground-color-003.html	pass-blank
+compat/webkit-text-stroke-colr-foreground-color-004.html	pass-blank
 compat/webkit-text-stroke-colr-foreground-color-005.html	pass-blank
 css/CSS2/floats-clear/float-replaced-height-006.xht	xhtml-as-html
 css/CSS2/floats-clear/float-replaced-width-007.xht	xhtml-as-html
@@ -1472,10 +1474,6 @@ css/css-content/element-replacement-display-contents.html	pass-blank
 css/css-content/element-replacement-display-none.html	pass-blank
 css/css-content/pseudo-element-replaced-checkmark.html	pass-blank
 css/css-display/display-contents-multicol-001.html	refused
-css/css-exclusions/css3-exclusions/exclusions-wrap-flow-01.xht	refused
-css/css-exclusions/css3-exclusions/exclusions-wrap-flow-02.xht	refused
-css/css-exclusions/css3-exclusions/exclusions-wrap-flow-03.xht	refused
-css/css-exclusions/css3-exclusions/exclusions-wrap-flow-04.xht	refused
 css/css-flexbox/abspos/flexbox_inline-abspos.html	pass-blank
 css/css-flexbox/break-nested-float-in-flex-item-001-print.html	refused
 css/css-flexbox/break-nested-float-in-flex-item-002-print.html	refused
