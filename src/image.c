@@ -801,6 +801,42 @@ static GIMG_Raster * naive_cmyk(const GIMG_Raster * src) {
   return out;
 }
 
+GLAYPAINT_Result glaypaint__link_parameters(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * url,
+    const char * fragment, size_t length, GMARK_CSS_Link_Parameters * out) {
+  GMARK_CSS_Status st;
+  gmark_css_link_parameters_init(out, NULL);
+  if (!style) {
+    return GLAYPAINT_OK;
+  }
+  st = gmark_css_link_parameters_add_element(out, style);
+  if (st == GMARK_CSS_OK && length) {
+    st = gmark_css_link_parameters_add_fragment(out, style, fragment, length);
+  }
+  if (st == GMARK_CSS_OK && url) {
+    st = gmark_css_link_parameters_add_value(out, style, url);
+  }
+  if (st == GMARK_CSS_OK) {
+    return GLAYPAINT_OK;
+  }
+  gmark_css_link_parameters_clear(out);
+  return st == GMARK_CSS_E_OOM ? GLAYPAINT_ERR_OOM : glaypaint_report_refuse(s->report, "link-parameters", "5.7.1");
+}
+
+/**
+ * Read what the SVG image `pic` is passed (CSS Linked Parameters 1, 2): the `link-parameters` of `style`, the directives of its fragment and the
+ * `param()` of `url`, which may be NULL. A value that cannot be worked out refuses the image, which draws nothing.
+ */
+static GLAYPAINT_Result link_parameters(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * url,
+    GLAYPAINT_Picture * pic) {
+  GLAYPAINT_Result r;
+  gmark_css_link_parameters_clear(&pic->link);
+  r = glaypaint__link_parameters(s, style, url, pic->fragment, pic->fragment ? strlen(pic->fragment) : 0, &pic->link);
+  if (r != GLAYPAINT_OK) {
+    glaypaint__picture_release(s, pic);
+  }
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom,
     const GLAYPAINT_ContentImage * content, GLAYPAINT_Picture * out) {
   GSHSCENE_Image_Params params;
@@ -831,8 +867,6 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
       }
       memcpy(out->fragment, content->svg_fragment, n);
     }
-    out->natural_w = content->natural_width;
-    out->natural_h = content->natural_height;
     out->kind = GLAYPAINT_PIC_SVG;
     out->unit = zoom;
     out->style = style;
@@ -842,7 +876,7 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
     out->h = content->natural_height * out->unit;
     out->has_ratio = content->natural_ratio > 0;
     out->ratio = content->natural_ratio;
-    return GLAYPAINT_OK;
+    return link_parameters(s, style, NULL, out);
   }
   if (!raster) {
     return GLAYPAINT_OK;
@@ -949,6 +983,9 @@ void glaypaint__picture_release(const GLAYPAINT_Surface * s, GLAYPAINT_Picture *
   }
   if (pic->fragment) {
     s->painter->allocator.free_fn(s->painter->allocator.ctx, pic->fragment);
+  }
+  if (pic->link.items) {
+    gmark_css_link_parameters_clear(&pic->link);
   }
   memset(pic, 0, sizeof *pic);
 }
@@ -1074,24 +1111,23 @@ static GLAYPAINT_Result resolve_url(const GLAYPAINT_Surface * s, const GMARK_CSS
     glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no picture for an image url()");
     return GLAYPAINT_OK;
   }
-  if ((r = glaypaint__picture_from_content(s, style, zoom, &ci, out)) != GLAYPAINT_OK || !out->svg || out->fragment) {
+  if ((r = glaypaint__picture_from_content(s, style, zoom, &ci, out)) != GLAYPAINT_OK || !out->svg) {
     return r;
   }
-  {
+  if (!out->fragment) {
     /* The URL's own fragment names a view or a target of the image. */
     const char * hash = memchr(v->text.data, '#', v->text.length);
     const size_t n = hash ? v->text.length - (size_t)(hash + 1 - v->text.data) : 0;
-    if (!n) {
-      return GLAYPAINT_OK;
+    if (n) {
+      if (!(out->fragment = s->painter->allocator.malloc_fn(s->painter->allocator.ctx, n + 1))) {
+        glaypaint__picture_release(s, out);
+        return GLAYPAINT_ERR_OOM;
+      }
+      memcpy(out->fragment, hash + 1, n);
+      out->fragment[n] = '\0';
     }
-    if (!(out->fragment = s->painter->allocator.malloc_fn(s->painter->allocator.ctx, n + 1))) {
-      glaypaint__picture_release(s, out);
-      return GLAYPAINT_ERR_OOM;
-    }
-    memcpy(out->fragment, hash + 1, n);
-    out->fragment[n] = '\0';
-    return GLAYPAINT_OK;
   }
+  return link_parameters(s, style, v, out);
 }
 
 /** Whether an `image-set()` option's `type()` names a format that is decoded here (MIME types compare without regard to case). */
@@ -1557,8 +1593,8 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
       gshscene_resource_release(pic->prep);
       pic->prep = NULL;
     }
-    if ((r = glaypaint__svg_image(s, pic->style, pic->svg, pic->svg_length, pic->fragment, view_w / pic->unit, view_h / pic->unit,
-             pic->natural_w, pic->natural_h, &pic->prep)) != GLAYPAINT_OK) {
+    if ((r = glaypaint__svg_image(s, pic->style, pic->svg, pic->svg_length, pic->fragment, &pic->link, view_w / pic->unit, view_h / pic->unit,
+             &pic->prep)) != GLAYPAINT_OK) {
       return r;
     }
     pic->prep_w = view_w;

@@ -229,7 +229,7 @@ foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (c->painter->
 inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_specified	clip = false && !(gmark_css_computed_specified
 inline-svg-of-the-numbers-that-are-shown	inline-svg-digits-of-a-number	src/svgdoc.c	  options.numbers = GMARK_CSS_NUMBERS_EXACT;	  options.numbers = GMARK_CSS_NUMBERS_CSSOM;
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
-svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	"preserveAspectRatio", "none", 4);	"preserveAspectRatio", "meet", 4);
+svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	load.image = shown == SHOWN_IMAGE;	load.image = false;
 svg-border-image-sliced-at-the-area	svg-image-border-image	src/borderimage.c	pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_SVG	pic.kind != GLAYPAINT_PIC_RASTER
 shaped-dash-starts-with-a-dash	corner-shape-dashed-bevel	src/lower.c	      plan.offset = plan.dash;\n	      plan.offset = 0;\n
 shaped-partial-not-cut	border-limit-shaped-corners	src/lower.c	  if (c->partial) {\n    return draw_border_runs(c, map, outer, sides);	  if (c->partial && outer->shaped) {\n    c->partial = NULL;\n  }\n  if (c->partial) {\n    return draw_border_runs(c, map, outer, sides);
@@ -431,15 +431,20 @@ ended-box-drawn-again	box-fragments-ended	src/lower.c	&place) && place.past) {\n
 overflow-corners-at-every-cut	box-fragments-overflow	src/lower.c	  if (!port && shape.boxed && clip_whole(c, n, &whole)) {	  if (0 && !port && shape.boxed && clip_whole(c, n, &whole)) {
 cell-of-a-part-uncut	box-fragments-table	src/lower.c	cut ? of_cell.whole : box, cut	box, cut
 svg-tiles-between-pixels	background-svg-fraction	src/layer.c	(vector && (between_pixels(rep_x, tw, ox) ||	(0 && vector && (between_pixels(rep_x, tw, ox) ||
+link-parameters-not-passed	svg-image-link-parameters	src/svgdoc.c	  load->parameter_count = link->count;	  load->parameter_count = 0;
+url-modifiers-before-the-directive	svg-image-link-parameters	src/image.c	if (st == GMARK_CSS_OK && url) {	if (st == GMARK_CSS_OK && url && !length) {
 svg-blend-not-seen-by-its-group	inline-svg-blend-in-context	src/svgdoc.c	    if (blends) {\n      return true;	    if (blends) {\n      return false;
 inline-svg-not-joined	inline-svg-reaching-outside	src/svgdoc.c	  v = gvec_doc_load_tree(joined ? gmark_tree_document_element(joined) : node,	  v = gvec_doc_load_tree(joined && 0 ? gmark_tree_document_element(joined) : node,
 inline-svg-own-id-before-the-pages-first	inline-svg-reaching-outside	src/svgjoin.c	      (leading && first ? gmark_tree_insert_before	      (leading && first && 0 ? gmark_tree_insert_before
 inline-svg-mask-without-its-ancestors	inline-svg-reaching-outside	src/svgdoc.c	    inherits = outer || copy->inherits;	    inherits = outer;
 inline-svg-animation-never-begins	inline-svg-animation-at-its-begin	src/svgdoc.c	  lower->flags |= GVEC_LOWER_ANIMATED;	  lower->flags |= 0;
+svg-document-loaded-as-an-image	svg-document-in-a-frame	src/svgdoc.c	frame.svg_fragment, NULL, shown, box->r.w	frame.svg_fragment, NULL, shown == SHOWN_FRAMED ? SHOWN_IMAGE : shown, box->r.w
 fill-of-an-svg-taken-for-a-texts	inline-svg-paint-on-the-outermost	src/lower.c	if (it->box && !holds_document(c, it->box) && (r = sweep(	if (it->box && (r = sweep(
+svg-document-of-an-object-at-its-own-size	svg-document-in-a-frame	src/svgdoc.c	"iframe") == 0 ? SHOWN_FRAMED : SHOWN_FILLING;	"iframe") == 0 ? SHOWN_FRAMED : SHOWN_FRAMED;
 background-of-an-inline-svg-painted-twice	inline-svg-paint-on-the-outermost	src/svgdoc.c	"background-color:transparent!important;background-image:none!important;"	""
 svg-reference-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/svgjoin.c	|| glaypaint__svg_off(roots->painter, target)) {	|| (0 && glaypaint__svg_off(roots->painter, target))) {
 effect-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/effects.c	  if (page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {	  if (0 && page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {
+effect-document-without-link-parameters	svg-effect-link-parameters	src/effects.c	  if (!page && (r = glaypaint__link_parameters(	  if (0 && !page && (r = glaypaint__link_parameters(
 moved-image-past-its-edge	background-svg-lone-translate	src/image.c	const double lo = begins && first < *a ? *a : first, hi = ends && last > b ? b : last;	const double lo = begins ? *a : first, hi = ends ? b : last;
 one-image-covered-twice-at-corners	background-svg-lone-translate-round	src/layer.c	(vector && xs[0].a <= c0x	(0 && vector && xs[0].a <= c0x
 scrolled-background-past-the-scrollport	background-local-translate	src/layer.c	port_moved = glaypaint__whole_port(s->map, g->scrollport, port);	port_moved = false; (void)port;

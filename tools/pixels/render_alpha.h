@@ -86,26 +86,58 @@ static _Noreturn void ra_draw(const char * css, uint32_t width, uint32_t height,
   _exit(0);
 }
 
+/** The declaration of the link parameters `element` passes the image, whose values are computed: the page the image is drawn by has other styles. */
+static char * ra_link(const GLAY_MarkupTree * adapter, const GMARK_Tree_Node * element, GLAY_Pseudo pseudo) {
+  const GLAY_StyledTree * tree = glay_markup_tree_interface(adapter);
+  GMARK_CSS_Computed_Style * style = NULL;
+  GMARK_CSS_Link_Parameters list;
+  GLAY_Error error;
+  uint64_t version;
+  char * out = NULL;
+  size_t n = 0;
+  memset(&error, 0, sizeof error);
+  if (tree->style(tree->user, (GLAY_Node)element, pseudo, &style, &version, &error) != GLAY_OK || !style) {
+    return NULL;
+  }
+  gmark_css_link_parameters_init(&list, NULL);
+  if (gmark_css_link_parameters_add_element(&list, style) != GMARK_CSS_OK) {
+    die("the link parameters of an image", NULL);
+  }
+  for (size_t i = 0; i < list.count; i++) {
+    const size_t room = list.items[i].name.length + list.items[i].value.length + 32;
+    out = xrealloc(out, n + room);
+    n += (size_t)snprintf(out + n, room, "%s param(%s: %s)", i ? "," : ";link-parameters:", list.items[i].name.data, list.items[i].value.data);
+  }
+  gmark_css_link_parameters_clear(&list);
+  gmark_css_computed_free(style);
+  return out;
+}
+
 /** layout's `image_alpha`. */
 static GLAY_Result ra_image_alpha(void * user, const GMARK_Tree_Node * element, GLAY_Pseudo pseudo, const GMARK_CSS_Value * image,
     uint32_t width, uint32_t height, const uint8_t ** alpha, size_t * stride, bool * valid, GLAY_Error * error) {
-  char * css = NULL;
+  char * text = NULL, * css;
   size_t length = 0, need = (size_t)width * height, have = 0;
   const char * url;
   double resolution;
   int ends[2], status = 0;
   RaDrawn * d;
   pid_t child;
-  (void)user;
-  (void)element;
-  (void)pseudo;
+  char * link;
   if ((ri_value_url(image, &url, &length) || ri_image_set(image, &url, &length, &resolution)) && !ri_find_value(image, url, length)) {
     *valid = false;
     return GLAY_OK;
   }
-  if (gmark_css_serialize_value_buffer(image, NULL, &css, &length) != GMARK_CSS_OK) {
+  if (gmark_css_serialize_value_buffer(image, NULL, &text, &length) != GMARK_CSS_OK) {
     return GLAY_ERR_OOM;
   }
+  link = ra_link(*(GLAY_MarkupTree **)user, element, pseudo);
+  css = xrealloc(NULL, length + (link ? strlen(link) : 0) + 1);
+  memcpy(css, text, length);
+  strcpy(css + length, link ? link : "");
+  length = strlen(css);
+  free(link);
+  gmark_css_serialize_buffer_free(NULL, text);
   for (d = g_ra; d && (strcmp(d->css, css) != 0 || d->width != width || d->height != height);) {
     d = d->next;
   }
@@ -133,7 +165,7 @@ static GLAY_Result ra_image_alpha(void * user, const GMARK_Tree_Node * element, 
       free(d->alpha);
       free(d->css);
       free(d);
-      gmark_css_serialize_buffer_free(NULL, css);
+      free(css);
       memset(error, 0, sizeof *error);
       error->message = "the harness could not draw the image of a shape-outside";
       error->field = "image_alpha";
@@ -142,7 +174,7 @@ static GLAY_Result ra_image_alpha(void * user, const GMARK_Tree_Node * element, 
     d->next = g_ra;
     g_ra = d;
   }
-  gmark_css_serialize_buffer_free(NULL, css);
+  free(css);
   *alpha = d->alpha;
   *stride = width;
   return GLAY_OK;

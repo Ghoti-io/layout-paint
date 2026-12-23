@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-link-parameters</title>
+<meta name="spec" content="css-link-params-1 §setting">
+<meta name="assert" content="An SVG image is given the link parameters of the element, of its URL's fragment directive and of the modifiers of url(), the later of one name; a typed one is computed against the element and an invalid one is left out.">
+<meta name="oracle" content="analytic every image is a square of the color it is passed">
+<meta name="reference" content="svg-image-link-parameters-ref">
+<meta name="pixel-viewport" content="420 60">
+<meta name="pixel-image" content="param.svg 339aeb1b34e34d1b4962b64e937170aebc0ec20e9770f4b1e0a9f64b276206c7">
+<style>
+html, body { margin: 0; background: #fff; }
+img, div { position: absolute; top: 10px; width: 40px; height: 40px; }
+</style>
+<img src="/images/param.svg" alt="" style="left: 10px">
+<img src="/images/param.svg" alt="" style="left: 60px; link-parameters: param(--c: #080)">
+<img src="/images/param.svg#:~:param(--c:%2300c)" alt="" style="left: 110px; link-parameters: param(--c: #080)">
+<div style="left: 160px; link-parameters: param(--c: #080); background: url(/images/param.svg)"></div>
+<div style="left: 210px; link-parameters: param(--c: #080); background: url('/images/param.svg#:~:param(--c:%23c0c)' param(--c: #0cc))"></div>
+<div style="left: 260px; color: #880; link-parameters: param(--c <color>: currentcolor); background: url(/images/param.svg)"></div>
+<div style="left: 310px; link-parameters: param(--c: #080), param(--c <length>: #00c); background: url(/images/param.svg)"></div>
+<div style="left: 360px; font-size: 10px; color: #088; link-parameters: param(--h <length>: 2em), param(color); background: url(/images/param.svg)"></div>

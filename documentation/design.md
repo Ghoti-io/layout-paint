@@ -828,7 +828,7 @@ is refused, since `document_element` is not told of them.
 
 What SVG in the page names outside its own document (an image or `feImage` file, a `clipPath` or `use` target of another document) is
 asked of `GLAYPAINT_Content::resource`, which gives the bytes; without the callback the reference is refused. An SVG used as an image
-asks for nothing.
+asks for nothing: what it names outside its bytes is not there, and draws nothing.
 
 An effect's SVG that references elements of another `svg` of the page is lowered as a copy holding those elements, styled as
 their originals are (section 21, "What an `svg` names elsewhere in the page").
@@ -1058,11 +1058,14 @@ element itself does not magnify it. The embedded root has no canvas, no viewport
 element are vector's. A `foreignObject` inside the content is drawn the same way, to a depth of 16.
 
 **`iframe`.** The content table's `frame` gives a laid out document for the content box's size, at the page's ratio times the
-`zoom` the `iframe` is under, which magnifies its document as it does its box; it is painted and clipped the same way.
+`zoom` the `iframe` is under, which magnifies its document as it does its box; it is painted and clipped the same way. An `object` or
+an `embed` is one when the content table's `shows_document` says that it shows a document. A frame may give the bytes of an SVG document
+instead of a layout. That is not an SVG image: it is loaded at the content box as its viewport, has its own size there in an `iframe`
+and fills the frame of an `object` or an `embed` whatever its `width` and `height` say, as in both pinned browsers, and what it names is asked of `resource`. The scrollbars of a document larger than its frame are not drawn.
 
 **SVG images.** A content picture may be an SVG document's bytes with its natural dimensions. It is lowered at the size it is
-drawn at (once per size), so it stays sharp; the root takes that size, and a root with a size and no `viewBox` is given one with
-`preserveAspectRatio="none"`, as both pinned browsers scale it. A border image of one is sliced at its natural size.
+drawn at (once per size), so it stays sharp; `GVEC_Load_Options::image` has the root take that size, and scales a root with a size and no
+`viewBox` to it, as both pinned browsers do. A border image of one is sliced at its natural size.
 
 **Refused.** content the table does not supply, with the
 owner `host`; a document nested past the limit, `limit`; what vector refuses, with its own reason and the owner `vector`.
@@ -1070,6 +1073,12 @@ owner `host`; a document nested past the limit, `limit`; what vector refuses, wi
 **URL fragments of SVG images.** The fragment of the URL an SVG image was fetched by (a view, an `svgView(...)` or a `:target`)
 goes to `GVEC_Load_Options::fragment`: from the URL for an image a style names, and from `GLAYPAINT_ContentImage::svg_fragment`
 for one the caller's content gives.
+
+**Link parameters.** An SVG image is given the values its user passes it (CSS Linked Parameters 1): the element's `link-parameters`,
+then the `:~:param(...)` directives of the URL's fragment, then the `param()` modifiers of a `url()`, the last of a name. `markup`
+computes them against the style the image is drawn for, and `GVEC_Load_Options::parameters` makes them what `env()` gives in the
+image. One that cannot be computed refuses the image (`link-parameters`). Neither pinned browser has them, so the text decides. The
+natural size is the content table's, which is not told of them.
 
 **`element(#id)`** (CSS Images 4, and its `-moz-` spelling where markup reads it) paints the named element's subtree into a
 picture of its border box and draws that as an image. The painting is the lowering itself with everything outside the subtree
@@ -1084,8 +1093,8 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. It compares the painter with itself over two ways of writing one
 picture: a pass is not a comparison with a browser.
 
-`DIRS` has three sets, and each has its own score: *painting, boxes and pages*, which was there first, *text, values and style*, the
-other directories of `css/` that layout and the painter have to do with, and *SVG*, the directories of `svg/`, whose pages are mostly drawn by the vector library. `LEFT-OUT.tsv` names every directory of `css/`, `mathml/` and
+`DIRS` has two sets, and each has its own score: *painting, boxes and pages*, which was there first, and *text, values and style*, the
+other directories of `css/` that layout and the painter have to do with. `LEFT-OUT.tsv` names every directory of `css/`, `mathml/` and
 `svg/` whose pages are not scored, and why: a run fails for a directory with pages that is in neither file,
 and prints how many reftests the list says are still to be added.
 

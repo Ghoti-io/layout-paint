@@ -42,6 +42,7 @@ typedef struct Source {
   GVEC_Effects * session;
   GVEC_Diagnostics diagnostics;
   GLAYPAINT_SvgHost host; /* the session keeps its options, whose callbacks use this */
+  GMARK_CSS_Link_Parameters link; /* what another document is passed: one document is loaded once for each list */
   GMARK_Tree_Document * joined; /* `svg` with the elements it references outside itself, where it does */
 } Source;
 
@@ -70,6 +71,7 @@ static void source_free(const GLAYPAINT_Painter * painter, Source * s) {
   gvec_doc_free(s->doc);
   gvec_diagnostics_destroy(&s->diagnostics);
   glaypaint__svg_host_clear(&s->host);
+  gmark_css_link_parameters_clear(&s->link);
   if (s->joined) {
     gmark_tree_document_free(s->joined);
   }
@@ -156,16 +158,32 @@ static const GMARK_Tree_Node * external_element(const GLAYPAINT_Painter * painte
   return content->document_element(content->user, url, url_length, id, length);
 }
 
-/** The document and session of the `svg` element `svg`, made once. */
-static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_Node * svg, bool page, Source ** out) {
+static bool same_parameters(const GMARK_CSS_Link_Parameters * a, const GMARK_CSS_Link_Parameters * b) {
+  if (a->count != b->count) {
+    return false;
+  }
+  for (size_t i = 0; i < a->count; i++) {
+    const GMARK_CSS_String * x[2] = {&a->items[i].name, &a->items[i].value}, * y[2] = {&b->items[i].name, &b->items[i].value};
+    for (int k = 0; k < 2; k++) {
+      if (x[k]->length != y[k]->length || (x[k]->length && memcmp(x[k]->data, y[k]->data, x[k]->length) != 0)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** The document and session of the `svg` element `svg` passed `link` (which it takes), made once. */
+static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_Node * svg, bool page, GMARK_CSS_Link_Parameters * link, Source ** out) {
   GLAYPAINT_Effects * e = s->effects;
   const GLAYPAINT_Allocator * al = &e->painter->allocator;
   GVEC_Load_Options load;
   GVEC_Lower_Options lower;
+  GVEC_Link_Parameter * passed = NULL;
   Source * src;
   GVEC_Result r;
   for (size_t i = 0; i < e->count; i++) {
-    if (e->items[i]->svg == svg) {
+    if (e->items[i]->svg == svg && same_parameters(&e->items[i]->link, link)) {
       *out = e->items[i];
       return GLAYPAINT_OK;
     }
@@ -184,6 +202,8 @@ static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_
     return GLAYPAINT_ERR_OOM;
   }
   src->svg = svg;
+  src->link = *link;
+  gmark_css_link_parameters_init(link, NULL);
   gvec_diagnostics_init(&src->diagnostics, al);
   memset(&load, 0, sizeof load);
   load.allocator = al;
@@ -196,7 +216,12 @@ static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_
       return q;
     }
   }
+  if (!glaypaint__svg_parameters(al, &src->link, &load, &passed)) {
+    source_free(e->painter, src);
+    return GLAYPAINT_ERR_OOM;
+  }
   r = gvec_doc_load_tree(src->joined ? gmark_tree_document_element(src->joined) : svg, &load, &src->diagnostics, &src->doc);
+  al->free_fn(al->ctx, passed);
   if (r == GVEC_OK) {
     r = gvec_effects_create(src->doc, &lower, &src->diagnostics, &src->session);
   }
@@ -228,11 +253,12 @@ bool glaypaint__is_mask_reference(const GLAYPAINT_Painter * painter, const GMARK
   return is_svg_element(node) && strcmp(gmark_tree_element_local_name(node), "mask") == 0;
 }
 
-GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_Rect * box, double zoom, const GMARK_CSS_Value * v,
+GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_Rect * box, double zoom, const GMARK_CSS_Value * v,
     GVEC_Effect_Kind kind, uint32_t mask_mode, const char * property, bool source_tainted, GVEC_Effect * out, GLAYPAINT_Aff * local) {
   const GMARK_Tree_Node * node, * svg = NULL;
   GVEC_Effect_Request request;
   Source * src = NULL;
+  GMARK_CSS_Link_Parameters link;
   GLAYPAINT_Result r;
   char id[ID_MAX];
   size_t length = 0;
@@ -275,7 +301,13 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_
     /* No such element of an `svg` element: the reference names nothing the box can be drawn with. */
     return GLAYPAINT_OK;
   }
-  if ((r = source_of(s, svg, page, &src)) != GLAYPAINT_OK) {
+  gmark_css_link_parameters_init(&link, NULL);
+  if (!page && (r = glaypaint__link_parameters(s, style, v, hash + 1, (size_t)(v->text.data + v->text.length - (hash + 1)), &link)) != GLAYPAINT_OK) {
+    return r;
+  }
+  r = source_of(s, svg, page, &link, &src);
+  gmark_css_link_parameters_clear(&link);
+  if (r != GLAYPAINT_OK) {
     return r;
   }
   memset(&request, 0, sizeof request);

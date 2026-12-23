@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-image-foreign-object</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="assert" content="The content of a foreignObject is drawn, styled by its own document, in an SVG image, in the document of an object, and in an svg element inside one.">
+<meta name="pixel-viewport" content="180 60">
+<style>
+html, body { margin: 0; background: #fff; }
+img, object { position: absolute; top: 10px; width: 40px; height: 40px; }
+div { background: #c00; }
+</style>
+<img style="left: 10px" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><style>*|div { height: 20px; background: %23080 }</style><foreignObject width='40' height='40'><div xmlns='http://www.w3.org/1999/xhtml'></div><div xmlns='http://www.w3.org/1999/xhtml' style='background: %2300c; width: 50%25'></div></foreignObject></svg>">
+<object style="left: 70px" type="image/svg+xml" data="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><foreignObject width='40' height='40'><div xmlns='http://www.w3.org/1999/xhtml' style='display: flex; height: 30px; background: %23080'></div></foreignObject></svg>"></object>
+<object style="left: 130px" type="image/svg+xml" data="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><foreignObject width='40' height='40'><div xmlns='http://www.w3.org/1999/xhtml' style='font: 10px Lato; line-height: 0'><svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect width='40' height='20' fill='%2300c'/><foreignObject y='20' width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='height: 20px; background: %23080'></div></foreignObject></svg></div></foreignObject></svg>"></object>

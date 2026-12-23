@@ -167,6 +167,14 @@ typedef struct GLAYPAINT_Frame {
   const GLAY_LayoutResult * result;   ///< Its layout at the frame's viewport (the content box, in CSS px).
   const GLAY_Environment * environment; ///< The environment it was laid out in; its viewport is the frame's.
   const GLAY_StyledTree * tree;       ///< The tree of the context.
+  /**
+   * An SVG document, instead of the four above: its bytes (XML, or gzip), valid until the callback is called again or the painting ends. The
+   * painter loads it at the frame's viewport, where in an `iframe` it has its own size and in an `object` or an `embed` it fills it, with what is past the content box clipped, and draws it as it
+   * does an SVG image otherwise; but it is a document, so the resources it names are asked of `resource`. Added after the first version.
+   */
+  const void * svg;
+  size_t svg_length;         ///< The bytes of `svg`.
+  const char * svg_fragment; ///< The fragment of the document's URL without its `#`, NUL-terminated, or NULL; valid as `svg` is.
 } GLAYPAINT_Frame;
 
 /**
@@ -250,6 +258,11 @@ typedef struct GLAYPAINT_Content {
    */
   GLAYPAINT_Result (*image_request)(void * user, const char * url, size_t length, const GMARK_CSS_Url_Request * request,
       GLAYPAINT_ContentImage * out, bool * found);
+  /**
+   * Whether the replaced element `element`, an `object` or an `embed`, shows a document, which is then asked of `frame` as an `iframe`'s
+   * is, and not an image, which is asked of `replaced` (HTML, "The object element"). NULL: it shows an image. Added after the first version.
+   */
+  bool (*shows_document)(void * user, GLAY_Node element);
 } GLAYPAINT_Content;
 
 /**

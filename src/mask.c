@@ -201,7 +201,7 @@ static GLAYPAINT_Result draw_element_layer(const GLAYPAINT_Surface * s, const GL
   GVEC_Effect effect;
   GLAYPAINT_Aff local;
   GLAYPAINT_GroupEffect e;
-  GLAYPAINT_Result r = glaypaint__effect(s, box, g->zoom, v, GVEC_EFFECT_MASK, mode, "mask-image", false, &effect, &local), q;
+  GLAYPAINT_Result r = glaypaint__effect(s, g->style, box, g->zoom, v, GVEC_EFFECT_MASK, mode, "mask-image", false, &effect, &local), q;
   if (r != GLAYPAINT_OK) {
     return r;
   }

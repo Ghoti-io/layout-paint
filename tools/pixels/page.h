@@ -686,6 +686,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->to.replaced = &ri_replaced;
   pg->to.image = &ri_image;
   pg->to.image_alpha = &ra_image_alpha;
+  pg->to.image_alpha_user = &pg->adapter;
   pg->to.top_layer = top_element;
   if (glay_markup_tree_create(&pg->to, &pg->adapter, &pg->error) != GLAY_OK) {
     die(case_path, pg->error.message);

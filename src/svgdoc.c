@@ -365,6 +365,14 @@ static GVEC_Resource_Status resolve_resource(void * user, const GVEC_Resource_Re
   return found ? GVEC_RESOURCE_OK : GVEC_RESOURCE_NOT_FOUND;
 }
 
+/** The resolver of an SVG image: there is nothing at any URL. */
+static GVEC_Resource_Status no_resource(void * user, const GVEC_Resource_Request * request, GVEC_Resource_Reply * reply) {
+  (void)user;
+  (void)request;
+  (void)reply;
+  return GVEC_RESOURCE_NOT_FOUND;
+}
+
 void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower,
     bool styled) {
   /* What a foreignObject's content may be beyond SVG: MathML Core, "HTML and SVG", asks a user agent to claim the namespace of MathML, and both
@@ -451,67 +459,60 @@ static void load_options(const GMARK_CSS_Computed_Style * style, double width, d
   load->color_scheme = style && glaypaint__dark(style) ? GVEC_COLOR_SCHEME_DARK : GVEC_COLOR_SCHEME_LIGHT;
 }
 
-/** The tree of an SVG image with its root sized by the viewport, or NULL for bytes that are not an XML document with an `svg` root. */
-static GMARK_Tree_Document * image_tree(const void * bytes, size_t length, double natural_width, double natural_height) {
-  GMARK_XML_Parse_Options options = gmark_xml_parse_options_default();
-  GMARK_XML_Error error;
-  GMARK_Tree_Document * tree = NULL;
-  GMARK_Tree_Node * root;
-  GMARK_Tree_Attribute a;
-  char box[96];
-  memset(&error, 0, sizeof error);
-  if (gmark_xml_parse(bytes, length, &options, &tree, &error) != GMARK_XML_OK) {
-    return NULL;
+bool glaypaint__svg_parameters(const GLAYPAINT_Allocator * a, const GMARK_CSS_Link_Parameters * link, GVEC_Load_Options * load, GVEC_Link_Parameter ** out) {
+  *out = NULL;
+  if (!link->count) {
+    return true;
   }
-  root = gmark_tree_document_element(tree);
-  if (!root || !is_svg(root, "svg")) {
-    gmark_tree_document_free(tree);
-    return NULL;
+  if (!(*out = a->calloc_fn(a->ctx, link->count, sizeof **out))) {
+    return false;
   }
-  if (!gmark_tree_element_get_attribute(root, NULL, "viewBox", &a) && natural_width > 0 && natural_height > 0) {
-    (void)gmark_tree_element_set_attribute(root, NULL, NULL, "preserveAspectRatio", "none", 4);
-    char w[NUMBER_TEXT], h[NUMBER_TEXT];
-    int n = snprintf(box, sizeof box, "0 0 %s %s", glaypaint__format_number(w, natural_width, 9), glaypaint__format_number(h, natural_height, 9));
-    if (n > 0 && (size_t)n < sizeof box) {
-      (void)gmark_tree_element_set_attribute(root, NULL, NULL, "viewBox", box, (size_t)n);
-    }
+  for (size_t i = 0; i < link->count; i++) {
+    (*out)[i].name = link->items[i].name.data;
+    (*out)[i].value = link->items[i].value.data;
   }
-  (void)gmark_tree_element_set_attribute(root, NULL, NULL, "width", "100%", 4);
-  (void)gmark_tree_element_set_attribute(root, NULL, NULL, "height", "100%", 4);
-  return tree;
+  load->parameters = *out;
+  load->parameter_count = link->count;
+  return true;
 }
 
-GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const void * bytes, size_t length,
-    const char * fragment, double width, double height, double natural_width, double natural_height, const GSHSCENE_Resource ** out) {
+/** How a document of its own is shown: as an image, in an `iframe` at its own size, or in an `object` or an `embed`, which it fills (both pinned browsers). */
+typedef enum Shown { SHOWN_IMAGE, SHOWN_FRAMED, SHOWN_FILLING } Shown;
+
+/** The picture of an SVG document's bytes in an area of that size. */
+static GLAYPAINT_Result load_and_lower(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const void * bytes, size_t length,
+    const char * fragment, const GMARK_CSS_Link_Parameters * link, Shown shown, double width, double height, const GSHSCENE_Resource ** out) {
+  GVEC_Link_Parameter * passed = NULL;
   GVEC_Load_Options load;
   GVEC_Lower_Options lower;
   GVEC_Diagnostics diagnostics;
   GLAYPAINT_SvgHost host;
   GVEC_Stream * stream = NULL;
-  GMARK_Tree_Document * tree;
   GVEC_Doc * doc = NULL;
   GLAYPAINT_Result r = GLAYPAINT_OK;
   GVEC_Result v;
   *out = NULL;
   load_options(style, width, height, &load);
   load.fragment = fragment;
-  memset(&lower, 0, sizeof lower);
-  glaypaint__svg_options(&host, s, &load, &lower, false);
-  lower.resolver = NULL; /* an image loads no resource */
-  gvec_diagnostics_init(&diagnostics, NULL);
-  /* The root of an image takes the size it is drawn at, whatever its own `width` and `height` say, and one with a size and no
-     `viewBox` scales its content to it, as both pinned browsers do: the tree is given those attributes before it is read. Bytes that
-     are not XML (a gzip transport) are read as they are. */
-  tree = image_tree(bytes, length, natural_width, natural_height);
-  if (tree) {
-    v = gvec_doc_load_tree(gmark_tree_document_element(tree), &load, &diagnostics, &doc);
-  }
-  else if (gvec_stream_create_memory(bytes, length, &stream) != GVEC_OK) {
+  if (link && !glaypaint__svg_parameters(&s->painter->allocator, link, &load, &passed)) {
     return GLAYPAINT_ERR_OOM;
   }
-  else {
-    v = gvec_doc_load(stream, &load, &diagnostics, &doc);
+  load.image = shown == SHOWN_IMAGE;
+  load.fills_viewport = shown == SHOWN_FILLING;
+  memset(&lower, 0, sizeof lower);
+  glaypaint__svg_options(&host, s, &load, &lower, false);
+  if (shown == SHOWN_IMAGE) {
+    lower.resolver = no_resource; /* an image loads no resource: what it names draws nothing, and that is no refusal */
   }
+  gvec_diagnostics_init(&diagnostics, NULL);
+  if (gvec_stream_create_memory(bytes, length, &stream) != GVEC_OK) {
+    gvec_diagnostics_destroy(&diagnostics);
+    glaypaint__svg_host_clear(&host);
+    s->painter->allocator.free_fn(s->painter->allocator.ctx, passed);
+    return GLAYPAINT_ERR_OOM;
+  }
+  v = gvec_doc_load(stream, &load, &diagnostics, &doc);
+  s->painter->allocator.free_fn(s->painter->allocator.ctx, passed);
   if (v == GVEC_OK) {
     r = lower_document(s, &host, doc, &lower, &diagnostics, out);
   }
@@ -523,12 +524,14 @@ GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_C
   }
   gvec_doc_free(doc);
   gvec_stream_destroy(stream);
-  if (tree) {
-    gmark_tree_document_free(tree);
-  }
   gvec_diagnostics_destroy(&diagnostics);
   glaypaint__svg_host_clear(&host);
   return r;
+}
+
+GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const void * bytes, size_t length,
+    const char * fragment, const GMARK_CSS_Link_Parameters * link, double width, double height, const GSHSCENE_Resource ** out) {
+  return load_and_lower(s, style, bytes, length, fragment, link, SHOWN_IMAGE, width, height, out);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -540,15 +543,21 @@ static const GMARK_Tree_Node * node_of(const GLAYPAINT_Surface * s, GLAY_Node el
   return HAS(content, element_node) ? content->element_node(content->user, element) : NULL;
 }
 
-static bool is_iframe(const GLAYPAINT_Surface * s, GLAY_Node element) {
+/** Whether an element shows a document of its own: an `iframe`, or an `object` or `embed` whose resource is one. */
+static bool is_frame(const GLAYPAINT_Surface * s, GLAY_Node element) {
   const GLAY_StyledTree * tree = s->painter->tree;
+  const GLAYPAINT_Content * content = s->painter->content;
   const char * name = tree && tree->html_name ? tree->html_name(tree->user, element) : NULL;
-  return name && strcmp(name, "iframe") == 0;
+  if (!name || !HAS(content, frame)) {
+    return false;
+  }
+  return strcmp(name, "iframe") == 0 ||
+      ((strcmp(name, "object") == 0 || strcmp(name, "embed") == 0) && HAS(content, shows_document) && content->shows_document(content->user, element));
 }
 
 bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element) {
   const GMARK_Tree_Node * node = node_of(s, element);
-  return (node && is_svg(node, "svg")) || (HAS(s->painter->content, frame) && is_iframe(s, element));
+  return (node && is_svg(node, "svg")) || is_frame(s, element);
 }
 
 bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element) {
@@ -603,7 +612,8 @@ static GLAYPAINT_Result place(const GLAYPAINT_Surface * s, const GSHSCENE_Resour
   return r;
 }
 
-static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, GLAY_Node element, const GLAYPAINT_RoundRect * box, double unit) {
+static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, GLAY_Node element,
+    const GLAYPAINT_RoundRect * box, double unit) {
   const GLAYPAINT_Content * content = s->painter->content;
   const GSHSCENE_Resource * picture = NULL;
   GLAYPAINT_Frame frame;
@@ -614,8 +624,22 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, GLAY_Node elemen
   if ((r = content->frame(content->user, element, box->r.w / unit, box->r.h / unit, unit, &frame, &found)) != GLAYPAINT_OK) {
     return r;
   }
+  if (found && frame.svg) {
+    const GLAY_StyledTree * tree = s->painter->tree;
+    const Shown shown = strcmp(tree->html_name(tree->user, element), "iframe") == 0 ? SHOWN_FRAMED : SHOWN_FILLING; /* is_frame() asked for the name */
+    if ((r = load_and_lower(s, style, frame.svg, frame.svg_length, frame.svg_fragment, NULL, shown, box->r.w / unit, box->r.h / unit, &picture)) !=
+            GLAYPAINT_OK || !picture) {
+      return r;
+    }
+    r = place(s, picture,
+        glaypaint__aff_compose(s->map,
+            glaypaint__aff_compose(glaypaint__aff_translate(box->r.x, box->r.y), glaypaint__aff_scale(unit, unit))),
+        box, true);
+    gshscene_resource_release(picture);
+    return r;
+  }
   if (!found || !frame.context || !frame.result || !frame.environment) {
-    return glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no document for an iframe");
+    return glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_MISSING, 0, "the content table has no document for a frame");
   }
   if ((r = paint_layout(s, frame.tree, false, frame.context, frame.result, frame.environment, &picture)) != GLAYPAINT_OK || !picture) {
     return r;
@@ -643,7 +667,7 @@ GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYP
     return GLAYPAINT_OK;
   }
   if (!node || !is_svg(node, "svg")) {
-    return draw_frame(s, element, box, unit);
+    return draw_frame(s, g->style, element, box, unit);
   }
   load_options(g->style, box->r.w / unit, box->r.h / unit, &load);
   memset(&lower, 0, sizeof lower);

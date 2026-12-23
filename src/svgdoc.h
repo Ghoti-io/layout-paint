@@ -75,15 +75,18 @@ GLAYPAINT_Result glaypaint__svg_join(const GLAYPAINT_Painter * painter, GLAYPAIN
 /** Free what `host` holds. */
 void glaypaint__svg_host_clear(GLAYPAINT_SvgHost * host);
 
+/** `link` as vector's load options have it: an array to free with `a`, NULL for an empty list and when memory is out (false then). */
+bool glaypaint__svg_parameters(const GLAYPAINT_Allocator * a, const GMARK_CSS_Link_Parameters * link, GVEC_Load_Options * load, GVEC_Link_Parameter ** out);
+
 /**
- * The picture of an SVG image of `width` by `height` CSS px (its own `natural_width` and `natural_height`, 0 for none) drawn with
- * `style`'s color scheme; `*out` NULL for one that draws nothing
+ * The picture of an SVG image of `width` by `height` CSS px drawn with
+ * `style`'s color scheme and passed `link` (NULL for none); `*out` NULL for one that draws nothing
  * (a document vector cannot read, noted as missing).
  */
 GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const void * bytes, size_t length,
-    const char * fragment, double width, double height, double natural_width, double natural_height, const GSHSCENE_Resource ** out);
+    const char * fragment, const GMARK_CSS_Link_Parameters * link, double width, double height, const GSHSCENE_Resource ** out);
 
-/** Whether the node of a replaced element is an inline `svg`, or an `iframe`: the two kinds this draws from the tree. */
+/** Whether the node of a replaced element is an inline `svg`, or shows a document (an `iframe`, and an `object` or `embed` of one): the kinds this draws from the tree. */
 bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element);
 
 /** Whether `element` is an inline `svg` with an element in it whose `mix-blend-mode` is not `normal`: the stacking context the picture is in is then a group. */

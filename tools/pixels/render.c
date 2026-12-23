@@ -101,31 +101,44 @@ static void write_pam(const char * path, const GIMG_Raster * raster, bool after)
   }
 }
 
+/** A file under the tests' root that an SVG document names: an image, a sheet, a font or another document. */
+static GVEC_Resource_Status svg_resource(void * user, const GVEC_Resource_Request * request, GVEC_Resource_Reply * reply) {
+  bool found = false;
+  (void)user;
+  (void)ri_resource(NULL, request->url, strlen(request->url), &reply->bytes, &reply->size, &found);
+  return found ? GVEC_RESOURCE_OK : GVEC_RESOURCE_NOT_FOUND;
+}
+
 /*
  * A web-platform-tests page that is an SVG document: the document is the vector library's, so it is loaded and lowered as one, in a viewport
- * of the view's size, with the files under the tests' root for its images.
+ * of the view's size, with the files under the tests' root for what it names.
  */
 static int render_svg(const char * path, int width, int height, double dpr, const char * fonts_dir, const char * out) {
   size_t length = 0;
   char * text = read_file(path, &length);
-  char base[4096];
-  const char * slash = strrchr(path, '/');
   GVEC_Stream * stream = NULL;
   GVEC_Doc * doc = NULL;
   GVEC_Diagnostics diagnostics;
   GVEC_Load_Options load;
+  GVEC_Limits limits;
   GVEC_Lower_Options lower;
   GSHSCENE_Store * store = NULL;
   GSHSCENE_List * list = NULL;
   GIMG_Raster * raster = NULL;
   Page page;
   int status;
-  snprintf(base, sizeof base, "%.*s", slash ? (int)(slash - path) : 1, slash ? path : ".");
+  if (strncmp(path, g_wpt_root, strlen(g_wpt_root)) != 0) {
+    die("the SVG document is not under the tests' root", path);
+  }
   rn_fonts(fonts_dir);
   gvec_diagnostics_init(&diagnostics, NULL);
   memset(&load, 0, sizeof load);
   load.viewport_width = width;
   load.viewport_height = height;
+  gvec_limits_default(&limits);
+  limits.max_image_pixels = (size_t)1 << 27; /* the set has an image of 10240 by 10240 */
+  limits.max_image_decoded_bytes = (size_t)1 << 31;
+  load.limits = &limits;
   if (gvec_stream_create_memory(text, length, &stream) != GVEC_OK || gvec_doc_load(stream, &load, &diagnostics, &doc) != GVEC_OK) {
     die("the SVG document does not load", path);
   }
@@ -135,8 +148,9 @@ static int render_svg(const char * path, int width, int height, double dpr, cons
   memset(&lower, 0, sizeof lower);
   lower.store = store;
   lower.fonts = g_rn.fonts;
-  lower.image_root = g_wpt_root;
-  lower.image_base = base;
+  lower.flags = GVEC_LOWER_ANIMATED; /* at its begin, where the painter draws an inline one */
+  lower.resolver = svg_resource;
+  lower.base_uri = path + strlen(g_wpt_root); /* "/svg/shapes/rect-01.svg": what it names is then under the root too */
   if (gvec_doc_lower_list(doc, &lower, list, &diagnostics) != GVEC_OK || gshscene_list_close(list) != GSHSCENE_OK) {
     die("the SVG document does not lower", path);
   }
@@ -164,6 +178,7 @@ static int render_svg(const char * path, int width, int height, double dpr, cons
   gvec_stream_destroy(stream);
   gvec_diagnostics_destroy(&diagnostics);
   rn_free();
+  ri_free();
   free(text);
   return status;
 }
@@ -280,6 +295,16 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
   return status;
 }
 
+static bool holds_text(const char * text, size_t length, const char * word) {
+  const size_t n = strlen(word);
+  for (size_t i = 0; i + n <= length; i++) {
+    if (memcmp(text + i, word, n) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 int main(int argc, char ** argv) {
   Page page;
   const char * case_path;
@@ -320,13 +345,25 @@ int main(int argc, char ** argv) {
   if (g_wpt_root) {
     load_cjk(g_wpt_root);
   }
-  if (g_wpt_root && strlen(case_path) > 4 && strcmp(case_path + strlen(case_path) - 4, ".svg") == 0) {
-    status = render_svg(case_path, atoi(argv[4]), atoi(argv[5]), dpr, argv[2], argv[7]);
-    unload_fonts();
-    return status;
-  }
   html = read_file(case_path, &html_length);
   g_print = argc == 11;
+  if (g_wpt_root && strlen(case_path) > 4 && strcmp(case_path + strlen(case_path) - 4, ".svg") == 0) {
+    static const char frame[] = "<!doctype html><style>html, body { margin: 0 } iframe { position: absolute; border: 0; width: 100%%; height: 100%% }"
+                                "</style><iframe src=\"%s\"></iframe>";
+    const size_t root = strlen(g_wpt_root), size = sizeof frame + strlen(case_path);
+    if (!holds_text(html, html_length, "foreignObject") || strncmp(case_path, g_wpt_root, root) != 0) {
+      free(html);
+      status = render_svg(case_path, atoi(argv[4]), atoi(argv[5]), dpr, argv[2], argv[7]);
+      unload_fonts();
+      return status;
+    }
+    /* What is in a `foreignObject` is laid out and painted here: the document is one that fills a page. */
+    free(html);
+    if (!(html = malloc(size))) {
+      die("out of memory", NULL);
+    }
+    html_length = (size_t)snprintf(html, size, frame, case_path + root);
+  }
   {
     /* page_close() puts the target back to sRGB, so the arguments' is read above it. */
     page_open(&page, html, html_length, case_path, atoi(argv[4]), atoi(argv[5]), dpr, argc >= 9 ? argv[8] : "none", false);

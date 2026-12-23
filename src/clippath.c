@@ -1331,7 +1331,7 @@ static GLAYPAINT_Result push_url(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   GVEC_Effect effect;
   GLAYPAINT_Aff local;
   const GLAYPAINT_Rect * box = g->sliced ? &g->whole : &g->border.r;
-  GLAYPAINT_Result r = glaypaint__effect(s, box, g->zoom, v, GVEC_EFFECT_CLIP, 0, "clip-path", false, &effect, &local);
+  GLAYPAINT_Result r = glaypaint__effect(s, g->style, box, g->zoom, v, GVEC_EFFECT_CLIP, 0, "clip-path", false, &effect, &local);
   if (r != GLAYPAINT_OK) {
     return r;
   }

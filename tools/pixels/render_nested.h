@@ -20,14 +20,14 @@
 
 /*
  * What the harness answers for the documents inside a page: the markup node of a styled node, the fonts of SVG text, the
- * layout context of a `foreignObject`'s content and the laid out document of an `iframe` (its `srcdoc`). Included by
+ * layout context of a `foreignObject`'s content and the document of an `iframe` (its `srcdoc`), `object` or `embed`. Included by
  * render.c; nothing here is shared with any other file.
  */
 
 #include <ghoti.io/font/discover.h>
 #include <ghoti.io/vector/fonts.h>
 
-#define RN_MAX 16
+#define RN_MAX 32
 
 static const GLAY_Environment * g_rn_env;
 
@@ -46,39 +46,6 @@ static const GMARK_Tree_Node * rn_element_node(void * user, GLAY_Node node) {
   return (const GMARK_Tree_Node *)node;
 }
 
-static GLAYPAINT_Result rn_foreign(void * user, const GMARK_Tree_Node * element, GLAY_ContextOptions * out, bool * found) {
-  GLAY_MarkupTreeOptions to = g_rn.page;
-  GLAY_Error error;
-  size_t i = 0;
-  (void)user;
-  /* A `foreignObject` of an SVG image is of the image's document, for which this renderer keeps no CSSOM: its content is left out. */
-  if (gmark_tree_node_document(element) != g_rn.page.tree) {
-    *found = false;
-    return GLAYPAINT_OK;
-  }
-  while (i < g_rn.foreign_count && g_rn.foreign_root[i] != element) {
-    i++;
-  }
-  if (i == g_rn.foreign_count) {
-    if (i == RN_MAX) {
-      die("the case has more foreignObject elements than render keeps", NULL);
-    }
-    memset(&error, 0, sizeof error);
-    to.root = element;
-    /* The page's adapter keeps the document's container queries; a second one would take them from it. */
-    to.registry = NULL;
-    if (glay_markup_tree_create(&to, &g_rn.foreign[i], &error) != GLAY_OK) {
-      die("the adapter of a foreignObject", error.message);
-    }
-    g_rn.foreign_root[i] = element;
-    g_rn.foreign_count++;
-  }
-  *out = g_rn.context;
-  out->tree = glay_markup_tree_interface(g_rn.foreign[i]);
-  *found = true;
-  return GLAYPAINT_OK;
-}
-
 /** The conditions a document's media queries are asked under: those of its own viewport and ratio, in `env`. The document retains them. */
 static GMARK_CSS_Conditions * rn_conditions(const GMARK_CSS_Registry * registry, const GMARK_CSS_Environment * env) {
   GMARK_CSS_Media_Environment media = gmark_css_media_environment_default(env);
@@ -91,10 +58,11 @@ static GMARK_CSS_Conditions * rn_conditions(const GMARK_CSS_Registry * registry,
   return conditions;
 }
 
-/* One frame at a time is enough: a frame's picture is made before the next is asked for. */
+/* The documents inside the page: those of frames, and the copies of SVG documents whose `foreignObject`s are styled. */
 static struct {
   GMARK_Tree_Document * markup;
   GMARK_CSS_Markup_Adapter * css;
+  GMARK_CSS_Element_Interface elements;
   GMARK_CSSOM_Document * doc;
   GMARK_CSSOM_Markup_Binding * binding;
   GLAY_MarkupTree * adapter;
@@ -105,6 +73,7 @@ static struct {
   GLAY_Fonts fonts;
   GLAY_FontMetrics * metrics;
   GMARK_CSS_Environment cenv;
+  GLAY_ContextOptions options;
 } g_rf[RN_MAX];
 static size_t g_rf_count;
 
@@ -112,11 +81,9 @@ static struct {
   GMARK_CSSOM_Config config;
 } g_rf_template;
 
-static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, double height, double ratio, GLAYPAINT_Frame * out, bool * found) {
-  GMARK_Tree_Attribute source;
-  GMARK_HTML_Result hr;
+/** Styles a document of its own, in a viewport of its own, whose tree this owns from here on; `root` is the element its layout starts at, or NULL. The index in `g_rf`. */
+static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * root, double width, double height, double ratio, GLAY_ContextOptions * out) {
   GMARK_CSS_Selector_Match_Options mo;
-  GMARK_CSS_Element_Interface elements;
   GMARK_CSSOM_Config config = g_rf_template.config;
   GMARK_CSSOM_Markup_Options bo = gmark_cssom_markup_options_default();
   GLAY_MarkupTreeOptions to;
@@ -125,29 +92,17 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   bool clamped = false;
   size_t i = g_rf_count;
   GMARK_CSS_Conditions * conditions;
-  (void)user;
-  *found = false;
-  if (!gmark_tree_element_get_attribute((const GMARK_Tree_Node *)element, NULL, "srcdoc", &source)) {
-    return GLAYPAINT_OK;
-  }
   if (i == RN_MAX) {
-    die("the case has more iframes than render keeps", NULL);
+    die("the case has more documents inside it than render keeps", NULL);
   }
   g_rf_count++;
-  memset(&hr, 0, sizeof hr);
   memset(&error, 0, sizeof error);
-  {
-    const GMARK_HTML_Status status = gmark_html_parse(source.value, source.value_length, NULL, &g_rf[i].markup, &hr);
-    gmark_html_result_free(&hr);
-    if (status != GMARK_HTML_OK) {
-      die("a srcdoc cannot be read", NULL);
-    }
-  }
+  g_rf[i].markup = markup;
   if (gmark_css_markup_adapter_new(g_rf[i].markup, NULL, &g_rf[i].css) != GMARK_CSS_OK) {
     die("a srcdoc cannot be read", NULL);
   }
   mo = gmark_css_markup_match_options(g_rf[i].css);
-  elements = *gmark_css_markup_interface(g_rf[i].css);
+  g_rf[i].elements = *gmark_css_markup_interface(g_rf[i].css);
   /* The document's own viewport, ratio and fonts. */
   g_rf[i].cenv = *g_rf_template.config.environment;
   g_rf[i].cenv.device_pixel_ratio = ratio;
@@ -162,7 +117,7 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   }
   config.environment = &g_rf[i].cenv;
   config.conditions = conditions = rn_conditions(config.registry, &g_rf[i].cenv);
-  config.element_interface = &elements;
+  config.element_interface = &g_rf[i].elements;
   config.match_options = &mo;
   config.tree_version_user = g_rf[i].markup;
   if (gmark_cssom_document_new(&config, &g_rf[i].doc) != GMARK_CSS_OK ||
@@ -181,9 +136,11 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   to = glay_markup_tree_options_default();
   to.document = g_rf[i].doc;
   to.tree = g_rf[i].markup;
+  to.root = root;
   to.replaced = &ri_replaced;
   to.image = &ri_image;
   to.image_alpha = &ra_image_alpha;
+  to.image_alpha_user = &g_rf[i].adapter;
   if (glay_markup_tree_create(&to, &g_rf[i].adapter, &error) != GLAY_OK) {
     die("the adapter of a srcdoc", error.message);
   }
@@ -194,6 +151,102 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   g_rf[i].env.device_pixel_ratio = ratio;
   g_rf[i].env.viewport_width = glay_unit_from_raw((int64_t)(width * 64), &clamped);
   g_rf[i].env.viewport_height = glay_unit_from_raw((int64_t)(height * 64), &clamped);
+  *out = g_rf[i].options = co;
+  return i;
+}
+
+static GLAYPAINT_Result rn_foreign(void * user, const GMARK_Tree_Node * element, GLAY_ContextOptions * out, bool * found) {
+  GLAY_MarkupTreeOptions to = g_rn.page;
+  GLAY_Error error;
+  size_t i = 0;
+  (void)user;
+  *found = true;
+  while (i < g_rf_count && g_rf[i].markup != gmark_tree_node_document(element)) {
+    i++;
+  }
+  *out = g_rn.context;
+  if (i < g_rf_count) { /* one inside another */
+    *out = g_rf[i].options;
+    to.document = g_rf[i].doc;
+    to.tree = g_rf[i].markup;
+  }
+  else if (gmark_tree_node_document(element) != g_rn.page.tree) {
+    /* A `foreignObject` of an SVG document that is an image or in a frame: the document is the vector library's and gone when it is drawn, so a
+       copy is styled. */
+    const GMARK_Tree_Node * from = gmark_tree_document_root(gmark_tree_node_document(element)), * o = from;
+    GMARK_Tree_Document * copy = NULL;
+    GMARK_Tree_Node * root, * child, * c;
+    if (gmark_tree_document_new(NULL, &copy) != GMARK_TREE_OK) {
+      die("the copy of an SVG document", NULL);
+    }
+    root = c = gmark_tree_document_root(copy);
+    for (const GMARK_Tree_Node * n = gmark_tree_node_first_child(from); n; n = gmark_tree_node_next_sibling(n)) {
+      if (gmark_tree_clone(copy, n, true, &child) != GMARK_TREE_OK || gmark_tree_append_child(root, child) != GMARK_TREE_OK) {
+        die("the copy of an SVG document", NULL);
+      }
+    }
+    while (o != element) {
+      o = gmark_tree_node_next_in_order(from, o, false);
+      c = gmark_tree_node_next_in_order(root, c, false);
+    }
+    (void)rn_document(copy, c, g_rf_template.config.environment->small_viewport.width, g_rf_template.config.environment->small_viewport.height,
+        g_rf_template.config.environment->device_pixel_ratio, out);
+    return GLAYPAINT_OK;
+  }
+  i = 0;
+  while (i < g_rn.foreign_count && g_rn.foreign_root[i] != element) {
+    i++;
+  }
+  if (i == g_rn.foreign_count) {
+    if (i == RN_MAX) {
+      die("the case has more foreignObject elements than render keeps", NULL);
+    }
+    memset(&error, 0, sizeof error);
+    to.root = element;
+    /* The page's adapter keeps the document's container queries; a second one would take them from it. */
+    to.registry = NULL;
+    if (glay_markup_tree_create(&to, &g_rn.foreign[i], &error) != GLAY_OK) {
+      die("the adapter of a foreignObject", error.message);
+    }
+    g_rn.foreign_root[i] = element;
+    g_rn.foreign_count++;
+  }
+  out->tree = glay_markup_tree_interface(g_rn.foreign[i]);
+  return GLAYPAINT_OK;
+}
+
+static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, double height, double ratio, GLAYPAINT_Frame * out, bool * found) {
+  GMARK_Tree_Attribute source;
+  GMARK_Tree_Document * markup = NULL;
+  GMARK_HTML_Result hr;
+  GLAY_ContextOptions co;
+  GLAY_Error error;
+  size_t i;
+  (void)user;
+  *found = false;
+  {
+    RiImage * ri = ri_embedded_svg((const GMARK_Tree_Node *)element);
+    if (ri) {
+      out->svg = ri->svg;
+      out->svg_length = ri->svg_length;
+      out->svg_fragment = ri->view[0] ? ri->view : NULL;
+      *found = true;
+      return GLAYPAINT_OK;
+    }
+  }
+  if (!gmark_tree_element_get_attribute((const GMARK_Tree_Node *)element, NULL, "srcdoc", &source)) {
+    return GLAYPAINT_OK;
+  }
+  memset(&hr, 0, sizeof hr);
+  memset(&error, 0, sizeof error);
+  {
+    const GMARK_HTML_Status status = gmark_html_parse(source.value, source.value_length, NULL, &markup, &hr);
+    gmark_html_result_free(&hr);
+    if (status != GMARK_HTML_OK) {
+      die("a srcdoc cannot be read", NULL);
+    }
+  }
+  i = rn_document(markup, NULL, width, height, ratio, &co);
   if (glay_context_create(&co, &g_rf[i].context, &error) != GLAY_OK ||
       glay_context_layout(g_rf[i].context, &g_rf[i].env, &g_rf[i].result, &error) != GLAY_OK) {
     die("the layout of a srcdoc", error.message);

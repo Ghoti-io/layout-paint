@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-effect-link-parameters</title>
+<meta name="spec" content="css-link-params-1 §setting">
+<meta name="assert" content="A document that a clip-path, a mask or a filter names an element of is given the link parameters of the element and of the URL's fragment directive, which is no part of the name, each box its own.">
+<meta name="oracle" content="analytic every effect is a rectangle of the size or of the color it is passed">
+<meta name="reference" content="svg-effect-link-parameters-ref">
+<meta name="pixel-viewport" content="360 60">
+<meta name="pixel-image" content="param.svg 339aeb1b34e34d1b4962b64e937170aebc0ec20e9770f4b1e0a9f64b276206c7">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; top: 10px; width: 40px; height: 40px; background: #080; }
+</style>
+<div style="left: 10px; clip-path: url(/images/param.svg#c)"></div>
+<div style="left: 60px; clip-path: url(/images/param.svg#c); link-parameters: param(--w: 30px)"></div>
+<div style="left: 110px; clip-path: url('/images/param.svg#c:~:param(--w:10px)'); link-parameters: param(--w: 30px)"></div>
+<div style="left: 160px; mask: url(/images/param.svg#m)"></div>
+<div style="left: 210px; mask: url(/images/param.svg#m); font-size: 10px; link-parameters: param(--w <length>: 3em)"></div>
+<div style="left: 260px; filter: url(/images/param.svg#f)"></div>
+<div style="left: 310px; filter: url(/images/param.svg#f); link-parameters: param(--c: #00c)"></div>

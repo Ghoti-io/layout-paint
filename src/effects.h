@@ -47,11 +47,19 @@ void glaypaint__effects_free(GLAYPAINT_Effects * effects);
 /** The request modifiers of a `url()` (to free with gmark_css_url_request_free()), NULL for none (image.c). */
 GLAYPAINT_Result glaypaint__url_request(const GMARK_CSS_Value * url, GMARK_CSS_Url_Request ** out);
 
+/**
+ * What a document that the `url()` value `url` (or NULL) of an element of style `style` names is passed (CSS Linked Parameters 1, 2): the
+ * element's `link-parameters`, the directives of the URL's `fragment` and the `param()` of `url`. A value that cannot be worked out is a
+ * refusal, with the list empty. Clear `out` with gmark_css_link_parameters_clear() (image.c).
+ */
+GLAYPAINT_Result glaypaint__link_parameters(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GMARK_CSS_Value * url,
+    const char * fragment, size_t length, GMARK_CSS_Link_Parameters * out);
+
 /** Whether `v` is a `url()`. */
 bool glaypaint__is_url(const GMARK_CSS_Value * v);
 
 /**
- * The effect of `kind` that the `url()` value `v` names, for the border box `box` of an element of zoom `zoom` drawn through `s->map`.
+ * The effect of `kind` that the `url()` value `v` of an element of style `style` names, for the border box `box` of an element of zoom `zoom` drawn through `s->map`.
  * `local` receives the map of the box's own space (CSS px from its top left corner) to the space of `s->map`'s target, which is what
  * the effect's resources are placed by. `out->state` is GVEC_EFFECT_NONE where nothing is to be done (no such element, or a form that is
  * refused by name, as `property`), else GVEC_EFFECT_APPLY or GVEC_EFFECT_HIDES. Release `out` with gvec_effect_release().
@@ -62,7 +70,7 @@ bool glaypaint__is_url(const GMARK_CSS_Value * v);
  */
 bool glaypaint__is_mask_reference(const GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v);
 
-GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_Rect * box, double zoom, const GMARK_CSS_Value * v,
+GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_Rect * box, double zoom, const GMARK_CSS_Value * v,
     GVEC_Effect_Kind kind, uint32_t mask_mode, const char * property, bool source_tainted, GVEC_Effect * out, GLAYPAINT_Aff * local);
 
 #endif // GHOTI_IO_GLAYPAINT_EFFECTS_H

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-document-in-a-frame</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="An SVG document that an object, an embed or an iframe shows has its own size in the frame, is clipped to it, and takes the fragment of its URL; the background of its root is of the whole of it.">
+<meta name="pixel-viewport" content="290 60">
+<style>
+html, body { margin: 0; background: #fff; }
+object, embed, iframe { position: absolute; top: 10px; width: 40px; height: 40px; border: 0; background: #ccc; }
+</style>
+<object style="left: 10px" type="image/svg+xml" data="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='30'><rect width='100%' height='100%' fill='green'/></svg>"></object>
+<embed style="left: 60px" type="image/svg+xml" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='5' height='10' fill='green'/></svg>">
+<iframe style="left: 110px" scrolling="no" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='20'><rect width='100%' height='100%' fill='green'/></svg>"></iframe>
+<object style="left: 160px; width: auto" type="image/svg+xml" data="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10'><rect width='10' height='10' fill='green'/><view id='v' viewBox='0 0 20 10'/></svg>#v"></object>
+<object style="left: 250px; width: 30px" type="image/svg+xml" data="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><style>svg { background: linear-gradient(green, green) 10px 100%25 / 50%25 20px no-repeat, linear-gradient(blue, blue) 0 0 / 10px 10px no-repeat, yellow }</style></svg>"></object>

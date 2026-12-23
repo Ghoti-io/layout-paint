@@ -63,7 +63,8 @@ NAMES = ("quad-8x6.png", "wide-12x4.png", "tall-4x12.png", "tile-4x4.png", "dot-
          "turned-6x4.png", "dense-300x2.png", "rgb16-4x4.png", "nine-12x12.png", "anim-cover-4x4.png", "anim-plain-4x4.png",
          "frame-12x12.png",
          "p3-icc-8x6.png", "p3-icc16-8x6.png", "p3-chrm-8x6.png", "linear-8x6.png", "srgb-8x6.png", "pq-8x8.png",
-         "both.svg", "flat.svg", "ratio.svg", "width-only.svg", "fixed.svg", "ramp.svg", "defs.svg", "cmyk.jpg")
+         "both.svg", "flat.svg", "ratio.svg", "width-only.svg", "fixed.svg", "ramp.svg", "defs.svg", "param.svg",
+         "cmyk.jpg")
 
 
 # A 40 by 20 baseline CMYK JPEG with no profile, four vertical stripes of ten: cyan 200, magenta 200, yellow 200, and
@@ -318,6 +319,12 @@ MAKERS.update({
                          '<filter id="f" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" '
                          'values="0 0 1 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 1 0"/></filter>'
                          '<mask id="m" maskContentUnits="objectBoundingBox"><rect width="0.5" height="1" fill="#fff"/></mask></svg>\n').encode(),
+    "param.svg": lambda: ('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="env(--c, #c00)"/>'
+                          '<rect width="20" height="env(--h, 0px)" fill="currentcolor"/>'
+                          '<clipPath id="c"><rect width="env(--w, 20px)" height="40"/></clipPath>'
+                          '<mask id="m"><rect width="env(--w, 20px)" height="40" fill="#fff"/></mask>'
+                          '<filter id="f" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">'
+                          '<feFlood flood-color="env(--c, #c00)"/></filter></svg>\n').encode(),
     "both.svg": lambda: svg('width="40" height="20" viewBox="0 0 40 20"'),
     "flat.svg": lambda: ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" preserveAspectRatio="none">'
                          '<rect width="40" height="20" fill="#080"/></svg>\n').encode(),

@@ -36,10 +36,14 @@
 #include <ghoti.io/image/stream.h>
 #include <ghoti.io/layout/markup_tree.h>
 #include <ghoti.io/math/decimal.h>
+#include <ghoti.io/vector/codec.h>
+#include <ghoti.io/vector/lower.h>
+#include <ghoti.io/vector/stream.h>
 
 #include "render_integrity.h"
 
 #define RI_MAX 32
+
 
 typedef struct RiImage {
   char name[512];
@@ -57,6 +61,8 @@ typedef struct RiImage {
   char * svg;
   size_t svg_length;
   double natural_w, natural_h, ratio;
+  bool empty;          /**< A natural width or height of 0: it draws nothing. */
+  char view[256];      /**< The fragment the three are for. */
 } RiImage;
 
 static RiImage g_ri[RI_MAX];
@@ -158,19 +164,40 @@ static void ri_svg_natural(const GMARK_Tree_Node * e, double * w, double * h, do
   }
 }
 
+/** The natural dimensions of an SVG image with the view its URL's fragment (`n` bytes) selects. */
+static bool ri_svg_view(RiImage * ri, const char * fragment, size_t n) {
+  GVEC_Load_Options load;
+  GVEC_Natural_Size size;
+  GVEC_Stream * stream = NULL;
+  GVEC_Doc * doc = NULL;
+  bool good;
+  if (n >= sizeof ri->view) {
+    die("a fragment is longer than render reads", ri->name);
+  }
+  if (ri->loaded && strlen(ri->view) == n && memcmp(ri->view, fragment, n) == 0) {
+    return true;
+  }
+  memcpy(ri->view, fragment, n);
+  ri->view[n] = '\0';
+  memset(&load, 0, sizeof load);
+  load.fragment = ri->view;
+  good = gvec_stream_create_memory(ri->svg, ri->svg_length, &stream) == GVEC_OK && gvec_doc_load(stream, &load, NULL, &doc) == GVEC_OK &&
+      gvec_doc_natural_size(doc, &size) == GVEC_OK;
+  if (good) {
+    ri->natural_w = size.width;
+    ri->natural_h = size.height;
+    ri->ratio = size.ratio;
+    ri->empty = (size.has_width && size.width == 0) || (size.has_height && size.height == 0);
+  }
+  gvec_doc_free(doc);
+  gvec_stream_destroy(stream);
+  return good;
+}
+
 /** An SVG image of the corpus's files. */
 static bool ri_svg_load(RiImage * ri, const char * path) {
-  GMARK_XML_Parse_Options po = gmark_xml_parse_options_default();
-  GMARK_XML_Error error;
-  GMARK_Tree_Document * tree = NULL;
-  memset(&error, 0, sizeof error);
   ri->svg = read_file(path, &ri->svg_length);
-  if (gmark_xml_parse(ri->svg, ri->svg_length, &po, &tree, &error) != GMARK_XML_OK) {
-    return false;
-  }
-  ri_svg_natural(gmark_tree_document_element(tree), &ri->natural_w, &ri->natural_h, &ri->ratio);
-  gmark_tree_document_free(tree);
-  return true;
+  return ri_svg_view(ri, "", 0);
 }
 
 /**
@@ -226,13 +253,13 @@ static bool ri_data_file(const char * url, size_t length, char * name, size_t na
 }
 
 /** The picture `/images/NAME` names, decoded once; NULL when it is not one of the corpus's files or fails to decode. */
-static RiImage * ri_find(const char * url, size_t length) {
+static RiImage * ri_find_file(const char * url, size_t length) {
   char name[512], path[4800];
   size_t n;
-  const bool data_url = g_wpt_root && length > 5 && memcmp(url, "data:", 5) == 0;
-  const char * hash = data_url ? NULL : memchr(url, '#', length);
+  const bool data_url = length > 5 && memcmp(url, "data:", 5) == 0;
+  const char * hash = memchr(url, '#', length);
   if (hash) {
-    length = (size_t)(hash - url); /* a fragment is not part of the file's name */
+    length = (size_t)(hash - url); /* a fragment is no part of the file's name, nor of the data of a `data:` URL */
   }
   if (data_url) {
     if (!ri_data_file(url, length, name, sizeof name, path, sizeof path)) {
@@ -273,7 +300,7 @@ static RiImage * ri_find(const char * url, size_t length) {
     GIMG_Diagnostics diag = GIMG_DIAGNOSTICS_INIT;
     memset(ri, 0, sizeof *ri);
     memcpy(ri->name, name, n + 1);
-    if (!g_wpt_root) {
+    if (!g_wpt_root && !data_url) {
       snprintf(path, sizeof path, "%s/%s", g_ri_dir, name);
     }
     if (!(f = fopen(path, "rb"))) {
@@ -315,6 +342,15 @@ static RiImage * ri_find(const char * url, size_t length) {
   }
 }
 
+static RiImage * ri_find(const char * url, size_t length) {
+  RiImage * ri = ri_find_file(url, length);
+  if (ri && ri->svg) {
+    const char * hash = memchr(url, '#', length);
+    return ri_svg_view(ri, hash ? hash + 1 : "", hash ? length - (size_t)(hash + 1 - url) : 0) ? ri : NULL;
+  }
+  return ri;
+}
+
 static const char * ri_attribute(const GMARK_Tree_Node * e, const char * name, size_t * length) {
   GMARK_Tree_Attribute a;
   if (!gmark_tree_element_get_attribute(e, NULL, name, &a)) {
@@ -330,10 +366,10 @@ static void ri_describe_natural(double w, double h, double ratio, GLAY_Replaced 
   out->has_natural_height = h > 0;
   out->has_natural_ratio = ratio > 0;
   if (w > 0) {
-    out->natural_width = glay_unit_from_raw((int64_t)(w * 64), &clamped);
+    out->natural_width = glay_unit_from_raw((int64_t)(w * 64 + 0.5), &clamped);
   }
   if (h > 0) {
-    out->natural_height = glay_unit_from_raw((int64_t)(h * 64), &clamped);
+    out->natural_height = glay_unit_from_raw((int64_t)(h * 64 + 0.5), &clamped);
   }
   if (ratio > 0) {
     out->ratio_width = w > 0 && h > 0 ? w : ratio;
@@ -345,6 +381,8 @@ static void ri_describe_natural(double w, double h, double ratio, GLAY_Replaced 
 static void ri_describe(const RiImage * ri, GLAY_Replaced * out) {
   if (ri->svg) {
     ri_describe_natural(ri->natural_w, ri->natural_h, ri->ratio, out);
+    out->has_natural_width = out->has_natural_width || ri->empty;
+    out->has_natural_height = out->has_natural_height || ri->empty;
     return;
   }
   uint32_t w = gimg_raster_width(ri->raster), h = gimg_raster_height(ri->raster);
@@ -361,6 +399,32 @@ static void ri_describe(const RiImage * ri, GLAY_Replaced * out) {
     out->resolution = ri->resolution;
   }
   out->version = 1;
+}
+
+/** The URL of what an element embeds: the `data` of an `object`, and the `src` of the others. */
+static const char * ri_source(const GMARK_Tree_Node * element, size_t * length) {
+  const char * local = gmark_tree_element_local_name(element);
+  return ri_attribute(element, local && strcmp(local, "object") == 0 ? "data" : "src", length);
+}
+
+/** The SVG document an `object`, `embed` or `iframe` shows, or NULL: another document is not read, and the element is as if it had none. */
+static RiImage * ri_embedded_svg(const GMARK_Tree_Node * element) {
+  const char * local = gmark_tree_element_local_name(element);
+  size_t length = 0;
+  const char * src;
+  RiImage * ri;
+  if (!local || (strcmp(local, "object") != 0 && strcmp(local, "embed") != 0 && strcmp(local, "iframe") != 0) ||
+      (strcmp(local, "iframe") == 0 && ri_attribute(element, "srcdoc", &length)) || !(src = ri_source(element, &length))) {
+    return NULL;
+  }
+  ri = ri_find(src, length);
+  return ri && ri->svg ? ri : NULL;
+}
+
+/** layout-paint's `shows_document`: an `object` or `embed` is replaced here only for an SVG document. */
+static bool ri_shows_document(void * user, GLAY_Node element) {
+  (void)user;
+  return ri_embedded_svg((const GMARK_Tree_Node *)element) != NULL;
 }
 
 /** layout's `replaced`: an `img` whose src is a picture of the corpus is replaced and has its size. */
@@ -389,6 +453,11 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
     *is_replaced = true;
     ri_describe_natural(300, 150, 0, out);
     out->has_natural_ratio = false;
+    return GLAY_OK;
+  }
+  if (local && (strcmp(local, "object") == 0 || strcmp(local, "embed") == 0) && (ri = ri_embedded_svg(element))) {
+    *is_replaced = true;
+    ri_describe(ri, out);
     return GLAY_OK;
   }
   if (local && strcmp(local, "canvas") == 0) {
@@ -556,12 +625,12 @@ static GLAYPAINT_Result ri_content_replaced(void * user, GLAY_Node element, int 
   (void)user;
   (void)pseudo;
   *found = false;
-  if (!(src = ri_attribute((const GMARK_Tree_Node *)element, "src", &length)) || !(ri = ri_find(src, length))) {
+  if (!(src = ri_attribute((const GMARK_Tree_Node *)element, "src", &length)) || !(ri = ri_find(src, length)) || ri->empty) {
     return GLAYPAINT_OK;
   }
   ri_fill(ri, out);
   {
-    static char fragment[256];
+    static char fragment[4096];
     const char * hash = memchr(src, '#', length);
     size_t n = hash ? length - (size_t)(hash + 1 - src) : 0;
     if (n && n < sizeof fragment && out->svg) {
@@ -578,8 +647,8 @@ static GLAYPAINT_Result ri_content_request(void * user, const char * url, size_t
     GLAYPAINT_ContentImage * out, bool * found) {
   RiImage * ri = ri_find_asked(url, length, request);
   (void)user;
-  *found = ri != NULL;
-  if (ri) {
+  *found = ri && !ri->empty;
+  if (*found) {
     ri_fill(ri, out);
   }
   return GLAYPAINT_OK;
@@ -667,7 +736,7 @@ static GLAYPAINT_Result ri_content_image(void * user, const char * url, size_t l
 }
 
 static const GLAYPAINT_Content g_ri_content = {sizeof(GLAYPAINT_Content), NULL, &ri_content_replaced, &ri_content_image, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &ri_resource,
-    &ri_content_request};
+    &ri_content_request, &ri_shows_document};
 
 static void ri_free(void) {
   for (size_t i = 0; i < g_ri_resource_count; i++) {

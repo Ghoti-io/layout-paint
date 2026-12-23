@@ -1003,7 +1003,7 @@ GLAYPAINT_Result glaypaint__text_svg_glyph(GLAYPAINT_Text * t, const TextFace * 
       r = GLAYPAINT_ERR_OOM;
     }
     else if (b.n) {
-      r = glaypaint__svg_image(&surface, style, b.p, b.n, NULL, 3 * size, 3 * size, 0, 0, &picture);
+      r = glaypaint__svg_image(&surface, style, b.p, b.n, NULL, NULL, 3 * size, 3 * size, &picture);
     }
   }
   text_free(t, b.p);

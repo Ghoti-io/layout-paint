@@ -159,9 +159,9 @@ background-svg-lone-translate	fee6aa678271dd18	82e94f0a0f29d14b
 background-svg-lone-translate-edge	7c35e8d9bf48d18e	e5ec7c5703561bd5
 background-svg-lone-translate-round	e930e6732e84e925	2f81593bdd838605
 background-svg-small	aa962029560964e3	e27141ea7fa079d4
-background-svg-small-dpr15	0268149efeafaa09	50506bb840d390f4
+background-svg-small-dpr15	c2cec7c2645cc56c	50506bb840d390f4
 background-svg-small-repeat	a923fb793e86ba6c	d9720711737f3d25
-background-svg-small-repeat-dpr15	859aaf187c91f290	0d785173652cb76d
+background-svg-small-repeat-dpr15	800c6e9d602f1942	0d785173652cb76d
 background-svg-tiles-translate-dpr15	b29237a3be566500	8fcca23556c32d41
 background-webkit-origin-size	ceb1c1ba26628217	01eb924912697801
 bdb-clone	0efd7684e703159a	c56263cbd25f1ca5
@@ -1406,12 +1406,16 @@ stroke-shadow	0cbf76f80e4effe0	3877c90027237425
 stroke-shadow-ref	b320bc454ab45a4e	3877c90027237425
 stroke-synthetic-bold	835faab22beb3f84	cfcdccf7e5b2d055
 stroke-synthetic-bold-thin	4383fd942033d136	49d7e9b423bf777d
+svg-document-in-a-frame	9f08637e35ccc19a	7f0cc17dc46b3905
+svg-effect-link-parameters	8ba4ac168e9ef768	6653ace3300fb6e5
+svg-effect-link-parameters-ref	8723da0626bfd7d9	6653ace3300fb6e5
 svg-external-resources	9314638bb6c41020	2422ac54c6bb8bf5
 svg-external-resources-ref	3161ef186efa6f7b	2422ac54c6bb8bf5
 svg-image-background	c925d4a2af0299a6	e6e370f31b11b1d5
 svg-image-background-ratio	fbc6bdce5fe029d8	7d8e6840d39a3505
 svg-image-background-size	dcea1d5733200f78	7d8e6840d39a3505
 svg-image-border-image	e3705c77470f8c02	088681a36ca19d85
+svg-image-foreign-object	f3df7e12580a77bf	1796ac5e88b50ee5
 svg-image-fragment-img	e77af738cbbc9181	8233f723911bb025
 svg-image-fragment-svgview	9db354f0b0809ca2	a6f345c1675e6fe5
 svg-image-fragment-target	5b42f796d5dbd04a	cce0b5e359791324
@@ -1422,6 +1426,8 @@ svg-image-img-no-viewbox-stretched	1c87f7888be5db72	10d0c0a1b68636e5
 svg-image-img-ratio-only	4b6dc6e2697caeb2	37557ae3b70bdda5
 svg-image-img-viewbox-meet	729ad381f19188a8	02cb7578f0b2b9a5
 svg-image-img-width-only	d35386e73cde401d	ef5334aceb9ffb85
+svg-image-link-parameters	dcc4cb7ac7894843	44bb70c357e71265
+svg-image-link-parameters-ref	2f17caa910def348	44bb70c357e71265
 svg-page-mask-and-translate	dc0494d956b1a186	67de7a37763e5605
 svg-page-mask-and-translate-ref	dba7e93380cf07a9	67de7a37763e5605
 svg-reference-not-displayed	3828a3610c3e6d71	2161fa2bf79ae6e5

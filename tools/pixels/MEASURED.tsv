@@ -1005,11 +1005,14 @@ stroke-percent-ref	0	0	10000	0
 stroke-shadow-ref	0	0	10000	0
 stroke-synthetic-bold	240	759	31200	10
 stroke-synthetic-bold-thin	204	1446	31200	25
+svg-document-in-a-frame	0	0	17400	0
+svg-effect-link-parameters-ref	0	0	21600	0
 svg-external-resources-ref	0	0	26400	0
 svg-image-background	0	0	40000	0
 svg-image-background-ratio	0	0	40000	0
 svg-image-background-size	0	0	40000	0
 svg-image-border-image	0	0	40000	0
+svg-image-foreign-object	0	0	10800	0
 svg-image-fragment-img	0	0	16000	0
 svg-image-fragment-svgview	0	0	16000	0
 svg-image-fragment-target	0	0	16000	0
@@ -1020,6 +1023,7 @@ svg-image-img-no-viewbox-stretched	0	0	40000	0
 svg-image-img-ratio-only	0	0	40000	0
 svg-image-img-viewbox-meet	0	0	40000	0
 svg-image-img-width-only	0	0	40000	0
+svg-image-link-parameters-ref	0	0	25200	0
 svg-page-mask-and-translate-ref	0	0	22000	0
 svg-reference-not-displayed	0	0	24600	0
 table-collapsed-dpr-1-5	192	3905	311040	-
