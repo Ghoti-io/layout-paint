@@ -17,17 +17,11 @@ css/CSS2/backgrounds/background-intrinsic-005.xht	fail	svg in the page
 css/CSS2/backgrounds/background-intrinsic-006.xht	fail	svg in the page
 css/CSS2/bidi-text/bidi-003.xht	fail	unsorted
 css/CSS2/bidi-text/bidi-004.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-005a.xht	fail	unsorted
 css/CSS2/bidi-text/bidi-005b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-006a.xht	fail	unsorted
 css/CSS2/bidi-text/bidi-006b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-007a.xht	fail	unsorted
 css/CSS2/bidi-text/bidi-007b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-008a.xht	fail	unsorted
 css/CSS2/bidi-text/bidi-008b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-009a.xht	fail	unsorted
 css/CSS2/bidi-text/bidi-009b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-010a.xht	fail	unsorted
 css/CSS2/bidi-text/bidi-010b.xht	fail	unsorted
 css/CSS2/bidi-text/bidi-011.xht	fail	unsorted
 css/CSS2/bidi-text/bidi-glyph-mirroring-002.xht	fail	unsorted
@@ -51,24 +45,13 @@ css/CSS2/box-display/display-014.xht	fail	text at a fraction of a pixel
 css/CSS2/box-display/display-018.xht	fail	unsorted
 css/CSS2/box-display/root-box-003.xht	fail	unsorted
 css/CSS2/box-display/root-canvas-001.xht	fail	harness: a page or an image in a frame or object
-css/CSS2/box/ltr-ib.xht	fail	unsorted
-css/CSS2/box/ltr-span-only-ib.xht	fail	unsorted
 css/CSS2/box/negative-margin-inline-001.html	fail	text at a fraction of a pixel
 css/CSS2/box/negative-margin-inline-002.html	fail	text at a fraction of a pixel
 css/CSS2/box/negative-margin-inline-003.html	fail	unsorted
 css/CSS2/box/negative-margin-inline-004.html	fail	unsorted
 css/CSS2/box/negative-margin-inline-005.html	fail	unsorted
 css/CSS2/box/negative-margin-inline-006.html	fail	unsorted
-css/CSS2/box/rtl-ib.xht	fail	unsorted
-css/CSS2/box/rtl-span-only-ib.xht	fail	unsorted
-css/CSS2/cascade/at-import-002.xht	fail	@import or @supports
-css/CSS2/cascade/at-import-003.xht	fail	@import or @supports
-css/CSS2/cascade/at-import-005.xht	fail	@import or @supports
-css/CSS2/cascade/at-import-006.xht	fail	@import or @supports
-css/CSS2/cascade/at-import-007.xht	fail	@import or @supports
 css/CSS2/cascade/at-import-009.xht	fail	@media
-css/CSS2/cascade/at-import-010.xht	fail	@import or @supports
-css/CSS2/cascade/cascade-012.xht	fail	@import or @supports
 css/CSS2/cascade/html-precedence-004.xht	fail	animation
 css/CSS2/cascade/inherit-computed-001.html	fail	unsorted
 css/CSS2/colors/color-applies-to-001.xht	fail	unsorted
@@ -79,10 +62,8 @@ css/CSS2/colors/color-applies-to-005.xht	fail	unsorted
 css/CSS2/colors/color-applies-to-006.xht	fail	unsorted
 css/CSS2/colors/color-applies-to-013.xht	fail	unsorted
 css/CSS2/colors/color-applies-to-014.xht	fail	unsorted
-css/CSS2/css1/c11-import-000.xht	fail	@import or @supports
 css/CSS2/css1/c15-ids-001.xht	fail	unsorted
 css/CSS2/css1/c16-descendant-001.xht	fail	unsorted
-css/CSS2/css1/c25-pseudo-elmnt-000.xht	fail	unsorted
 css/CSS2/css1/c43-rpl-ibx-000.xht	fail	unsorted
 css/CSS2/css1/c548-ln-ht-000.xht	fail	unsorted
 css/CSS2/css1/c5502-imrgn-r-003.xht	fail	unsorted
@@ -103,16 +84,12 @@ css/CSS2/css1/c5509-padn-l-000.xht	fail	text at a fraction of a pixel
 css/CSS2/css1/c5510-ipadn-000.xht	fail	unsorted
 css/CSS2/css1/c5510-padn-000.xht	fail	text at a fraction of a pixel
 css/CSS2/css1/c5525-fltmult-000.xht	fail	unsorted
-css/CSS2/css1/c64-uri-000.xht	fail	@import or @supports
+css/CSS2/css1/c64-uri-000.xht	fail	harness: a url() in a linked or imported sheet is resolved against the page, not the sheet
 css/CSS2/css1/c71-fwd-parsing-002.xht	fail	@media
 css/CSS2/css21-errata/s-11-1-1b-002.html	fail	overflow on a table
 css/CSS2/css21-errata/s-11-1-1b-003.html	fail	overflow on a table
 css/CSS2/css21-errata/s-11-1-1b-004.html	fail	overflow on a table
-css/CSS2/fonts/font-family-013.xht	fail	unsorted (its web font loads): browsers not measured
 css/CSS2/fonts/font-family-rule-002a.xht	fail	unsorted
-css/CSS2/fonts/font-size-121.xht	fail	unsorted (its web font loads): browsers not measured
-css/CSS2/fonts/fonts-012.xht	fail	unsorted (its web font loads): browsers not measured
-css/CSS2/fonts/fonts-013.xht	fail	unsorted (its web font loads): browsers not measured
 css/CSS2/generated-content/after-content-display-005.xht	fail	text at a fraction of a pixel
 css/CSS2/generated-content/after-content-display-007.xht	fail	text at a fraction of a pixel
 css/CSS2/generated-content/before-after-positioned-001.xht	fail	unsorted
@@ -123,9 +100,7 @@ css/CSS2/generated-content/content-082.xht	fail	unsorted
 css/CSS2/generated-content/content-177.xht	fail	unsorted
 css/CSS2/generated-content/content-attr-case-001.html	fail	unsorted
 css/CSS2/generated-content/quotes-036.xht	fail	unsorted
-css/CSS2/linebox/inline-box-001.xht	fail	unsorted
 css/CSS2/linebox/inline-formatting-context-011.xht	fail	unsorted
-css/CSS2/linebox/split-inline-borders.html	fail	unsorted
 css/CSS2/linebox/vertical-align-baseline-003.xht	fail	text at a fraction of a pixel
 css/CSS2/linebox/vertical-align-baseline-006.xht	fail	text at a fraction of a pixel
 css/CSS2/linebox/vertical-align-sub-001.xht	fail	unsorted
@@ -141,19 +116,7 @@ css/CSS2/margin-padding-clear/margin-collapse-038.xht	fail	unsorted
 css/CSS2/margin-padding-clear/margin-em-inherit-001.xht	fail	unsorted
 css/CSS2/margin-padding-clear/margin-percentage-inherit-001.xht	fail	unsorted
 css/CSS2/margin-padding-clear/padding-em-inherit-001.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-append-002-nosplit-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-append-002-ref.xht	fail	unsorted
 css/CSS2/normal-flow/block-in-inline-first-line-002.html	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-012-nosplit-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-012-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-013-nosplit-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-013-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-014-nosplit-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-014-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-015-nosplit-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-015-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-016-nosplit-ref.xht	fail	unsorted
-css/CSS2/normal-flow/block-in-inline-insert-016-ref.xht	fail	unsorted
 css/CSS2/normal-flow/cross-domain-iframe-paint-order.sub.html	fail	harness: a page or an image in a frame or object
 css/CSS2/normal-flow/inline-block-valign-001.xht	fail	unsorted
 css/CSS2/normal-flow/inline-block-valign-002.xht	fail	unsorted
@@ -194,75 +157,20 @@ css/CSS2/selectors/first-line-pseudo-012.xht	fail	unsorted
 css/CSS2/selectors/first-line-pseudo-013.xht	fail	unsorted
 css/CSS2/selectors/first-line-pseudo-016.xht	fail	unsorted
 css/CSS2/selectors/lang-pseudoclass-002.xht	fail	unsorted
-css/CSS2/selectors/lang-selector-005.xht	fail	harness: the charset or a header
+css/CSS2/selectors/lang-selector-005.xht	fail	harness: the Content-Language header of the page is not read
 css/CSS2/selectors/lang-selector-006.xht	fail	unsorted
 css/CSS2/selectors/pseudo-007.xht	fail	unsorted
-css/CSS2/syntax/at-charset-001.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-002.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-003.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-004.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-005.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-006.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-007.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-008.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-009.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-010.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-011.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-012.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-014.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-015.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-016.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-019.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-020.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-021.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-024.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-025.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-026.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-027.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-028.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-042.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-043.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-045.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-053.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-060.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-071.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-072.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-073.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-074.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-075.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-076.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-077.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-utf16-be-002.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-utf16-be-003.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-utf16-le-002.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-charset-utf16-le-003.xht	fail	harness: the charset or a header
-css/CSS2/syntax/at-keywords-000.xht	fail	@import or @supports
-css/CSS2/syntax/at-rule-005.xht	fail	@import or @supports
-css/CSS2/syntax/at-rule-008.xht	fail	@import or @supports
-css/CSS2/syntax/at-rule-009.xht	fail	@import or @supports
-css/CSS2/syntax/at-rule-010.xht	fail	@import or @supports
+css/CSS2/syntax/at-charset-010.xht	fail	harness: the `charset` attribute of a `<link>` is not read
+css/CSS2/syntax/at-charset-011.xht	fail	harness: the `charset` attribute of a `<link>` is not read
 css/CSS2/syntax/case-sensitive-004.xht	fail	unsorted
 css/CSS2/syntax/case-sensitive-007.xht	fail	unsorted
-css/CSS2/syntax/character-encoding-031.xht	fail	harness: the charset or a header
-css/CSS2/syntax/character-encoding-032.xht	fail	harness: the charset or a header
-css/CSS2/syntax/character-encoding-033.xht	fail	harness: the charset or a header
-css/CSS2/syntax/character-encoding-034.xht	fail	harness: the charset or a header
-css/CSS2/syntax/character-encoding-035.xht	fail	harness: the charset or a header
-css/CSS2/syntax/character-encoding-036.xht	fail	harness: the charset or a header
-css/CSS2/syntax/character-encoding-037.xht	fail	harness: the charset or a header
-css/CSS2/syntax/character-encoding-041.xht	fail	harness: the charset or a header
 css/CSS2/syntax/characters-0080-009F-001.xht	fail	unsorted
-css/CSS2/syntax/charset-attr-001.xht	fail	harness: the charset or a header
-css/CSS2/syntax/content-type-000.xht	fail	unsorted
+css/CSS2/syntax/charset-attr-001.xht	fail	harness: the `charset` attribute of a `<link>` is not read
 css/CSS2/syntax/content-type-001.xht	fail	unsorted
-css/CSS2/syntax/core-syntax-009.xht	fail	@import or @supports
 css/CSS2/syntax/declarations-009.xht	fail	@media
-css/CSS2/syntax/eof-005.xht	fail	@import or @supports
-css/CSS2/syntax/eof-006.xht	fail	@import or @supports
-css/CSS2/syntax/uri-001.xht	fail	@import or @supports
 css/CSS2/syntax/uri-004.xht	fail	unsorted
 css/CSS2/syntax/uri-013.xht	fail	unsorted
-css/CSS2/syntax/uri-018.xht	fail	@import or @supports
+css/CSS2/syntax/uri-018.xht	fail	harness: XHTML is read by the HTML parser, which shows the stray text of the head
 css/CSS2/text/bidi-flag-emoji-02.html	fail	text at a fraction of a pixel
 css/CSS2/text/letter-spacing-004.xht	fail	harness: XHTML without a doctype is read in quirks mode
 css/CSS2/text/letter-spacing-005.xht	fail	harness: XHTML without a doctype is read in quirks mode
@@ -316,11 +224,6 @@ css/CSS2/visudet/inline-block-baseline-004.xht	fail	unsorted
 css/CSS2/visudet/inline-block-baseline-005.xht	fail	unsorted
 css/CSS2/visudet/inline-block-baseline-006.xht	fail	unsorted
 css/CSS2/visuren/inline-formatting-context-001.xht	fail	unsorted
-css/CSS2/visuren/remove-from-split-inline-1-ref.html	fail	unsorted
-css/CSS2/visuren/remove-from-split-inline-3-ref.html	fail	unsorted
-css/CSS2/visuren/remove-from-split-inline-4-ref.html	fail	unsorted
-css/CSS2/visuren/remove-from-split-inline-5-ref.html	fail	unsorted
-css/CSS2/visuren/remove-from-split-inline-6-ref.html	fail	unsorted
 css/compositing/mix-blend-mode/mix-blend-mode-iframe-parent.html	fail	harness: a page or an image in a frame or object
 css/compositing/mix-blend-mode/mix-blend-mode-iframe-sibling.html	fail	harness: a page or an image in a frame or object
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html	fail	text at a fraction of a pixel
@@ -328,6 +231,7 @@ css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-svg-basic.html	fail	s
 css/compositing/mix-blend-mode/mix-blend-mode-rotated-clip.html	fail	unsorted
 css/compositing/mix-blend-mode/mix-blend-mode-video.html	fail	unsorted
 css/css-anchor-position/anchor-abspos-to-fixedpos-001.html	fail	anchor positioning
+css/css-anchor-position/anchor-name-multicol-003.html	fail	a target outside the columns does not find an anchor in them that is itself positioned (7.B4m)
 css/css-anchor-position/anchor-position-inline-008.html	fail	anchor positioning
 css/css-anchor-position/position-anchor-match-parent-rendering.html	fail	anchor positioning
 css/css-anchor-position/position-anchor-match-parent-shadow.html	fail	shadow tree
@@ -391,17 +295,24 @@ css/css-borders/corner-shape/corner-shape-svg-border.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-video-border.html	fail	unsorted
 css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-001.html	fail	unsorted
 css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-002.html	fail	unsorted
-css/css-break/flexbox/multi-line-row-flex-fragmentation-042.tentative.html	fail	a flex container that columns divide
-css/css-break/flexbox/multi-line-row-flex-fragmentation-046.html	fail	a flex container that columns divide
-css/css-break/flexbox/multi-line-row-flex-fragmentation-066.html	fail	a flex container that columns divide
-css/css-break/flexbox/multi-line-row-flex-fragmentation-067.html	fail	a flex container that columns divide
-css/css-break/flexbox/multi-line-row-flex-fragmentation-083d.html	fail	a flex container that columns divide
-css/css-break/flexbox/single-line-column-flex-fragmentation-054.html	fail	a flex container that columns divide
-css/css-break/flexbox/single-line-row-flex-fragmentation-021.html	fail	a flex container that columns divide
-css/css-break/flexbox/single-line-row-flex-fragmentation-026.html	fail	a flex container that columns divide
-css/css-break/ruby-000.html	fail	ruby over a box at the top of its line
-css/css-break/ruby-002.html	fail	ruby over a box at the top of its line
-css/css-break/ruby-003.html	fail	ruby over a box at the top of its line
+css/css-break/box-decoration-break-clone-005.tentative.html	fail	a positioned box is beside the repeated edges of a container with box-decoration-break: clone, not over them (7.B4m)
+css/css-break/fieldset-009.html	fail	positioned boxes in a legend that breaks (Firefox fails it too) (7.B4m)
+css/css-break/flexbox/multi-line-column-flex-fragmentation-023.html	fail	break-before: avoid of the first item of a line is not passed on to the flex container (7.B5b)
+css/css-break/flexbox/multi-line-column-flex-fragmentation-038.html	fail	a flex container is moved on where only the start margin of its item is before the break (7.B5b)
+css/css-break/flexbox/multi-line-column-flex-fragmentation-039.html	fail	margins of flex items beside a forced break (7.B5b)
+css/css-break/flexbox/multi-line-column-flex-fragmentation-047.html	fail	margins of flex items beside a forced break (7.B5b)
+css/css-break/flexbox/multi-line-row-flex-fragmentation-032.html	fail	break-before: avoid of the first item of a line is not passed on to the flex container (7.B5b)
+css/css-break/flexbox/single-line-column-flex-fragmentation-033.html	fail	a flex container is moved on where only the start margin of its item is before the break (7.B5b)
+css/css-break/flexbox/single-line-row-flex-fragmentation-040.html	fail	the end margin of a flex item past the break (csswg-drafts 6812; Firefox fails it too) (7.B5b)
+css/css-break/flexbox/single-line-row-flex-fragmentation-044.html	fail	a flex item with a margin-top is lost in a column of no height (7.B5b)
+css/css-break/grid/grid-item-fragmentation-035.html	fail	an avoided break between grid rows is taken before orphans is given up (7.B6b)
+css/css-break/grid/grid-item-fragmentation-036.html	fail	an avoided break between grid rows is taken before orphans is given up (7.B6b)
+css/css-break/out-of-flow-in-multicolumn-057.html	fail	an inline box begins at the end of the line before a wrap, not on the next line (line layout, not breaks; the same without columns) (7.B4m)
+css/css-break/out-of-flow-in-multicolumn-089.html	fail	the pieces of an inline box are not kept while only positioned boxes go on, so a fixed box in one of them is placed by its static position (7.B4m)
+css/css-break/out-of-flow-in-multicolumn-093.html	fail	only the size and place of the bullet in our fonts differ from the reference (harness: fonts)
+css/css-break/out-of-flow-in-multicolumn-095.html	fail	balanced columns are lower than what a positioned box in them cannot divide (7.B4k)
+css/css-break/out-of-flow-in-multicolumn-099.html	fail	balanced columns are lower than what a positioned box in them cannot divide (7.B4k)
+css/css-break/overflow-clip-022.html	fail	a table that clips and contains a positioned box does not clip it (7.B4m)
 css/css-break/table/break-avoidance-007.html	fail	a table that columns divide
 css/css-break/table/caption-margin-005.html	fail	a table that columns divide
 css/css-break/table/inside-flex-001.html	fail	a table that columns divide
@@ -409,21 +320,19 @@ css/css-break/table/monolithic-overflow-003.tentative.html	fail	a table that col
 css/css-break/table/monolithic-overflow-004.tentative.html	fail	a table that columns divide
 css/css-break/table/monolithic-overflow-006.html	fail	a table that columns divide
 css/css-break/table/oof-in-cell-with-alignment-004.html	fail	a table that columns divide
-css/css-break/table/repeated-section/text-in-nested-multicol.html	fail	a table that columns divide
 css/css-break/table/table-cell-expansion-001.html	fail	a table that columns divide
 css/css-break/table/table-cell-expansion-002.html	fail	a table that columns divide
 css/css-break/table/table-cell-expansion-003.html	fail	a table that columns divide
 css/css-break/table/table-cell-expansion-004.html	fail	a table that columns divide
 css/css-break/table/table-cell-expansion-007.html	fail	a table that columns divide
 css/css-break/table/table-cell-expansion-009.html	fail	a table that columns divide
+css/css-break/table/table-col-paint-htb-ltr.html	fail	the background of a table column begins again in each fragment (7.PT3)
+css/css-break/table/table-col-paint-vlr-rtl.html	fail	the background of a table column begins again in each fragment (7.PT3)
+css/css-break/table/table-col-paint-vrl-rtl.html	fail	the background of a table column begins again in each fragment (7.PT3)
 css/css-break/table/table-collapsed-borders-paint-at-boundary.tentative.html	fail	a table that columns divide
 css/css-break/webkit-box-decoration-break-clone-inline-001.html	fail	unsorted
 css/css-cascade/all-prop-initial-visited.html	fail	unsorted
-css/css-cascade/import-conditional-001.html	fail	@import or @supports
-css/css-cascade/import-conditional-002.html	fail	@import or @supports
 css/css-cascade/important-prop.html	fail	animation
-css/css-cascade/layer-stylesheet-sharing-important.html	fail	unsorted
-css/css-cascade/layer-stylesheet-sharing.html	fail	unsorted
 css/css-cascade/revert-layer-010.html	fail	animation
 css/css-cascade/revert-layer-011.html	fail	animation
 css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-background-mismatch-alpha.html	fail	harness: a page or an image in a frame or object
@@ -453,11 +362,11 @@ css/css-color/t425-hsla-basic-a.xht	fail	unsorted
 css/css-color/xyz-d50-004.html	fail	text at a fraction of a pixel
 css/css-conditional/at-media-content-003.html	fail	animation
 css/css-conditional/at-supports-content-003.html	fail	animation
-css/css-conditional/at-supports-font-format-001.html	fail	@import or @supports
-css/css-conditional/at-supports-font-tech-001.html	fail	@import or @supports
-css/css-conditional/at-supports-namespace-001.html	fail	@import or @supports
-css/css-conditional/at-supports-namespace-002.html	fail	@import or @supports
-css/css-conditional/at-supports-selector-webkit-slider-thumb.tentative.html	fail	@import or @supports
+css/css-conditional/at-supports-font-format-001.html	fail	@supports font-format() matches nothing
+css/css-conditional/at-supports-font-tech-001.html	fail	@supports font-tech() matches nothing
+css/css-conditional/at-supports-namespace-001.html	fail	@supports with the namespace prefixes of the sheet
+css/css-conditional/at-supports-namespace-002.html	fail	@supports with the namespace prefixes of the sheet
+css/css-conditional/at-supports-selector-webkit-slider-thumb.tentative.html	fail	@supports selector() of ::-webkit-slider-thumb
 css/css-conditional/container-queries/query-style-color.html	fail	unsorted
 css/css-contain/contain-layout-017.html	fail	unsorted
 css/css-contain/contain-layout-baseline-006.html	fail	text at a fraction of a pixel
@@ -686,8 +595,8 @@ css/css-display/run-in/width-applies-to-011.xht	fail	display: run-in
 css/css-display/select-4-option-optgroup-display-none.html	fail	harness: form controls
 css/css-flexbox/content-height-with-scrollbars.html	fail	unsorted
 css/css-flexbox/fieldset-baseline-alignment.html	fail	harness: form controls
-css/css-flexbox/flex-container-max-content-001.html	fail	@import or @supports
-css/css-flexbox/flex-container-min-content-001.html	fail	@import or @supports
+css/css-flexbox/flex-container-max-content-001.html	fail	layout: the intrinsic main size of a flex container
+css/css-flexbox/flex-container-min-content-001.html	fail	layout: the intrinsic main size of a flex container
 css/css-flexbox/flex-lines/multi-line-wrap-reverse-column-reverse.html	fail	text at a fraction of a pixel
 css/css-flexbox/flex-lines/multi-line-wrap-with-column-reverse.html	fail	text at a fraction of a pixel
 css/css-flexbox/flexbox-align-self-vert-001.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
@@ -712,27 +621,13 @@ css/css-fonts/font-family-name-014.xht	fail	unsorted
 css/css-fonts/font-family-name-015.xht	fail	unsorted
 css/css-fonts/font-family-name-021.xht	fail	unsorted
 css/css-fonts/font-family-name-024.xht	fail	unsorted
-css/css-fonts/font-feature-resolution-001.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
-css/css-fonts/font-feature-resolution-002.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
-css/css-fonts/font-kerning-03.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
-css/css-fonts/font-language-override-02.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-fonts/font-palette-23b.html	fail	a palette rule of an empty font family is applied
-css/css-fonts/font-palette-empty-font-family.html	fail	a palette rule of an empty font family is applied
-css/css-fonts/font-synthesis-style-oblique-only.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
-css/css-fonts/font-synthesis-weight-webfont-bold.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
 css/css-fonts/font-variant-emoji-005.html	fail	unsorted
 css/css-fonts/font-variant-emoji-1.html	fail	unsorted
 css/css-fonts/font-weight-bolder-001.xht	fail	unsorted
 css/css-fonts/font-weight-lighter-001.xht	fail	unsorted
 css/css-fonts/font-weight-normal-001.xht	fail	unsorted
 css/css-fonts/generic-family-lang-attr-cascade.html	fail	unsorted
-css/css-fonts/hiragana-katakana-kerning.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-fonts/matching/font-unicode-PUA-primary-font.html	fail	unsorted
-css/css-fonts/metrics-override-small-lineheight.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
-css/css-fonts/oblique-last-resort-weight-selection.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
-css/css-fonts/separators.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
-css/css-fonts/small-caps-letter-spacing-001.html	fail	unsorted
-css/css-fonts/small-caps-letter-spacing-002.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
 css/css-fonts/standard-font-family-11.html	fail	unsorted
 css/css-fonts/standard-font-family-13.html	fail	unsorted
 css/css-fonts/standard-font-family-17.html	fail	unsorted
@@ -740,13 +635,25 @@ css/css-fonts/standard-font-family-19.html	fail	unsorted
 css/css-fonts/standard-font-family-2.html	fail	unsorted
 css/css-fonts/standard-font-family-3.html	fail	unsorted
 css/css-fonts/standard-font-family-5.html	fail	unsorted
-css/css-fonts/synthetic-bold-out-of-capabilities-range.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
 css/css-fonts/system-ui.html	fail	unsorted
 css/css-fonts/test-synthetic-italic-2.html	fail	unsorted
 css/css-fonts/test-synthetic-italic-3.html	fail	unsorted
-css/css-fonts/variations/font-slant-2a.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-012.html	fail	gap rules of a flex container that columns divide
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-014.html	fail	gap rules of a flex container that columns divide
+css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-034.html	fail	rules beside flex items that are not in the later fragment (7.B5b)
+css/css-gaps/grid/fragmentation/grid-gap-decorations-fragmentation-041.html	fail	a grid whose start padding crosses the end of a column: Chromium divides the padding, Firefox and we do not (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-005.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-006.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-009.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-012.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-013.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-014.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-015.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-018.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-019.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-020.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-022.html	fail	a gap at a break in a subgrid is dropped and the item stretched over it (csswg-drafts 13362) (7.B6b)
+css/css-gaps/multicol/multicol-gap-decorations-visibility-all-empty-columns.html	fail	rules between columns that are empty are not drawn (Firefox neither) (7.B4m)
 css/css-grid/abspos/grid-abspos-staticpos-align-self-safe-001.html	fail	unsorted
 css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	fail	text at a fraction of a pixel
 css/css-grid/grid-definition/grid-template-columns-fit-content-001.html	fail	unsorted
@@ -918,8 +825,6 @@ css/css-images/object-position-svg-002e.html	fail	harness: a page or an image in
 css/css-images/object-position-svg-002o.html	fail	harness: a page or an image in a frame or object
 css/css-images/object-position-svg-002p.html	fail	svg in the page
 css/css-images/object-view-box-svg-img-no-size.html	fail	svg in the page
-css/css-inline/alignment-baseline/alignment-baseline-nested-001.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
-css/css-inline/alignment-baseline/alignment-baseline-nested-002.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
 css/css-inline/baseline-shift/baseline-shift-bottom-svg.html	fail	svg in the page
 css/css-inline/baseline-shift/baseline-shift-center-svg.html	fail	svg in the page
 css/css-inline/baseline-shift/baseline-shift-length-percentage-svg.html	fail	svg in the page
@@ -929,21 +834,7 @@ css/css-inline/br-line-height-shrink-quirks.html	fail	unsorted
 css/css-inline/br-line-height-stretch-quirks.html	fail	unsorted
 css/css-inline/br-line-height-zero-quirks.html	fail	unsorted
 css/css-inline/text-box-trim/out-of-flow-002.html	fail	text-box-trim
-css/css-inline/text-box-trim/text-box-trim-end-002.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
-css/css-inline/text-box-trim/text-box-trim-first-line-pseudo-003.html	fail	text-box-trim
-css/css-inline/text-box-trim/text-box-trim-float-clear-br-002.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-inline/text-box-trim/text-box-trim-float-clear-br-003.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-003.html	fail	text-box-trim
-css/css-inline/text-box-trim/text-box-trim-multicol-001.html	fail	text-box-trim of a multi-column container
-css/css-inline/text-box-trim/text-box-trim-multicol-004.html	fail	text-box-trim of a multi-column container
-css/css-inline/text-box-trim/text-box-trim-multicol-005.html	fail	text-box-trim of a multi-column container
-css/css-inline/text-box-trim/text-box-trim-multicol-006.html	fail	text-box-trim of a multi-column container
-css/css-inline/text-box-trim/text-box-trim-multicol-007.html	fail	text-box-trim of a multi-column container
-css/css-inline/text-box-trim/text-box-trim-multicol-008.html	fail	text-box-trim of a multi-column container
-css/css-inline/text-box-trim/text-box-trim-multicol-009.html	fail	text-box-trim of a multi-column container
-css/css-inline/text-box-trim/text-box-trim-multicol-010.html	fail	text-box-trim of a multi-column container
-css/css-inline/text-box-trim/text-box-trim-multicol-011.html	fail	text-box-trim of a multi-column container
-css/css-inline/text-box-trim/text-box-trim-multicol-012.html	fail	text-box-trim of a multi-column container
 css/css-inline/text-box-trim/text-box-trim-on-input.html	fail	harness: form controls
 css/css-lists/counter-order-display-contents.html	fail	unsorted
 css/css-lists/counter-reset-increment-overflow-underflow.html	fail	unsorted
@@ -1068,47 +959,36 @@ css/css-overflow/text-overflow-ellipsis-multiline-001.html	fail	unsorted
 css/css-overflow/text-overflow-ellipsis-vertical-001.html	fail	unsorted
 css/css-overflow/text-overflow-ellipsis-vertical-rtl-001.html	fail	unsorted
 css/css-overflow/text-overflow-in-textarea.html	fail	harness: form controls
-css/css-overflow/text-overflow-string-003.html	fail	an ellipsis before a mark of its own is off the pixel grid: up to 5 levels
 css/css-overflow/text-overflow-string-005.html	fail	unsorted
-css/css-overflow/text-overflow-string-013.html	fail	unsorted (its web font loads): both browsers fail it
 css/css-overflow/text-overflow-string-024.tentative.html	fail	unsorted
 css/css-overflow/text-overflow-string-025.tentative.html	fail	unsorted
 css/css-overflow/text-overflow-string-in-input.html	fail	harness: form controls
 css/css-overflow/text-overflow-string-in-textarea-field-sizing-content.html	fail	harness: form controls
 css/css-overflow/text-overflow-string-in-textarea-multiline.html	fail	harness: form controls
+css/css-position/multicol/vlr-ltr-rtl-in-multicols.tentative.html	fail	the end edge of a right-to-left inline box that contains a positioned box in a vertical container (7.B4m)
+css/css-position/multicol/vlr-rtl-ltr-in-multicols.tentative.html	fail	the end edge of a right-to-left inline box that contains a positioned box in a vertical container (7.B4m)
+css/css-position/multicol/vrl-ltr-rtl-in-multicols.tentative.html	fail	the end edge of a right-to-left inline box that contains a positioned box in a vertical container (7.B4m)
+css/css-position/multicol/vrl-rtl-ltr-in-multicols.tentative.html	fail	the end edge of a right-to-left inline box that contains a positioned box in a vertical container (7.B4m)
 css/css-position/position-absolute-iframe-print-001.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-in-inline-004.html	fail	unsorted
 css/css-position/position-absolute-in-inline-005.html	fail	unsorted
 css/css-position/position-absolute-in-inline-006.html	fail	unsorted
-css/css-position/static-position/htb-rtl-ltr.tentative.html	fail	unsorted
-css/css-position/static-position/htb-rtl-rtl.html	fail	unsorted
-css/css-position/static-position/vlr-ltr-ltr.html	fail	unsorted
-css/css-position/static-position/vlr-ltr-rtl.tentative.html	fail	unsorted
-css/css-position/static-position/vlr-rtl-ltr.tentative.html	fail	unsorted
-css/css-position/static-position/vlr-rtl-rtl.html	fail	unsorted
-css/css-position/static-position/vrl-ltr-ltr.html	fail	unsorted
-css/css-position/static-position/vrl-ltr-rtl.tentative.html	fail	unsorted
-css/css-position/static-position/vrl-rtl-ltr.tentative.html	fail	unsorted
-css/css-position/static-position/vrl-rtl-rtl.html	fail	unsorted
+css/css-position/position-absolute-in-inline-007b.html	fail	orphans and widows count the lines on both sides of a block in an inline box apart, both browsers together (7.B4l)
+css/css-position/position-absolute-in-inline-008b.html	fail	orphans and widows count the lines on both sides of a block in an inline box apart, both browsers together (7.B4l)
 css/css-position/sticky/position-sticky-table-pixel-rounding.html	fail	a sticky cell at a fraction of a pixel
 css/css-pseudo/file-selector-button-001.html	fail	harness: form controls
 css/css-pseudo/file-selector-button-float.html	fail	harness: form controls
 css/css-pseudo/first-letter-c0.tentative.html	fail	unsorted
 css/css-pseudo/first-letter-input-textarea.tentative.html	fail	harness: form controls
 css/css-pseudo/first-letter-with-quote.html	fail	unsorted
-css/css-pseudo/first-line-and-marker.html	fail	unsorted
 css/css-pseudo/first-line-input-textarea.tentative.html	fail	harness: form controls
-css/css-pseudo/first-line-line-height-001.html	fail	unsorted
-css/css-pseudo/first-line-line-height-002.html	fail	unsorted
-css/css-pseudo/first-line-opacity-001.html	fail	unsorted
 css/css-pseudo/first-line-with-inline-block.html	fail	unsorted
 css/css-pseudo/grammar-error-001.html	fail	unsorted
 css/css-pseudo/marker-content-008.tentative.html	fail	unsorted
 css/css-pseudo/marker-content-010.html	fail	unsorted
 css/css-pseudo/marker-content-012.html	fail	svg in the page
 css/css-pseudo/marker-content-023.html	fail	unsorted
-css/css-pseudo/marker-font-variant-numeric-normal.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-pseudo/marker-letter-spacing.html	fail	unsorted
 css/css-pseudo/marker-line-break.html	fail	unsorted
 css/css-pseudo/marker-overflow-wrap.html	fail	unsorted
@@ -1127,7 +1007,6 @@ css/css-pseudo/slider/slider-track-001.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-002.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-003.html	fail	harness: form controls
 css/css-pseudo/spelling-error-001.html	fail	unsorted
-css/css-ruby/break-within-bases/basic.html	fail	ruby
 css/css-ruby/break-within-bases/no-break-opportunity-at-end.html	fail	ruby
 css/css-ruby/break-within-bases/nowrap.html	fail	ruby
 css/css-ruby/collapse-trailing-whitespace.html	fail	ruby
@@ -1264,12 +1143,6 @@ css/css-text-decor/text-emphasis-position-auto-002.html	fail	unsorted
 css/css-text-decor/text-emphasis-punctuation-3.html	fail	text at a fraction of a pixel
 css/css-text-decor/text-shadow/decorations-multiple-zorder.html	fail	unsorted
 css/css-text-decor/text-underline-offset-calc.html	fail	unsorted
-css/css-text-decor/text-underline-position-auto-001.html	fail	unsorted
-css/css-text-decor/text-underline-position-vertical-ja.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/boundary-shaping/boundary-shaping-002.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/boundary-shaping/boundary-shaping-006.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/boundary-shaping/boundary-shaping-007.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/boundary-shaping/boundary-shaping-008.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-text/hanging-punctuation/hanging-punctuation-allow-end-inlines.html	fail	unsorted
 css/css-text/hanging-punctuation/hanging-punctuation-first-whitespace.html	fail	unsorted
 css/css-text/hanging-punctuation/hanging-punctuation-inline-001.html	fail	unsorted
@@ -1282,10 +1155,9 @@ css/css-text/hyphens/i18n/hyphens-i18n-manual-002.html	fail	hyphenation
 css/css-text/hyphens/i18n/hyphens-i18n-manual-003.html	fail	hyphenation
 css/css-text/hyphens/i18n/hyphens-i18n-manual-004.html	fail	hyphenation
 css/css-text/hyphens/i18n/hyphens-i18n-manual-005.html	fail	hyphenation
-css/css-text/i18n/css3-text-line-break-opclns-201.html	fail	unsorted (its web font loads): both browsers fail it
 css/css-text/letter-spacing/letter-spacing-200.html	fail	unsorted
 css/css-text/letter-spacing/letter-spacing-201.html	fail	unsorted
-css/css-text/letter-spacing/letter-spacing-202.html	fail	@import or @supports
+css/css-text/letter-spacing/letter-spacing-202.html	fail	the page has letter spacing between two letters and its reference has none; not measured in the browsers
 css/css-text/letter-spacing/letter-spacing-203.html	fail	unsorted
 css/css-text/letter-spacing/letter-spacing-205.html	fail	unsorted
 css/css-text/letter-spacing/letter-spacing-206.html	fail	unsorted
@@ -1296,11 +1168,7 @@ css/css-text/letter-spacing/letter-spacing-bidi-002.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-bidi-003.xht	fail	harness: XHTML without a doctype is read in quirks mode
 css/css-text/letter-spacing/letter-spacing-bidi-004.xht	fail	harness: XHTML without a doctype is read in quirks mode
 css/css-text/letter-spacing/letter-spacing-bidi-005.xht	fail	harness: XHTML without a doctype is read in quirks mode
-css/css-text/letter-spacing/letter-spacing-combining-mark-002.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/letter-spacing/letter-spacing-control-chars-001.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-end-of-line-001.html	fail	letter-spacing
-css/css-text/letter-spacing/letter-spacing-hyphen-001.html	fail	letter-spacing
-css/css-text/letter-spacing/letter-spacing-ligatures-001.html	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
 css/css-text/letter-spacing/letter-spacing-ligatures-003.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-nesting-001.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-nesting-002.html	fail	letter-spacing
@@ -1308,27 +1176,12 @@ css/css-text/letter-spacing/letter-spacing-nesting-003.xht	fail	harness: XHTML w
 css/css-text/letter-spacing/letter-spacing-trim-end-001.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-trim-end-002.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-trim-end-003.html	fail	letter-spacing
-css/css-text/letter-spacing/letter-spacing-trim-end-004.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-trim-end-005.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-trim-end-006.html	fail	letter-spacing
-css/css-text/letter-spacing/letter-spacing-trim-end-007.html	fail	letter-spacing
-css/css-text/letter-spacing/letter-spacing-trim-end-008.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-trim-end-009.html	fail	unsorted
 css/css-text/letter-spacing/letter-spacing-trim-start-003.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-trim-start-004.html	fail	letter-spacing
-css/css-text/line-break/line-break-anywhere-overrides-uax-behavior-013.html	fail	line breaking
-css/css-text/line-break/line-break-anywhere-overrides-uax-behavior-014.html	fail	line breaking
-css/css-text/line-break/line-break-loose-013.xht	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/line-break/line-break-loose-016a.xht	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/line-break/line-break-loose-016b.xht	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/line-break/line-break-loose-017a.xht	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/line-break/line-break-loose-017b.xht	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/line-break/line-break-loose-018.xht	fail	unsorted (its web font loads): both browsers pass it
 css/css-text/line-break/line-break-loose-hyphens-002.html	fail	unsorted
-css/css-text/line-break/line-break-normal-011.xht	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/line-break/line-break-normal-012.xht	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/line-break/line-break-normal-013.xht	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/line-breaking/line-breaking-022.html	fail	line breaking
 css/css-text/line-breaking/line-breaking-atomic-003.html	fail	line breaking
 css/css-text/line-breaking/line-breaking-atomic-004.html	fail	line breaking
 css/css-text/line-breaking/line-breaking-atomic-005.html	fail	line breaking
@@ -1367,7 +1220,6 @@ css/css-text/overflow-wrap/overflow-wrap-anywhere-span-001.html	fail	line breaki
 css/css-text/overflow-wrap/overflow-wrap-break-word-span-001.html	fail	line breaking
 css/css-text/overflow-wrap/overflow-wrap-min-content-size-009.html	fail	unsorted
 css/css-text/overflow-wrap/overflow-wrap-normal-keep-all-001.html	fail	line breaking
-css/css-text/shaping/shaping-arabic-diacritics-002.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-text/tab-size/tab-size-block-ancestor.html	fail	unsorted
 css/css-text/tab-size/tab-size-spacing-001.html	fail	unsorted
 css/css-text/text-align/text-align-justify-bidi-control.html	fail	unsorted
@@ -1396,18 +1248,12 @@ css/css-text/text-justify/text-justify-and-trailing-spaces-004.html	fail	unsorte
 css/css-text/text-justify/text-justify-inter-character-atomic-inline.html	fail	unsorted
 css/css-text/text-justify/text-justify-inter-character-cursive.html	fail	unsorted
 css/css-text/text-justify/text-justify-inter-word-001.html	fail	text at a fraction of a pixel
-css/css-text/text-spacing-trim/text-spacing-trim-start-002.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
-css/css-text/text-transform/text-transform-capitalize-007.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
-css/css-text/text-transform/text-transform-capitalize-024.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-text/text-transform/text-transform-fullwidth-001.xht	fail	unsorted (its web font loads): Chromium fails it, Firefox passes
 css/css-text/text-transform/text-transform-fullwidth-002.xht	fail	text-transform
 css/css-text/text-transform/text-transform-fullwidth-004.xht	fail	text-transform
 css/css-text/text-transform/text-transform-multiple-001.html	fail	text-transform
 css/css-text/text-transform/text-transform-tailoring-001.html	fail	text-transform
 css/css-text/text-transform/text-transform-tailoring-001a.html	fail	text-transform
 css/css-text/text-transform/text-transform-tailoring-003.html	fail	text-transform
-css/css-text/text-transform/text-transform-upperlower-006.html	fail	unsorted (its web font loads): both browsers fail it
-css/css-text/text-transform/text-transform-upperlower-016.html	fail	unsorted (its web font loads): both browsers fail it
 css/css-text/white-space/break-spaces-tab-003.html	fail	unsorted
 css/css-text/white-space/break-spaces-tab-004.html	fail	unsorted
 css/css-text/white-space/break-spaces-tab-005.html	fail	unsorted
@@ -1449,7 +1295,6 @@ css/css-text/word-break/auto-phrase/word-break-auto-phrase-003.html	fail	unsorte
 css/css-text/word-break/auto-phrase/word-break-auto-phrase-004.html	fail	unsorted
 css/css-text/word-break/auto-phrase/word-break-auto-phrase-005.html	fail	unsorted
 css/css-text/word-break/auto-phrase/word-break-auto-phrase-intrinsic-001.html	fail	line breaking
-css/css-text/word-break/auto-phrase/word-break-auto-phrase-wbr-nobr-001.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
 css/css-text/word-break/word-break-break-all-023.html	fail	line breaking
 css/css-text/word-break/word-break-break-all-024.html	fail	line breaking
 css/css-text/word-break/word-break-break-all-025.html	fail	line breaking
@@ -1475,11 +1320,7 @@ css/css-text/word-space-transform/word-space-transform-019.html	fail	word-space-
 css/css-text/word-space-transform/word-space-transform-024.html	fail	word-space-transform
 css/css-text/word-space-transform/word-space-transform-025.html	fail	word-space-transform
 css/css-text/word-space-transform/word-space-transform-026.html	fail	word-space-transform
-css/css-text/word-space-transform/word-space-transform-030.html	fail	unsorted
 css/css-text/writing-system/writing-system-line-break-001.html	fail	unsorted
-css/css-text/writing-system/writing-system-line-break-002.html	fail	unsorted
-css/css-text/writing-system/writing-system-segment-break-001.html	fail	unsorted
-css/css-text/writing-system/writing-system-text-transform-001.html	fail	unsorted
 css/css-transforms/animation/rotate-animation-with-will-change-transform-001.html	fail	animation
 css/css-transforms/backface-visibility-hidden-filter.html	fail	unsorted
 css/css-transforms/composited-under-rotateY-180deg-preserve-3d.html	fail	unsorted
@@ -1541,21 +1382,17 @@ css/css-values/calc-size/calc-size-aspect-ratio-004.html	fail	unsorted
 css/css-values/calc-size/calc-size-aspect-ratio-005.html	fail	unsorted
 css/css-values/calc-size/calc-size-flex-008.html	fail	unsorted
 css/css-values/calc-size/calc-size-no-body-height-quirk-001.html	fail	unsorted
-css/css-values/ch-unit-019.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
 css/css-values/html-attr-case-insensitivity.html	fail	unsorted
 css/css-values/min-max-percentage-length-interpolation.html	fail	animation
 css/css-values/urls/cross-origin/url-image-cross-origin-anonymous.sub.html	fail	unsorted
 css/css-values/urls/cross-origin/url-image-cross-origin-use-credentials.sub.html	fail	unsorted
 css/css-values/urls/cross-origin/url-image-set-cross-origin-anonymous.sub.html	fail	unsorted
-css/css-values/urls/integrity/url-font-integrity-same-origin-negative.html	fail	integrity() on a font url is not checked
-css/css-values/urls/integrity/url-image-integrity-same-origin-negative.html	fail	unsorted
 css/css-values/urls/integrity/url-image-integrity.sub.html	fail	unsorted
 css/css-values/urls/referrer-policy/no-referrer/url-image-set-referrer-policy.sub.html	fail	unsorted
 css/css-values/vh-interpolate-pct.html	fail	animation
 css/css-values/vh-interpolate-px.html	fail	animation
 css/css-values/vh-interpolate-vh.html	fail	animation
 css/css-values/viewport-units-scrollbars-auto-vhw-001.html	fail	unsorted
-css/css-variables/vars-font-shorthand-001.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
 css/css-viewport/zoom/matrix-zoom-anim.html	fail	animation
 css/css-viewport/zoom/svg-font-relative-units.html	fail	svg in the page
 css/css-viewport/zoom/svg.html	fail	svg in the page
@@ -1659,22 +1496,15 @@ css/css-writing-modes/sizing-orthog-htb-in-vrl-021.xht	fail	text at a fraction o
 css/css-writing-modes/tcy-white-space-processing-001.html	fail	unsorted
 css/css-writing-modes/tcy-white-space-processing-003.html	fail	unsorted
 css/css-writing-modes/text-combine-upright-break-inside-001a.html	fail	unsorted
-css/css-writing-modes/text-combine-upright-compression-007.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-writing-modes/text-combine-upright-rtl-001.html	fail	unsorted
 css/css-writing-modes/text-combine-upright-value-all-001.html	fail	unsorted (its web font loads): both browsers fail it
 css/css-writing-modes/text-combine-upright-value-all-002.html	fail	unsorted
 css/css-writing-modes/text-combine-upright-value-digits2-001.html	fail	unsorted (its web font loads): both browsers fail it
 css/css-writing-modes/text-combine-upright-value-digits3-002.html	fail	unsorted
 css/css-writing-modes/text-combine-upright-value-digits4-001.html	fail	unsorted
-css/css-writing-modes/text-orientation-mixed-vlr-100.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-writing-modes/text-orientation-mixed-vrl-100.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-writing-modes/text-orientation-upright-vlr-100.html	fail	unsorted (its web font loads): both browsers pass it
-css/css-writing-modes/text-orientation-upright-vrl-100.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-writing-modes/vertical-alignment-vlr-023.xht	fail	unsorted
 css/css-writing-modes/vertical-alignment-vlr-025.xht	fail	unsorted
 css/css-writing-modes/vertical-alignment-vrl-022.xht	fail	unsorted
 css/css-writing-modes/vertical-alignment-vrl-024.xht	fail	unsorted
-css/css-writing-modes/vertical-space-glyph-001.html	fail	unsorted (its web font loads): Chromium passes it, Firefox fails
 css/css-writing-modes/wm-propagation-body-042.html	fail	unsorted
 css/css-writing-modes/wm-propagation-body-044.html	fail	unsorted
 css/css-writing-modes/wm-propagation-body-047.html	fail	unsorted
@@ -1771,8 +1601,6 @@ css/selectors/featureless-002.html	fail	shadow tree
 css/selectors/featureless-003.html	fail	shadow tree
 css/selectors/featureless-004.html	fail	shadow tree
 css/selectors/featureless-005.html	fail	shadow tree
-css/selectors/first-line-bidi-001.html	fail	the background of ::first-line
-css/selectors/first-line-bidi-002.html	fail	the background of ::first-line
 css/selectors/historical-xmlid.xht	fail	harness: XHTML without a doctype is read in quirks mode
 css/selectors/is-where-visited.html	fail	unsorted
 css/selectors/of-type-selectors.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
