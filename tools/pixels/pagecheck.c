@@ -360,6 +360,30 @@ static void repeats_of_no_length(void) {
   }
 }
 
+/* Two pages with one picture, where the picture of the first is known from the second. */
+static void same_pictures(const char * what, const char * const (*pairs)[2], size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    uint64_t drawn = 0, plain = 1;
+    CHECK(far_pixels(pairs[i][0], "", &drawn) && far_pixels(pairs[i][1], "", &plain), "%s %zu is not painted", what, i);
+    CHECK(drawn == plain, "%s %zu is not the picture it should be", what, i);
+  }
+}
+
+/* A calculation with a percentage in the center of a gradient is of the box the gradient is drawn in, which is known when it is drawn. */
+static void center_of_a_gradient_by_calculation(void) {
+#define GRADIENT_BOX(image) "<p style=\"width:100px;height:60px;background:" image "\">"
+  static const char * const kSame[][2] = {
+      {GRADIENT_BOX("radial-gradient(circle farthest-side at calc(50% - 10px) calc(100% - 20px),red,blue)"),
+          GRADIENT_BOX("radial-gradient(circle farthest-side at 40px 40px,red,blue)")},
+      {GRADIENT_BOX("radial-gradient(at right calc(50% + 10px) top 5px,red,blue)"), GRADIENT_BOX("radial-gradient(at 40px 5px,red,blue)")},
+      {GRADIENT_BOX("conic-gradient(from 1deg at min(50%,20px) 50%,red,blue)"), GRADIENT_BOX("conic-gradient(from 1deg at 20px 30px,red,blue)")},
+      {GRADIENT_BOX("linear-gradient(red,red) no-repeat 0 0/100% calc(100% / round(up,100% / 25px))"),
+          GRADIENT_BOX("linear-gradient(red,red) no-repeat 0 0/100% 20px")},
+  };
+#undef GRADIENT_BOX
+  same_pictures("a gradient by a calculation", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
 /*
  * What lies outside the picture shows nothing, however far it is, and the part of a thing that is inside is drawn whatever its length:
  * the page is the one of a length that is only a few pictures long.
@@ -694,6 +718,7 @@ int main(int argc, char ** argv) {
   runs_of_a_line();
   prefixed_image_sets();
   repeats_of_no_length();
+  center_of_a_gradient_by_calculation();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();

@@ -69,6 +69,8 @@ struct GLAYPAINT_GradientSpec {
   GLAYPAINT_Axis rx, ry;   ///< Explicit radii: `pct` of the box width (x) or height (y), plus `len`.
   /* radial and conic */
   GLAYPAINT_Axis at[2];
+  const GMARK_CSS_Value * at_calc[4]; ///< The words of the position where one is a calculation with a percentage, read once the box is known.
+  size_t at_count;                    ///< How many; 0 where `at` holds it.
   double from;             ///< Conic: the starting angle in degrees.
   /* all */
   GSHSCENE_Color_Space space;
@@ -249,11 +251,20 @@ static bool name_is(const GMARK_CSS_Value * f, const char * name) {
  * `g->at` and refuses the direct call (-Werror=stringop-overflow). */
 static bool read_center(const GLAYPAINT_Tok * toks, size_t n, size_t * at, double zoom, const double basis[2],
     GLAYPAINT_GradientSpec * g) {
+  const double some[2] = {100, 100};
   GLAYPAINT_Axis center[2];
-  if (!glaypaint__read_position(toks, n, at, zoom, basis, center)) {
+  size_t from = *at;
+  g->at_count = 0;
+  if (glaypaint__read_position(toks, n, at, zoom, basis, center)) {
+    memcpy(g->at, center, sizeof center);
+    return true;
+  }
+  if (!glaypaint__read_position(toks, n, at, zoom, some, center) || *at - from > 4) {
     return false;
   }
-  memcpy(g->at, center, sizeof center);
+  for (size_t i = from; i < *at; i++) {
+    g->at_calc[g->at_count++] = toks[i].v;
+  }
   return true;
 }
 
@@ -872,9 +883,23 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
   GLAYPAINT_Result rr = GLAYPAINT_OK;
   GSHSCENE_Result sr;
   GSHGEOM_Result gr;
+  GLAYPAINT_Axis center[2];
   *res = NULL;
   memset(&sg, 0, sizeof sg);
   gshgeom_map_identity(2, &sg.map);
+  memcpy(center, g->at, sizeof center);
+  if (g->at_count) {
+    const double box[2] = {w, h};
+    GLAYPAINT_Tok toks[4];
+    size_t read = 0;
+    memset(toks, 0, sizeof toks);
+    for (size_t i = 0; i < g->at_count; i++) {
+      toks[i].v = g->at_calc[i];
+    }
+    if (!glaypaint__read_position(toks, g->at_count, &read, g->zoom, box, center)) {
+      return glaypaint_report_refuse(s->report, "gradient-position", "5.4.2");
+    }
+  }
 
   /* The geometry fixes the length percentages and offsets are of. */
   switch (g->kind) {
@@ -915,8 +940,8 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
     }
     case GK_RADIAL: {
       double dl, dr, dt, db, ax, ay;
-      cx = g->at[0].pct * w + g->at[0].len;
-      cy = g->at[1].pct * h + g->at[1].len;
+      cx = center[0].pct * w + center[0].len;
+      cy = center[1].pct * h + center[1].len;
       dl = cx < 0 ? -cx : cx;
       dr = w - cx < 0 ? cx - w : w - cx;
       dt = cy < 0 ? -cy : cy;
@@ -986,8 +1011,8 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
       break;
     }
     default:
-      cx = g->at[0].pct * w + g->at[0].len;
-      cy = g->at[1].pct * h + g->at[1].len;
+      cx = center[0].pct * w + center[0].len;
+      cy = center[1].pct * h + center[1].len;
       sg.kind = GSHSCENE_GRADIENT_SWEEP;
       sg.center[0] = cx;
       sg.center[1] = cy;
