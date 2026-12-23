@@ -405,6 +405,4 @@ css/css-page/monolithic-overflow-017-print.html	browsers-split	a row no break di
 css/css-page/body-background-vrl-print.html	browsers-split	the canvas has the undivided root's background (css-break-3 5.4), whose first page is its right part in a vertical-rl document; the page has Chromium's, where the first page shows the left part; Firefox draws it anew on each page
 css/css-page/body-background-srl-print.html	browsers-split	as body-background-vrl-print, sideways: the first page is lightgray as the page itself says, and its reference has it white, as Chromium does
 css/css-page/media-queries-003-print.html	caller-replaced	the squares are nested documents, which the harness does not load
-css/css-page/tentative/safe-printable-inset-001-print.html	owed	page-margin-safety and safe-printable-inset, for margin boxes near the edge of the sheet
-css/css-page/tentative/safe-printable-inset-002-print.html	owed	page-margin-safety and safe-printable-inset, for margin boxes near the edge of the sheet
 css/css-position/sticky/position-sticky-fixed-ancestor-001-print.html	owed	position: sticky on pages: here nothing is shifted, as in Firefox; Chromium shifts in a fixed box, by its page

@@ -177,11 +177,35 @@ static int refusals(const GLAYPAINT_Report * report) {
   return glaypaint_report_refusal_count(report) > 0 ? EXIT_REFUSED : 0;
 }
 
+/** What `<meta name="safe-printable-inset" content="CM">` says a printer leaves blank along each side of a page, as the web-platform-tests give it. */
+static GLAY_Unit safe_inset(GMARK_Tree_Document * markup, const char * file) {
+  GLAY_Unit inset = glay_unit_zero();
+  for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
+    GMARK_Tree_Attribute name, content;
+    const char * local = gmark_tree_node_kind(n) == GMARK_TREE_KIND_ELEMENT ? gmark_tree_element_local_name(n) : NULL;
+    char text[32], * end = NULL;
+    double cm = 0;
+    if (!local || strcmp(local, "meta") != 0 || !gmark_tree_element_get_attribute(n, NULL, "name", &name) || name.value_length != 20 ||
+        memcmp(name.value, "safe-printable-inset", 20) != 0 || !gmark_tree_element_get_attribute(n, NULL, "content", &content)) {
+      continue;
+    }
+    if (content.value_length < sizeof text) {
+      memcpy(text, content.value, content.value_length);
+      text[content.value_length] = '\0';
+      cm = strtod(text, &end);
+    }
+    if (!end || end == text || *end || !(cm >= 0 && cm <= 10000) || !glay_unit_from_px(cm * 96 / 2.54, &inset, &(bool){false})) {
+      die("not a safe printable inset", file);
+    }
+  }
+  return inset;
+}
+
 /** Prints the document that page_open() opened with `g_print` set: each of its pages, at its own size. */
 static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store * store, const char * case_path, const char * out) {
   static GLAY_Page pages[2000];
   static const GLAY_LayoutResult * results[2000];
-  const GLAY_Unit width = page->vw, height = page->vh;
+  const GLAY_Unit width = page->vw, height = page->vh, inset = safe_inset(page->markup, case_path);
   GLAYPAINT_Error perror;
   uint32_t count = 0;
   int status = 0, passes = 0;
@@ -200,6 +224,9 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
     in.number = number;
     in.width = width;
     in.height = height;
+    for (int i = 0; i < 4; i++) {
+      in.safe_inset[i] = inset;
+    }
     in.after = count ? pages[count - 1].next : NULL;
     if (count == sizeof pages / sizeof pages[0]) {
       die(case_path, "more than 2000 pages");
