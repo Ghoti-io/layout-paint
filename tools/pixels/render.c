@@ -184,7 +184,8 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
   const GLAY_Unit width = page->vw, height = page->vh;
   GLAYPAINT_Error perror;
   uint32_t count = 0;
-  int status = 0;
+  int status = 0, passes = 0;
+  bool more;
   memset(&perror, 0, sizeof perror);
   /* A box that pages divide is drawn by its size on all of them, so every page is laid out before the first is painted. */
   do {
@@ -216,7 +217,15 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
       fprintf(stderr, "refused: page-orientation (owner 7.PT4)\n");
       status = EXIT_REFUSED;
     }
-  } while (!status && pages[count - 1].next);
+    more = pages[count - 1].next != NULL;
+    if (!status && !more && !glay_context_pages_settled(page->context) && ++passes < 8) {
+      /* A page lacks what a later one found to be on it. */
+      while (count) {
+        glay_page_release(&pages[--count]);
+      }
+      more = true;
+    }
+  } while (!status && more);
   if (!status && glaypaint_painter_set_pages(painter, page->context, results, count, &perror) != GLAYPAINT_OK) {
     die("the painter", perror.message);
   }
