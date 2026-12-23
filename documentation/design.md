@@ -1093,8 +1093,8 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. It compares the painter with itself over two ways of writing one
 picture: a pass is not a comparison with a browser.
 
-`DIRS` has two sets, and each has its own score: *painting, boxes and pages*, which was there first, and *text, values and style*, the
-other directories of `css/` that layout and the painter have to do with. `LEFT-OUT.tsv` names every directory of `css/`, `mathml/` and
+`DIRS` has three sets, and each has its own score: *painting, boxes and pages*, which was there first, *text, values and style*, the
+other directories of `css/` that layout and the painter have to do with, and *SVG*, the directories of `svg/`, whose pages are mostly drawn by the vector library. `LEFT-OUT.tsv` names every directory of `css/`, `mathml/` and
 `svg/` whose pages are not scored, and why: a run fails for a directory with pages that is in neither file,
 and prints how many reftests the list says are still to be added.
 

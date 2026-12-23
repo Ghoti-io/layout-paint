@@ -40,28 +40,10 @@ css/cssom-view	11	out	every one runs a script
 css/fetching	0	out	no reftest
 css/geometry	0	out	no reftest
 svg/.	0	out	no reftest
-svg/animations	21	out	all but three run a script, and those are about a time after the start
-svg/as-image	4	to-add:svg	nothing stands against it
-svg/coordinate-systems	31	to-add:svg	nothing stands against it
+svg/animations	21	out	eighteen run a script; the other three are in DIRS by name
 svg/crashtests	0	out	no reftest
-svg/embedded	44	to-add:svg	nothing stands against it
-svg/extensibility	19	to-add:svg	nothing stands against it
-svg/fonts	1	to-add:svg	nothing stands against it
-svg/geometry	25	to-add:svg	nothing stands against it
 svg/import	0	out	no reftest
 svg/interact	1	out	every one runs a script
-svg/layout	13	to-add:svg	nothing stands against it
-svg/linking	74	to-add:svg	nothing stands against it
-svg/painting	152	to-add:svg	nothing stands against it
-svg/path	24	to-add:svg	nothing stands against it
-svg/print	1	to-add:svg	nothing stands against it
-svg/pservers	42	to-add:svg	nothing stands against it
-svg/render	31	to-add:svg	nothing stands against it
 svg/scripted	1	out	every one runs a script
-svg/shapes	29	to-add:svg	nothing stands against it
-svg/struct	56	to-add:svg	nothing stands against it
-svg/styling	125	to-add:svg	nothing stands against it
 svg/svg-in-svg	0	out	no reftest
-svg/text	91	to-add:svg	nothing stands against it
-svg/top-level-document	1	to-add:svg	nothing stands against it
 svg/types	0	out	no reftest

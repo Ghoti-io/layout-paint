@@ -47,6 +47,10 @@
 #   no-animation      the page is about a style that an animation sets, and the harness runs none
 #   stroke-limit      the scene refuses a stroke (resource-limit) that the geometry library cannot expand within its limits: the page
 #                     ends in an error here, not in a wrong picture
+#   edge-coverage     curves or blurred edges the test and its reference reach by two ways, whose edge pixels differ by a few levels here, and by
+#                     as much or more in both pinned browsers
+#   css-animation     the page draws an animation of its own style sheets, whose clock is the caller's: the harness paints the cascade of a
+#                     document that no time has passed in
 css/CSS2/floats-clear/float-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/inline-block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
@@ -351,6 +355,43 @@ css/CSS2/bidi-text/bidi-007a.xht	default-font	the reference has "ef" side by sid
 css/CSS2/bidi-text/bidi-008a.xht	default-font	the reference has "ef" side by side, a kerned pair of the harness's font, and in the test the two letters meet only by reordering, unkerned: what follows is half a pixel on. Set in Lato, Chromium fails it too, and passes without kerning; both browsers pass in their own fonts
 css/CSS2/bidi-text/bidi-009a.xht	default-font	the reference has "ef" side by side, a kerned pair of the harness's font, and in the test the two letters meet only by reordering, unkerned: what follows is half a pixel on. Set in Lato, Chromium fails it too, and passes without kerning; both browsers pass in their own fonts
 css/CSS2/bidi-text/bidi-010a.xht	default-font	the reference has "ef" side by side, a kerned pair of the harness's font, and in the test the two letters meet only by reordering, unkerned: what follows is half a pixel on. Set in Lato, Chromium fails it too, and passes without kerning; both browsers pass in their own fonts
+svg/embedded/image-preserveaspectratio-ignores-svg-root-viewbox.html	follows-browsers	the test wants the `preserveAspectRatio` of an `image` to place an SVG document by its size and not by its `viewBox`; both pinned browsers fail it
+svg/linking/reftests/url-processing-fetch-properties-001.sub.svg	follows-browsers	a `use` of another origin: neither pinned browser draws it, and a page from a file has no other origin
+svg/linking/reftests/use-keyframes.html	css-animation	the clone of a `use` is animated by the `@keyframes` of the page
+svg/painting/marker-005.svg	edge-coverage	20 pixels at up to 9 levels on the curves
+svg/painting/marker-006.svg	edge-coverage	52 pixels at up to 40 levels on the curves
+svg/painting/reftests/display-none-mask.html	follows-browsers	the CSS Working Group resolved that a `mask` element of `display: none` masks nothing (fxtf-drafts issue 245); both pinned browsers leave an HTML box with one blank, as a mask that is not found, and draw an SVG element
+svg/painting/reftests/paint-context-006.svg	default-font	a marker clips the text it holds, whose glyphs in the harness's font reach out of it; the gradient of the page is right
+svg/painting/reftests/paint-fill-attr-rec2020.svg	wpt-wrong	a fill of `color(rec2020 ...)` is 34 levels off the reference's color in both pinned browsers as here
+svg/painting/reftests/paint-fill-rec2020.svg	wpt-wrong	a fill of `color(rec2020 ...)` is 34 levels off the reference's color in both pinned browsers as here
+svg/painting/reftests/text-shadow-01.html	edge-coverage	the reference shadows the letters by a filter; both pinned browsers differ from it as much
+svg/painting/reftests/text-shadow-02.html	edge-coverage	the reference shadows the letters by a filter; both pinned browsers differ from it as much
+svg/painting/reftests/text-shadow-03.html	edge-coverage	the reference shadows the letters by a filter; both pinned browsers differ from it as much
+svg/pservers/reftests/css-color-visited-currentcolor-svg-fill.html	no-history	a link of an empty href matched by :visited
+svg/render/order/z-index.tentative.svg	follows-browsers	`z-index` on SVG elements, which neither pinned browser has
+svg/struct/reftests/use-external-html-resource-with-content-type-svg.html	follows-browsers	a `use` of an element in an HTML document, which neither pinned browser draws
+svg/struct/reftests/use-external-html-resource-with-doctype.html	follows-browsers	a `use` of an element in an HTML document, which neither pinned browser draws
+svg/struct/reftests/use-external-html-resource.html	follows-browsers	a `use` of an element in an HTML document, which neither pinned browser draws
+svg/struct/reftests/use-external-resource-no-svg-root.html	follows-browsers	a `use` of an XML document whose root is no `svg`, which neither pinned browser draws
+svg/styling/css-var-on-length-attributes-quirk.html	browsers-split	a unitless length by `var()` in `r`: the Quirks Standard names the properties the unitless length quirk is of, and `r` is none; Firefox fails too, Chromium, which passes, takes it
+svg/styling/use-element-animations.html	css-animation	the clone of a `use` is animated by the `@keyframes` of the page
+svg/styling/css-linked-parameters/link-parameters-feimage-resolution.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
+svg/styling/css-linked-parameters/link-parameters-feimage-subregion.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
+svg/styling/css-linked-parameters/link-parameters-geometry.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
+svg/styling/css-linked-parameters/link-parameters-filter-function.html	needs-markup	the `filter()` image of css-images, which no pinned browser and not the style engine has
+svg/text/reftests/first-letter.svg	owed	`::first-letter` and `::first-line` of an SVG text, which SVG 2 wants and Firefox draws; Chromium does not
+svg/text/reftests/text-bidi-controls-anchors-1.svg	default-font	a kerning pair is apart in the test, across the edge of an embedding, and whole in the reference, as in Chromium
+svg/text/reftests/text-bidi-controls-anchors-2.svg	default-font	a kerning pair is apart in the test, across the edge of an embedding, and whole in the reference, as in Chromium
+svg/text/reftests/text-inline-size-005.svg	default-font	the page's first line is wider than its `inline-size` in the harness's font
+svg/text/reftests/text-inline-size-006.svg	default-font	the page's first line is wider than its `inline-size` in the harness's font
+svg/text/reftests/text-inline-size-007.svg	default-font	the page's first line is wider than its `inline-size` in the harness's font
+svg/text/reftests/text-inline-size-002.svg	default-font	the reference places its columns by hand for the baselines of another font; the page is as in Chromium
+svg/text/reftests/text-multiline-002.svg	default-font	the reference places its columns by hand for the baselines of another font; the page is as in Chromium
+svg/text/reftests/text-inline-size-001.svg	wpt-wrong	both pinned browsers count the white space between the reference's placed tspans in the width of its line, and so does vector; with that white space taken out of the reference the pair is identical
+svg/text/reftests/text-inline-size-003.svg	wpt-wrong	both pinned browsers count the white space between the reference's placed tspans in the width of its line, and so does vector; with that white space taken out of the reference the pair is identical
+svg/text/reftests/text-inline-size-101.svg	wpt-wrong	both pinned browsers count the white space between the reference's placed tspans in the width of its line, and so does vector; with that white space taken out of the reference the pair is identical
+svg/text/reftests/text-multiline-001.svg	wpt-wrong	both pinned browsers count the white space between the reference's placed tspans in the width of its line, and so does vector; with that white space taken out of the reference the pair is identical
+svg/text/reftests/text-multiline-003.svg	wpt-wrong	both pinned browsers count the white space between the reference's placed tspans in the width of its line, and so does vector; with that white space taken out of the reference the pair is identical
 css/css-break/flexbox/multi-line-row-flex-fragmentation-067.html	wpt-wrong	compares a gap that a forced break truncates with a margin of the item after it, which css-break-3 §break-margins keeps; it passes in Chromium, which does not know `break-before: always` and so breaks where the row has no room
 css/printing/input-password-print.html	caller-replaced	a form control, which the caller sizes and draws
 css/printing/number-input-link-crash-print.html	caller-replaced	a form control, which the caller sizes and draws

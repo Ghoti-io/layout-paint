@@ -25,7 +25,7 @@ here=$(dirname "$0")
 want=$(cat "$here/COMMIT")
 wpt=third_party/wpt
 # A checkout has the files of every directory above the ones that are named, so `directory/.` is not named.
-dirs="$(grep '^[^#[]' "$here/DIRS" | grep -v '/\.$') css/reference css/support css/fonts css/CSS2/reference css/CSS2/support common fonts images"
+dirs="$(grep '^[^#[]' "$here/DIRS" | grep -v '/\.$') css/reference css/support css/fonts css/CSS2/reference css/CSS2/support svg/animations/support common fonts images"
 
 if [ -d "$wpt/.git" ] && [ "$(git -C "$wpt" rev-parse HEAD 2>/dev/null)" = "$want" ]; then
 	# shellcheck disable=SC2086
