@@ -962,6 +962,10 @@ which is drawn; the cases name a color. Where the first border is missing Chromi
   What was taken from Firefox: the sides of a box are on whole pixels, as those of a CSS border are, and an ellipse is between them.
   What was not: where two strokes of one element cross in a color that lets the page through, Firefox draws the crossing darker, each stroke
   being painted by itself. The element is one drawing in one color here. No text says either.
+* **Elementary math** (`mstack-*`). Neither browser lays out `mstack` or `mlongdiv`, so there is no picture to compare with. Each case is held to a page
+  worked by hand from the sizes of its cells, the font size and the font's numbers. `mstack-bars` has what is made of bars alone (the lines of a stack, two strikes, the
+  rules of four long divisions, a stack in a formula that goes from right to left) and is held to it exactly. `mstack-signs` has the characters and the
+  slanted strikes.
 * **Not in the cases.** Under `direction: rtl` Firefox mirrors the surd by the font's `rtlm` feature and Chromium does not. Chromium
   stretches `|` by itself beside a tall box, Firefox does not.
 

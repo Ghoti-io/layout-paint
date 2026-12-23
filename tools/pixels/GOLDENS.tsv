@@ -996,6 +996,10 @@ menclose-sides-thin	99181b8e3864fc95	08f629a8ce00bca9
 menclose-sides-thin-ref	1a91fe3e1d9950c5	08f629a8ce00bca9
 menclose-transform	2ca78883b90202df	d1b9f19d7f989361
 menclose-transform-ref	38d5e8a3f7ce0d16	aa4f082073000817
+mstack-bars	61d77023022ffd53	dcdb0b8feb5497d1
+mstack-bars-ref	d68cde22d19bd436	dcdb0b8feb5497d1
+mstack-signs	0fb1e6b6fe98a6e4	5b49ce1610ce86ab
+mstack-signs-ref	99c0134744b198d6	7186f815accfb6b7
 object-fit-alpha	5d767043b08a800e	ac4c124d58d34085
 object-fit-contain	6da1e41f7c55ee16	5d52c44d2173e897
 object-fit-contain-tall	ac5686f0fdb7375f	983b1d312f1055a3

@@ -41,7 +41,7 @@ typedef struct RoOptions {
   bool backplate;    /* the forced colors backplate is drawn */
   bool widget;       /* the test widget painter is installed */
   bool no_ua;        /* the document has no style sheet of the user agent */
-  uint32_t math_extensions; /* `<meta name="math-extensions" content="menclose">`: GLAY_ContextOptions::math_extensions */
+  uint32_t math_extensions; /* `<meta name="math-extensions" content="...">`: GLAY_ContextOptions::math_extensions */
   GLAYPAINT_HighlightSet sets[RO_MAX_SETS];
   size_t set_count;
   GLAYPAINT_HighlightRange ranges[RO_MAX_SETS][RO_MAX_RANGES];
@@ -171,10 +171,15 @@ static void ro_read(GMARK_Tree_Document * markup, const char * file) {
       g_ro.no_ua = true;
     }
     else if (name.value_length == 15 && memcmp(name.value, "math-extensions", 15) == 0) {
-      if (strcmp(text, "menclose") != 0) {
+      if (strcmp(text, "menclose") == 0) {
+        g_ro.math_extensions |= GLAY_MATH_EXTENSION_MENCLOSE;
+      }
+      else if (strcmp(text, "elementary") == 0) {
+        g_ro.math_extensions |= GLAY_MATH_EXTENSION_ELEMENTARY;
+      }
+      else {
         die("not a math-extensions declaration", file);
       }
-      g_ro.math_extensions |= GLAY_MATH_EXTENSION_MENCLOSE;
     }
     else if (name.value_length == 9 && memcmp(name.value, "highlight", 9) == 0) {
       ro_highlight(markup, text, file);

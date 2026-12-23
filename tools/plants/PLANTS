@@ -365,6 +365,8 @@ menclose-line-half-as-thick	menclose-arrows	src/math.c	nx = -dy / length * (thic
 menclose-line-ends-swapped	menclose-arrows	src/math.c	(x + x0) * dpr, (y + y0) * dpr, (x + x1) * dpr	(x + x1) * dpr, (y + y0) * dpr, (x + x0) * dpr
 menclose-sign-missing	menclose-longdiv	src/math.c	      r = draw_sign(t, item, i, style, x, y, rgba);\n	      r = i ? draw_sign(t, item, i, style, x, y, rgba) : GLAYPAINT_OK;\n
 menclose-crossing-darker	golden:menclose-alpha	src/math.c	group = math->count > 1 && rgba[3] < 1;	group = false;
+mstack-bars-from-the-left	mstack-bars	src/math.c	  return glay_logical_to_physical(flow, width, height, &item->rect, &out->at, &clamped)	  GMARK_CSS_Flow ltr = *flow;\n  ltr.direction = GMARK_CSS_DIRECTION_LTR;\n  return glay_logical_to_physical(&ltr, width, height, &item->rect, &out->at, &clamped)
+mstack-second-sign-missing	mstack-signs	src/math.c	      r = draw_sign(t, item, i, style, x, y, rgba);\n	      r = i == 1 ? GLAYPAINT_OK : draw_sign(t, item, i, style, x, y, rgba);\n
 clip-text-floats-left-out	background-clip-text-floats	src/text.c	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed")) {	if (glaypaint__is_keyword(p, "absolute") || glaypaint__is_keyword(p, "fixed") || (glay_box_parent(b) && !glaypaint__is_keyword(gmark_css_computed_root(s, gmark_css_registry_find_property(t->h.painter->registry, "float", 5)), "none"))) {
 local-origin-turned-round	background-attachment-local-no-room-chromium	src/layer.c	  origin->r.w = origin->r.w > 0 ? origin->r.w : 0;	  ;
 local-clip-turned-round	background-attachment-local-no-room-firefox	src/layer.c	  clip->r.w = clip->r.w > 0 ? clip->r.w : 0;	  ;

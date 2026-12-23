@@ -63,7 +63,7 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
                   `appearance: button`; analytic cases only
   user-agent-sheet  "none": the render registers no style sheet of the user agent, for what that sheet forbids an author (it fixes the
                   writing mode of a formula with `!important`); analytic cases only
-  math-extensions  "menclose": the render lays out that part of MathML 4 beyond MathML Core, an option of layout's context
+  math-extensions  "menclose" or "elementary": the render lays out that part of MathML 4 beyond MathML Core, an option of layout's context
 
 Every function raises PixCaseError for what it cannot read; none skips.
 """
@@ -106,7 +106,7 @@ DECLARATIONS = {
     "forced-backplate": re.compile(r"^yes$"),
     "widget-painter": re.compile(r"^yes$"),
     "user-agent-sheet": re.compile(r"^none$"),
-    "math-extensions": re.compile(r"^menclose$"),
+    "math-extensions": re.compile(r"^(menclose|elementary)$"),
 }
 SINGLE = ("math-extensions", "forced-colors", "color-scheme-pref", "print-economy", "forced-backplate", "widget-painter", "user-agent-sheet", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
 

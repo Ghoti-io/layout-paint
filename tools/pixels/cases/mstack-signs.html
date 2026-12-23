@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>mstack-signs</title>
+<meta name="spec" content="mathml-core §mathml-elements-and-attributes">
+<meta name="assert" content="The signs of a long division are beside its parts, spaced as operators, that of lefttop from its rule down; a crossout goes from corner to corner of the cell below it.">
+<meta name="reference" content="mstack-signs-ref">
+<meta name="oracle" content="analytic no browser lays out elementary math">
+<meta name="math-extensions" content="elementary">
+<meta name="pixel-viewport" content="470 240">
+<style>
+@font-face { font-family: STIXTwoMath; src: url(/fonts/STIXTwoMath-Regular.otf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; line-height: 0; white-space: nowrap; color: #00f; font: 58.8235px/0 STIXTwoMath; }
+math { font: inherit; }
+i { display: inline-block; width: 0; }
+mspace { background: #ccc; }
+</style>
+<div class="b" style="left:5.2px;top:5px;"><i style="height:45px"></i><math><mlongdiv align="top" charspacing="0px" longdivstyle="lefttop"><mspace width="30px" height="40px" depth="2px"></mspace><mspace width="40px" height="40px" depth="2px"></mspace><mspace width="40px" height="40px" depth="2px"></mspace></mlongdiv></math></div>
+<div class="b" style="left:125.2px;top:5px;"><i style="height:45px"></i><math><mstack align="top" charspacing="0px"><mscarries crossout="updiagonalstrike downdiagonalstrike"><mrow></mrow></mscarries><mspace width="40px" height="40px" depth="2px"></mspace></mstack></math></div>
+<div class="b" style="left:245.2px;top:5px;"><i style="height:45px"></i><math><mlongdiv align="top" charspacing="0px" longdivstyle="left)(right"><mspace width="30px" height="40px" depth="2px"></mspace><mspace width="30px" height="40px" depth="2px"></mspace><mspace width="40px" height="40px" depth="2px"></mspace></mlongdiv></math></div>
+<div class="b" style="left:5.2px;top:135px;"><i style="height:45px"></i><math><mlongdiv align="top" charspacing="0px" longdivstyle="left/\right"><mspace width="30px" height="40px" depth="2px"></mspace><mspace width="30px" height="40px" depth="2px"></mspace><mspace width="40px" height="40px" depth="2px"></mspace></mlongdiv></math></div>
+<div class="b" style="left:205px;top:135px;"><i style="height:45px"></i><math><mlongdiv align="top" charspacing="0px" longdivstyle=":right=right"><mspace width="30px" height="40px" depth="2px"></mspace><mspace width="30px" height="40px" depth="2px"></mspace><mspace width="40px" height="40px" depth="2px"></mspace></mlongdiv></math></div>
