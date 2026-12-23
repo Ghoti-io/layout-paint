@@ -177,6 +177,9 @@ static void ro_read(GMARK_Tree_Document * markup, const char * file) {
       else if (strcmp(text, "elementary") == 0) {
         g_ro.math_extensions |= GLAY_MATH_EXTENSION_ELEMENTARY;
       }
+      else if (strcmp(text, "linebreak") == 0) {
+        g_ro.math_extensions |= GLAY_MATH_EXTENSION_LINEBREAK;
+      }
       else {
         die("not a math-extensions declaration", file);
       }

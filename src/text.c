@@ -1017,8 +1017,8 @@ void glaypaint__text_synthesis(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Styl
 /* The items of a line                                                                                                */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-/** How many items of `fragment` for `box` came before this one: the index of the run this item is, among the box's runs with glyphs. */
-static GLAYPAINT_Result taken_next(GLAYPAINT_Text * t, const void * fragment, const void * box, size_t * index) {
+/** The count kept for `fragment` and `box`, from 0. It stays where it is until the next one is asked for. */
+static GLAYPAINT_Result taken_of(GLAYPAINT_Text * t, const void * fragment, const void * box, size_t ** count) {
   size_t mask, h;
   if (t->taken_count * 2 >= t->taken_cap) {
     size_t ncap = t->taken_cap ? t->taken_cap * 2 : 64;
@@ -1043,16 +1043,15 @@ static GLAYPAINT_Result taken_next(GLAYPAINT_Text * t, const void * fragment, co
   h = (size_t)((((uintptr_t)fragment >> 4) ^ ((uintptr_t)box >> 5)) * 11400714819323198485ull) & mask;
   while (t->taken[h].fragment) {
     if (t->taken[h].fragment == fragment && t->taken[h].box == box) {
-      *index = t->taken[h].count++;
+      *count = &t->taken[h].count;
       return GLAYPAINT_OK;
     }
     h = (h + 1) & mask;
   }
   t->taken[h].fragment = fragment;
   t->taken[h].box = box;
-  t->taken[h].count = 1;
   t->taken_count++;
-  *index = 0;
+  *count = &t->taken[h].count;
   return GLAYPAINT_OK;
 }
 
@@ -1605,7 +1604,7 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   GLAY_LineText line;
   GLAY_TextRun run;
   GLAYPAINT_Result r;
-  size_t want = 0, seen = 0;
+  size_t *taken, want = 0, seen = 0, copy = 0;
   bool found = false;
   if (!item->fragment || !glay_fragment_line_text(item->fragment, &line)) {
     return t->h.refuse(t->h.user, "text", "5.3.1");
@@ -1616,37 +1615,55 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
   if (t->mask_on && !glaypaint__text_in_mask(t, item->box)) {
     return GLAYPAINT_OK;
   }
-  if ((r = taken_next(t, item->fragment, item->box, &want)) != GLAYPAINT_OK) {
+  /* How many items of the box in this fragment came before says which of its runs with glyphs this one is. */
+  if ((r = taken_of(t, item->fragment, item->box, &taken)) != GLAYPAINT_OK) {
     return r;
   }
-  for (size_t i = 0; i < line.run_count && !found; i++) {
+  want = (*taken)++;
+  for (size_t i = 0; i < line.run_count; i++) {
     if (!glay_text_run(item->fragment, i, &run)) {
       return GLAYPAINT_ERR_INTERNAL;
     }
     if (run.box == item->box && run.run->glyph_count && !run.run->ellipsis && !run.run->hyphen && seen++ == want) {
       found = true;
+      break;
+    }
+  }
+  if (!found && seen) {
+    /* More items than runs: the fragment is in the tree more than once, as an operator is that a formula repeats on its next line. */
+    copy = want / seen;
+    want %= seen;
+    seen = 0;
+    for (size_t i = 0; i < line.run_count && !found; i++) {
+      if (!glay_text_run(item->fragment, i, &run)) {
+        return GLAYPAINT_ERR_INTERNAL;
+      }
+      found = run.box == item->box && run.run->glyph_count && !run.run->ellipsis && !run.run->hyphen && seen++ == want;
     }
   }
   if (!found) {
     /* An item of a block, not of a text: it stands for the marks of a line that has no text, at the line's rectangle. */
-    size_t first;
     if (want || !line.run_count || t->measure_on || !glay_text_run(item->fragment, 0, &run) ||
-        (r = taken_next(t, item->fragment, (const void *)t, &first)) != GLAYPAINT_OK || first) {
+        (r = taken_of(t, item->fragment, (const void *)t, &taken)) != GLAYPAINT_OK || (*taken)++) {
       return r;
     }
     t->line_box = item->box;
     t->line_fragment = item->fragment;
     return glaypaint__marks_line(t, item, &line, line_start(item->rect.x, 0) - run.origin_x, line_start(item->rect.y, 0) - run.origin_y);
   }
-  /* What stands for no text of a box is drawn once for the line, with the first of its items. */
+  /* What stands for no text of a box is drawn once for the line, with the first of its items; and once for each copy of the line. */
   {
-    size_t first;
-    if ((r = taken_next(t, item->fragment, (const void *)t, &first)) != GLAYPAINT_OK) {
+    bool first;
+    if ((r = taken_of(t, item->fragment, (const void *)t, &taken)) != GLAYPAINT_OK) {
       return r;
+    }
+    first = *taken <= copy;
+    if (first) {
+      *taken = copy + 1;
     }
     t->line_box = item->box;
     t->line_fragment = item->fragment;
-    if (first == 0 && !t->measure_on &&
+    if (first && !t->measure_on &&
         (r = glaypaint__marks_line(t, item, &line, line_start(item->rect.x, run.x) - run.origin_x,
              line_start(item->rect.y, run.y) - run.origin_y)) != GLAYPAINT_OK) {
       return r;

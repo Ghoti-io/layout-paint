@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>math-lines</title>
+<meta name="spec" content="mathml-core §mathml-elements-and-attributes">
+<meta name="assert" content="An operator that is on two lines of a formula is drawn on both, a row on several lines has one background around them, and an invisible times is drawn at a break.">
+<meta name="reference" content="math-lines-ref">
+<meta name="oracle" content="analytic no browser breaks a formula into lines as MathML 4 has it">
+<meta name="math-extensions" content="linebreak">
+<meta name="pixel-viewport" content="440 170">
+<style>
+@font-face { font-family: Ahem; src: url(/fonts/Ahem.ttf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; color: #00f; font: 20px/1 Ahem; }
+math { font: inherit; }
+</style>
+<div class="b" style="left:5px;top:5px;width:120px"><math display="block" infixlinebreakstyle="duplicate"><mrow style="background:#fe8"><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#080">+</mo><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#c00">+</mo><mi>XX</mi></mrow></math></div>
+<div class="b" style="left:145px;top:5px;width:60px"><math display="block" ><mi>XX</mi><mo linebreakmultchar="X" linebreakstyle="after" style="color:#c00">&#x2062;</mo><mi>XX</mi></math></div>
+<div class="b" style="left:225px;top:5px;width:60px"><math display="block" ><mrow style="background:#fe8"><mi>XX</mi><mo linebreakmultchar="X" linebreakstyle="duplicate" style="color:#c00">&#x2062;</mo><mi>XX</mi></mrow></math></div>
+<div class="b" style="left:305px;top:5px;width:120px"><math display="block" infixlinebreakstyle="duplicate" dir="rtl"><mrow style="background:#fe8"><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#080">+</mo><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#c00">+</mo><mi>XX</mi></mrow></math></div>
+<div class="b" style="left:5px;top:85px;width:120px"><math display="block" infixlinebreakstyle="duplicate" lineleading="6px"><mrow style="background:#fe8"><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#080">+</mo><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#c00">+</mo><mi>XX</mi></mrow></math></div>

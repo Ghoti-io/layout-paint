@@ -990,6 +990,9 @@ which is drawn; the cases name a color. Where the first border is missing Chromi
   worked by hand from the sizes of its cells, the font size and the font's numbers. `mstack-bars` has what is made of bars alone (the lines of a stack, two strikes, the
   rules of four long divisions, a stack in a formula that goes from right to left) and is held to it exactly. `mstack-signs` has the characters and the
   slanted strikes.
+* **A formula on several lines** (`math-lines`). Neither browser breaks a formula as MathML 4 has it, so the reference is worked by hand from the
+  widths of Ahem's letters: an operator that is on two lines is drawn on both, a row has one background around its lines and the space between them, from
+  either side, and an invisible times is drawn at a break.
 * **Not in the cases.** Under `direction: rtl` Firefox mirrors the surd by the font's `rtlm` feature and Chromium does not. Chromium
   stretches `|` by itself beside a tall box, Firefox does not.
 

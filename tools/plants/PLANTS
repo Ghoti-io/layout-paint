@@ -417,3 +417,4 @@ repeated-pattern-by-tiles	background-repeat-translate-dpr15	src/layer.c	if (pic.
 moved-picture-covered-twice	image-pixelated-translate-dpr15	src/layer.c	return rr->shaped || on_pixels(m);	return on_pixels(m) || !rr->shaped || rr->shaped;
 repeated-tile-sampled-in-its-pixels	background-repeat-fraction	src/layer.c	bool exact_x = rounded || rep_x == REPEAT_REPEAT,	bool exact_x = rounded,
 single-image-ends-by-its-place	background-no-repeat-fraction	src/layer.c	out[0].b = out[0].a + (size < 1.0 ? 1.0 : size);	out[0].b = size < 0 ? 0 : glaypaint__snap(p + t);
+text-of-a-fragment-once	math-lines	src/text.c	    want %= seen;	    want = seen;

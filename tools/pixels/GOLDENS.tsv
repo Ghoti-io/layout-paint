@@ -990,6 +990,8 @@ math-fraction-bars-font	1d5a3309ec33ee06	8a56648a7d7aac05
 math-fraction-clip-text	719db0f050572a92	a0b1b933e1944f65
 math-fraction-color	6086c93fc422cdfa	f7150d6605583cf5
 math-fraction-transform	58e551bdc66148ec	6b5237812f8c1fdb
+math-lines	e6605c5ecb1c63a2	9cf5c61388677065
+math-lines-ref	3ed551b316d85c27	9cf5c61388677065
 math-operator-color	3fc1176e1e94fba2	cfe4845c8923280c
 math-operator-large	a1b1ef3bf8794d23	a61854d0dd6b0969
 math-operator-rtl	a1150d7b44e31e73	98abf7ce8d08468b
