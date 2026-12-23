@@ -61,6 +61,36 @@ static bool rs_path(const char * url, size_t length, const char * base, char * o
   return (size_t)snprintf(out, size, "%.*s/%.*s", (int)(slash - base), base, (int)length, url) < size;
 }
 
+/**
+ * A relative URL in a sheet that is a file, as one from the root of the checkout, which is how the page names it (`wpt_path()`). One that has a
+ * scheme, starts at the root or is a fragment alone is kept as it is, as every URL of the page's own `<style>` is, which has no base.
+ */
+static bool rs_resolve(void * user, const char * base, size_t base_length, const char * url, size_t url_length, GMARK_CSS_String * out) {
+  static char text[4800];
+  const size_t root = g_wpt_root ? strlen(g_wpt_root) : 0;
+  size_t directory = base_length;
+  int n;
+  (void)user;
+  while (directory && base[directory - 1] != '/') {
+    directory--;
+  }
+  if (!root || directory <= root || strncmp(base, g_wpt_root, root) != 0 || !url_length || url[0] == '/' || url[0] == '#') {
+    return false;
+  }
+  for (size_t i = 0; i < url_length && url[i] != '/' && url[i] != '?' && url[i] != '#'; i++) {
+    if (url[i] == ':') {
+      return false;
+    }
+  }
+  n = snprintf(text, sizeof text, "%s%.*s%.*s", base[root] == '/' ? "" : "/", (int)(directory - root), base + root, (int)url_length, url);
+  if (n < 0 || (size_t)n >= sizeof text) {
+    return false;
+  }
+  out->data = text;
+  out->length = (size_t)n;
+  return true;
+}
+
 /** The type and the `charset` of a `Content-Type`: empty where it has none. */
 static void rs_content_type(const char * text, size_t length, char * type, size_t type_size, char * charset, size_t charset_size) {
   size_t at = 0, n = 0;
@@ -86,8 +116,8 @@ static void rs_content_type(const char * text, size_t length, char * type, size_
   }
 }
 
-/** The text of the sheet in a file, in UTF-8, to be freed; NULL when there is none, or when a browser would not take it for a style sheet. */
-static char * rs_text(const char * url, size_t url_length, const char * path, size_t * length) {
+/** The text of the sheet in a file, in UTF-8, to be freed, `environment` its encoding where it states none; NULL when there is none, or when a browser would not take it for a style sheet. */
+static char * rs_text(const char * url, size_t url_length, const char * path, GMARK_Encoding environment, size_t * length) {
   GMARK_CSS_Bytes_Options options = gmark_css_bytes_options_default();
   GMARK_CSS_Encoding_Decision decision;
   GMARK_Decoder_Options decoder = gmark_decoder_options_default();
@@ -119,7 +149,7 @@ static char * rs_text(const char * url, size_t url_length, const char * path, si
   }
   bytes = read_file(path, &size);
   options.protocol_label = charset[0] ? charset : NULL;
-  options.environment_encoding = g_rs_encoding;
+  options.environment_encoding = environment;
   decoder.bom_sniffing = true;
   if (gmark_css_determine_encoding(bytes, size, &options, &decision) != GMARK_CSS_OK ||
       gmark_encoding_decode_buffer(decision.encoding, &decoder, bytes, size, &decoded, &decoded_length, NULL) != GMARK_ENCODING_OK) {
@@ -139,12 +169,20 @@ static GMARK_CSS_Status rs_link(void * user, const GMARK_CSSOM_Link_Request * re
   static char * data;
   static char path[4800];
   size_t length = 0;
+  GMARK_Tree_Attribute charset;
+  GMARK_Encoding encoding = GMARK_ENCODING_NONE;
   (void)user;
   *outcome = GMARK_CSSOM_LINK_FAILED;
+  if (gmark_tree_element_get_attribute(request->element, NULL, "charset", &charset)) {
+    encoding = gmark_encoding_for_label(charset.value, charset.value_length);
+  }
+  if (encoding == GMARK_ENCODING_NONE) {
+    encoding = g_rs_encoding;
+  }
   free(data);
   data = NULL;
   if (request->alternate || request->disabled || !rs_path(request->href, request->href_length, NULL, path, sizeof path) ||
-      !(data = rs_text(request->href, request->href_length, path, &length))) {
+      !(data = rs_text(request->href, request->href_length, path, encoding, &length))) {
     return GMARK_CSS_OK;
   }
   text->text = data;
@@ -181,7 +219,7 @@ static GMARK_CSS_Status rs_import(void * user, const GMARK_CSSOM_Import_Request 
       return GMARK_CSS_OK; /* a cycle, which adds nothing */
     }
   }
-  if (!(text = rs_text(request->href, request->href_length, path, &length))) {
+  if (!(text = rs_text(request->href, request->href_length, path, g_rs_encoding, &length))) {
     return GMARK_CSS_OK;
   }
   options.href = path;

@@ -1124,7 +1124,7 @@ not draw and has no refusal for (`error`, `crash`, `timeout`), and is in neither
   browsers differ, the feature is owed by a named slice.
 * `tools/wpt/open.tsv` lists the tests that fail and are neither explained nor repaired, each with a suspected cause or `unsorted`. They
   count as fails.
-* `tools/wpt/refused.tsv` lists the tests that are refused or drawn blank, and the XHTML pages that nest when they are read as HTML. A test in none of the three files passed at the last landing, so a run
+* `tools/wpt/refused.tsv` lists the tests that are refused or drawn blank. A test in none of the three files passed at the last landing, so a run
   says `lost` of one that passed and now fails, is refused or is blank, and `newly drawn` of one that was refused and fails. A run goes to its end
   and names all of them, those that pass now too, and fails if there is one.
 

@@ -36,16 +36,14 @@ may change, and compared page by page, each with the test's `fuzzy` allowance. A
 wrong picture, page and count is found, and each right one passes; and unless each planted fail and error that is neither ruled
 nor listed is found, and each planted stale entry.
 
-Two rulings give a failing test, or one that ends in an error, the cause that is not the painter's or layout's: an XHTML test whose markup has a self-closing
-element that is not void (`<div/>`), which this harness parses as HTML and so nests (`xhtml-as-html`); and the tests of
-tools/wpt/triage.tsv (test, cause, why), read at each run. An entry whose test does not fail is stale, and fails the run.
+tools/wpt/triage.tsv (test, cause, why), read at each run, gives a failing test, or one that ends in an error, the cause that is not the painter's or layout's. An entry whose test does not fail is stale, and fails the run.
 
 tools/wpt/open.tsv (test, verdict, cause) lists the tests that fail and are not explained yet, or whose defect is not repaired yet. They
 count as fails. The file only gets shorter, but for a test that a change of the suite's commit or of DIRS brings in: a new fail is
 repaired or ruled. --prune takes out the entries that no longer fail in RESULTS, the file --out wrote, and adds none.
 
-tools/wpt/refused.tsv (test, verdict) lists the tests that layout or the painter refuses (`refused`), those whose two pictures
-are equal and blank (`pass-blank`), and those of the first ruling (`xhtml-as-html`). With the other two files it says what every test did
+tools/wpt/refused.tsv (test, verdict) lists the tests that layout or the painter refuses (`refused`), and those whose two pictures
+are equal and blank (`pass-blank`). With the other two files it says what every test did
 before, since one in none of them passed. So a run says `lost` of a test that passed and does not any more, `newly drawn` of one that was
 refused and fails, and `now passes` of one that is in a list and passes. It goes through to its end and names all of them.
 
@@ -261,15 +259,6 @@ def compare(test, reference, allowed):
     return same, close, detail
 
 
-VOID = "area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr"
-SELF_CLOSED = re.compile(r"<(?!(?:%s)\b)[A-Za-z][\w:-]*\b[^<>]*/>" % VOID)
-
-
-def xhtml_as_html(path, text):
-    """Whether the test is XHTML with a self-closing element that is not void, which the HTML parser leaves open."""
-    return path.endswith((".xht", ".xhtml")) and SELF_CLOSED.search(re.sub(r"<!--.*?-->", "", text, flags=re.S)) is not None
-
-
 def read_triage(path):
     """{test: (cause, why)} from the rulings file (tab-separated; `#` lines are comments)."""
     table = {}
@@ -287,7 +276,7 @@ def read_open(path):
 
 def before(verdict):
     """What refused.tsv calls a verdict, or None for one it does not hold."""
-    return "refused" if verdict.startswith("refused") else verdict if verdict in ("pass-blank", "xhtml-as-html") else None
+    return "refused" if verdict.startswith("refused") else verdict if verdict == "pass-blank" else None
 
 
 def rows(text):
@@ -385,8 +374,6 @@ def rule(args, results, table, paths, known=None, refused=None):
         seen[path] = verdict
         if verdict in RULED and path in table:
             out.append((path, table[path][0], "%s (%s)" % (table[path][1], detail)))
-        elif verdict in ("fail", "timeout") and path.endswith((".xht", ".xhtml")) and xhtml_as_html(path, read(os.path.join(args.root, path))):
-            out.append((path, "xhtml-as-html", "%s (%s)" % (verdict, detail)))
         else:
             listed = known.get(path)
             out.append((path, verdict, "%s (%s)" % (listed[1], detail) if listed and verdict in RULED else detail))
@@ -626,7 +613,7 @@ LOSSES = [
 # What a run found, over a list with d/open.html and a refused d/a.html
 MIXED = [("d/a.html", "fail"), ("d/b.html", "fail"), ("d/c.html", "refused-paint"), ("d/open.html", "pass")]
 # What --record is given, and by the tests named to it: the open list, refused.tsv and the lost tests it leaves out
-RECORDED = {"d/now-errs.html": "error", "d/now-passes.html": "pass", "d/now-drawn.html": "fail", "d/now-right.html": "pass", "d/ruled.html": "xhtml-as-html",
+RECORDED = {"d/now-errs.html": "error", "d/now-passes.html": "pass", "d/now-drawn.html": "fail", "d/now-right.html": "pass", "d/ruled.html": "text-fraction",
             "e/lost.html": "fail", "e/lost-refused.html": "refused-layout", "e/lost-blank.html": "pass-blank", "e/fine.html": "pass"}
 _OPEN = {"d/kept.html": ["fail", "x"], "d/now-errs.html": ["error", "y"], "d/now-drawn.html": ["fail", "unsorted"]}
 _REFUSED = {"d/kept-refused.html": ["refused"]}

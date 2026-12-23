@@ -65,11 +65,14 @@ static unsigned g_checks, g_failures;
 
 #define HEAD "<!doctype html><style>html,body{margin:0;background:#fff;font:10px Ahem}div{width:60px;height:40px;background:#3a7}</style>"
 
+/** The page a painting is of when it is a file of `tree/`, read as a test of the web platform is; NULL: the pages written here. */
+static const char * g_test;
+
 static void open_html(Page * pg, const char * html) {
   size_t n = strlen(html);
   char * copy = xrealloc(NULL, n + 1);
   memcpy(copy, html, n + 1);
-  page_open(pg, copy, n, "tools/pixels/cases/pagecheck.html", 120, 100, 1.0, "none", true);
+  page_open(pg, copy, n, g_test ? g_test : "tools/pixels/cases/pagecheck.html", 120, 100, 1.0, "none", !g_test);
 }
 
 /** Paints the open page with `painter`, a failure being the answer. */
@@ -450,6 +453,41 @@ static void the_locale_of_the_caller(void) {
 #endif
 }
 
+/* What the pages of web-platform-tests ask of the harness beside the markup: XHTML read as XML, the headers of a page, the encoding a
+   link states, the directory of a sheet, and the order of the names of fonts. Each page is drawn as its reference is. */
+static void the_files_of_a_test(void) {
+  static const struct {
+    const char * page, * reference;
+  } tests[] = {
+      {"tools/pixels/tree/xml.xht", "tools/pixels/tree/green.html"},
+      {"tools/pixels/tree/entity.xht", "tools/pixels/tree/green.html"},
+      {"tools/pixels/tree/language.xht", "tools/pixels/tree/green.html"},
+      {"tools/pixels/tree/charset.html", "tools/pixels/tree/green.html"},
+      {"tools/pixels/tree/base.html", "tools/pixels/tree/base-ref.html"},
+      {"tools/pixels/tree/families.html", "tools/pixels/tree/families-ref.html"},
+  };
+  const char * const root = g_wpt_root;
+  g_wpt_root = "tools/pixels/tree";
+  for (size_t i = 0; i < sizeof tests / sizeof tests[0]; i++) {
+    uint64_t hash[2] = {0, 1};
+    GLAYPAINT_Result r[2];
+    for (size_t k = 0; k < 2; k++) {
+      size_t length = 0;
+      char * text;
+      g_test = k ? tests[i].reference : tests[i].page;
+      text = read_file(g_test, &length);
+      text = xrealloc(text, length + 1);
+      text[length] = '\0';
+      r[k] = paint_once(text, NULL, NULL, &hash[k]);
+      free(text);
+    }
+    CHECK(r[0] == GLAYPAINT_OK && r[1] == GLAYPAINT_OK && hash[0] == hash[1], "%s: results %d and %d, or it is not drawn as its reference is",
+        tests[i].page, (int)r[0], (int)r[1]);
+  }
+  g_test = NULL;
+  g_wpt_root = root;
+}
+
 /* ---- limits ---- */
 
 typedef struct Bound {
@@ -614,6 +652,7 @@ int main(int argc, char ** argv) {
   runs_of_a_line();
   far_things();
   the_locale_of_the_caller();
+  the_files_of_a_test();
   limits_hold();
   allocation_failure();
   unload_fonts();

@@ -215,6 +215,7 @@ static bool wpt_path(const char * url, size_t length, char * out, size_t size) {
 }
 
 #include "render_sheets.h"
+#include "render_xhtml.h"
 
 #include "render_view.h"
 
@@ -289,33 +290,42 @@ static struct {
 static const GFNT_Face ** g_lists[MAX_LISTS];
 static size_t g_list_count;
 
-/** The pinned family that stands for the first of `names` a browser's system would have. `monospace` is no name of a font but one
-    sole criterion, "that all glyphs have the same fixed width" (CSS Fonts 4, "monospace"), by which pages count columns; so a face
+/** The pinned family that stands for font name `i` of a query, one a browser's system would have, or NULL. `monospace` is no name of a font
+    but one sole criterion, "that all glyphs have the same fixed width" (CSS Fonts 4, "monospace"), by which pages count columns; so a face
     that keeps it stands for that one and for the names a system answers with such a face. `math` is a font with a `MATH` table, which has
     the larger forms of operators. Lato stands for every other. */
-static const char * stand_in(const WebFonts * wf, const GFNT_FontQuery * query) {
-  const char * const * names = query->families;
+static const char * stand_in_for(const WebFonts * wf, const GFNT_FontQuery * query, size_t i) {
   static const char * const fixed[] = {"monospace", "ui-monospace", "courier", "courier new"};
   static const char * const other[] = {"serif", "sans-serif", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-rounded",
       "arial", "helvetica", "times", "times new roman", "georgia", "verdana"};
   const size_t fixed_generic = 2, other_generic = 8;   /* the generic families, which come first: a name spelled as one is not it */
+  const char * name = query->families[i];
+  const bool named = query->family_named && query->family_named[i];
+  if (named && wf_describes(wf, name)) {
+    return NULL;
+  }
+  for (size_t k = 0; k < sizeof fixed / sizeof fixed[0]; k++) {
+    if (strcasecmp(name, fixed[k]) == 0 && !(named && k < fixed_generic)) {
+      return "DejaVuSansMono";
+    }
+  }
+  if (strcasecmp(name, "math") == 0 && !named) {
+    return "STIXTwoMath";
+  }
+  for (size_t k = 0; k < sizeof other / sizeof other[0]; k++) {
+    if (strcasecmp(name, other[k]) == 0 && !(named && k < other_generic)) {
+      return "Lato";
+    }
+  }
+  return NULL;
+}
+
+/** The pinned family that stands for the first of the names a browser's system would have. */
+static const char * stand_in(const WebFonts * wf, const GFNT_FontQuery * query) {
   for (size_t i = 0; i < query->family_count; i++) {
-    const bool named = query->family_named && query->family_named[i];
-    if (named && wf_describes(wf, names[i])) {
-      continue;
-    }
-    for (size_t k = 0; k < sizeof fixed / sizeof fixed[0]; k++) {
-      if (strcasecmp(names[i], fixed[k]) == 0 && !(named && k < fixed_generic)) {
-        return "DejaVuSansMono";
-      }
-    }
-    if (strcasecmp(names[i], "math") == 0 && !named) {
-      return "STIXTwoMath";
-    }
-    for (size_t k = 0; k < sizeof other / sizeof other[0]; k++) {
-      if (strcasecmp(names[i], other[k]) == 0 && !(named && k < other_generic)) {
-        return "Lato";
-      }
+    const char * family = stand_in_for(wf, query, i);
+    if (family) {
+      return family;
     }
   }
   return "Lato";
@@ -356,6 +366,13 @@ static GLAY_Result match_fonts(void * user, const GFNT_FontQuery * query, GLAY_F
         dup = dup || found[m] == g_fonts[k].face;
       }
       if (!dup && n < MAX_FAMILIES && strcasecmp(query->families[i], g_fonts[k].family) == 0) {
+        found[n++] = g_fonts[k].face;
+      }
+    }
+    /* A name of the system's fonts before any the pinned ones have: what stands for it comes first. */
+    const char * family = !n && g_wpt_root ? stand_in_for(wf, query, i) : NULL;
+    for (size_t k = 0; family && k < g_font_count; k++) {
+      if (n < MAX_FAMILIES && strcmp(g_fonts[k].family, family) == 0) {
         found[n++] = g_fonts[k].face;
       }
     }
@@ -564,19 +581,12 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->fonts.match = &match_fonts;
   pg->fonts.user = &g_wf;
 
-  if (g_wpt_root) {
-    const char * dot = strrchr(case_path, '.');
-    /* An XHTML test hides its style sheet in a CDATA section, which the HTML parser would give to the sheet. */
-    for (char * at = dot && (strcmp(dot, ".xht") == 0 || strcmp(dot, ".xhtml") == 0) ? pg->html : NULL;
-        at && (at = strstr(at, "<![CDATA[")); ) {
-      memset(at, ' ', 9);
-      if ((at = strstr(at, "]]>"))) {
-        memset(at, ' ', 3);
-      }
-    }
-  }
   memset(&pg->hr, 0, sizeof pg->hr);
-  {
+  if (g_wpt_root && !plain && rx_is_xhtml(case_path)) {
+    pg->markup = rx_parse(pg->html, pg->html_length, case_path);
+    g_rs_encoding = GMARK_ENCODING_UTF_8;
+  }
+  else {
     const GMARK_HTML_Status status = gmark_html_parse(pg->html, pg->html_length, NULL, &pg->markup, &pg->hr);
     g_rs_encoding = pg->hr.encoding ? gmark_encoding_for_label(pg->hr.encoding, strlen(pg->hr.encoding)) : GMARK_ENCODING_NONE;
     gmark_html_result_free(&pg->hr); /* a refusal keeps errors too */
@@ -608,10 +618,16 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->elements = *gmark_css_markup_interface(pg->css);
   pg->config.element_interface = &pg->elements;
   pg->elements.top_layer = top_in_layer;
+  if (g_wpt_root) {
+    rx_read_language(case_path);
+    g_rx_element_lang = pg->elements.lang;
+    pg->elements.lang = rx_lang;
+  }
   pg->config.match_options = &pg->mo;
   pg->config.tree_version = &gmark_cssom_markup_tree_version;
   pg->config.tree_version_user = pg->markup;
   pg->cenv = gmark_css_environment_default();
+  pg->cenv.resolve_url = g_wpt_root ? &rs_resolve : NULL;
   pg->cenv.device_pixel_ratio = pg->dpr;
   pg->cenv.small_viewport.width = pg->cenv.large_viewport.width = pg->cenv.dynamic_viewport.width = (double)(glay_unit_to_raw(pg->vw) / 64);
   pg->cenv.small_viewport.height = pg->cenv.large_viewport.height = pg->cenv.dynamic_viewport.height = (double)(glay_unit_to_raw(pg->vh) / 64);
