@@ -137,13 +137,14 @@ typedef struct Outline {
 } Outline;
 
 typedef struct Piece {
-  const void * of;      ///< Hash key with `pseudo` and `copy`, of piece_key(); NULL for a free slot.
+  const void * of;      ///< Hash key with `pseudo` and `copy`, of glaypaint__piece_key(); NULL for a free slot.
   GLAY_Pseudo pseudo;   ///< Of an inline box, whose `of` is its element: which of its boxes.
   size_t copy;          ///< GLAY_PaintItem::copy: what is shown over again in a repeated table header is no more pieces of one box.
-  size_t count;         ///< Its DECORATIONS items in that copy.
-  size_t seen;          ///< How many the walk has passed.
+  size_t count;         ///< Its DECORATIONS items in that copy, on all pages.
+  size_t seen;          ///< How many the walk has passed, those on the pages before with them.
   double total;         ///< The inline extents of all its pieces, in device pixels: the unbroken box's inline size.
   double offset;        ///< The inline extents of the pieces the walk has passed.
+  double start;         ///< `offset` before the walk: those of the pieces on the pages before.
   double before;        ///< `offset` before the piece being drawn.
   bool bordered;        ///< It is a table's grid whose collapsed borders the walk has drawn.
   size_t first, last;   ///< The first and the last of its DECORATIONS items, plus 1; Ctx::item_next has those between them.
@@ -253,7 +254,9 @@ typedef struct Ctx {
   const GLAYPAINT_Partial * partial; ///< The stretches of each border side that are drawn (border-limit, border-clip); NULL when the whole border is.
   size_t piece_cap;
   bool copies;              ///< Something in the list is shown over again (GLAY_PaintItem::copy).
-  GLAY_FragmentIndex * index; ///< The boxes that fragmentainers divided.
+  const GLAY_FragmentIndex * index; ///< The boxes that fragmentainers divided: those of all pages of a printed document, or #own_index.
+  GLAY_FragmentIndex * own_index;   ///< That of this layout alone.
+  size_t page_at;                   ///< Which of the painter's pages this layout is; SIZE_MAX for none.
   Slice slice;              ///< The one the box being drawn is of.
   size_t * item_next;       ///< Per DECORATIONS item, the next one of its box, plus 1; 0 for the last.
 
@@ -2395,9 +2398,9 @@ static bool is_visible(Ctx * c, const GMARK_CSS_Computed_Style * style) {
 }
 
 /** Whether `box` is an inline box (`display: inline`). */
-static bool is_inline(const Ctx * c, const GLAY_Box * box) {
+static bool is_inline(const GLAYPAINT_Painter * painter, const GLAY_Box * box) {
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
-  const GMARK_CSS_Value * v = style ? gmark_css_computed_root(style, c->painter->props.display) : NULL;
+  const GMARK_CSS_Value * v = style ? gmark_css_computed_root(style, painter->props.display) : NULL;
   if (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 2 && glaypaint__is_keyword(&v->children[1], "flow")) {
     v = &v->children[0]; /* `display: inline flow` */
   }
@@ -2406,8 +2409,8 @@ static bool is_inline(const Ctx * c, const GLAY_Box * box) {
 
 /** What tells the pieces of one box from those of another: the box, or for an inline box its element, since the parts of one that a block broke
     (CSS 2, 9.2.1.1) are boxes of their own and yet pieces of one box, with no border and no padding where it was broken. */
-static const void * piece_key(const Ctx * c, const GLAY_Box * box, GLAY_Pseudo * pseudo) {
-  const void * node = glay_box_anonymous(box) || !is_inline(c, box) ? NULL : glay_box_node(box);
+const void * glaypaint__piece_key(const GLAYPAINT_Painter * painter, const GLAY_Box * box, GLAY_Pseudo * pseudo) {
+  const void * node = glay_box_anonymous(box) || !is_inline(painter, box) ? NULL : glay_box_node(box);
   *pseudo = node ? glay_box_pseudo(box) : GLAY_PSEUDO_NONE;
   return node ? node : box;
 }
@@ -2415,13 +2418,13 @@ static const void * piece_key(const Ctx * c, const GLAY_Box * box, GLAY_Pseudo *
 /** Whether the pieces of `a` and `b` are of one box. */
 static bool same_box(const Ctx * c, const GLAY_Box * a, const GLAY_Box * b) {
   GLAY_Pseudo pa, pb;
-  return a == b || (a && b && piece_key(c, a, &pa) == piece_key(c, b, &pb) && pa == pb);
+  return a == b || (a && b && glaypaint__piece_key(c->painter, a, &pa) == glaypaint__piece_key(c->painter, b, &pb) && pa == pb);
 }
 
 /** The boxes with more than one DECORATIONS item (an inline box broken over lines): how many, and how many the walk has passed. */
 static Piece * piece_find(Ctx * c, const GLAY_Box * box, size_t copy, bool insert) {
   GLAY_Pseudo pseudo;
-  const void * of = piece_key(c, box, &pseudo);
+  const void * of = glaypaint__piece_key(c->painter, box, &pseudo);
   size_t mask = c->piece_cap - 1, h = (size_t)((((uintptr_t)of >> 4) ^ copy ^ ((size_t)pseudo << 16)) * 11400714819323198485ull) & mask;
   for (size_t n = 0; n < c->piece_cap; n++, h = (h + 1) & mask) {
     if (c->pieces[h].of == of && c->pieces[h].pseudo == pseudo && c->pieces[h].copy == copy) {
@@ -2460,8 +2463,7 @@ static bool in_copies(const Ctx * c, const GLAY_PaintItem * it) {
   return false;
 }
 
-/** The inline extent of the piece of a box that `it` is, in device pixels, snapped by its edges like the border box. */
-static double piece_extent(const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, bool * forward) {
+double glaypaint__piece_extent(const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, bool * forward) {
   GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
   GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false);
   bool horizontal = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT;
@@ -2512,9 +2514,16 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
       {
         const GMARK_CSS_Computed_Style * st = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
         if (st) {
-          p->total += piece_extent(it, st, NULL);
+          p->total += glaypaint__piece_extent(it, st, NULL);
         }
       }
+    }
+  }
+  for (size_t i = 0; c->page_at != SIZE_MAX && i < want; i++) {
+    Piece * p = &c->pieces[i];
+    if (p->of && p->count && !p->copy) {
+      glaypaint__pages_pieces(c->painter->pages, c->page_at, p->of, p->pseudo, &p->seen, &p->count, &p->start, &p->total);
+      p->offset = p->start;
     }
   }
   return GLAYPAINT_OK;
@@ -2640,7 +2649,7 @@ static void piece_whole(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Comp
   GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
   GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false);
   double offset = found ? found->before : 0, total = found ? found->total : 0;
-  (void)piece_extent(it, style, &forward);
+  (void)glaypaint__piece_extent(it, style, &forward);
   *whole = *piece;
   if (start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT) {
     whole->w = total;
@@ -3675,7 +3684,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     last = piece->seen + 1 == piece->count;
     piece->seen++;
     piece->before = piece->offset; /* what the pieces before this one take */
-    piece->offset += piece_extent(it, style, NULL);
+    piece->offset += glaypaint__piece_extent(it, style, NULL);
   }
   if (!is_visible(c, style)) {
     return GLAYPAINT_OK;
@@ -5456,7 +5465,7 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
   GMARK_CSS_Flow flow = own ? gmark_css_computed_flow(own) : (GMARK_CSS_Flow){0};
   const GMARK_CSS_Side start = own ? gmark_css_flow_inline_side(&flow, false) : GMARK_CSS_SIDE_LEFT;
   const bool across = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT; /* lines are rows */
-  double before = 0, mid = 0;
+  double before = pieces ? pieces->start : 0, mid = 0;
   memset(out, 0, sizeof *out);
   if (line) {
     /* `clone`: the fragment on this line, which is the one whose rows the line's text stands in. */
@@ -5483,7 +5492,7 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
     double extent = 0;
     bool forward = true;
     if (line && own) {
-      extent = piece_extent(it, own, &forward);
+      extent = glaypaint__piece_extent(it, own, &forward);
       if (r[across ? 1 : 0] > mid || r[across ? 3 : 2] < mid) {
         before += extent;
         continue;
@@ -6528,8 +6537,13 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     const char * missing = NULL;
     r = glaypaint__image_props((GLAYPAINT_Painter *)painter, &missing) || missing ? GLAYPAINT_OK : GLAYPAINT_ERR_OOM;
   }
-  if (r == GLAYPAINT_OK && glay_fragment_index_create(&painter->allocator, result, &c.index, NULL) != GLAY_OK) {
-    r = GLAYPAINT_ERR_OOM;
+  c.page_at = glaypaint__pages_find(painter->pages, result);
+  if (c.page_at != SIZE_MAX) {
+    c.index = glaypaint__pages_index(painter->pages);
+  }
+  else if (r == GLAYPAINT_OK) {
+    r = glay_fragment_index_create(&painter->allocator, result, &c.own_index, NULL) == GLAY_OK ? r : GLAYPAINT_ERR_OOM;
+    c.index = c.own_index;
   }
   r = r == GLAYPAINT_OK ? chain_make(&c) : r;
   if (r == GLAYPAINT_OK) {
@@ -6610,7 +6624,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.is_clip);
     a->free_fn(a->ctx, c.clip_group);
     a->free_fn(a->ctx, c.clip_twice);
-    glay_fragment_index_destroy(c.index);
+    glay_fragment_index_destroy(c.own_index);
     a->free_fn(a->ctx, c.pending);
     a->free_fn(a->ctx, c.shift_x);
     a->free_fn(a->ctx, c.shift_y);

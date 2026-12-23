@@ -65,6 +65,7 @@
 #define glaypaint_painter_create GHOTIIO_LAYOUT_PAINT(glaypaint_painter_create)
 #define glaypaint_painter_destroy GHOTIIO_LAYOUT_PAINT(glaypaint_painter_destroy)
 #define glaypaint_painter_limits GHOTIIO_LAYOUT_PAINT(glaypaint_painter_limits)
+#define glaypaint_painter_set_pages GHOTIIO_LAYOUT_PAINT(glaypaint_painter_set_pages)
 #define glaypaint_report_create GHOTIIO_LAYOUT_PAINT(glaypaint_report_create)
 #define glaypaint_report_destroy GHOTIIO_LAYOUT_PAINT(glaypaint_report_destroy)
 #define glaypaint_report_diagnostic GHOTIIO_LAYOUT_PAINT(glaypaint_report_diagnostic)

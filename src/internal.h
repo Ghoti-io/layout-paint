@@ -28,6 +28,7 @@
 #ifndef GHOTI_IO_GLAYPAINT_INTERNAL_H
 #define GHOTI_IO_GLAYPAINT_INTERNAL_H
 
+#include <ghoti.io/layout/fragment_index.h>
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/markup/css/css_color_convert.h>
 #include <ghoti.io/layout-paint/macros.h>
@@ -98,6 +99,7 @@ struct GLAYPAINT_Painter {
   GLAY_Context * context;                  ///< The layout being painted, for `element()`; set by glaypaint__lower().
   const GLAY_LayoutResult * result;
   const GLAY_Environment * environment;
+  struct GLAYPAINT_Pages * pages;          ///< The pages of the document being printed, or NULL (pages.c).
   struct GLAYPAINT_Element * element;      ///< While painting one element as an image: that element; NULL otherwise.
 };
 
@@ -207,6 +209,24 @@ static inline int64_t glaypaint__i64(double v) {
   const int64_t t = (int64_t)(((uint64_t)(uint32_t)high << 32) | low);
   return v < 0 ? -t : t;
 }
+
+/** The pages of a printed document: see pages.c. */
+typedef struct GLAYPAINT_Pages GLAYPAINT_Pages;
+void glaypaint__pages_free(GLAYPAINT_Pages * pages);
+/** Whether `result` is the layout of no page, or of the only page with a part of the document's flow. */
+bool glaypaint__page_alone(const GLAY_LayoutResult * result);
+/** Which of the pages `result` is; SIZE_MAX for none of them. NULL is no pages. */
+size_t glaypaint__pages_find(const GLAYPAINT_Pages * pages, const GLAY_LayoutResult * result);
+/** The index of the divided boxes over all pages. */
+const GLAY_FragmentIndex * glaypaint__pages_index(const GLAYPAINT_Pages * pages);
+/** For a box, by its glaypaint__piece_key(), with a piece on `page`: how many pieces come before its first one there and how many are on all, and their inline extents. Otherwise nothing is set. */
+void glaypaint__pages_pieces(const GLAYPAINT_Pages * pages, size_t page, const void * of, GLAY_Pseudo pseudo, size_t * seen, size_t * count,
+    double * before, double * total);
+/** What tells the pieces of one box from those of another, with `*pseudo`: see lower.c. */
+const void * glaypaint__piece_key(const GLAYPAINT_Painter * painter, const GLAY_Box * box, GLAY_Pseudo * pseudo);
+/** The inline extent of the piece of a box that `it` is, in device pixels, snapped by its edges like the border box. `forward` may be NULL:
+    whether the line runs to the right or down. */
+double glaypaint__piece_extent(const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, bool * forward);
 
 /** The lowering: see lower.c. */
 GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_LayoutResult * result,

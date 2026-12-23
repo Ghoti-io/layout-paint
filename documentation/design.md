@@ -345,6 +345,9 @@ reorders: stacking is layout's, tested there.
   undivided box's edge, cut again to the fragment. A row or a row group has the same, and shows its background in the pieces of its cells.
   Of a box that has ended, whose later fragments are there only for what overflows it, only the outline is drawn,
   which goes round each fragment. A `mask`, a `clip-path` and a `backdrop-filter` of a divided box are refused.
+  Each page is a layout of its own, which does not say how long a box is that goes on. So a caller lays out all pages and names them
+  (`glaypaint_painter_set_pages()`) before it paints the first; of an inline box the pieces on the pages before are counted there too. A
+  page that goes on to others and was not named is an error of the caller, and not drawn as if its boxes ended there.
 * **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
   `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment. A fragment with none
   recorded is of a box padding does not apply to (a table's row or column), and its padding is zero whatever its style says.

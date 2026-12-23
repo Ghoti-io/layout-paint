@@ -447,6 +447,25 @@ GLAYPAINT_API void glaypaint_painter_destroy(GLAYPAINT_Painter * painter);
 GLAYPAINT_API const GLAYPAINT_Limits * glaypaint_painter_limits(const GLAYPAINT_Painter * painter);
 
 /**
+ * @brief Name the pages of a document that is printed, before the first of them is painted.
+ *
+ * A box that pages divide is drawn as one box that was cut (CSS Fragmentation 3, 5.4): its far border, its corners and the size of its
+ * images are found on other pages. So all pages are laid out, and named here, before any is painted. A document whose flow is all on one
+ * page needs no naming.
+ *
+ * @param painter The painter. The pages take the place of those it had.
+ * @param context The layout context the pages came from.
+ * @param pages The results of glay_context_layout_page(), one a page, from the document's first to its last. The painter holds a reference
+ *   to each until it is given others, or is destroyed. They are good for as long as the document is unchanged.
+ * @param count How many; 0 for none any more, and then `context` and `pages` are not read.
+ * @param error Receives the reason on failure; NULL is accepted.
+ * @return ::GLAYPAINT_OK; ::GLAYPAINT_ERR_INVALID (a NULL argument; a result that is no page; pages that do not begin or end with the
+ *   document's), ::GLAYPAINT_ERR_LIMIT or ::GLAYPAINT_ERR_OOM: the painter then has the pages it had.
+ */
+GLAYPAINT_API GLAYPAINT_Result glaypaint_painter_set_pages(GLAYPAINT_Painter * painter, GLAY_Context * context,
+    const GLAY_LayoutResult * const * pages, size_t count, GLAYPAINT_Error * error);
+
+/**
  * @brief Lower a layout into a closed scene list.
  *
  * The list draws nothing more than 2^23 device pixels from its origin that can be left out or cut off there unseen. A caller that
@@ -455,14 +474,14 @@ GLAYPAINT_API const GLAYPAINT_Limits * glaypaint_painter_limits(const GLAYPAINT_
  *
  * @param painter The painter.
  * @param context The layout context `result` came from.
- * @param result The layout to paint.
+ * @param result The layout to paint. A page of a document that goes on to others must be one that ::glaypaint_painter_set_pages named.
  * @param environment The environment the layout was run with (the viewport and scroll state are read from it).
  * @param store The scene store the list's resources are interned in; the caller owns it and the list.
  * @param list Receives the closed list; free it with gshscene_list_destroy().
  * @param report Receives the report, or NULL for none; free it with ::glaypaint_report_destroy. Written on success and
  *   on ::GLAYPAINT_ERR_UNSUPPORTED.
  * @param error Receives the reason on failure; NULL is accepted.
- * @return ::GLAYPAINT_OK; ::GLAYPAINT_ERR_INVALID (a NULL argument, naming it); ::GLAYPAINT_ERR_UNSUPPORTED (the strict
+ * @return ::GLAYPAINT_OK; ::GLAYPAINT_ERR_INVALID (a NULL argument, naming it, or a page without the others); ::GLAYPAINT_ERR_UNSUPPORTED (the strict
  *   form, the first refusal in `error->field`); ::GLAYPAINT_ERR_LIMIT; ::GLAYPAINT_ERR_OOM. On failure `*list` is untouched.
  */
 GLAYPAINT_API GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * context,

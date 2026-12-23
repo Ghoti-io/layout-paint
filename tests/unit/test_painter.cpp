@@ -149,6 +149,27 @@ TEST(Painter, PaintNamesTheFirstMissingArgument) {
   glaypaint_painter_destroy(p);
 }
 
+TEST(Painter, TheNamedPagesAreChecked) {
+  Registry registry;
+  GLAYPAINT_Options o = options(registry);
+  GLAYPAINT_Painter * p = nullptr;
+  ASSERT_EQ(glaypaint_painter_create(&o, &p, nullptr), GLAYPAINT_OK);
+  // The context is not read before the pages are found to be some.
+  GLAY_Context * context = reinterpret_cast<GLAY_Context *>(std::uintptr_t{16});
+  const GLAY_LayoutResult * none[1] = {nullptr};
+  GLAYPAINT_Error e{};
+  EXPECT_EQ(glaypaint_painter_set_pages(nullptr, context, none, 1, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "painter");
+  EXPECT_EQ(glaypaint_painter_set_pages(p, nullptr, none, 1, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "context");
+  EXPECT_EQ(glaypaint_painter_set_pages(p, context, nullptr, 1, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "pages");
+  EXPECT_EQ(glaypaint_painter_set_pages(p, context, none, 1, &e), GLAYPAINT_ERR_INVALID);
+  EXPECT_STREQ(e.field, "pages");
+  EXPECT_EQ(glaypaint_painter_set_pages(p, nullptr, nullptr, 0, nullptr), GLAYPAINT_OK) << "none any more";
+  glaypaint_painter_destroy(p);
+}
+
 TEST(Painter, NeedsTheRegistryTheLayoutUsed) {
   GLAYPAINT_Options o = glaypaint_options_default();
   GLAYPAINT_Painter * p = nullptr;

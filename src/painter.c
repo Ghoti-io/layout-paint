@@ -123,6 +123,7 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
 void glaypaint_painter_destroy(GLAYPAINT_Painter * painter) {
   if (painter) {
     glaypaint__images_free(painter);
+    glaypaint__pages_free(painter->pages);
     painter->allocator.free_fn(painter->allocator.ctx, painter->refused);
     painter->allocator.free_fn(painter->allocator.ctx, painter);
   }
@@ -155,6 +156,9 @@ GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * con
   }
   if (!list) {
     return fail(error, GLAYPAINT_ERR_INVALID, "list", "no place to put the list");
+  }
+  if (glaypaint__pages_find(painter->pages, result) == SIZE_MAX && !glaypaint__page_alone(result)) {
+    return fail(error, GLAYPAINT_ERR_INVALID, "result", "a page of a document that goes on to others, which glaypaint_painter_set_pages() was not given");
   }
   r = glaypaint_report_create(&painter->allocator, &noted);
   if (r != GLAYPAINT_OK) {
