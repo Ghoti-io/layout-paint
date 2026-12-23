@@ -991,6 +991,8 @@ math-fraction-clip-text	719db0f050572a92	a0b1b933e1944f65
 math-fraction-color	6086c93fc422cdfa	f7150d6605583cf5
 math-fraction-transform	58e551bdc66148ec	6b5237812f8c1fdb
 math-lines	e6605c5ecb1c63a2	9cf5c61388677065
+math-lines-columns	306033bcfc136d55	86305748ca8fbb55
+math-lines-columns-ref	3ca4a64b2103eace	86305748ca8fbb55
 math-lines-ref	3ed551b316d85c27	9cf5c61388677065
 math-operator-color	3fc1176e1e94fba2	cfe4845c8923280c
 math-operator-large	a1b1ef3bf8794d23	a61854d0dd6b0969

@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>math-lines-columns</title>
+<meta name="spec" content="mathml-core §mathml-elements-and-attributes">
+<meta name="assert" content="The lines of a formula are divided among columns, the background of a row round what is in each, and an operator that is repeated on the next line is drawn in both.">
+<meta name="reference" content="math-lines-columns-ref">
+<meta name="oracle" content="analytic no browser breaks a formula into lines as MathML 4 has it">
+<meta name="math-extensions" content="linebreak">
+<meta name="pixel-viewport" content="380 150">
+<style>
+@font-face { font-family: Ahem; src: url(/fonts/Ahem.ttf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; color: #00f; font: 20px/1 Ahem; column-gap: 0; column-fill: auto; }
+math { font: inherit; }
+</style>
+<div class="b" style="left:5px;top:5px;width:360px;height:20px;column-count:3"><math display="block" infixlinebreakstyle="duplicate"><mrow style="background:#fe8"><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#080">+</mo><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#c00">+</mo><mi>XX</mi></mrow></math></div>
+<div class="b" style="left:5px;top:45px;width:360px;height:20px;column-count:3"><math display="block" infixlinebreakstyle="duplicate" dir="rtl"><mrow style="background:#fe8"><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#080">+</mo><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#c00">+</mo><mi>XX</mi></mrow></math></div>
+<div class="b" style="left:5px;top:85px;width:240px;height:46px;column-count:2"><math display="block" infixlinebreakstyle="duplicate" lineleading="6px"><mrow style="background:#fe8"><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#080">+</mo><mi>XX</mi><mo lspace="5px" rspace="5px" style="color:#c00">+</mo><mi>XX</mi></mrow></math></div>

@@ -993,6 +993,8 @@ which is drawn; the cases name a color. Where the first border is missing Chromi
 * **A formula on several lines** (`math-lines`). Neither browser breaks a formula as MathML 4 has it, so the reference is worked by hand from the
   widths of Ahem's letters: an operator that is on two lines is drawn on both, a row has one background around its lines and the space between them, from
   either side, and an invisible times is drawn at a break.
+  `math-lines-columns` has the lines of three formulas divided among columns, held to a page made the same way. Firefox divides a formula between
+  its lines too, but not at the breaks MathML 4 has, and Chromium moves it whole.
 * **Not in the cases.** Under `direction: rtl` Firefox mirrors the surd by the font's `rtlm` feature and Chromium does not. Chromium
   stretches `|` by itself beside a tall box, Firefox does not.
 

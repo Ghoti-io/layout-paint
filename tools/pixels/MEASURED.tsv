@@ -763,6 +763,7 @@ math-fraction-bars-font	255	48	58500	500
 math-fraction-clip-text	128	20	14000	-
 math-fraction-color	255	200	17600	504
 math-fraction-transform	31	188	20000	2
+math-lines-columns-ref	0	0	57000	0
 math-lines-ref	0	0	74800	0
 math-operator-color	255	1915	38000	16
 math-operator-large	255	835	12800	-
