@@ -341,6 +341,7 @@ colrv1-var-gradient-negative-start	112	1160	11232	-
 colrv1-var-rotate	52	1437	13392	64
 colrv1-var-sweep	183	1593	21632	3
 colrv1-var-transform	43	2804	21632	11
+column-rule-ref	0	0	90000	0
 contain-content-clips	0	0	40000	0
 contain-paint-clips	48	250	40000	1
 contain-paint-margin	0	0	40000	0

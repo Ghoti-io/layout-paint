@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>column-rule</title>
+<meta name="spec" content="css-multicol-1 §column-gaps-and-rules">
+<meta name="spec" content="css-align-3 §distribution-multicol">
+<meta name="assert" content="Column rules are in the middle of the gaps between columns that exist, overflow columns among them, as high as the columns whatever overflows them, behind the content, and move with the columns that justify-content spreads apart.">
+<meta name="oracle" content="analytic Firefox draws the rule beside a box that overflows its column as long as the box, and neither pinned browser aligns columns">
+<meta name="reference" content="column-rule-ref">
+<meta name="pixel-viewport" content="300 300">
+<style>
+html, body { margin: 0; background: #fff; }
+.m { position: absolute; column-fill: auto; column-gap: 20px; column-rule: 4px solid #204080; height: 60px; width: 160px; columns: 3; }
+.m > div { background: rgba(0, 128, 0, 0.5); }
+</style>
+<div class=m style="left: 10px; top: 10px"><div style="height: 180px"></div></div>
+<div class=m style="left: 10px; top: 100px"><div style="height: 100px"></div></div>
+<div class=m style="left: 10px; top: 190px"><div style="height: 240px"></div></div>
+<div class=m style="left: 200px; top: 10px; width: 60px; columns: 2; column-gap: 20px"><div style="height: 90px; contain: size; width: 20px"></div></div>
+<div class=m style="left: 200px; top: 190px; width: 100px; columns: 20px; column-gap: 10px; justify-content: space-between"><div style="height: 180px; width: 20px"></div></div>
+<div class=m style="left: 200px; top: 120px; width: 60px; height: 40px; columns: 2; direction: rtl"><div style="height: 80px; margin-left: -10px"></div></div>

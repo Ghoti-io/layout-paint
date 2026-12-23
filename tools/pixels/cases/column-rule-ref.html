@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>column-rule-ref</title>
+<meta name="spec" content="css-multicol-1 §column-gaps-and-rules">
+<meta name="spec" content="css-align-3 §distribution-multicol">
+<meta name="assert" content="Column rules are in the middle of the gaps between columns that exist, overflow columns among them, as high as the columns whatever overflows them, behind the content, and move with the columns that justify-content spreads apart. (the reference: columns and rules are boxes)">
+<meta name="pixel-viewport" content="300 300">
+<style>
+html, body { margin: 0; background: #fff; }
+.l { position: absolute; background: #204080; width: 4px; height: 60px; }
+.c { position: absolute; background: rgba(0, 128, 0, 0.5); width: 40px; height: 60px; }
+</style>
+<div class=l style="left: 58px; top: 10px; height: 60px"></div>
+<div class=l style="left: 118px; top: 10px; height: 60px"></div>
+<div class=c style="left: 10px; top: 10px; width: 40px; height: 60px"></div>
+<div class=c style="left: 70px; top: 10px; width: 40px; height: 60px"></div>
+<div class=c style="left: 130px; top: 10px; width: 40px; height: 60px"></div>
+<div class=l style="left: 58px; top: 100px; height: 60px"></div>
+<div class=c style="left: 10px; top: 100px; width: 40px; height: 60px"></div>
+<div class=c style="left: 70px; top: 100px; width: 40px; height: 40px"></div>
+<div class=l style="left: 58px; top: 190px; height: 60px"></div>
+<div class=l style="left: 118px; top: 190px; height: 60px"></div>
+<div class=l style="left: 178px; top: 190px; height: 60px"></div>
+<div class=c style="left: 10px; top: 190px; width: 40px; height: 60px"></div>
+<div class=c style="left: 70px; top: 190px; width: 40px; height: 60px"></div>
+<div class=c style="left: 130px; top: 190px; width: 40px; height: 60px"></div>
+<div class=c style="left: 190px; top: 190px; width: 40px; height: 60px"></div>
+<div class=c style="left: 200px; top: 10px; width: 20px; height: 90px"></div>
+<div class=l style="left: 228px; top: 190px; height: 60px"></div>
+<div class=l style="left: 268px; top: 190px; height: 60px"></div>
+<div class=c style="left: 200px; top: 190px; width: 20px; height: 60px"></div>
+<div class=c style="left: 240px; top: 190px; width: 20px; height: 60px"></div>
+<div class=c style="left: 280px; top: 190px; width: 20px; height: 60px"></div>
+<div class=l style="left: 228px; top: 120px; height: 40px"></div>
+<div class=c style="left: 230px; top: 120px; width: 30px; height: 40px"></div>
+<div class=c style="left: 190px; top: 120px; width: 30px; height: 40px"></div>
