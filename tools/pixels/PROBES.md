@@ -641,6 +641,12 @@ rows' coverage. The cases are `text-decoration-vertical-{lines,position,styles,d
   baseline") and puts `under` under the em box. `left` and `right` in the vertical modes choose the side (`right` puts the
   underline on the over side and the overline on the under side); the sideways modes ignore them. `text-orientation: sideways`
   in `vertical-rl` places the lines by the alphabetic baseline like `sideways-rl`.
+* **The side an automatic underline is on** goes by the language: right for `ja` and `ko` with any region, left for `zh`, `ii`,
+  `en` and no language, in both browsers, and a side the property names is taken in all of them. They differ on `mn` and `ja-Latn`
+  (Firefox right, Chromium left), on `en-Hrkt` (the other way round), and on whose language it is where an element inside the
+  decorating box has another: the decorating box's in Firefox, the text's in Chromium. The user agent sheet that CSS Text
+  Decoration 4 gives sets `right` by `[lang|=...]` on the box, for `ja`, `mn` and `ko`, and that is followed. `under` and
+  `from-font` alone name no side. The case is `text-decoration-vertical-language`.
 * **Dotted and dashed** lines stand as a row's do, about a whole pixel (section 12). At 20 px that puts a line-through of an even
   thickness one pixel nearer the over side than the solid one.
 * **Skip-ink** is applied in columns by Chromium and not by Firefox. The pieces keep the thickness clear of the ink and end on whole device rows,

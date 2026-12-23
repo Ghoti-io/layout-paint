@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-vertical-language</title>
+<meta name="spec" content="css-text-decor-4 §line-position">
+<meta name="spec" content="css-text-decor-4 §text-underline-position-property">
+<meta name="assert" content="In a column an underline whose text-underline-position names neither left nor right is on the right of text in Japanese or Korean and on the left in Chinese and English; a side the property names is taken whatever the language.">
+<meta name="pixel-viewport" content="520 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+body { color: transparent; }
+.c { position: absolute; top: 10px; text-decoration-color: #c00; text-decoration-skip-ink: none; }
+.c { font: 20px/40px Ahem; text-decoration-line: underline; }
+</style>
+<div class=c lang=ja style="left:10px;writing-mode:vertical-rl;">XXXX</div>
+<div class=c lang=ko style="left:60px;writing-mode:vertical-lr;">XXXX</div>
+<div class=c lang=zh style="left:110px;writing-mode:vertical-rl;">XXXX</div>
+<div class=c lang=en style="left:160px;writing-mode:vertical-lr;">XXXX</div>
+<div class=c lang=ja-JP style="left:210px;writing-mode:vertical-rl;text-underline-position: under;">XXXX</div>
+<div class=c lang=ko style="left:260px;writing-mode:vertical-lr;text-underline-position: from-font;">XXXX</div>
+<div class=c lang=ja style="left:310px;writing-mode:vertical-rl;text-underline-position: left;">XXXX</div>
+<div class=c lang=en style="left:360px;writing-mode:vertical-lr;text-underline-position: right;">XXXX</div>
+<div class=c lang=ja style="left:410px;writing-mode:sideways-rl;">XXXX</div>
+<div class=c lang=ja style="left:460px;writing-mode:horizontal-tb;">X</div>

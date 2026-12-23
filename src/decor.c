@@ -1388,6 +1388,7 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
     if ((r = read_decor(t, td->box, over ? over : style, run->zoom, &d)) != GLAYPAINT_OK) {
       return r;
     }
+    d.side_right = d.side_right || (!d.side_left && td->underline_right);
     if (d.spelling || d.grammar) {
       const bool spelling = d.spelling, grammar = d.grammar;
       /* The user agent's own line: it disregards every other sub-property, and the color is its own (the pinned Chromium's: red for a
