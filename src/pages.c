@@ -100,7 +100,9 @@ static Entry * entry_make(GLAYPAINT_Pages * p, const void * of, GLAY_Pseudo pseu
 static const GLAY_Fragment * page_content(const GLAY_LayoutResult * result, bool * page) {
   const GLAY_Fragment * all = glay_layout_result_fragment(result);
   *page = all && glay_fragment_box(all) && glay_box_pseudo(glay_fragment_box(all)) == GLAY_PSEUDO_PAGE;
-  return *page && glay_fragment_child_count(all) ? glay_fragment_child(all, 0) : NULL;
+  /* (On a blank page the first child may be a margin box.) */
+  const GLAY_Fragment * first = *page && glay_fragment_child_count(all) ? glay_fragment_child(all, 0) : NULL;
+  return first && glay_fragment_box(first) && glay_box_pseudo(glay_fragment_box(first)) == GLAY_PSEUDO_NONE ? first : NULL;
 }
 
 bool glaypaint__page_alone(const GLAY_LayoutResult * result) {
