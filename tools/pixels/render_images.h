@@ -68,6 +68,7 @@ typedef struct RiImage {
 static RiImage g_ri[RI_MAX];
 static size_t g_ri_count;
 static char g_ri_dir[4096];
+static double g_ri_ratio = 1, g_ri_width = 800; ///< The device pixels per CSS px and the width of the page, which choose among the pictures of a `srcset`.
 
 static void ri_set_directory(const char * case_path) {
   const char * slash = strrchr(case_path, '/');
@@ -427,6 +428,61 @@ static bool ri_shows_document(void * user, GLAY_Node element) {
   return ri_embedded_svg((const GMARK_Tree_Node *)element) != NULL;
 }
 
+/**
+ * The picture an `img` shows and its density in `*density`: of `srcset`'s candidates and `src`, which is one of 1x, the one whose density is the
+ * smallest at or above the page's, else the largest. A candidate by width is measured against a line as wide as the page, `sizes` not being read.
+ */
+static const char * ri_img_source(const GMARK_Tree_Node * e, size_t * length, double * density) {
+  const char * best = ri_attribute(e, "src", length);
+  size_t n = 0, at = 0;
+  const char * set = ri_attribute(e, "srcset", &n);
+  double have = 1;
+  const double want = g_ri_ratio;
+  bool one = best != NULL;
+  *density = 1;
+  while (set && at < n) {
+    size_t start, end, used = 0;
+    double d = 1, v;
+    while (at < n && (isspace((unsigned char)set[at]) || set[at] == ',')) {
+      at++;
+    }
+    start = at;
+    while (at < n && !isspace((unsigned char)set[at])) {
+      at++;
+    }
+    end = at;
+    if (end > start && set[end - 1] == ',') {
+      while (end > start && set[end - 1] == ',') {
+        end--;
+      }
+    }
+    else {
+      while (at < n && set[at] != ',') {
+        if (!isspace((unsigned char)set[at]) && gmath_decimal_parse(set + at, n - at, &v, &used, NULL) == GMATH_OK && at + used < n) {
+          at += used;
+          d = set[at] == 'x' ? v : set[at] == 'w' ? v / g_ri_width : d;
+        }
+        at++;
+      }
+    }
+    if (end > start && d > 0 && (!one || d == have || (have < want ? d > have : d >= want && d < have))) {
+      best = set + start;
+      *length = end - start;
+      have = d;
+      one = true;
+    }
+  }
+  *density = have;
+  return best;
+}
+
+/** The natural size of a picture shown at a density: its pixels are smaller or larger by it, whatever the file says of its own resolution. */
+static void ri_at_density(double density, GLAY_Replaced * out) {
+  bool clamped = false;
+  out->natural_width = glay_unit_from_raw((int64_t)((double)glay_unit_to_raw(out->natural_width) / density), &clamped);
+  out->natural_height = glay_unit_from_raw((int64_t)((double)glay_unit_to_raw(out->natural_height) / density), &clamped);
+}
+
 /** layout's `replaced`: an `img` whose src is a picture of the corpus is replaced and has its size. */
 static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, bool * is_replaced, GLAY_Replaced * out, GLAY_Error * error) {
   const char * local = gmark_tree_element_local_name(element);
@@ -486,17 +542,30 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
     out->has_natural_width = out->has_natural_height = true;
     return GLAY_OK;
   }
+  if (local && strcmp(local, "video") == 0) {
+    /* HTML, "video": with nothing loaded it shows its poster frame, whose size is its natural size, and without one it is 300 by 150. */
+    *is_replaced = true;
+    if ((src = ri_attribute(element, "poster", &length)) && (ri = ri_find(src, length))) {
+      ri_describe(ri, out);
+    }
+    else {
+      ri_describe_natural(300, 150, 2, out);
+    }
+    return GLAY_OK;
+  }
   if (!local || strcmp(local, "img") != 0) {
     return GLAY_OK;
   }
   *is_replaced = true;
-  if (!(src = ri_attribute(element, "src", &length))) {
+  double density = 1;
+  if (!(src = ri_img_source(element, &length, &density))) {
     /* It represents nothing (HTML, "Images" in the rendering): it takes no room of its own. */
     out->has_natural_width = out->has_natural_height = true;
     out->version = 1;
   }
   else if ((ri = ri_find(src, length))) {
     ri_describe(ri, out);
+    ri_at_density(density, out);
   }
   return GLAY_OK;
 }
@@ -564,7 +633,9 @@ static bool ri_set_option(const GMARK_CSS_Value * v, int depth, const char ** ur
 static bool ri_image_set(const GMARK_CSS_Value * v, const char ** url, size_t * length, double * resolution) {
   *url = NULL;
   *resolution = 1;
-  return v && v->kind == GMARK_CSS_VAL_FUNCTION && v->text.length == 9 && memcmp(v->text.data, "image-set", 9) == 0 && v->child_count == 1 &&
+  return v && v->kind == GMARK_CSS_VAL_FUNCTION &&
+      ((v->text.length == 9 && memcmp(v->text.data, "image-set", 9) == 0) ||
+          (v->text.length == 17 && memcmp(v->text.data, "-webkit-image-set", 17) == 0)) && v->child_count == 1 &&
       ri_set_option(&v->children[0], 0, url, length, resolution) && *url;
 }
 
@@ -598,8 +669,7 @@ static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_P
       ri_describe(ri, out);
       /* The resolution is a raster's; an SVG image keeps its dimensions (CSS Images 4, "image-set()"). */
       if (resolution > 0 && !ri->svg) {
-        out->has_resolution = true;
-        out->resolution = resolution;
+        ri_at_density(resolution, out);
       }
     }
     else {
@@ -637,7 +707,11 @@ static GLAYPAINT_Result ri_content_replaced(void * user, GLAY_Node element, int 
   (void)user;
   (void)pseudo;
   *found = false;
-  if (!(src = ri_attribute((const GMARK_Tree_Node *)element, "src", &length)) || !(ri = ri_find(src, length)) || ri->empty) {
+  const char * local = gmark_tree_element_local_name((const GMARK_Tree_Node *)element);
+  const bool video = local && strcmp(local, "video") == 0;
+  double density = 1;
+  src = video ? ri_attribute((const GMARK_Tree_Node *)element, "poster", &length) : ri_img_source((const GMARK_Tree_Node *)element, &length, &density);
+  if (!src || !(ri = ri_find(src, length)) || ri->empty) {
     return GLAYPAINT_OK;
   }
   ri_fill(ri, out);

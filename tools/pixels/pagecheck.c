@@ -278,6 +278,27 @@ static void runs_of_a_line(void) {
   }
 }
 
+/* ---- names of one thing ---- */
+
+/* `-webkit-image-set()` is `image-set()` (CSS Images 4, appendix A), wherever an image is. */
+static void prefixed_image_sets(void) {
+  static const char * const forms[] = {
+      "<div style=\"width:40px;height:40px;background:%simage-set(url(/images/alpha-8x8.png) 1x, url(/images/none.png) 2x)\"></div>",
+      "<div style=\"width:40px;height:40px;background:#ddd;mask-image:%simage-set(url(/images/alpha-8x8.png) 0.5x)\"></div>",
+      "<div style=\"content:%simage-set(url(/images/alpha-8x8.png) 0.5x)\"></div>",
+  };
+  for (size_t i = 0; i < sizeof forms / sizeof forms[0]; i++) {
+    uint64_t hash[2] = {0, 1};
+    for (int k = 0; k < 2; k++) {
+      char html[1024];
+      int at = snprintf(html, sizeof html, HEAD);
+      snprintf(html + at, sizeof html - (size_t)at, forms[i], k ? "-webkit-" : "");
+      CHECK(paint_once(html, NULL, NULL, &hash[k]) == GLAYPAINT_OK, "image-set() form %zu, %s, is not painted", i, k ? "prefixed" : "plain");
+    }
+    CHECK(hash[0] == hash[1], "image-set() form %zu: the prefixed name draws another list", i);
+  }
+}
+
 /* ---- far things ---- */
 
 /** The pixels of `form` with `length` for each `@`; false when the page is not drawn whole. */
@@ -454,7 +475,8 @@ static void the_locale_of_the_caller(void) {
 }
 
 /* What the pages of web-platform-tests ask of the harness beside the markup: XHTML read as XML, the headers of a page, the encoding a
-   link states, the directory of a sheet, and the order of the names of fonts. Each page is drawn as its reference is. */
+   link states, the directory of a sheet, the order of the names of fonts, `base`, a language by `meta`, a name with escapes, a sheet served as text,
+   and the pictures of `srcset` and `poster`. Each page is drawn as its reference is. */
 static void the_files_of_a_test(void) {
   static const struct {
     const char * page, * reference;
@@ -465,6 +487,8 @@ static void the_files_of_a_test(void) {
       {"tools/pixels/tree/charset.html", "tools/pixels/tree/green.html"},
       {"tools/pixels/tree/base.html", "tools/pixels/tree/base-ref.html"},
       {"tools/pixels/tree/families.html", "tools/pixels/tree/families-ref.html"},
+      {"tools/pixels/tree/names.html", "tools/pixels/tree/names-ref.html"},
+      {"tools/pixels/tree/pictures.html", "tools/pixels/tree/pictures-ref.html"},
   };
   const char * const root = g_wpt_root;
   g_wpt_root = "tools/pixels/tree";
@@ -650,6 +674,7 @@ int main(int argc, char ** argv) {
   determinism_and_repaint();
   angles_past_the_range();
   runs_of_a_line();
+  prefixed_image_sets();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();

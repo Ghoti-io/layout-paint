@@ -145,14 +145,31 @@ static GMARK_Tree_Document * rx_parse(const char * text, size_t length, const ch
   return tree;
 }
 
-/** The language the page's `Content-Language` header states, or "" (HTML, "language": it is the page's where no element states one). */
+/**
+ * The language the page's `Content-Language` states, or "" (HTML, "language": it is the page's where no element states one): the `meta`'s,
+ * which sets the pragma-set default language, else the header's.
+ */
 static char g_rx_language[64];
 static bool (*g_rx_element_lang)(void * user, GMARK_CSS_Element_Handle element, GMARK_CSS_String * out);
 
-static void rx_read_language(const char * path) {
+static void rx_read_language(const char * path, GMARK_Tree_Document * markup) {
   char name[4900], line[512];
   FILE * f;
   g_rx_language[0] = '\0';
+  for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
+    GMARK_Tree_Attribute at, content;
+    const char * local = gmark_tree_node_kind(n) == GMARK_TREE_KIND_ELEMENT ? gmark_tree_element_local_name(n) : NULL;
+    if (local && strcmp(local, "meta") == 0 && gmark_tree_element_get_attribute(n, NULL, "http-equiv", &at) && at.value_length == 16 &&
+        strncasecmp(at.value, "content-language", 16) == 0 && gmark_tree_element_get_attribute(n, NULL, "content", &content) &&
+        content.value_length && content.value_length < sizeof line && !memchr(content.value, ',', content.value_length)) {
+      memcpy(line, content.value, content.value_length);
+      line[content.value_length] = '\0';
+      sscanf(line, " %63[^ \t\r\n]", g_rx_language);
+    }
+  }
+  if (g_rx_language[0]) {
+    return;
+  }
   if (snprintf(name, sizeof name, "%s.headers", path) >= (int)sizeof name || !(f = fopen(name, "rb"))) {
     return;
   }

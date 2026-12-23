@@ -199,6 +199,22 @@ static const GMARK_Tree_Node * content_document_element(void * user, const char 
 static const char * g_wpt_root;
 static char g_wpt_dir[4096];
 
+/** Decodes the percent-encoded bytes of a path in place, as a server does. */
+static void wpt_unescape(char * path) {
+  char * out = path;
+  for (const char * p = path; *p; p++) {
+    if (*p == '%' && isxdigit((unsigned char)p[1]) && isxdigit((unsigned char)p[2])) {
+      const char hex[3] = {p[1], p[2], 0};
+      *out++ = (char)strtoul(hex, NULL, 16);
+      p += 2;
+    }
+    else {
+      *out++ = *p;
+    }
+  }
+  *out = '\0';
+}
+
 /** The file a URL of a test names: `/x` under the checkout's root, `x` beside the page. False for a URL with a scheme. */
 static bool wpt_path(const char * url, size_t length, char * out, size_t size) {
   const char * end = url + length;
@@ -211,7 +227,32 @@ static bool wpt_path(const char * url, size_t length, char * out, size_t size) {
     }
   }
   length = (size_t)(end - url);
-  return length && length < size && snprintf(out, size, "%s/%.*s", url[0] == '/' ? g_wpt_root : g_wpt_dir, (int)length, url) < (int)size;
+  if (!length || length >= size || snprintf(out, size, "%s/%.*s", url[0] == '/' ? g_wpt_root : g_wpt_dir, (int)length, url) >= (int)size) {
+    return false;
+  }
+  wpt_unescape(out);
+  return true;
+}
+
+/** What the page's relative URLs are beside: the first `base` with a `href`, else the page (HTML, "document base URL"). */
+static void wpt_read_base(GMARK_Tree_Document * markup) {
+  for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
+    GMARK_Tree_Attribute href;
+    const char * local = gmark_tree_node_kind(n) == GMARK_TREE_KIND_ELEMENT ? gmark_tree_element_local_name(n) : NULL;
+    char path[sizeof g_wpt_dir];
+    char * slash;
+    if (!local || strcmp(local, "base") != 0 || !gmark_tree_element_get_attribute(n, NULL, "href", &href)) {
+      continue;
+    }
+    if (memchr(href.value, ':', href.value_length)) {
+      snprintf(g_wpt_dir, sizeof g_wpt_dir, "/nonexistent"); /* another origin, whose files are not here */
+    }
+    else if (wpt_path(href.value, href.value_length, path, sizeof path) && (slash = strrchr(path, '/'))) {
+      *slash = '\0';
+      memcpy(g_wpt_dir, path, strlen(path) + 1);
+    }
+    return;
+  }
 }
 
 #include "render_sheets.h"
@@ -619,7 +660,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->config.element_interface = &pg->elements;
   pg->elements.top_layer = top_in_layer;
   if (g_wpt_root) {
-    rx_read_language(case_path);
+    rx_read_language(case_path, pg->markup);
     g_rx_element_lang = pg->elements.lang;
     pg->elements.lang = rx_lang;
   }
@@ -687,6 +728,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   if (g_wpt_root) {
     const char * slash = strrchr(case_path, '/');
     snprintf(g_wpt_dir, sizeof g_wpt_dir, "%.*s", slash ? (int)(slash - case_path) : 1, slash ? case_path : ".");
+    wpt_read_base(pg->markup);
     pg->bo.link = rs_link;
   }
   if (gmark_cssom_markup_binding_new(pg->doc, gmark_cssom_document_scope(pg->doc), pg->markup, &pg->bo, &pg->binding) != GMARK_CSS_OK ||
@@ -754,6 +796,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     pg->env.scrollbar_thin_thickness = glay_unit_from_raw((int64_t)(thin_px * 64), &clamped);
   }
   pg->env.device_pixel_ratio = pg->dpr;
+  g_ri_ratio = pg->dpr;
+  g_ri_width = (double)(glay_unit_to_raw(pg->vw) / 64);
   if (g_print) {
     return;
   }

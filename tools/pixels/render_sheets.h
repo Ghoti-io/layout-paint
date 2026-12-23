@@ -58,7 +58,11 @@ static bool rs_path(const char * url, size_t length, const char * base, char * o
   if (url[0] == '/' || !slash) {
     return wpt_path(url, length, out, size);
   }
-  return (size_t)snprintf(out, size, "%.*s/%.*s", (int)(slash - base), base, (int)length, url) < size;
+  if ((size_t)snprintf(out, size, "%.*s/%.*s", (int)(slash - base), base, (int)length, url) >= size) {
+    return false;
+  }
+  wpt_unescape(out);
+  return true;
 }
 
 /**
@@ -134,7 +138,10 @@ static char * rs_text(const char * url, size_t url_length, const char * path, GM
     const char * const comma = memchr(url, ',', url_length);
     rs_content_type(url + 5, comma ? (size_t)(comma - url) - 5 : 0, type, sizeof type, charset, sizeof charset);
   }
-  else if (snprintf(headers, sizeof headers, "%s.headers", path) < (int)sizeof headers && (f = fopen(headers, "rb"))) {
+  else if (strlen(path) > 4 && strcmp(path + strlen(path) - 4, ".txt") == 0) {
+    snprintf(type, sizeof type, "text/plain");
+  }
+  if (!data_url && snprintf(headers, sizeof headers, "%s.headers", path) < (int)sizeof headers && (f = fopen(headers, "rb"))) {
     char line[512];
     while (fgets(line, sizeof line, f)) {
       if (strncasecmp(line, "content-type:", 13) == 0) {

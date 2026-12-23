@@ -1399,7 +1399,7 @@ GLAYPAINT_Result glaypaint__picture_resolve(const GLAYPAINT_Surface * s, const G
       }
       return GLAYPAINT_OK;
     }
-    if (fn_is(v, "image-set")) {
+    if (fn_is(v, "image-set") || fn_is(v, "-webkit-image-set")) { /* (an alias: CSS Images 4, appendix A) */
       return resolve_image_set(s, style, zoom, v, out);
     }
     if (fn_is(v, "image")) {
