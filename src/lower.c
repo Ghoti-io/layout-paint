@@ -4401,7 +4401,7 @@ static Rect rect_device(const GLAY_PhysicalRect * rect) {
   return snapped(unit_px(rect->x), unit_px(rect->y), unit_px(rect->width), unit_px(rect->height));
 }
 
-/** Whether a page box has nothing to draw for its item: no color and no image, or no borders. */
+/** Whether a page box has nothing to draw for its item: no color and no image, or no borders and no outline. */
 static bool page_plain(const Ctx * c, const GLAY_PaintItem * it) {
   const GLAYPAINT_Props * P = &c->painter->props;
   const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
@@ -4415,7 +4415,7 @@ static bool page_plain(const Ctx * c, const GLAY_PaintItem * it) {
       return false;
     }
   }
-  return true;
+  return glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "none");
 }
 
 static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {

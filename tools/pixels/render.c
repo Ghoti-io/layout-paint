@@ -34,8 +34,8 @@
  * fonts the table FONTS pins, each loaded from FONTS_DIR, and a query naming no pinned family has no face.
  *
  * With `print` as the last argument (`render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam none none print`), WIDTH by HEIGHT is
- * the page box a page without an @page size has, with margins of 48 px, and OUT.pam is to hold one picture a page, one after the
- * other. Layout does not lay pages out yet, so that is refused as layout's.
+ * the page box a page without an @page size has, with margins of 48 px, and OUT.pam holds one picture a page, one after the
+ * other.
  *
  * The exit status is the verdict on the render itself: 0 when the picture was written; 3 when the painter refused part
  * of the page (each refusal is printed on standard error as "refused: PROPERTY (owner SLICE)" and nothing is written,
@@ -214,7 +214,10 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
       die(case_path, "layout refused part of a page, which is not the painter's to paint around");
     }
     if (made.rotation) {
-      die(case_path, "a page that is turned for display is not drawn yet (7.PT4)");
+      fprintf(stderr, "refused: page-orientation (owner 7.PT4)\n");
+      before = made;
+      status = EXIT_REFUSED;
+      break;
     }
     page->vw = glay_unit_from_css_px(glay_unit_to_css_px(made.width, page->dpr), 1.0, NULL); /* what page_raster() draws */
     page->vh = glay_unit_from_css_px(glay_unit_to_css_px(made.height, page->dpr), 1.0, NULL);
