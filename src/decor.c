@@ -246,6 +246,7 @@ typedef struct Frame {
   int s;       ///< +1: the column is read downward and its over side is on the right; -1: it is read upward and its over side is on the left.
   double bx;   ///< The page x, in device px, of the alphabetic baseline of a column; the frame's `v` is measured from it (zero there).
   bool typographic; ///< The column is in a vertical typographic mode (`writing-mode: vertical-rl` or `vertical-lr`), not a sideways one: the lines stand off the em box.
+  double ink;                ///< How far across the line (y in a row, x in a column) the glyphs are drawn from where the line has them.
 } Frame;
 
 /** The page point of frame point (u, v). */
@@ -542,13 +543,13 @@ static GLAYPAINT_Result ink_gaps(const GLAY_TextRun * run, const TextGlyphs * g,
     }
     if (!fr->vertical) {
       w.fu0 = (g->x + p->x);
-      w.fv0 = baseline;
+      w.fv0 = baseline + fr->ink;
       w.a = 1.0;
       w.d = -1.0;
     }
     else {
       /* The glyph's origin on the page, and where a point of the glyph (turned about the origin by the run's quarter turns) lies. */
-      const double ox = (g->x + p->x), oy = (g->y + p->y);
+      const double ox = (g->x + p->x) + fr->ink, oy = (g->y + p->y);
       if (g->quarter_turns == 0) {
         w.fu0 = oy;
         w.fv0 = fr->bx - ox;
@@ -1370,7 +1371,8 @@ double glaypaint__decor_reach(GLAYPAINT_Text * t, const GLAY_PaintItem * item, c
     (void)glaypaint__read_length(gmark_css_computed_root(read, t->p.underline_offset), run->zoom, em, &offset);
     displacement_of(item, &line, td, &dx, &dy);
     /* A double line is three thicknesses high and a wave four, on one side of its place or the other. */
-    far = 64 * em + 4 * gmath_fabs(thick) + gmath_fabs(offset) + gmath_fabs(dx - run->dx) + gmath_fabs(dy - run->dy);
+    far = 64 * em + 4 * gmath_fabs(thick) + gmath_fabs(offset) + gmath_fabs(dx - run->dx) + gmath_fabs(dy - run->dy) +
+          gmath_fabs(glay_text_box_shift(item->fragment, td->box) - glay_text_box_shift(item->fragment, run->box));
     reach = far > reach ? far : reach;
   }
   return reach;
@@ -1383,7 +1385,7 @@ GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem 
 GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through,
     const GMARK_CSS_Computed_Style * over, const double * recolor) {
   GLAY_LineText line;
-  double baseline;
+  double baseline, across;
   GLAYPAINT_Result r;
   double own_size;
   unsigned spaces;
@@ -1475,15 +1477,19 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
       face.text_size = own.size;
     }
     displacement_of(item, &line, td, &dx, &dy);
-    /* The text's own stretch moves with it; only the line's place across is the decorating box's. */
+    /* The text's own stretch moves with it; only the line's place across is the decorating box's, which `vertical-align` of a box inside
+       that one does not move (CSS Text Decoration 4, "Determining the Position and Thickness of Line Decorations"). */
+    across = glay_text_box_shift(item->fragment, td->box) - glay_text_box_shift(item->fragment, run->box);
     if (!fr.vertical) {
-      where.y = g->y - run->dy + dy;
+      where.y = g->y - run->dy + dy + across;
       baseline = rnd(where.y + run->run->glyphs[0].y);
+      fr.ink = rnd(g->y + run->run->glyphs[0].y) - baseline;
     }
     else {
-      where.x = g->x - run->dx + dx;
+      where.x = g->x - run->dx + dx + across;
       baseline = 0.0;
       fr.bx = column_baseline(run, &where, &fr);
+      fr.ink = g->x - where.x;
     }
     if (!through) {
       if (d.under && !(skipped & 1u) && (r = one_line(t, item, &line, td, spaces, run, &where, &fr, &d, K_UNDER, baseline, &face, run->zoom)) != GLAYPAINT_OK) {

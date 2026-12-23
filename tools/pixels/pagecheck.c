@@ -422,6 +422,21 @@ static void decorations_of_a_split_inline(void) {
   same_pictures("a decoration of a split inline box", kSame, sizeof kSame / sizeof kSame[0]);
 }
 
+/* A decoration is as far from its box's baseline over a raised or lowered part of the text. */
+static void decorated_shifts(void) {
+#define ROW(css, u) "<style>p{margin:20px 0;font-size:20px;line-height:40px;color:transparent}b{font-weight:inherit;line-height:0;" css "}</style><p>a<u style=\"text-decoration-color:red;text-decoration-skip-ink:none;" u "\">x<b>x</b></u></p>"
+#define SHIFTS(css) {ROW("", css), ROW("vertical-align:6px", css)}, {ROW("", css), ROW("vertical-align:-3px", css)}
+  static const char * const kSame[][2] = {
+      SHIFTS("text-decoration-line:underline"),
+      SHIFTS("text-decoration-line:overline"),
+      SHIFTS("text-decoration-line:line-through"),
+      SHIFTS("text-decoration-line:underline;vertical-align:2px"),
+  };
+#undef SHIFTS
+#undef ROW
+  same_pictures("the decoration of a shifted text", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
 /* A wave goes on from one run of the decorated text to the next. */
 static void wave_over_runs(void) {
 #define WAVE(text) "<p style=\"margin:0;font-size:20px;color:transparent\"><span style=\"text-decoration:underline wavy red;text-decoration-skip-ink:none\">" text "</span></p>"
@@ -858,6 +873,7 @@ int main(int argc, char ** argv) {
   outlines_drawn_in();
   calculated_decorations();
   wave_over_runs();
+  decorated_shifts();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();
