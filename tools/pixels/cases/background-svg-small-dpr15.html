@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-svg-small-dpr15</title>
+<meta name="spec" content="css-backgrounds-3 §background-size">
+<meta name="assert" content="An SVG image that is not repeated is not seen where a side of it rounds to nothing, and is a pixel wide where it rounds to one; a repeated one that rounds to a pixel fills each pixel.">
+<meta name="pixel-viewport" content="130 100">
+<meta name="pixel-dpr" content="1.5">
+<meta name="pixel-image" content="flat.svg 3ad46b836d417f1ebfd0860cdbd83c57b5cfa569c5e603396407dbd631a3a2d7">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 20px; height: 20px; }
+</style>
+<div style="left:10px;top:10px;background:url(/images/flat.svg) 4px 4px / 12px .2px no-repeat"></div>
+<div style="left:40px;top:10px;background:url(/images/flat.svg) 4px 4px / .2px 12px no-repeat"></div>
+<div style="left:70px;top:10px;background:url(/images/flat.svg) 4px 4px / .2px .2px no-repeat"></div>
+<div style="left:100px;top:10px;background:url(/images/flat.svg) 4px 4px / 12px .01px no-repeat"></div>
+<div style="left:10px;top:40px;background:url(/images/flat.svg) 4px 4px / 12px .55px no-repeat"></div>
+<div style="left:40px;top:40px;background:url(/images/flat.svg) 4px 4px / .9px 12px no-repeat"></div>
+<div style="left:70px;top:40px;background:url(/images/flat.svg) 4px 4px / .55px .55px no-repeat"></div>
+<div style="left:100px;top:40px;background:url(/images/flat.svg) 4px 4px / 12px 1px no-repeat"></div>
+<div style="left:10px;top:70px;background:url(/images/flat.svg) 4px 4px / 12px .55px repeat"></div>
+<div style="left:40px;top:70px;background:url(/images/flat.svg) 4px 4px / .9px 12px repeat"></div>
+<div style="left:70px;top:70px;background:url(/images/flat.svg) 4px 4px / .55px .55px repeat"></div>
+<div style="left:100px;top:70px;background:url(/images/flat.svg) 4px 4px / .9px .9px repeat"></div>

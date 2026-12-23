@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-svg-fraction-dpr15</title>
+<meta name="spec" content="css-backgrounds-3 §background-size">
+<meta name="assert" content="The copies of a repeated SVG image whose size or place is not a whole number of pixels leave no gap and no faint line.">
+<meta name="pixel-viewport" content="130 40">
+<meta name="pixel-dpr" content="1.5">
+<meta name="pixel-image" content="flat.svg 3ad46b836d417f1ebfd0860cdbd83c57b5cfa569c5e603396407dbd631a3a2d7">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 20px; height: 20px; }
+</style>
+<div style="left:10px;top:10px;background:url(/images/flat.svg) .33px 3.11px / 8.27px 8.27px repeat"></div>
+<div style="left:40px;top:10px;background:url(/images/flat.svg) .33px 3.11px / 7.31px 20px repeat"></div>
+<div style="left:70px;top:10px;background:url(/images/flat.svg) .33px 3.11px / 20px 5.37px repeat"></div>
+<div style="left:100px;top:10px;background:url(/images/flat.svg) .33px 3.11px / 1.6px 1.3px repeat"></div>

@@ -106,6 +106,12 @@ background-size-no-area	1	300	17600	0
 background-size-percent	0	0	40000	0
 background-size-percent-auto	0	0	40000	0
 background-size-zero	0	0	40000	0
+background-svg-fraction	0	0	5200	0
+background-svg-fraction-dpr15	0	0	11700	0
+background-svg-small	0	0	13000	0
+background-svg-small-dpr15	0	0	29250	0
+background-svg-small-repeat	255	2760	7000	-
+background-svg-small-repeat-dpr15	255	6210	15750	-
 background-svg-tiles-translate-dpr15	157	7281	90000	1
 background-webkit-origin-size	0	0	40000	0
 bdb-clone	0	0	40000	0

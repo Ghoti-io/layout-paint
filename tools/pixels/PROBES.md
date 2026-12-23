@@ -1084,6 +1084,14 @@ Measured with a picture of four columns that all differ, over four places of the
   the pattern at the exact position in the rounded box; Firefox rounds the place where it begins to a pixel. Chromium is followed.
 * **Not repeated:** Chromium rounds the start and the size, each by itself, and the image is a pixel wide at the least; Firefox rounds the two edges, so that the
   width changes with the place and an image of less than a pixel may not be seen. Chromium is followed.
+* **An SVG image** (`background-svg-small`, also at 1.5): not repeated, neither browser draws it where a side of its size rounds to nothing, though Chromium does
+  widen a raster to a pixel there; from half a pixel on it is a pixel wide in both. One whose side comes from its ratio and is a fiftieth of a pixel is a line
+  too faint to see in Chromium, and nothing in Firefox and here. Repeated, one that rounds to a pixel is drawn whole into each pixel by both.
+  A larger one is one pattern at its exact size in both, as a raster is, and a pixel that holds parts of two copies has the sum of them; measured with four
+  stripes at eight sizes and four places, at 1 and at 1.5 (`background-svg-fraction` holds that no line shows between the copies). Chromium makes the tile
+  into pixels first and Firefox smooths it in another way, so the colors where two stripes meet differ in all three.
+  Where it rounds to nothing Firefox still covers the area and Chromium draws nothing (`background-svg-small-repeat`, also at 1.5): the text repeats the
+  image as often as it takes to cover the area, and Firefox is followed.
 * **One exception in Chromium, not followed:** a repeated tile whose size rounds to the size of the box (20.69px, 20.94px and 21.31px in a box 21px high) is drawn
   as if it had the box's size. Firefox keeps the length, as the text has it, and so does the painter. No case holds this.
 * The sizes and positions of the repeated cases are whole 64ths of a pixel, in which Chromium keeps a length, and leave no pixel's center on an edge between two

@@ -388,9 +388,9 @@ typedef struct Span {
 
 /**
  * The tiles of one axis. `area0` and `alen` are the positioning area, `t` the tile length, `p` where the first tile
- * starts (the position), `c0` and `c1` the painting area. Writes at most TILES_MAX spans; false when there would be more.
+ * starts (the position), `least` the least length of an image that is not repeated, `c0` and `c1` the painting area. Writes at most TILES_MAX spans; false when there would be more.
  */
-static bool axis_tiles(int mode, double area0, double alen, double t, double p, double c0, double c1, Span * out, size_t * count) {
+static bool axis_tiles(int mode, double area0, double alen, double t, double p, double least, double c0, double c1, Span * out, size_t * count) {
   size_t n = 0;
   if (mode == REPEAT_SPACE) {
     double fit = floor_d(alen / t + 1e-9);
@@ -421,11 +421,12 @@ static bool axis_tiles(int mode, double area0, double alen, double t, double p, 
     mode = REPEAT_NONE; /* fewer than two fit: one image, at the position */
   }
   if (mode == REPEAT_NONE) {
-    /* One image: its start and its size are rounded each by itself, and it is a pixel at the least, so that its size does not
-       change with its place (what Chromium does; the text gives neither). */
+    /* One image: its start and its size are rounded each by itself, so that its size does not change with its place, and a raster
+       is a pixel at the least (what Chromium does; the text gives neither). An SVG image of less than half a pixel is not seen,
+       in either browser. */
     double size = glaypaint__snap(t);
     out[0].a = glaypaint__snap(p);
-    out[0].b = out[0].a + (size < 1.0 ? 1.0 : size);
+    out[0].b = out[0].a + (size < least ? least : size);
     out[0].x = p;
     *count = 1;
     return true;
@@ -449,6 +450,11 @@ static bool axis_tiles(int mode, double area0, double alen, double t, double p, 
 /** Whether the tiles of an axis are one pattern without gaps. */
 static bool continuous(int mode) {
   return mode == REPEAT_REPEAT || mode == REPEAT_NONE || mode == REPEAT_ROUND;
+}
+
+/** Whether a repeated axis has tiles that begin or end inside a pixel. */
+static bool between_pixels(int mode, double t, double p) {
+  return mode != REPEAT_NONE && (floor_d(t) != t || floor_d(p) != p);
 }
 
 /* ---- one layer --------------------------------------------------------------------------------------------------- */
@@ -664,7 +670,20 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       r = GLAYPAINT_ERR_OOM;
       goto done;
     }
-    if (!axis_tiles(rep_x, origin_area.r.x, aw, tw, ox, c0x, c1x, xs, &xn) || !axis_tiles(rep_y, origin_area.r.y, ah, th, oy, c0y, c1y, ys, &yn)) {
+    /* The repeats of an SVG image are a pixel each at the least, with the whole image in it. Several in a pixel would sum to the same,
+       but a wide area would have more of them than TILES_MAX, and stay empty. */
+    const bool vector = pic.kind == GLAYPAINT_PIC_SVG;
+    const double least = vector ? 0.0 : 1.0;
+    if (vector && rep_x == REPEAT_REPEAT && tw < 1.0) {
+      tw = 1.0;
+      ox = glaypaint__snap(ox);
+    }
+    if (vector && rep_y == REPEAT_REPEAT && th < 1.0) {
+      th = 1.0;
+      oy = glaypaint__snap(oy);
+    }
+    if (!axis_tiles(rep_x, origin_area.r.x, aw, tw, ox, least, c0x, c1x, xs, &xn) ||
+        !axis_tiles(rep_y, origin_area.r.y, ah, th, oy, least, c0y, c1y, ys, &yn)) {
       glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_LIMIT, 0, "a background has more tiles than a layer may draw");
       r = GLAYPAINT_OK;
       goto done;
@@ -688,8 +707,10 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     }
     const bool one = xn == 1 && yn == 1 && !pic.repeat_x && !pic.repeat_y;
     /* Any other picture that is repeated is drawn so by a pattern paint, and a gradient in an area with round corners; a color has no
-       tiles to tell apart. */
-    if (pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_COLOR && !on_pixels(fill_map) && xn > 0 && yn > 0 &&
+       tiles to tell apart. So is an SVG image under any map where its tiles are not whole pixels: drawn at its own size into the
+       pixels a tile rounds to, it would leave some of them covered in part. */
+    if (pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_COLOR && xn > 0 && yn > 0 &&
+        (!on_pixels(fill_map) || (vector && (between_pixels(rep_x, tw, ox) || between_pixels(rep_y, th, oy)))) &&
         continuous(rep_x) && continuous(rep_y) &&
         (rep_x != REPEAT_NONE || rep_y != REPEAT_NONE || (pic.kind == GLAYPAINT_PIC_GRADIENT && needs_clip(s->map, &clip_area)))) {
       pic.pattern = true;

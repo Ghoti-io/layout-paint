@@ -416,11 +416,18 @@ column-rule-where-no-column-follows	column-rule	src/gaps.c	return (flags & GLAY_
 repeated-pattern-by-tiles	background-repeat-translate-dpr15	src/layer.c	if (pic.kind == GLAYPAINT_PIC_RASTER && !on_pixels(fill_map)	if (0 && pic.kind == GLAYPAINT_PIC_RASTER && !on_pixels(fill_map)
 moved-picture-covered-twice	image-pixelated-translate-dpr15	src/layer.c	return rr->shaped || on_pixels(m);	return on_pixels(m) || !rr->shaped || rr->shaped;
 repeated-tile-sampled-in-its-pixels	background-repeat-fraction	src/layer.c	bool exact_x = rounded || rep_x == REPEAT_REPEAT,	bool exact_x = rounded,
-single-image-ends-by-its-place	background-no-repeat-fraction	src/layer.c	out[0].b = out[0].a + (size < 1.0 ? 1.0 : size);	out[0].b = size < 0 ? 0 : glaypaint__snap(p + t);
 text-of-a-fragment-once	math-lines	src/text.c	    want %= seen;	    want = seen;
+single-image-ends-by-its-place	background-no-repeat-fraction	src/layer.c	out[0].b = out[0].a + (size < least ? least : size);	out[0].b = size + least < 0 ? 0 : glaypaint__snap(p + t);
 svg-image-a-pixel-at-the-least	background-svg-small	src/layer.c	const double least = vector ? 0.0 : 1.0;	const double least = vector ? 1.0 : 1.0;
 small-svg-tile-at-its-size	background-svg-small-repeat	src/layer.c	if (vector && rep_x == REPEAT_REPEAT && tw < 1.0) {	if (0 && vector && rep_x == REPEAT_REPEAT && tw < 1.0) {
 first-line-background-dropped	first-line-background	src/lower.c	if (!colored && !images) {\n    return GLAYPAINT_OK;\n  }\n  if ((r = activate(c, it->node))	if (1) {\n    return GLAYPAINT_OK;\n  }\n  if ((r = activate(c, it->node))
 first-line-images-dropped	first-line-background-image	src/lower.c	if (r == GLAYPAINT_OK && images) {\n    geometry_make(c, it, style, &box, none	if (0) {\n    geometry_make(c, it, style, &box, none
 picture-tiles-with-seams	background-gradient-tiles-translate-dpr15	src/layer.c	if (pic.kind != GLAYPAINT_PIC_RASTER && pic.kind	if (0 && pic.kind != GLAYPAINT_PIC_RASTER && pic.kind
 round-corners-covered-twice	background-round-corners-translate-dpr15	src/layer.c	if (attach != ATTACH_FIXED && !on_pixels(s->map) && one	if (0 && attach != ATTACH_FIXED && !on_pixels(s->map) && one
+fragment-drawn-as-its-own-box	box-fragments-border	src/lower.c	style_radii(c, style, slice.whole, slice.width, slice.height, &outer)) != GLAYPAINT_OK || (r = slice_clip	style_radii(c, style, slice.piece, slice.width, slice.height, &outer)) != GLAYPAINT_OK || (r = slice_clip
+fragment-not-cut	box-fragments-border-image	src/lower.c	  out->cut[start] = at.start_broken;\n  out->cut[end] = at.end_broken;\n  {	  out->cut[start] = false;\n  out->cut[end] = false;\n  {
+padding-of-the-cut-fragment	box-fragments-background	src/lower.c	c->slice.end[k] && glay_fragment_padding(c->slice.end[k], there)	glay_fragment_padding(it->fragment, there)
+ended-box-drawn-again	box-fragments-ended	src/lower.c	&place) && place.past) {\n    return outline_keep(	&place) && 0) {\n    return outline_keep(
+overflow-corners-at-every-cut	box-fragments-overflow	src/lower.c	  if (!port && shape.boxed && clip_whole(c, n, &whole)) {	  if (0 && !port && shape.boxed && clip_whole(c, n, &whole)) {
+cell-of-a-part-uncut	box-fragments-table	src/lower.c	cut ? of_cell.whole : box, cut	box, cut
+svg-tiles-between-pixels	background-svg-fraction	src/layer.c	(vector && (between_pixels(rep_x, tw, ox) ||	(0 && vector && (between_pixels(rep_x, tw, ox) ||

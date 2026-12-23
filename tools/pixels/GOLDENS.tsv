@@ -150,6 +150,12 @@ background-size-no-area	65d99bb253a66bc4	141736acf0d344c5
 background-size-percent	a83066b9fdefd315	9d75914288acf68f
 background-size-percent-auto	fcfde2bcfca11f00	d516122c8222d723
 background-size-zero	3185db8f7740b5fb	9d99bdea179d28c5
+background-svg-fraction	fd51d727d4c6139f	3037d4cbd08552e5
+background-svg-fraction-dpr15	f3918b8762c4e649	29e0da8ddb81bb55
+background-svg-small	aa962029560964e3	e27141ea7fa079d4
+background-svg-small-dpr15	0268149efeafaa09	50506bb840d390f4
+background-svg-small-repeat	a923fb793e86ba6c	d9720711737f3d25
+background-svg-small-repeat-dpr15	859aaf187c91f290	0d785173652cb76d
 background-svg-tiles-translate-dpr15	b29237a3be566500	8fcca23556c32d41
 background-webkit-origin-size	ceb1c1ba26628217	01eb924912697801
 bdb-clone	0efd7684e703159a	c56263cbd25f1ca5
