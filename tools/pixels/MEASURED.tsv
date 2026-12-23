@@ -1026,6 +1026,8 @@ svg-image-img-width-only	0	0	40000	0
 svg-image-link-parameters-ref	0	0	25200	0
 svg-page-mask-and-translate-ref	0	0	22000	0
 svg-reference-not-displayed	0	0	24600	0
+svg-text-first-letter-ref	0	0	30800	0
+svg-text-first-line-ref	0	0	30800	0
 table-collapsed-dpr-1-5	192	3905	311040	-
 table-collapsed-dpr-2	255	11874	640000	-
 table-collapsed-joins	170	1822	160000	143

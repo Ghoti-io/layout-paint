@@ -445,6 +445,7 @@ background-of-an-inline-svg-painted-twice	inline-svg-paint-on-the-outermost	src/
 svg-reference-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/svgjoin.c	|| glaypaint__svg_off(roots->painter, target)) {	|| (0 && glaypaint__svg_off(roots->painter, target))) {
 effect-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/effects.c	  if (page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {	  if (0 && page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {
 effect-document-without-link-parameters	svg-effect-link-parameters	src/effects.c	  if (!page && (r = glaypaint__link_parameters(	  if (0 && !page && (r = glaypaint__link_parameters(
+svg-pseudo-of-the-page-not-asked	svg-text-first-letter	src/svgdoc.c	GLAY_PSEUDO_FIRST_LINE : GLAY_PSEUDO_FIRST_LETTER	GLAY_PSEUDO_FIRST_LINE : GLAY_PSEUDO_FIRST_LINE
 moved-image-past-its-edge	background-svg-lone-translate	src/image.c	const double lo = begins && first < *a ? *a : first, hi = ends && last > b ? b : last;	const double lo = begins ? *a : first, hi = ends ? b : last;
 one-image-covered-twice-at-corners	background-svg-lone-translate-round	src/layer.c	(vector && xs[0].a <= c0x	(0 && vector && xs[0].a <= c0x
 scrolled-background-past-the-scrollport	background-local-translate	src/layer.c	port_moved = glaypaint__whole_port(s->map, g->scrollport, port);	port_moved = false; (void)port;

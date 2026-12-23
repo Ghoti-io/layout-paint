@@ -379,7 +379,6 @@ svg/styling/css-linked-parameters/link-parameters-feimage-resolution.html	wpt-wr
 svg/styling/css-linked-parameters/link-parameters-feimage-subregion.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
 svg/styling/css-linked-parameters/link-parameters-geometry.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
 svg/styling/css-linked-parameters/link-parameters-filter-function.html	needs-markup	the `filter()` image of css-images, which no pinned browser and not the style engine has
-svg/text/reftests/first-letter.svg	owed	`::first-letter` and `::first-line` of an SVG text, which SVG 2 wants and Firefox draws; Chromium does not
 svg/text/reftests/text-bidi-controls-anchors-1.svg	default-font	a kerning pair is apart in the test, across the edge of an embedding, and whole in the reference, as in Chromium
 svg/text/reftests/text-bidi-controls-anchors-2.svg	default-font	a kerning pair is apart in the test, across the edge of an embedding, and whole in the reference, as in Chromium
 svg/text/reftests/text-inline-size-005.svg	default-font	the page's first line is wider than its `inline-size` in the harness's font

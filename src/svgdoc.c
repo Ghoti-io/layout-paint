@@ -131,9 +131,9 @@ static const GLAYPAINT_SvgCopy * copy_of(const GLAYPAINT_SvgHost * h, const GMAR
 /**
  * The declarations of the page's cascade for `element` (GVEC_Load_Options::host_style): every property a declaration won, and for
  * the outermost `svg` the inherited ones too, at their computed values. The outermost element's effects are the box's, so they are
- * set to nothing here.
+ * set to nothing here. Of a pseudo-element of a `text` they are what the page's rules declare for it: what it inherits is the document's.
  */
-static const char * host_style(void * user, const GMARK_Tree_Node * element, size_t * length) {
+static const char * host_style(void * user, const GMARK_Tree_Node * element, GVEC_Pseudo pseudo, size_t * length) {
   GLAYPAINT_SvgHost * h = user;
   const GLAYPAINT_Painter * painter = h->surface.painter;
   const GLAY_StyledTree * tree = painter->tree;
@@ -142,6 +142,7 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
   GMARK_CSS_Serialize_Options options = gmark_css_serialize_options_default();
   GLAY_Error error;
   uint64_t version;
+  GLAY_Pseudo of = GLAY_PSEUDO_NONE;
   const GLAYPAINT_SvgCopy * copy;
   bool outer = is_svg(element, "svg"), inherits;
   for (const GMARK_Tree_Node * p = gmark_tree_node_parent(element); outer && p; p = gmark_tree_node_parent(p)) {
@@ -153,10 +154,14 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
     element = copy->original;
     inherits = outer || copy->inherits;
   }
+  if (pseudo != GVEC_PSEUDO_NONE) {
+    of = pseudo == GVEC_PSEUDO_FIRST_LINE ? GLAY_PSEUDO_FIRST_LINE : GLAY_PSEUDO_FIRST_LETTER;
+    outer = inherits = false;
+  }
   h->text_length = 0;
   options.numbers = GMARK_CSS_NUMBERS_EXACT; /* the drawing reads the declarations again: a number keeps every digit */
   memset(&error, 0, sizeof error);
-  if (!tree || !tree->style || tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
+  if (!tree || !tree->style || tree->style(tree->user, (GLAY_Node)element, of, &style, &version, &error) != GLAY_OK || !style) {
     return NULL;
   }
   for (size_t i = 0; i < sizeof svg_properties / sizeof *svg_properties; i++) {

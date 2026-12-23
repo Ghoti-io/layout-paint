@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-text-first-letter-ref</title>
+<meta name="spec" content="css-pseudo-4 §first-letter-pseudo; svg2-text">
+<meta name="assert" content="The picture svg-text-first-letter stands for.">
+<meta name="pixel-viewport" content="220 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; left: 0; top: 0; }
+text { font: 20px/1 Ahem; fill: #888; }
+.l { fill: #c00; font-size: 40px; }
+</style>
+<svg width="220" height="140"><text x="10" y="30"><tspan class="l">A</tspan>BC</text><text x="10" y="80"><tspan class="l">A</tspan><tspan fill="#080">BC</tspan>D</text><text x="10 60 110" y="120"><tspan class="l">A</tspan>BC</text></svg>

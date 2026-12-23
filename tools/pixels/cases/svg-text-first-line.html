@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-text-first-line</title>
+<meta name="spec" content="css-pseudo-4 §first-letter-pseudo; svg2-text">
+<meta name="assert" content="The first line of an SVG text has the style of ::first-line, which its spans inherit from: the whole of a text that is not wrapped, and of a wrapped one what fits in that style.">
+<meta name="oracle" content="analytic Chromium has neither pseudo-element in SVG text; the reference spells them as spans">
+<meta name="reference" content="svg-text-first-line-ref">
+<meta name="pixel-viewport" content="220 140">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; left: 0; top: 0; }
+text { font: 20px/1 Ahem; fill: #888; }
+.w { inline-size: 100px; }
+text::first-line { fill: #00c; }
+.w::first-line { fill: #c00; font-size: 10px; }
+</style>
+<svg width="220" height="140"><text x="10" y="30">AB<tspan fill="#080">C</tspan><tspan>D</tspan></text><text class="w" x="10" y="60">AB CD EF GH</text></svg>
