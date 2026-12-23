@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-collapsed-column-break-dpr-2</title>
+<meta name="spec" content="css-tables-3 §fragmentation">
+<meta name="assert" content="Of a collapsed border between two rows that a column break parts, each column has the half on its side, its edges at whole device pixels.">
+<meta name="oracle" content="chromium Firefox breaks no table in columns">
+<meta name="pixel-viewport" content="600 380">
+<meta name="pixel-dpr" content="2">
+<style>
+html, body { margin: 0; background: #fff; }
+.m { position: absolute; left: 10px; width: 280px; height: 110px; columns: 2; column-gap: 20px; column-fill: auto; }
+table { border-collapse: collapse; width: 100px; }
+tr { break-inside: avoid; }
+td { padding: 0; height: 40px; }
+.a td { border: 10px solid #246; }
+.b td { border: 5px solid #246; }
+.c td { border: 3px solid #246; }
+.d td { border: 1px solid #246; }
+.e td { border: 2px solid #246; }
+.f td { border: 7px double #246; }
+</style>
+<div class="m a" style="left: 10px; top: 10px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m b" style="left: 310px; top: 10px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m c" style="left: 10px; top: 135px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m d" style="left: 310px; top: 135px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m e" style="left: 10px; top: 260px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m f" style="left: 310px; top: 260px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>

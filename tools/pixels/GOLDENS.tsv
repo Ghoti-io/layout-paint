@@ -1419,6 +1419,11 @@ svg-image-img-viewbox-meet	729ad381f19188a8	02cb7578f0b2b9a5
 svg-image-img-width-only	d35386e73cde401d	ef5334aceb9ffb85
 svg-page-mask-and-translate	dc0494d956b1a186	67de7a37763e5605
 svg-page-mask-and-translate-ref	dba7e93380cf07a9	67de7a37763e5605
+table-collapsed-column-break	73579874ff807beb	6eedf9aec60866f5
+table-collapsed-column-break-dpr-1-5	7eb54186f299a69c	d241245aff23d925
+table-collapsed-column-break-dpr-2	16ce08bd6c26669c	7b32f48ddea61dc5
+table-collapsed-crossings-column-break	5111727e6929107c	b6afa97887f29495
+table-collapsed-crossings-column-break-dpr-2	7345593a33e5f08d	8c5e1591d8bdd035
 table-collapsed-dpr-1-5	6b257311f038bf84	a38967e0ebeb73a5
 table-collapsed-dpr-2	7903cbea314ae3f7	314b3645cf05c725
 table-collapsed-joins	3f47b3d13abde6d8	41d8d64a4f40e105

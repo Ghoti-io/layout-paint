@@ -450,3 +450,4 @@ border-where-a-block-breaks-a-list-item	inline-block-within-list-item	src/style.
 clip-of-each-fragment	box-fragments-clip	src/lower.c	if (!slice_effects(c, &it, style, &slice)) {	if (1 || !slice_effects(c, &it, style, &slice)) {
 filter-of-the-joined-fragments	box-fragments-filter-url	src/lower.c	pieces->count < 2 || !is_inline(c->painter, it->box)) {	pieces->count < 2) {
 block-of-several-words-in-a-masked-inline	inline-block-within-mask-list-item	src/lower.c	if (glaypaint__is_keyword(&v->children[i], "block")) {	if (0 && glaypaint__is_keyword(&v->children[i], "block")) {
+mark-in-the-style-of-an-inline-list-item	text-overflow-in-list-item	src/marks.c	if (glaypaint__inline_flow(v)) {	if (glaypaint__inline_flow(v) && v->child_count < 3) {

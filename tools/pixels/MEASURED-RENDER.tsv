@@ -190,6 +190,8 @@ mask-image-url	ENVELOPE	1	420	22400
 mask-origin-clip	ENVELOPE	1	240	49400
 object-fit-filter-fill	FILTER	21	375	40000
 offset-path-shape	ENVELOPE	0	0	40000
+table-collapsed-crossings-column-break	ENVELOPE	1	7040	546000
+table-collapsed-crossings-column-break-dpr-2	ENVELOPE	1	28160	2184000
 table-collapsed-layers	ENVELOPE	1	11992	144000
 table-collapsed-units	ENVELOPE	1	17002	96000
 text-shadow-spread-color-glyph-reference	ENVELOPE	0	0	16000

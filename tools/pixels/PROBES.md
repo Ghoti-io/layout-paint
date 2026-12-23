@@ -1051,10 +1051,19 @@ Chromium and those of a hidden cell alone in Firefox; those of a hidden table in
 A cell that is painted later has its background cut inside the borders in both, and a row in Chromium; in Firefox a row's covers them. Such a cell has
 no outer shadow in Chromium.
 Chromium also cuts the row's background so behind such a cell; Firefox and the painter do not, since that background is under the borders.
+Where a break parts two rows (`table-collapsed-column-break`, `-dpr-1-5`, `-dpr-2`), Chromium draws half of the line at the end of the one column or page and half
+at the start of the next: 5 px and 5 px of 10, and one device pixel each of a 1px border at a ratio of 2. In print it lays its device pixels out as CSS px, so
+that half of a 1px border is a whole CSS px in its PDF, at any resolution the PDF is shown in. Firefox breaks no table in columns; in print it draws the whole line
+at the end of the page and nothing at the start of the next. The text says only that the borders of a row that is itself broken are not repeated.
+A crossing at such a break is given anew on each side of it (`table-collapsed-crossings-column-break`, `-dpr-2`): the border along the break leaves it out for a
+column border that wins against it and is on that side, whatever is on the other; and a column border that loses reaches the break all the same, under or over
+the half, where in a table that is not broken it stops short. It does not go past the break.
 
 **Not in the cases.** At a ratio of 1.5 a border one device pixel wide is 42/64 px in layout's units, so an edge that lies on half a device pixel in
 both browsers can fall just short of it here and round the other way. It is not a matter of tables: of 45 nests, stacks and flex containers of boxes with
-solid borders of 1 to 3 px, whole pixels in every other length, 30 have an edge one device pixel off at 1.5, and none at 1 or 2.
+solid borders of 1 to 3 px, whole pixels in every other length, 30 have an edge one device pixel off at 1.5, and none at 1 or 2. So half of such a border, 21/64
+px, is less than half a device pixel, and none of a 1px collapsed border is drawn along a column break at 1.5, where Chromium has one device pixel on each side.
+`table-collapsed-column-break-dpr-1-5` has no such table for that reason.
 
 ## 37. Initial letters
 

@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-collapsed-crossings-column-break</title>
+<meta name="spec" content="css-tables-3 §fragmentation">
+<meta name="assert" content="Where a table is broken between two rows, each side gives a crossing to one of the borders on it, and what goes down reaches the break.">
+<meta name="oracle" content="chromium Firefox breaks no table in columns">
+<meta name="pixel-viewport" content="600 910">
+<style>
+html, body { margin: 0; background: #fff; }
+.m { position: absolute; left: 10px; width: 280px; height: 130px; columns: 2; column-gap: 20px; column-fill: auto; }
+.m:nth-of-type(even) { left: 310px; }
+table { border-collapse: collapse; width: 120px; }
+tr { break-inside: avoid; }
+td { padding: 0; height: 40px; border: 16px solid; border-color: #f008 #0a08 #00f8 #fa08; }
+.a td { border-color: #0006; }
+.b td { border-width: 8px 16px; }
+.c td { border-width: 16px 8px; }
+.d td { border: 16px double #0006; }
+.e td { border-width: 8px; }
+.e .w td { border-left: 20px solid #f0f8; }
+</style>
+<div class="m a" style="top: 10px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m z" style="top: 10px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m b" style="top: 160px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m c" style="top: 160px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m d" style="top: 310px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m e" style="top: 310px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr class="w"><td></td><td></td></tr></table></div>
+<div class="m e" style="top: 460px"><table><tr><td></td><td></td></tr><tr class="w"><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m e" style="top: 460px"><table><tr><td></td><td></td></tr><tr><td colspan="2"></td></tr><tr class="w"><td></td><td></td></tr></table></div>
+<div class="m e" style="top: 610px"><table><tr><td></td><td></td></tr><tr class="w"><td></td><td></td></tr><tr><td colspan="2"></td></tr></table></div>
+<div class="m e" style="top: 610px"><table><tr><td></td><td></td></tr><tr><td colspan="2"></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="m e" style="top: 760px"><table><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td colspan="2"></td></tr></table></div>
