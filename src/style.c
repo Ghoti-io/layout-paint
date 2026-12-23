@@ -62,7 +62,6 @@ bool glaypaint__later_item(GLAY_PaintKind kind, const char ** feature, const cha
     const char * feature;
     const char * owner;
   } later[] = {
-      {GLAY_PAINT_FIRST_LINE, "the background of a ::first-line", "7.PT3"},
       {GLAY_PAINT_PAGE_MARKS, "marks", "7.PT4"},
   };
   for (size_t i = 0; i < sizeof later / sizeof later[0]; i++) {

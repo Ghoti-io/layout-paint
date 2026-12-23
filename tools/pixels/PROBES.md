@@ -1100,3 +1100,18 @@ Chromium refuses the viewport of a case at a ratio of 3 unless its window is giv
 Neither browser has named flows, so `regions-chain` and `regions-stack` have references worked by hand from CSS Regions 1: the first from the widths of
 Ahem's letters, the second from section 3.2, by which each region is a stacking context and each part of an element with a blend mode is a group of its
 own and blends with the region that shows it. Its colors are pure, so that the product has no rounding.
+## 42. The background of a `::first-line`
+
+`first-line-background`, `first-line-background-vertical`: the two browsers draw both pictures alike to the pixel. The background is that of an inline box round
+the content of the line: as high as the content area of the `::first-line`'s font whatever its line height, as long as the content with the margins of what is in
+it, over floats and boxes of a negative `z-index` and under everything on the line. A line that ends at a forced break with nothing on it has none.
+
+**Where they differ:**
+* `first-line-background-nested`: the first formatted line of an element may be in a block inside it. Chromium draws the `::first-line` there, as css-pseudo-4
+  has it; Firefox does not.
+* `first-line-background-image`: Chromium places the images in the part of the content on the first line. Firefox places them in a box that goes on over the later
+  lines. The box of a `::first-line` ends with the line, so Chromium is followed.
+* `first-line-background-spaces`: spaces that hang at the end of the line (`white-space: pre-wrap`) are outside the box in Chromium and in it in Firefox. The text
+  does not say; Chromium is followed. Preserved spaces that do not hang are in it in both.
+* `box-shadow` on a `::first-line`: Chromium draws it, Firefox does not. It is not among the properties that apply, and is not drawn. `opacity` is among them;
+  Firefox applies it and Chromium does not. It is refused until the paint list has a group for a line.

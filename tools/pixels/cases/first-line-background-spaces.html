@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>first-line-background-spaces</title>
+<meta name="spec" content="css-pseudo-4 §first-line-styling">
+<meta name="assert" content="Spaces that hang at the end of a first line are outside the box of its ::first-line, and preserved ones that do not are in it.">
+<meta name="pixel-viewport" content="350 250">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+p { position: absolute; width: 110px; margin: 0; font: 20px/30px Ahem; color: rgba(0, 0, 0, 0.5); }
+p::first-line { background: #fc8; }
+</style>
+<p style="left: 20px; top: 20px; white-space: pre-wrap">XX XX     XX</p>
+<p style="left: 190px; top: 20px; white-space: pre">  XX  
+XX</p>
+<p style="left: 20px; top: 135px; white-space: pre-wrap">   
+XX</p>
+<p style="left: 190px; top: 135px; white-space: pre-wrap; text-align: right">XX XX   XX</p>

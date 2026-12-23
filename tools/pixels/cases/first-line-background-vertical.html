@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>first-line-background-vertical</title>
+<meta name="spec" content="css-pseudo-4 §first-line-styling">
+<meta name="assert" content="In a column the background of a ::first-line is as wide as its font and as long as the content of the line.">
+<meta name="pixel-viewport" content="350 160">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+p { position: absolute; width: 110px; margin: 0; font: 20px/30px Ahem; color: rgba(0, 0, 0, 0.5); }
+p::first-line { background: #fc8; }
+</style>
+<p style="left: 20px; top: 20px; writing-mode: vertical-rl; width: auto; height: 110px">XX XX XX XX</p>
+<p style="left: 100px; top: 20px; writing-mode: vertical-lr; width: auto; height: 110px">XX XX XX XX</p>
+<p style="left: 180px; top: 20px; writing-mode: vertical-rl; text-orientation: sideways; width: auto; height: 110px; text-align: center">XX XX XX XX</p>

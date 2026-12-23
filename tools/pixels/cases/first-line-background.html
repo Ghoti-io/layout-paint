@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>first-line-background</title>
+<meta name="spec" content="css-pseudo-4 §first-line-styling">
+<meta name="assert" content="The background of a ::first-line is in a box round the content of the line and as high as its font, over floats and boxes of a negative z-index and under what is on the line; of a hidden element there is none.">
+<meta name="pixel-viewport" content="350 480">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+p { position: absolute; width: 110px; margin: 0; font: 20px/30px Ahem; color: rgba(0, 0, 0, 0.5); }
+p::first-line { background: #fc8; }
+.big::first-line { font-size: 30px; line-height: 40px; }
+.high::first-line { line-height: 50px; }
+</style>
+<p style="left: 20px; top: 20px">XX XX XX XX</p>
+<p style="left: 190px; top: 20px; text-align: center">XX XX XX XX</p>
+<p style="left: 20px; top: 135px; direction: rtl; text-indent: 10px">X XX XX</p>
+<p class="big" style="left: 190px; top: 135px; background: #8cf">XX XX XX</p>
+<p class="high" style="left: 20px; top: 220px; letter-spacing: 4px">XX X XX XX</p>
+<p style="left: 190px; top: 235px"><span style="color: #000; background: rgba(0, 200, 0, 0.5); padding: 0 6px; margin: 0 9px">XX</span> XX XX</p>
+<p style="left: 20px; top: 305px"><b style="display: inline-block; width: 30px; height: 40px; background: rgba(0, 0, 255, 0.5)"></b> XX XX</p>
+<p style="left: 190px; top: 305px"><b style="float: left; margin-right: -30px; width: 30px; height: 20px; background: #00f"></b>XX XX XX</p>
+<p style="left: 20px; top: 390px; isolation: isolate"><i style="position: absolute; z-index: -1; left: 0; top: 0; width: 40px; height: 20px; background: #00f"></i>XX XX XX</p>
+<p style="left: 190px; top: 390px; visibility: hidden">XX XX XX</p>

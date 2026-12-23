@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>first-line-background-nested</title>
+<meta name="spec" content="css-pseudo-4 §first-line-styling">
+<meta name="assert" content="The first formatted line may be in a block inside, and the ::first-line of the innermost element that has one is the one drawn.">
+<meta name="pixel-viewport" content="350 250">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+p { position: absolute; width: 110px; margin: 0; font: 20px/30px Ahem; color: rgba(0, 0, 0, 0.5); }
+p::first-line { background: #fc8; }
+.in::first-line { background: #8cf; }
+.own { position: relative; }
+</style>
+<p style="left: 20px; top: 20px"><span style="display: block; padding: 5px; background: #cfc">XX XX XX</span>XX</p>
+<p style="left: 190px; top: 20px"><span class="in" style="display: block">XX XX XX</span>XX</p>
+<p style="left: 20px; top: 140px"><span class="own" style="display: block; background: #cfc">XX XX XX</span>XX</p>
+<p style="left: 190px; top: 140px"><br>XX</p>

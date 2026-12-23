@@ -138,8 +138,7 @@ with a painting share, each `drawn` or `refused (slice)`. A gate fails when the 
 row says `drawn` and no pixel case or test names it, and (at exit) when a row is `refused`. The painter reports a property
 it does not draw, by name, from the same table.
 
-A kind of paint item it does not draw yet is refused by name in the same way (`glaypaint__later_item()`): the
-background of a `::first-line` (7.PT3) and the marks of a page (7.PT4). A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
+A kind of paint item it does not draw yet is refused by name in the same way (`glaypaint__later_item()`): the marks of a page (7.PT4). A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
 
 What a formula draws besides its text (`src/math.c`) takes the `color` and the `visibility` of its element and nothing else that text
 takes: MathML Core paints a fraction bar, a radical and a stretched operator "with the color" of the element. A bar is snapped to
@@ -1086,4 +1085,8 @@ browser has a feature are drawn as they are: that check draws a red square where
 features it may ask for are listed in `wpt.py`, and a page that asks for another is not run. So is a page whose script only waits
 for its fonts. `math`, the generic family, is STIX Two Math.
 
-A `::first-line`'s own background is not drawn (the boxes and text on the line take its styles).
+A `::first-line`'s background is drawn in the box layout gives for it (`GLAY_PAINT_FIRST_LINE`): round the content of the line, as high as
+the content area of its font, over floats and under what is on the line. Its images are placed in that box, so in the part on the first line
+(CSS Pseudo-Elements 4 ends the box with the line; Chromium does so, and Firefox places them in a box that goes on over the later lines).
+It has no border, padding or shadow, whatever its style says: the properties that apply to it are listed, and those are not among them.
+Its `opacity`, which is, applies to all that is on the line, for which the paint list has no group: it is refused (`opacity`).

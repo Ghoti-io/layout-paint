@@ -2999,6 +2999,85 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
   return outline_keep(c, it, style, NULL, 0);
 }
 
+/* The background of a `::first-line`, in the fictional inline box round its line's content. Of what else its style says of a box nothing
+   is drawn: of those CSS Pseudo-Elements 4, 2.1.1 has only the backgrounds and `opacity` apply, which is refused. */
+static GLAYPAINT_Result draw_first_line(Ctx * c, const GLAY_PaintItem * it) {
+  static const double none[4] = {0, 0, 0, 0};
+  const GLAYPAINT_Props * P = &c->painter->props;
+  const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(it->box);
+  const Aff map = c->map[it->node];
+  GLAYPAINT_Surface surface;
+  GLAYPAINT_BoxGeometry geometry;
+  GLAYPAINT_GroupEffect effect;
+  const GMARK_CSS_Value * clip;
+  RRect box;
+  double rgba[4];
+  bool colored = false, group = false;
+  GLAYPAINT_Result r;
+  if (!style || glay_box_force_hidden(it->box) || !is_visible(c, style) || economy_drops(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  /* It applies too (2.1.1), to all that is on the line, for which the paint list has no group. */
+  if ((r = glaypaint__group_effect(c->painter, style, &effect)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (effect.opacity < 1.0) {
+    return refuse(c, "opacity", "7.PT3");
+  }
+  const bool images = !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none");
+  if ((r = take_forced(c, it->box, style, P->background_color, gmark_css_computed_root(style, P->background_color), rgba, &colored)) != GLAYPAINT_OK) {
+    return r;
+  }
+  colored = colored && rgba[3] > 0;
+  if (!colored && !images) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
+    return r;
+  }
+  memset(&box, 0, sizeof box);
+  box.r = snapped(unit_px(it->rect.x), unit_px(it->rect.y), unit_px(it->rect.width), unit_px(it->rect.height));
+  surface_make(c, map, &surface);
+  surface.clip_border = surface.clip_border_text = NULL; /* it has no border to cut to */
+  c->mask_box = it->box;
+  if (images && glaypaint__bbm_active(c->painter, style)) {
+    GLAYPAINT_GroupEffect plain;
+    memset(&plain, 0, sizeof plain);
+    plain.opacity = 1.0;
+    if ((r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__group_push(c->list, &plain)) != GLAYPAINT_OK) {
+      return r;
+    }
+    group = true;
+  }
+  clip = color_clip(c, style);
+  if (colored && (glaypaint__is_keyword(clip, "text") || border_area_and_text(clip))) {
+    TextColor color;
+    color.c = c;
+    color.outer = &box;
+    color.rgba = rgba;
+    color.map = map;
+    r = glaypaint__text_clipped(&surface, paint_text_color, &color);
+  }
+  else if (colored && !glaypaint__is_keyword(clip, "border-area")) {
+    GSHGEOM_Path * path = NULL;
+    if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if ((r = path_add_rrect(path, &box)) != GLAYPAINT_OK) {
+      gshgeom_path_destroy(path);
+      return r;
+    }
+    r = fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, map);
+  }
+  if (r == GLAYPAINT_OK && images) {
+    geometry_make(c, it, style, &box, none, glaypaint__used_zoom(style), &geometry);
+    memset(geometry.pad, 0, sizeof geometry.pad);
+    memset(geometry.pad_exact, 0, sizeof geometry.pad_exact);
+    r = glaypaint__draw_layers(&surface, &geometry);
+  }
+  return r == GLAYPAINT_OK && group ? glaypaint__group_pop(c->list) : r;
+}
+
 /* The borders of a table in the collapsed model, a piece after the other. */
 static GLAYPAINT_Result draw_table_borders(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_FragmentTable * t = item_table(it);
@@ -5935,7 +6014,8 @@ static GLAYPAINT_Result walk(Ctx * c) {
       }
       plane_enter(c, id);
       if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT ||
-           it->kind == GLAY_PAINT_ANNOTATION || it->kind == GLAY_PAINT_TABLE_PART || it->kind == GLAY_PAINT_TABLE_BORDERS || it->kind == GLAY_PAINT_FRAME_BORDERS) &&
+           it->kind == GLAY_PAINT_ANNOTATION || it->kind == GLAY_PAINT_TABLE_PART || it->kind == GLAY_PAINT_TABLE_BORDERS || it->kind == GLAY_PAINT_FRAME_BORDERS ||
+           it->kind == GLAY_PAINT_FIRST_LINE) &&
           (r = plane_extent(c, it)) != GLAYPAINT_OK) {
         return r;
       }
@@ -6036,6 +6116,8 @@ static GLAYPAINT_Result walk(Ctx * c) {
         r = unseen(c, it->box) ? GLAYPAINT_OK : draw_frame_borders(c, it);
         break;
       case GLAY_PAINT_FIRST_LINE:
+        r = unseen(c, it->box) ? GLAYPAINT_OK : draw_first_line(c, it);
+        break;
       case GLAY_PAINT_PAGE_MARKS: {
         const char * feature = NULL, * owner = NULL;
         r = !glaypaint__later_item(it->kind, &feature, &owner) ? GLAYPAINT_ERR_INTERNAL

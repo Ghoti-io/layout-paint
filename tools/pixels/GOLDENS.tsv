@@ -589,6 +589,11 @@ filter-url-missing-reference	5ef4d0e6f254eff9	d3d489cde8e16965
 filter-url-transform	993047ecbfca852a	6039941134b71cc6
 filter-webkit-prefix	cfbcdba88667d42e	3442296c1465f625
 first-letter-background	c472ec4651dbfa2a	709c0e3b8c99ecdd
+first-line-background	d9a548d66588f38e	e386787d41912d29
+first-line-background-image	93098a4a88ab2dc1	7c7df3559057286d
+first-line-background-nested	b46546dbed69e1ba	01a994beff16af25
+first-line-background-spaces	ab7b62d4825b9698	19d75aa5b9531895
+first-line-background-vertical	0c883c770ade6c28	8385c696ad9bbc85
 first-line-box	ac8c892c4703a569	c2f0844761fe88e5
 first-line-box-ref	ac8c892c4703a569	c2f0844761fe88e5
 flex-collapsed-items	e0ab3e7daa56a567	78a358d8e9f4b205

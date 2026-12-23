@@ -436,6 +436,11 @@ filter-url-missing-reference	0	0	14000	0
 filter-url-transform	4	7327	33600	4
 filter-webkit-prefix	1	4000	12800	6
 first-letter-background	0	0	40000	0
+first-line-background	0	0	168000	0
+first-line-background-image	204	756	87500	86
+first-line-background-nested	68	4000	87500	141
+first-line-background-spaces	119	400	87500	-
+first-line-background-vertical	0	0	56000	0
 first-line-box-ref	0	0	40000	0
 flex-collapsed-items	255	13440	120000	-
 flex-item-paint-order	153	1000	120000	0

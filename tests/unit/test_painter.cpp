@@ -46,7 +46,6 @@ TEST(Painter, EveryKindOfItemIsDrawnOrRefusedByItsSlice) {
     }
   }
   const std::map<int, std::string> want = {
-      {GLAY_PAINT_FIRST_LINE, "the background of a ::first-line (7.PT3)"},
       {GLAY_PAINT_PAGE_MARKS, "marks (7.PT4)"},
   };
   EXPECT_EQ(later, want);

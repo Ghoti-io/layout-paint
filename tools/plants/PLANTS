@@ -87,7 +87,7 @@ group-blend-against-the-page	group-isolation-z-index	src/group.c	bool group = (f
 group-not-isolated	group-blend-backdrop-group	src/group.c	g.isolation = GSHSCENE_ISOLATION_ISOLATED;	g.isolation = GSHSCENE_ISOLATION_NON_ISOLATED;
 group-opacity-applied-twice	group-opacity-twice-not	src/group.c	g.opacity = e->opacity;	g.opacity = e->opacity * e->opacity;
 blend-mode-ignored	group-blend-multiply	src/group.c	out->blend = mode_of(gmark_css_computed_root(style, blend));	out->blend = GSHSCENE_COMPOSITE_SRC_OVER; (void)mode_of;
-bbm-group-missing	group-bbm-layer-outside-color	src/lower.c	glaypaint__bbm_active(c->painter, style)) {\n    GLAYPAINT_GroupEffect plain;	glaypaint__bbm_active(c->painter, style) && !c->groups) {\n    GLAYPAINT_GroupEffect plain;
+bbm-group-missing	group-bbm-layer-outside-color	src/lower.c	\n      glaypaint__bbm_active(c->painter, style)) {\n    GLAYPAINT_GroupEffect plain;	\n      glaypaint__bbm_active(c->painter, style) && !c->groups) {\n    GLAYPAINT_GroupEffect plain;
 bbm-list-clamped-not-repeated	group-bbm-list-repeat	src/group.c	return mode_of(&v->children[index % v->child_count]);	return mode_of(&v->children[index < v->child_count ? index : v->child_count - 1]);
 crossfade-sum-over-100-kept	group-crossfade-over	src/group.c	  if (sum > 100.0) {\n    for	  if (sum > 1e9) {\n    for
 crossfade-omitted-not-shared	group-crossfade-omitted	src/group.c	out[i] = has[i] ? given[i] : rest / (double)omitted;	out[i] = has[i] ? given[i] : 100.0 * rest / (double)omitted;
@@ -418,3 +418,7 @@ moved-picture-covered-twice	image-pixelated-translate-dpr15	src/layer.c	return r
 repeated-tile-sampled-in-its-pixels	background-repeat-fraction	src/layer.c	bool exact_x = rounded || rep_x == REPEAT_REPEAT,	bool exact_x = rounded,
 single-image-ends-by-its-place	background-no-repeat-fraction	src/layer.c	out[0].b = out[0].a + (size < 1.0 ? 1.0 : size);	out[0].b = size < 0 ? 0 : glaypaint__snap(p + t);
 text-of-a-fragment-once	math-lines	src/text.c	    want %= seen;	    want = seen;
+svg-image-a-pixel-at-the-least	background-svg-small	src/layer.c	const double least = vector ? 0.0 : 1.0;	const double least = vector ? 1.0 : 1.0;
+small-svg-tile-at-its-size	background-svg-small-repeat	src/layer.c	if (vector && rep_x == REPEAT_REPEAT && tw < 1.0) {	if (0 && vector && rep_x == REPEAT_REPEAT && tw < 1.0) {
+first-line-background-dropped	first-line-background	src/lower.c	if (!colored && !images) {\n    return GLAYPAINT_OK;\n  }\n  if ((r = activate(c, it->node))	if (1) {\n    return GLAYPAINT_OK;\n  }\n  if ((r = activate(c, it->node))
+first-line-images-dropped	first-line-background-image	src/lower.c	if (r == GLAYPAINT_OK && images) {\n    geometry_make(c, it, style, &box, none	if (0) {\n    geometry_make(c, it, style, &box, none
