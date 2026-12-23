@@ -242,21 +242,20 @@ GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, G
   }
   /* The scrolling area and the offset along each axis, which logical axis each is. */
   {
-    double iport = g.inline_port, iarea = g.inline_area, ioff = g.inline_offset, imax = g.inline_max;
-    double bport = g.block_port, barea = g.block_area, boff = g.block_offset, bmax = g.block_max,
-           bmin = g.block_min;
+    double iport = g.inline_port, iarea = g.inline_area, ioff = g.inline_offset;
+    double bport = g.block_port, barea = g.block_area, boff = g.block_offset;
     Bar * for_inline = horizontal_flow ? &h : &v, * for_block = horizontal_flow ? &v : &h;
     for_inline->port = iport;
     for_inline->area = iarea;
     for_inline->offset = ioff;
     for_inline->min = g.inline_min;
-    for_inline->max = imax + g.inline_min;
+    for_inline->max = g.inline_max;
     for_inline->reversed = g.inline_reversed;
     for_block->port = bport;
     for_block->area = barea;
     for_block->offset = boff;
-    for_block->min = bmin;
-    for_block->max = bmax + bmin;
+    for_block->min = g.block_min;
+    for_block->max = g.block_max;
     for_block->reversed = g.block_reversed;
   }
   /* The tracks, then the thumbs; the corner is the part of the vertical strip beside the horizontal bar. */

@@ -816,6 +816,7 @@ outline-double	0	0	40000	0
 outline-groove	98	2664	40000	15
 outline-inset	85	2664	40000	24
 outline-offset	0	0	40000	0
+outline-offset-dpr15	204	2232	90000	-
 outline-outset	85	2664	40000	24
 outline-over-later-sibling	0	0	40000	0
 outline-radius	50	471	40000	5
@@ -877,6 +878,7 @@ scroll-both-dpr15	73	623	90000	1
 scroll-clamped	0	0	40000	0
 scroll-fixed-in-scroller	0	0	40000	0
 scroll-fixed-viewport-and-scroller	0	0	40000	0
+scroll-half-pixel-dpr15	204	1096	90000	2
 scroll-inline	0	0	40000	0
 scroll-nested	0	0	40000	0
 scroll-nowrap-overflow-hidden	0	0	40000	0

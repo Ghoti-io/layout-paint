@@ -1071,6 +1071,7 @@ outline-double	18f8dae558d18582	e0d0694a48701ac5
 outline-groove	f1e5b6ab2bba7796	0eb61f1e4b5a8ad5
 outline-inset	62697395cd72fad9	66c8c5e775c02ace
 outline-offset	3197b2d2bb3b3992	85877cd4ea03e975
+outline-offset-dpr15	d5939e267c1f53ea	da4114cd24b30655
 outline-outset	7d9afcb3d697353b	881d0b8036c77316
 outline-over-later-sibling	8c449c5e5177d647	c120c126c5c21975
 outline-radius	315a5d4987e28766	d581a84c4f0ffc8d
@@ -1144,6 +1145,7 @@ scroll-both-dpr15	fe280bd04eb7d472	f5ce425be368bc55
 scroll-clamped	30fd5002c737c409	c8822e5768ff5d9d
 scroll-fixed-in-scroller	61346455fac26bb2	74fc484276bfb3a5
 scroll-fixed-viewport-and-scroller	31e920c3ea599eea	5ed8095252d5c57d
+scroll-half-pixel-dpr15	d57032cb8575b54a	731643ed1ecbb029
 scroll-inline	290ade414cf82b56	25568aad872ccc65
 scroll-nested	d91eb5a8d2ea7250	5a32df89a7850f8d
 scroll-nowrap-overflow-hidden	6c6213366f18630a	317bbe0ae78c940d

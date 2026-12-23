@@ -35,7 +35,7 @@ radius-border-not-one-line	border-dashed-radius	src/lower.c	  if (outer->shaped 
 clip-from-previous-node	clip-sibling-containers	src/lower.c	    c->clip_parent[i] = c->is_clip[p] ? p : c->clip_parent[p];\n    c->clip_depth[i] = c->clip_depth[p];	    c->clip_parent[i] = c->is_clip[i - 1] ? i - 1 : c->clip_parent[i - 1];\n    c->clip_depth[i] = c->clip_depth[i - 1];
 sticky-at-the-start	sticky-top	src/scroll.c	if (glay_fragment_sticky_shifts(container, have ? &state : NULL, buf, count, &count, NULL) != GLAY_OK) {	if (glay_fragment_sticky_shifts(container, NULL, buf, count, &count, NULL) != GLAY_OK) {
 root-chain-moved-by-the-viewport-scroll	scroll-viewport	src/lower.c	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]));\n      }	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]) - 70);\n      }
-scroll-offset-unclamped	scroll-clamped	src/scroll.c	  inline_offset = hold(unit_px(state.inline_offset), -inline_reach, inline_max - inline_reach);\n  block_offset = hold(unit_px(state.block_offset), -reach, block_max - reach);	  inline_offset = unit_px(state.inline_offset);\n  block_offset = unit_px(state.block_offset);\n  (void)hold;
+scroll-offset-unclamped	scroll-clamped	src/scroll.c	  block_offset = unit_px(state.block_offset);	  block_offset = unit_px(state.block_offset) + 100;
 anchor-shift-dropped	anchor-scroll-shift	src/scroll.c	          dy[i] = k->clip_y ? ay : 0;	          dy[i] = 0; (void)ay;
 thumb-length-of-the-track	scrollbar-thumb-long	src/scrollbar.c	avail * b->port / b->area	avail * b->port / b->port
 scrollbar-corner-unpainted	scrollbar-chromium-extent-both	src/scrollbar.c	    v.h = pad[3];	    v.h = pad[3] - h.thick;
@@ -410,3 +410,4 @@ boundary-at-the-border-edge	border-boundary-parent	src/lower.c	    *out = rrect_
 foreign-object-mathml-not-claimed	foreign-object-required-extensions	src/svgdoc.c	sizeof extensions / sizeof extensions[0]	1
 foreign-object-zoomed-twice	foreign-object-zoom	src/svgdoc.c	  zoom = glaypaint__used_zoom(style) / s->ratio;	  zoom = 1;
 iframe-document-not-zoomed	iframe-zoom	src/svgdoc.c	box->r.h / unit, unit, &frame	box->r.h / unit, s->ratio, &frame
+scroll-between-pixels	scroll-half-pixel-dpr15	src/scroll.c	if (!glay_fragment_scroll_position(fragment, &state, &state)) {	if (!glay_fragment_scroll_range(fragment, &range)) {

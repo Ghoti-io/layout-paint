@@ -1043,3 +1043,13 @@ They part from it in two ways, which `block-ellipsis-alone` has with its lines w
 the first letter or inline block and let the mark run out of the box; the text has the mark stand alone. And they cut the line at its end as it is
 seen, so in a right-to-left block "incomprehensible" loses its beginning ("…ehensible"); the text displaces what is last in the content, and has the mark at the
 paragraph's embedding level ("…incompre").
+
+## 40. Lengths at a ratio that is not whole
+
+`outline-offset-dpr15`: at 1.5 an `outline-offset` of 3px is 4.5 device pixels, and Chromium snaps it to 4 as it does a border width, a
+negative one the same away from zero, and one of 0.3px to 1; the working group resolved so (w3c/csswg-drafts issue 12906). Firefox does not yet:
+its outline stands at the exact length, rounded with the box's edge. Chromium is followed.
+
+`scroll-half-pixel-dpr15`: at 1.5 a scroll of 71px is 106.5 device pixels and one of 63px 94.5. Chromium moves the content by 107 and 95,
+and in Firefox every edge in the scroll container is one pixel further to the right and the bottom, where the half rounds an edge to.
+Both draw sharp edges. The text gives a position no precision; Chromium is followed.

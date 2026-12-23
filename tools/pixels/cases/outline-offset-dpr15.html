@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>outline-offset-dpr15</title>
+<meta name="spec" content="css-ui-4 §outline-offset">
+<meta name="spec" content="css-values-4 §lengths">
+<meta name="assert" content="At a device pixel ratio of 1.5 an outline-offset of 3px is 4.5 device pixels and is snapped to 4 as a border width is, one of -3px to -4, and one of 0.3px or -0.3px to 1 or -1 (w3c/csswg-drafts issue 12906; Firefox does not snap it).">
+<meta name="pixel-dpr" content="1.5">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 60px; height: 36px; border: 6px solid #336699; outline: 2px solid #cc3333; background: #ffe9a8; }
+</style>
+<div style="left:20px;top:20px;outline-offset:3px"></div>
+<div style="left:120px;top:20px;outline-offset:-3px"></div>
+<div style="left:20px;top:90px;outline-offset:0.3px"></div>
+<div style="left:120px;top:90px;outline-offset:-0.3px"></div>

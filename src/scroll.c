@@ -80,44 +80,39 @@ static double unit_px(GLAY_Unit u) {
   return glay_unit_to_px(u);
 }
 
-/** `v` held to [lo, hi]. */
-static double hold(double v, double lo, double hi) {
-  return v < lo ? lo : v > hi ? hi : v;
-}
-
 bool glaypaint__scroll_geometry(GLAY_Context * context, const GLAY_Environment * env, const GLAY_Fragment * fragment,
     GLAYPAINT_ScrollGeometry * out) {
   const GLAY_FragmentScroll * sc = fragment ? glay_fragment_scroll(fragment) : NULL;
   const GMARK_CSS_Flow * flow = fragment ? glay_fragment_flow(fragment) : NULL;
   GLAY_LogicalRect area;
   GLAY_ScrollState state;
-  double reach, inline_reach, inline_max, block_max, inline_offset, block_offset;
+  GLAY_ScrollRange range;
+  double inline_offset, block_offset;
   GMARK_CSS_Side is, bs;
   memset(out, 0, sizeof *out);
-  if (!sc || !flow || !sc->scroll_container || !glay_fragment_scrolling_area(fragment, &area)) {
+  if (!sc || !flow || !glay_fragment_scrolling_area(fragment, &area) || !glay_fragment_scroll_range(fragment, &range)) {
     return false;
   }
   read_state(context, env, fragment, &state);
-  /* The scrollport and the scrolling area, along the axes of the fragment, in CSS px. */
+  /* Layout says where the caller's position is: on whole device px, in the range the scrolling area leaves (Overflow 3, 2.2). */
+  if (!glay_fragment_scroll_position(fragment, &state, &state)) {
+    return false;
+  }
+  /* The scrollport and the scrolling area, along the axes of the fragment, in device px. */
   out->inline_port = unit_px(sc->scrollport.size.inline_size);
   out->block_port = unit_px(sc->scrollport.size.block_size);
   out->inline_area = unit_px(area.size.inline_size);
   out->block_area = unit_px(area.size.block_size);
-  reach = unit_px(sc->block_start_reach);
-  inline_reach = unit_px(sc->inline_start_reach);
-  /* An offset is held to the range the scrolling area leaves (Overflow 3, 2.2): from the initial position toward the end
-     edges, and where the initial position is past the start (content alignment, a reversed flex container), that much
-     below it as well. */
-  inline_max = out->inline_area > out->inline_port ? out->inline_area - out->inline_port : 0;
-  block_max = out->block_area > out->block_port ? out->block_area - out->block_port : 0;
-  inline_offset = hold(unit_px(state.inline_offset), -inline_reach, inline_max - inline_reach);
-  block_offset = hold(unit_px(state.block_offset), -reach, block_max - reach);
-  out->inline_max = inline_max;
-  out->block_max = block_max;
+  out->inline_reach = unit_px(sc->inline_start_reach);
+  out->block_reach = unit_px(sc->block_start_reach);
+  inline_offset = unit_px(state.inline_offset);
+  block_offset = unit_px(state.block_offset);
   out->inline_offset = inline_offset;
   out->block_offset = block_offset;
-  out->block_min = -reach;
-  out->inline_min = -inline_reach;
+  out->inline_min = unit_px(range.inline_min);
+  out->inline_max = unit_px(range.inline_max);
+  out->block_min = unit_px(range.block_min);
+  out->block_max = unit_px(range.block_max);
   /* The physical directions the logical ends are in. */
   is = gmark_css_flow_inline_side(flow, true);
   bs = gmark_css_flow_block_side(flow, true);
@@ -170,11 +165,11 @@ bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * en
   area[0] = reversed_x ? port[0] + port[2] - aw : port[0];
   area[1] = reversed_y ? port[1] + port[3] - ah : port[1];
   /* What reaches past the start side: the left in one axis, the top in the other; reversed, the far side. */
-  reach = -(g.horizontal ? g.inline_min : g.block_min);
+  reach = g.horizontal ? g.inline_reach : g.block_reach;
   if (reach > 0) {
     area[0] += reversed_x ? reach : -reach;
   }
-  reach = -(g.horizontal ? g.block_min : g.inline_min);
+  reach = g.horizontal ? g.block_reach : g.inline_reach;
   if (reach > 0) {
     area[1] += reversed_y ? reach : -reach;
   }
