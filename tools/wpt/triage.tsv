@@ -87,6 +87,7 @@ css/css-gaps/grid/grid-gap-decorations-024.html	no-history	yellow for a visited 
 css/css-gaps/grid/grid-gap-decorations-025.html	no-history	the visited list is not used, and the text color is
 css/css-gaps/grid/grid-gap-decorations-027.html	no-history	currentcolor for a visited link; with :link in its place the pages are identical
 css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html	no-history	blue for a visited link
+css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-008.html	browsers-split	its reference wants a rule in the gap of a divided flex line as long as the items, as Chromium draws it there; CSS Gaps 1 runs a gap to the edges of its flex line, as Chromium does itself where the container is not divided and layout does in both, and Firefox draws no gap rules
 css/css-grid/alignment/grid-baseline-justify-001.html	wpt-wrong	expects an absolutely positioned item with `justify-self: baseline` to stretch between its insets; css-position-3 stretches only `stretch` and `normal`, and both pinned browsers give it its fit-content width too
 css/css-borders/border-shape/border-shape-outline-with-border-ellipse.html	stroke-limit	an outline 120px wide around ellipses 30 and 4px wide is a stroke past the work limit; with the limit raised it is drawn in half a minute, as the curve at that distance, which the reference's grown radii are not (9704 pixels)
 css/css-borders/border-shape/border-shape-outline-with-border-double-ellipse.html	stroke-limit	the same with a double outline of 30px at 15px (5162 pixels with the limit raised)
