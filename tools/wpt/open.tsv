@@ -1740,4 +1740,3 @@ css/selectors/first-line-bidi-002.html	fail	the background of ::first-line
 css/selectors/historical-xmlid.xht	fail	harness: XHTML without a doctype is read in quirks mode
 css/selectors/is-where-visited.html	fail	unsorted
 css/selectors/of-type-selectors.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
-mathml/relations/css-styling/table-width-3.html	fail	unsorted
