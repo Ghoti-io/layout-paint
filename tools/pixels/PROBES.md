@@ -854,6 +854,10 @@ background of the `foreignObject` element itself: Chromium paints it over the re
 box it is drawn in, each axis on its own (`svg-image-img-no-viewbox-stretched`), and slice an SVG border image at its natural
 size.
 
+**`requiredExtensions`** (`foreign-object-required-extensions`): both browsers know the namespaces of XHTML and of MathML, alone or together,
+with any white space about them, and no other: not that of SVG, not one of the two in another case. MathML Core asks for its own ("HTML and
+SVG"); no text names XHTML's.
+
 ## 29. A selection over a replaced element
 
 `highlight-replaced-selection` (an image with a padding and a border, `::selection { background: #f00 }`): Chromium lays the

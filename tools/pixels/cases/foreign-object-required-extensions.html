@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-required-extensions</title>
+<meta name="spec" content="mathml-core §html-and-svg">
+<meta name="assert" content="A foreignObject whose requiredExtensions names only the namespaces of MathML and XHTML is drawn, and a switch chooses it; one that names anything else, or nothing, is not.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 0; top: 0; }
+.ok { width: 30px; height: 30px; background: #080; } .no { width: 30px; height: 30px; background: #c00; }
+</style>
+<svg width="200" height="130"><foreignObject x="10" y="10" width="30" height="30" requiredExtensions="http://www.w3.org/1998/Math/MathML"><div xmlns="http://www.w3.org/1999/xhtml" class="ok"></div></foreignObject><foreignObject x="50" y="10" width="30" height="30" requiredExtensions="http://www.w3.org/1999/xhtml"><div xmlns="http://www.w3.org/1999/xhtml" class="ok"></div></foreignObject><foreignObject x="90" y="10" width="30" height="30" requiredExtensions="http://www.w3.org/1998/Math/MathML http://www.w3.org/1999/xhtml"><div xmlns="http://www.w3.org/1999/xhtml" class="ok"></div></foreignObject><foreignObject x="130" y="10" width="30" height="30" requiredExtensions="
+http://www.w3.org/1999/xhtml	http://www.w3.org/1998/Math/MathML "><div xmlns="http://www.w3.org/1999/xhtml" class="ok"></div></foreignObject><foreignObject x="10" y="50" width="30" height="30" requiredExtensions=""><div xmlns="http://www.w3.org/1999/xhtml" class="no"></div></foreignObject><foreignObject x="50" y="50" width="30" height="30" requiredExtensions="urn:x"><div xmlns="http://www.w3.org/1999/xhtml" class="no"></div></foreignObject><foreignObject x="90" y="50" width="30" height="30" requiredExtensions="http://www.w3.org/1998/Math/MathML urn:x"><div xmlns="http://www.w3.org/1999/xhtml" class="no"></div></foreignObject><foreignObject x="130" y="50" width="30" height="30" requiredExtensions="HTTP://WWW.W3.ORG/1998/MATH/MATHML"><div xmlns="http://www.w3.org/1999/xhtml" class="no"></div></foreignObject><switch><foreignObject x="10" y="90" width="30" height="30" requiredExtensions="http://www.w3.org/1998/Math/MathML"><div xmlns="http://www.w3.org/1999/xhtml" class="ok"></div></foreignObject><rect x="10" y="90" width="30" height="30" fill="#00c"/></switch><switch><foreignObject x="50" y="90" width="30" height="30" requiredExtensions="urn:x"><div xmlns="http://www.w3.org/1999/xhtml" class="no"></div></foreignObject><rect x="50" y="90" width="30" height="30" fill="#00c"/></switch></svg>

@@ -159,9 +159,6 @@ mathml/presentation-markup/scripts/stretchy-munderover-2g.html	wpt-wrong	as stre
 mathml/relations/css-styling/first-line-first-letter-pseudo-elements-002.html	wpt-wrong	it wants ::first-line on an HTML element of `display: inline math`, which MathML Core computes to `inline`, and an inline box has no first line; layout does as Chromium
 mathml/relations/css-styling/first-line-first-letter-pseudo-elements-004.html	wpt-wrong	it wants ::first-line on a span in an `mtext`, which MathML Core lays out as a block box, so that the span is an inline box; layout does as Firefox
 mathml/relations/css-styling/padding-border-margin/padding-border-margin-002.html	font-scale	one row of 300 pixels at 4 levels: the scale of 300px over 1000 units is rounded to 1/65536, which makes the sign of 5000 units 1/64 px taller than 1500px
-mathml/relations/html5-tree/integration-point-1.html	owed	an inline SVG with a `foreignObject` that has `requiredExtensions`; no MathML element is in the page
-mathml/relations/html5-tree/link-color-001.html	needs-markup	the `href` of a MathML `a` is not matched as a link, so the text has no link color
-mathml/relations/html5-tree/required-extensions-2.html	owed	as integration-point-1, in an SVG `switch`
 mathml/relations/text-and-math/mi-automatic-italic-with-default-font.html	default-font	both letters are drawn as missing glyphs
 css/CSS2/floats/float-nowrap-7.html	browsers-split	wants a float in text that may not wrap below the line, as Firefox does; what is before its anchor leaves room, and CSS 2 9.5.1, rule 8 places it as high as possible, as Chromium does
 css/CSS2/floats/float-nowrap-8.html	browsers-split	wants a float in text that may not wrap below the line, as Firefox does; what is before its anchor leaves room, and CSS 2 9.5.1, rule 8 places it as high as possible, as Chromium does

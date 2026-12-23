@@ -340,7 +340,12 @@ static GVEC_Resource_Status resolve_resource(void * user, const GVEC_Resource_Re
 
 void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower,
     bool styled) {
+  /* What a foreignObject's content may be beyond SVG: MathML Core, "HTML and SVG", asks a user agent to claim the namespace of MathML, and both
+     pinned browsers claim that of XHTML too and no other. */
+  static const char * const extensions[] = {"http://www.w3.org/1999/xhtml", "http://www.w3.org/1998/Math/MathML"};
   const GLAYPAINT_Content * content = s->painter->content;
+  load->extensions = extensions;
+  load->extension_count = sizeof extensions / sizeof extensions[0];
   memset(host, 0, sizeof *host);
   host->surface = *s;
   lower->store = s->store;
