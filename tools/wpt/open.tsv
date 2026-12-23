@@ -393,6 +393,32 @@ css/css-borders/corner-shape/corner-shape-svg-border.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-video-border.html	fail	unsorted
 css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-001.html	fail	unsorted
 css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-002.html	fail	unsorted
+css/css-break/flexbox/multi-line-row-flex-fragmentation-042.tentative.html	fail	a flex container that columns divide
+css/css-break/flexbox/multi-line-row-flex-fragmentation-046.html	fail	a flex container that columns divide
+css/css-break/flexbox/multi-line-row-flex-fragmentation-066.html	fail	a flex container that columns divide
+css/css-break/flexbox/multi-line-row-flex-fragmentation-067.html	fail	a flex container that columns divide
+css/css-break/flexbox/multi-line-row-flex-fragmentation-083d.html	fail	a flex container that columns divide
+css/css-break/flexbox/single-line-column-flex-fragmentation-002.html	fail	a flex container that columns divide
+css/css-break/flexbox/single-line-row-flex-fragmentation-021.html	fail	a flex container that columns divide
+css/css-break/flexbox/single-line-row-flex-fragmentation-026.html	fail	a flex container that columns divide
+css/css-break/ruby-000.html	fail	ruby over a box at the top of its line
+css/css-break/ruby-002.html	fail	ruby over a box at the top of its line
+css/css-break/ruby-003.html	fail	ruby over a box at the top of its line
+css/css-break/table/break-avoidance-007.html	fail	a table that columns divide
+css/css-break/table/caption-margin-005.html	fail	a table that columns divide
+css/css-break/table/inside-flex-001.html	fail	a table that columns divide
+css/css-break/table/monolithic-overflow-003.tentative.html	fail	a table that columns divide
+css/css-break/table/monolithic-overflow-004.tentative.html	fail	a table that columns divide
+css/css-break/table/monolithic-overflow-006.html	fail	a table that columns divide
+css/css-break/table/oof-in-cell-with-alignment-004.html	fail	a table that columns divide
+css/css-break/table/repeated-section/text-in-nested-multicol.html	fail	a table that columns divide
+css/css-break/table/table-cell-expansion-001.html	fail	a table that columns divide
+css/css-break/table/table-cell-expansion-002.html	fail	a table that columns divide
+css/css-break/table/table-cell-expansion-003.html	fail	a table that columns divide
+css/css-break/table/table-cell-expansion-004.html	fail	a table that columns divide
+css/css-break/table/table-cell-expansion-007.html	fail	a table that columns divide
+css/css-break/table/table-cell-expansion-009.html	fail	a table that columns divide
+css/css-break/table/table-collapsed-borders-paint-at-boundary.tentative.html	fail	a table that columns divide
 css/css-break/webkit-box-decoration-break-clone-inline-001.html	fail	unsorted
 css/css-cascade/all-prop-initial-visited.html	fail	unsorted
 css/css-cascade/import-conditional-001.html	fail	@import or @supports
@@ -721,6 +747,8 @@ css/css-fonts/system-ui.html	fail	unsorted
 css/css-fonts/test-synthetic-italic-2.html	fail	unsorted
 css/css-fonts/test-synthetic-italic-3.html	fail	unsorted
 css/css-fonts/variations/font-slant-2a.html	fail	unsorted (its web font loads): both browsers pass it
+css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-012.html	fail	gap rules of a flex container that columns divide
+css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-014.html	fail	gap rules of a flex container that columns divide
 css/css-grid/abspos/grid-abspos-staticpos-align-self-safe-001.html	fail	unsorted
 css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	fail	text at a fraction of a pixel
 css/css-grid/grid-definition/grid-template-columns-fit-content-001.html	fail	unsorted
@@ -908,6 +936,16 @@ css/css-inline/text-box-trim/text-box-trim-first-line-pseudo-003.html	fail	text-
 css/css-inline/text-box-trim/text-box-trim-float-clear-br-002.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-inline/text-box-trim/text-box-trim-float-clear-br-003.html	fail	unsorted (its web font loads): both browsers pass it
 css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-003.html	fail	text-box-trim
+css/css-inline/text-box-trim/text-box-trim-multicol-001.html	fail	text-box-trim of a multi-column container
+css/css-inline/text-box-trim/text-box-trim-multicol-004.html	fail	text-box-trim of a multi-column container
+css/css-inline/text-box-trim/text-box-trim-multicol-005.html	fail	text-box-trim of a multi-column container
+css/css-inline/text-box-trim/text-box-trim-multicol-006.html	fail	text-box-trim of a multi-column container
+css/css-inline/text-box-trim/text-box-trim-multicol-007.html	fail	text-box-trim of a multi-column container
+css/css-inline/text-box-trim/text-box-trim-multicol-008.html	fail	text-box-trim of a multi-column container
+css/css-inline/text-box-trim/text-box-trim-multicol-009.html	fail	text-box-trim of a multi-column container
+css/css-inline/text-box-trim/text-box-trim-multicol-010.html	fail	text-box-trim of a multi-column container
+css/css-inline/text-box-trim/text-box-trim-multicol-011.html	fail	text-box-trim of a multi-column container
+css/css-inline/text-box-trim/text-box-trim-multicol-012.html	fail	text-box-trim of a multi-column container
 css/css-inline/text-box-trim/text-box-trim-on-input.html	fail	harness: form controls
 css/css-lists/counter-order-display-contents.html	fail	unsorted
 css/css-lists/counter-reset-increment-overflow-underflow.html	fail	unsorted
@@ -944,6 +982,7 @@ css/css-masking/mask-image/mask-image-6.html	fail	unsorted
 css/css-masking/mask-image/mask-image-cross-site-iframe-offset.sub.html	fail	harness: a page or an image in a frame or object
 css/css-masking/mask-image/mask-image-inline-sliced-1.html	fail	unsorted
 css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
+css/css-multicol/baseline-000.html	fail	text at a fraction of a pixel
 css/css-overflow/display-flex-svg-overflow-default.html	fail	svg in the page
 css/css-overflow/line-clamp/block-ellipsis-002.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-003.html	fail	line-clamp
@@ -993,6 +1032,10 @@ css/css-overflow/overflow-img-scroll-non-replaced.html	fail	unsorted
 css/css-overflow/overflow-img-svg.html	fail	svg in the page
 css/css-overflow/overflow-img.html	fail	unsorted
 css/css-overflow/paint-containment-svg.html	fail	svg in the page
+css/css-overflow/scroll-markers/column-scroll-marker-001.html	fail	scroll markers
+css/css-overflow/scroll-markers/column-scroll-marker-004.html	fail	scroll markers
+css/css-overflow/scroll-markers/column-scroll-marker-006.html	fail	scroll markers
+css/css-overflow/scroll-markers/column-scroll-marker-008.html	fail	scroll markers
 css/css-overflow/scroll-markers/root-scroll-marker.html	fail	scroll markers
 css/css-overflow/scroll-markers/scroll-buttons-001.html	fail	scroll markers
 css/css-overflow/scroll-markers/scroll-buttons-003.html	fail	scroll markers
