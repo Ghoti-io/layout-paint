@@ -83,7 +83,7 @@ viewport-scrollbars-not-drawn	scrollbar-root-both-track	src/lower.c	return c->pa
 viewport-start-gutter-ignored	scrollbar-root-gutter-both-edges	src/lower.c	glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]));	0, 0);
 scrollbar-button-inside-the-track	scrollbar-buttons-both	src/scrollbar.c	avail = (b->hi - b->lo) - 2 * b->button - 2 * inset	avail = (b->hi - b->lo) - 2 * inset
 scrollbar-button-arrow-missing	scrollbar-buttons-block	src/scrollbar.c	    triangle(out, count, x, y, rgba);	    if (end == 0) triangle(out, count, x, y, rgba);
-group-blend-against-the-page	group-isolation-z-index	src/group.c	bool group = (flags[i] & F_OWN) || (!root && (flags[i] & F_CHILD));	bool group = (flags[i] & F_OWN) || ((!root && (flags[i] & F_CHILD)) && 0);
+group-blend-against-the-page	group-isolation-z-index	src/group.c	((!root || painter->embedded) && (flags[i] & F_CHILD));	((!root || painter->embedded) && (flags[i] & F_CHILD) && 0);
 group-not-isolated	group-blend-backdrop-group	src/group.c	g.isolation = GSHSCENE_ISOLATION_ISOLATED;	g.isolation = GSHSCENE_ISOLATION_NON_ISOLATED;
 group-opacity-applied-twice	group-opacity-twice-not	src/group.c	g.opacity = e->opacity;	g.opacity = e->opacity * e->opacity;
 blend-mode-ignored	group-blend-multiply	src/group.c	out->blend = mode_of(gmark_css_computed_root(style, blend));	out->blend = GSHSCENE_COMPOSITE_SRC_OVER; (void)mode_of;
@@ -225,7 +225,7 @@ border-shape-shadow-from-the-center-line	border-shape-box-shadow	src/bordershape
 border-shape-overflow-to-the-center-line	border-shape-overflow-rect	src/bordershape.c	rules[0], -width / 2, white)	rules[0], 0 * width, white)
 shadow-offset-in-the-page-axes	box-shadow-rotated-parent	src/shadow.c	GLAYPAINT_RoundRect shape = outer_shape(&g->border, sh);	GLAYPAINT_Shadow turned = *sh;\n  turned.dx = s->map.a * sh->dx + s->map.b * sh->dy;\n  turned.dy = s->map.c * sh->dx + s->map.d * sh->dy;\n  GLAYPAINT_RoundRect shape = outer_shape(&g->border, &turned);
 foreign-object-origin-as-the-roots	foreign-object-boxes	src/svgdoc.c	if (clamped[1]) result->y = values[1];	result->x = 0;\n  result->y = 0;\n  if (clamped[1]) result->y = values[1];
-foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (!(grouped || c->cut_mask) || outside(c, it->box) || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {	if (!(grouped || c->cut_mask) || outside(c, it->box)) {
+foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (c->painter->embedded_root && it->box == c->painter->embedded_root) {\n    /* The effects	if (0 && it->box == c->painter->embedded_root) {\n    /* The effects
 inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_specified	clip = false && !(gmark_css_computed_specified
 inline-svg-of-the-numbers-that-are-shown	inline-svg-digits-of-a-number	src/svgdoc.c	  options.numbers = GMARK_CSS_NUMBERS_EXACT;	  options.numbers = GMARK_CSS_NUMBERS_CSSOM;
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
@@ -257,7 +257,7 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 179-cmyk-polarity-inverted	image-cmyk-jpeg	src/image.c	info->cmyk_polarity != GCOL_CMYK_POLARITY_REFLECTION;	info->cmyk_polarity == GCOL_CMYK_POLARITY_REFLECTION;
 180-custom-space-unasked-inside-a-mix	color-custom-space	src/color.c	if (color->kind == GMARK_CSS_COLOR_FUNCTION && color->space == GMARK_CSS_SPACE_CUSTOM) {\n    GMARK_CSS_Color_Value value;	if (color->kind == GMARK_CSS_COLOR_FUNCTION && color->space != GMARK_CSS_SPACE_CUSTOM) {\n    GMARK_CSS_Color_Value value;
 181-backdrop-read-inside-the-overflow-mask	border-shape-overflow-backdrop	src/lower.c	masked = !c->mask_lock && under_masked_overflow	masked = c->mask_lock && under_masked_overflow
-182-effect-svg-not-joined	url-effect-reaching-outside	src/effects.c	if (q == GLAYPAINT_OK && count > 1) {	if (q == GLAYPAINT_OK && count > 99) {
+182-effect-svg-not-joined	url-effect-reaching-outside	src/svgjoin.c	  if (roots.status != GLAYPAINT_OK || roots.count == 1) {	  if (roots.status != GLAYPAINT_OK || roots.count < 99) {
 184-fill-area-moves-with-the-text	fill-image-transformed-text	src/fillstroke.c	  if ((r = t->h.surface(t->h.user, at, &surface)) != GLAYPAINT_OK) {	  (void)at;\n  if ((r = t->h.surface(t->h.user, run->glyphs->node, &surface)) != GLAYPAINT_OK) {
 185-slice-area-is-the-fragment	fill-image-break-slice	src/fillstroke.c	      memcpy(rects.rect, rects.whole, sizeof rects.rect);	      (void)0;
 186-backdrop-outside-the-ancestor-clip	backdrop-filter-overflow-clip	src/lower.c	(r = activate(c, node)) != GLAYPAINT_OK	(r = activate(c, c->clip_parent[node])) != GLAYPAINT_OK
@@ -295,7 +295,7 @@ resources-never-resolved	svg-external-resources	src/svgdoc.c	    lower->resolver
 transform-unsnapped-box	transform-snapped-box	src/lower.c	if (!reaches_the_eye(	if (false && !reaches_the_eye(
 inset-radii-of-reference-box	clip-path-inset-round-zero-box	src/clippath.c	scale_corners(x1 - x0, y1 - y0, c);\n    if (c[0].rx	scale_corners(w, h, c);\n    if (c[0].rx
 svg-mask-geometry-dropped	svg-page-mask-and-translate	src/svgdoc.c	"mask-type", "mask-repeat", "mask-position", "mask-size",	"mask-type",
-svg-translate-dropped	svg-page-mask-and-translate	src/svgdoc.c	"translate", "rotate", "scale"};	"rotate", "scale"};
+svg-translate-dropped	svg-page-mask-and-translate	src/svgdoc.c	"translate", "rotate", "scale", "will-change"	"rotate", "scale", "will-change"
 filter-reads-through-the-clip	filter-source-outside-clip	src/lower.c	if (r == GLAYPAINT_OK && chain.count && !capture	if (r == GLAYPAINT_OK && 0 && chain.count && !capture
 turned-untransformed-child-shown	transform-3d-hidden-and-singular	src/lower.c	return turned_with_its_context(c, it);	return false;
 singular-transform-shown	transform-3d-hidden-and-singular	src/lower.c	return det > -1e-12 && det < 1e-12;	return false && det < 1e-12;
@@ -431,6 +431,15 @@ ended-box-drawn-again	box-fragments-ended	src/lower.c	&place) && place.past) {\n
 overflow-corners-at-every-cut	box-fragments-overflow	src/lower.c	  if (!port && shape.boxed && clip_whole(c, n, &whole)) {	  if (0 && !port && shape.boxed && clip_whole(c, n, &whole)) {
 cell-of-a-part-uncut	box-fragments-table	src/lower.c	cut ? of_cell.whole : box, cut	box, cut
 svg-tiles-between-pixels	background-svg-fraction	src/layer.c	(vector && (between_pixels(rep_x, tw, ox) ||	(0 && vector && (between_pixels(rep_x, tw, ox) ||
+svg-blend-not-seen-by-its-group	inline-svg-blend-in-context	src/svgdoc.c	    if (blends) {\n      return true;	    if (blends) {\n      return false;
+inline-svg-not-joined	inline-svg-reaching-outside	src/svgdoc.c	  v = gvec_doc_load_tree(joined ? gmark_tree_document_element(joined) : node,	  v = gvec_doc_load_tree(joined && 0 ? gmark_tree_document_element(joined) : node,
+inline-svg-own-id-before-the-pages-first	inline-svg-reaching-outside	src/svgjoin.c	      (leading && first ? gmark_tree_insert_before	      (leading && first && 0 ? gmark_tree_insert_before
+inline-svg-mask-without-its-ancestors	inline-svg-reaching-outside	src/svgdoc.c	    inherits = outer || copy->inherits;	    inherits = outer;
+inline-svg-animation-never-begins	inline-svg-animation-at-its-begin	src/svgdoc.c	  lower->flags |= GVEC_LOWER_ANIMATED;	  lower->flags |= 0;
+fill-of-an-svg-taken-for-a-texts	inline-svg-paint-on-the-outermost	src/lower.c	if (it->box && !holds_document(c, it->box) && (r = sweep(	if (it->box && (r = sweep(
+background-of-an-inline-svg-painted-twice	inline-svg-paint-on-the-outermost	src/svgdoc.c	"background-color:transparent!important;background-image:none!important;"	""
+svg-reference-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/svgjoin.c	|| glaypaint__svg_off(roots->painter, target)) {	|| (0 && glaypaint__svg_off(roots->painter, target))) {
+effect-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/effects.c	  if (page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {	  if (0 && page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {
 moved-image-past-its-edge	background-svg-lone-translate	src/image.c	const double lo = begins && first < *a ? *a : first, hi = ends && last > b ? b : last;	const double lo = begins ? *a : first, hi = ends ? b : last;
 one-image-covered-twice-at-corners	background-svg-lone-translate-round	src/layer.c	(vector && xs[0].a <= c0x	(0 && vector && xs[0].a <= c0x
 scrolled-background-past-the-scrollport	background-local-translate	src/layer.c	port_moved = glaypaint__whole_port(s->map, g->scrollport, port);	port_moved = false; (void)port;

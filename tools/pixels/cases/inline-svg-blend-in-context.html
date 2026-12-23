@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-blend-in-context</title>
+<meta name="spec" content="compositing-1 §isolation">
+<meta name="assert" content="A shape of an inline svg blends with what is behind the svg in its stacking context and with nothing outside it, and not where an ancestor in the svg is isolated, has an opacity or says it will.">
+<meta name="pixel-viewport" content="280 60">
+<style>
+html, body { margin: 0; background: #fff; }
+#under { position: absolute; left: 0; top: 0; width: 220px; height: 30px; background: #ff0; }
+svg { position: absolute; top: 10px; width: 40px; height: 40px; }
+rect { mix-blend-mode: multiply; fill: #0ff; }
+</style>
+<div id="under"></div>
+<div style="position: absolute; z-index: 0; left: 210px; top: 0; width: 60px; height: 40px"><div style="margin-left: 15px; width: 25px; height: 40px; background: #f0f"></div><svg style="left: 0px"><rect width="40" height="40"/></svg></div>
+<svg style="left: 10px"><rect width="40" height="40"/></svg>
+<svg style="left: 60px"><g style="isolation: isolate"><rect width="40" height="40"/></g></svg>
+<svg style="left: 110px"><g style="will-change: opacity"><rect width="40" height="40"/></g></svg>
+<svg style="left: 160px"><g style="will-change: top"><rect width="40" height="40"/></g></svg>

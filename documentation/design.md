@@ -711,7 +711,9 @@ is the picture it would be without one. Every group is isolated, which is what e
 (`compositing-1` "isolatedgroups"), and what the browsers draw for each context layout makes: a positioned box with a `z-index`, a
 flex or grid item with one, a transform, `opacity` below one, `will-change` of any of those, `isolation`. A plain parent, a
 `position: relative` one without a `z-index` and an `overflow: hidden` one make no context, and a blending child blends with the
-nearest group above them (`PROBES.md` 13).
+nearest group above them (`PROBES.md` 13). An inline `svg` with a shape in it that blends counts as a blending child, because its
+drawing blends with what is behind the `svg`. The content of a `foreignObject` is a stacking context whole (SVG 2, 3.4), so there the
+outermost context is a group for its children too, though the effects of the `foreignObject` are the drawing's that holds it.
 
 **The root context.** The root element's own context is a group for its own effects only. A blending child of the root blends with
 the page, not with a group that holds the root's content, so that the root's background, which is the canvas (CSS Backgrounds 3,
@@ -829,7 +831,7 @@ asked of `GLAYPAINT_Content::resource`, which gives the bytes; without the callb
 asks for nothing.
 
 An effect's SVG that references elements of another `svg` of the page is lowered as a copy holding those elements, styled as
-their originals are.
+their originals are (section 21, "What an `svg` names elsewhere in the page").
 
 **The step limit.** A filter list is at most 8 steps (a run of functions is one step, each `url()` one more); a longer list is
 `GLAYPAINT_ERR_LIMIT` (section 10).
@@ -1027,7 +1029,7 @@ text has it for an omitted first word. `arcs` follows the curvature of the two s
 both are straight. A dashed stroke has a corner only where a dash passes through the vertex.
 
 **Refused, slice 5.12.1:** the `fill` and `stroke` shorthands (markup computes them as the SVG properties and does not expand them
-into the longhands).
+into the longhands), but on an inline `svg`, whose content they are the paint of (section 21).
 
 ## 21. SVG content, foreignObject and embedded documents
 
@@ -1039,6 +1041,12 @@ page's cascade reaches inside it: the painter gives vector, for each element, th
 `!important` author declarations (vector's `host_style`), the inherited ones also for the outermost element so that they come
 from the page's ancestors. The element's own opacity, transform, filter, clip and mask are the box's and are taken off the
 outermost element, so that each applies once.
+
+**What an `svg` names elsewhere in the page.** An id is of the whole page, and the lowering reads one tree. So an `svg` with an `href` or a `url()`
+(of an attribute, or of the page's sheets) of an element outside it is lowered as a copy, with copies of those elements, and of those they
+name, in a `defs` before or after its own content as they come in the page: of two elements with one id the first is meant. A copy is styled as its
+original is. One that a `use` names inherits from the `use`; a paint server, clip, mask, filter or marker inherits from its original's
+ancestors. More than 255 such elements are `GLAYPAINT_ERR_LIMIT`.
 
 **`foreignObject`.** Vector calls back with the element and its rectangle. The content table's `foreign` gives the options of a
 layout context whose styled tree is rooted at that element; the rectangle is the containing block
@@ -1076,8 +1084,8 @@ that names nothing rendered, and an element asked for inside its own painting, d
 and compares the two, with the test's own `fuzzy` allowance. It compares the painter with itself over two ways of writing one
 picture: a pass is not a comparison with a browser.
 
-`DIRS` has two sets, and each has its own score: *painting, boxes and pages*, which was there first, and *text, values and style*, the
-other directories of `css/` that layout and the painter have to do with. `LEFT-OUT.tsv` names every directory of `css/`, `mathml/` and
+`DIRS` has three sets, and each has its own score: *painting, boxes and pages*, which was there first, *text, values and style*, the
+other directories of `css/` that layout and the painter have to do with, and *SVG*, the directories of `svg/`, whose pages are mostly drawn by the vector library. `LEFT-OUT.tsv` names every directory of `css/`, `mathml/` and
 `svg/` whose pages are not scored, and why: a run fails for a directory with pages that is in neither file,
 and prints how many reftests the list says are still to be added.
 

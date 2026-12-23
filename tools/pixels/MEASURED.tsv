@@ -739,7 +739,9 @@ inline-block-within-list-item	0	0	120000	0
 inline-block-within-round	59	312	62400	3
 inline-block-within-shadow	221	9	62400	9
 inline-box-goes-on	0	0	64000	0
+inline-svg-animation-at-its-begin	0	0	15600	0
 inline-svg-basic	0	0	40000	0
+inline-svg-blend-in-context	255	2350	16800	0
 inline-svg-clip	0	0	40000	0
 inline-svg-css-size	0	0	40000	0
 inline-svg-current-color	0	0	40000	0
@@ -747,6 +749,9 @@ inline-svg-digits-of-a-number	0	0	40000	0
 inline-svg-effects-once	0	0	40000	0
 inline-svg-overflow-visible	0	0	40000	0
 inline-svg-page-style	0	0	40000	0
+inline-svg-paint-on-the-outermost	0	0	12000	0
+inline-svg-path-on-several-lines	0	0	6600	0
+inline-svg-reaching-outside	1	730	43200	0
 inline-svg-use	0	0	40000	0
 leader-fill-ref	0	0	13800	0
 line-clamp-ellipsis	0	0	36000	0
@@ -1016,6 +1021,7 @@ svg-image-img-ratio-only	0	0	40000	0
 svg-image-img-viewbox-meet	0	0	40000	0
 svg-image-img-width-only	0	0	40000	0
 svg-page-mask-and-translate-ref	0	0	22000	0
+svg-reference-not-displayed	0	0	24600	0
 table-collapsed-dpr-1-5	192	3905	311040	-
 table-collapsed-dpr-2	255	11874	640000	-
 table-collapsed-joins	170	1822	160000	143

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-paint-on-the-outermost</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="The fill and the stroke of the outermost svg, from a sheet, a style and an attribute, are inherited by its shapes; its background is its box's, painted once.">
+<meta name="pixel-viewport" content="200 60">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; top: 10px; width: 40px; height: 40px; }
+.s { fill: #080; }
+</style>
+<svg class="s" style="left: 10px"><rect width="40" height="40"/></svg>
+<svg style="left: 60px; fill: none; stroke: #00c; stroke-width: 8px"><rect x="8" y="8" width="24" height="24"/></svg>
+<svg style="left: 110px" fill="#c0c" stroke="#0cc" stroke-width="8"><rect x="8" y="8" width="24" height="24"/></svg>
+<svg style="left: 160px; width: 30px; background: rgba(0, 0, 204, 0.4)"></svg>

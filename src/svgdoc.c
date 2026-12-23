@@ -79,7 +79,7 @@ static const char * const svg_properties[] = {
     "flood-color", "flood-opacity", "lighting-color", "stop-color", "stop-opacity", "vector-effect", "dominant-baseline",
     "alignment-baseline", "baseline-shift", "text-decoration-line", "unicode-bidi", "overflow-x", "overflow-y", "mix-blend-mode",
     "isolation", "x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "mask-type", "mask-repeat", "mask-position", "mask-size",
-    "mask-clip", "mask-origin", "mask-composite", "translate", "rotate", "scale"};
+    "mask-clip", "mask-origin", "mask-composite", "translate", "rotate", "scale", "will-change", "link-parameters"};
 
 static bool text_add(GLAYPAINT_SvgHost * h, const char * bytes, size_t length) {
   const GLAYPAINT_Allocator * a = &h->surface.painter->allocator;
@@ -111,6 +111,23 @@ static bool is_svg(const GMARK_Tree_Node * n, const char * local) {
   return ns && strcmp(ns, SVG_NAMESPACE) == 0 && strcmp(gmark_tree_element_local_name(n), local) == 0;
 }
 
+/** What the page's element is that `element` is a copy of, or NULL for one that is no copy. */
+static const GLAYPAINT_SvgCopy * copy_of(const GLAYPAINT_SvgHost * h, const GMARK_Tree_Node * element) {
+  for (size_t lo = 0, hi = h->copy_count; lo < hi;) {
+    const size_t mid = lo + (hi - lo) / 2;
+    if (h->copies[mid].copy == element) {
+      return &h->copies[mid];
+    }
+    if ((uintptr_t)h->copies[mid].copy < (uintptr_t)element) {
+      lo = mid + 1;
+    }
+    else {
+      hi = mid;
+    }
+  }
+  return NULL;
+}
+
 /**
  * The declarations of the page's cascade for `element` (GVEC_Load_Options::host_style): every property a declaration won, and for
  * the outermost `svg` the inherited ones too, at their computed values. The outermost element's effects are the box's, so they are
@@ -125,23 +142,16 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
   GMARK_CSS_Serialize_Options options = gmark_css_serialize_options_default();
   GLAY_Error error;
   uint64_t version;
-  bool outer = !is_svg(element, "svg") ? false : true;
+  const GLAYPAINT_SvgCopy * copy;
+  bool outer = is_svg(element, "svg"), inherits;
   for (const GMARK_Tree_Node * p = gmark_tree_node_parent(element); outer && p; p = gmark_tree_node_parent(p)) {
     outer = !is_svg(p, "svg");
   }
+  inherits = outer;
   /* The page's cascade is of the page's elements: a copy is asked about as its original. */
-  for (size_t lo = 0, hi = h->copy_count; lo < hi;) {
-    const size_t mid = lo + (hi - lo) / 2;
-    if (h->copies[mid].copy == element) {
-      element = h->copies[mid].original;
-      break;
-    }
-    if ((uintptr_t)h->copies[mid].copy < (uintptr_t)element) {
-      lo = mid + 1;
-    }
-    else {
-      hi = mid;
-    }
+  if ((copy = copy_of(h, element)) != NULL) {
+    element = copy->original;
+    inherits = outer || copy->inherits;
   }
   h->text_length = 0;
   options.numbers = GMARK_CSS_NUMBERS_EXACT; /* the drawing reads the declarations again: a number keeps every digit */
@@ -153,11 +163,14 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
     const char * name = svg_properties[i];
     GMARK_CSS_Property_Id id = gmark_css_registry_find_property(painter->registry, name, strlen(name));
     size_t mark = h->text_length;
-    if (!id || (!(outer && i < INHERITED) && !gmark_css_computed_specified(style, id, NULL))) {
+    GMARK_CSS_Cascade_Entry won;
+    const bool specified = id && gmark_css_computed_specified(style, id, &won);
+    if (!id || (!(inherits && i < INHERITED) && !specified)) {
       continue;
     }
     if (!text_add(h, name, strlen(name)) || !text_add(h, ":", 1) ||
-        gmark_css_computed_serialize(style, id, &options, &sink) != GMARK_CSS_OK || !text_add(h, "!important;", 11)) {
+        gmark_css_computed_serialize(style, id, &options, &sink) != GMARK_CSS_OK ||
+        !(specified && won.important ? text_add(h, "!important;", 11) : text_add(h, ";", 1))) { /* an animation of SVG's is below an important one */
       h->text_length = mark;
     }
   }
@@ -165,7 +178,8 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, siz
   if (outer) {
     static const char neutral[] = "opacity:1!important;transform:none!important;translate:none!important;rotate:none!important;"
                                   "scale:none!important;filter:none!important;clip-path:none!important;mask-image:none!important;"
-                                  "mix-blend-mode:normal!important;display:inline!important;";
+                                  "mix-blend-mode:normal!important;will-change:auto!important;display:inline!important;"
+                                  "background-color:transparent!important;background-image:none!important;";
     char size[128];
     char w[NUMBER_TEXT], tall[NUMBER_TEXT];
     int n = snprintf(size, sizeof size, "width:%spx!important;height:%spx!important;", glaypaint__format_number(w, h->viewport_width, 17),
@@ -247,6 +261,7 @@ static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, G
   GMARK_CSS_Computed_Style * style = NULL;
   uint64_t version;
   double zoom = 1;
+  const GLAYPAINT_SvgCopy * copy;
   bool found = false, clamped[4] = {false, false, false, false};
   GLAY_Unit x, y;
   double values[4];
@@ -255,7 +270,8 @@ static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, G
     goto done;
   }
   memset(&options, 0, sizeof options);
-  if ((r = content->foreign(content->user, q->markup, &options, &found)) != GLAYPAINT_OK) {
+  copy = copy_of(h, q->markup);
+  if ((r = content->foreign(content->user, copy ? copy->original : q->markup, &options, &found)) != GLAYPAINT_OK) {
     goto done;
   }
   if (!found || !options.tree) {
@@ -363,6 +379,8 @@ void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * 
   lower->fonts = content && content->size >= offsetof(GLAYPAINT_Content, svg_fonts) + sizeof content->svg_fonts ? content->svg_fonts : NULL;
   lower->foreign = foreign_object;
   lower->foreign_user = host;
+  /* A document's time runs from when it is loaded: the picture is the one at its begin, where an animation that begins at 0 has. */
+  lower->flags |= GVEC_LOWER_ANIMATED;
   if (content && content->size >= offsetof(GLAYPAINT_Content, resource) + sizeof content->resource && content->resource) {
     lower->resolver = resolve_resource;
     lower->resolver_user = host;
@@ -533,6 +551,39 @@ bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element) 
   return (node && is_svg(node, "svg")) || (HAS(s->painter->content, frame) && is_iframe(s, element));
 }
 
+bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element) {
+  const GLAYPAINT_Content * content = painter->content;
+  const GLAY_StyledTree * tree = painter->tree;
+  const GMARK_CSS_Property_Id blend = gmark_css_registry_find_property(painter->registry, "mix-blend-mode", strlen("mix-blend-mode"));
+  const GMARK_Tree_Node * root;
+  if (!blend || !tree || !tree->style || !HAS(content, element_node)) {
+    return false;
+  }
+  root = content->element_node(content->user, element);
+  if (!root || !is_svg(root, "svg")) {
+    return false;
+  }
+  for (const GMARK_Tree_Node * n = gmark_tree_node_next_in_order(root, root, false); n; n = gmark_tree_node_next_in_order(root, n, false)) {
+    GMARK_CSS_Computed_Style * style = NULL;
+    GLAY_Error error;
+    uint64_t version;
+    bool blends;
+    if (gmark_tree_node_kind(n) != GMARK_TREE_KIND_ELEMENT) {
+      continue;
+    }
+    memset(&error, 0, sizeof error);
+    if (tree->style(tree->user, (GLAY_Node)n, GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
+      continue;
+    }
+    blends = gmark_css_computed_root(style, blend) && !glaypaint__is_keyword(gmark_css_computed_root(style, blend), "normal");
+    gmark_css_computed_free(style);
+    if (blends) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Instance `picture` under `map` into the surface, inside `box`'s rounded edge when `clip`. */
 static GLAYPAINT_Result place(const GLAYPAINT_Surface * s, const GSHSCENE_Resource * picture, GLAYPAINT_Aff map,
     const GLAYPAINT_RoundRect * box, bool clip) {
@@ -583,6 +634,7 @@ GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYP
   GVEC_Diagnostics diagnostics;
   GLAYPAINT_SvgHost host;
   GVEC_Doc * doc = NULL;
+  GMARK_Tree_Document * joined = NULL;
   const GSHSCENE_Resource * picture = NULL;
   GLAYPAINT_Result r;
   GVEC_Result v;
@@ -599,7 +651,12 @@ GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYP
   host.viewport_width = load.viewport_width;
   host.viewport_height = load.viewport_height;
   gvec_diagnostics_init(&diagnostics, NULL);
-  v = gvec_doc_load_tree(node, &load, &diagnostics, &doc);
+  if ((r = glaypaint__svg_join(s->painter, &host, node, &joined)) != GLAYPAINT_OK) {
+    gvec_diagnostics_destroy(&diagnostics);
+    glaypaint__svg_host_clear(&host);
+    return r;
+  }
+  v = gvec_doc_load_tree(joined ? gmark_tree_document_element(joined) : node, &load, &diagnostics, &doc);
   if (v == GVEC_OK) {
     r = lower_document(s, &host, doc, &lower, &diagnostics, &picture);
   }
@@ -621,6 +678,9 @@ GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYP
     gshscene_resource_release(picture);
   }
   gvec_doc_free(doc);
+  if (joined) {
+    gmark_tree_document_free(joined);
+  }
   gvec_diagnostics_destroy(&diagnostics);
   glaypaint__svg_host_clear(&host);
   return r;

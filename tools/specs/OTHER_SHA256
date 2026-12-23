@@ -7,6 +7,8 @@
 0c542923d4daf6f001a9fdc4919b31f1dc9d8b8a20404e40ca0beb4a63097cba	html.source	https://github.com/whatwg/html.git	725b6445ba0f148b9213c97db1d31bcd6dcdfef7	source
 # SVG 2, the chapter of the embedded content: foreignObject, whose content the painter lays out and paints.
 18aa07e1153199befa1de88fec969cb38a2ca176cede2236f3168fb5aa185b4a	svg2-embedded.bs	https://github.com/w3c/svgwg.git	d34127e2c13bd29b46735ec152617db995210cd6	master/embedded.bs
+# SVG 2, the chapter of the paths: the data of an inline `svg`'s path, in an attribute and in a sheet.
+749ded9191aabfed69ae35b9c324cb99bd0dea2e11ffa0b002c0b5a816e7c462	svg2-paths.bs	https://github.com/w3c/svgwg.git	d34127e2c13bd29b46735ec152617db995210cd6	master/paths.bs
 # MathML Core: what a formula draws besides its text, and in which color.
 77e00e17bed41ee4e5fb7a0fa3ff76ae62f5bd0ea4c20fbc9e7ca16f36dce1e4	mathml-core.html	https://github.com/w3c/mathml-core.git	41fc7bb115190397debcdfe00512759cf9c354b2	spec.html
 # CSS Overflow 4, ahead of the other drafts: the room for the block overflow ellipsis was settled anew after their commit

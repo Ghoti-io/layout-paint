@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-reference-not-displayed</title>
+<meta name="spec" content="css-masking-1 §MaskElement">
+<meta name="assert" content="A gradient, a pattern, a marker, a clipPath and a mask that display: none turns off, itself or on the defs or the svg they are in, are not found: a paint is its fallback, a shape and a box are not clipped, a shape is not masked and a box is masked by nothing.">
+<meta name="pixel-viewport" content="410 60">
+<style>
+html, body { margin: 0; background: #fff; }
+svg, div { position: absolute; top: 10px; width: 40px; height: 40px; }
+div { background: #080; }
+.nowhere { width: 0; height: 0; }
+.off { display: none; }
+</style>
+<svg style="left: 10px"><rect width="40" height="40" fill="url(#g1) #080"/></svg>
+<svg style="left: 60px"><rect width="40" height="40" fill="url(#p2) #080"/></svg>
+<svg style="left: 110px"><rect width="40" height="40" fill="url(#g3) #080"/></svg>
+<svg style="left: 160px"><rect width="40" height="40" fill="#080" clip-path="url(#c1)"/></svg>
+<svg style="left: 210px"><rect width="40" height="40" fill="#080" mask="url(#m3)"/></svg>
+<svg style="left: 260px"><path d="M5 5H20V35" fill="none" stroke="#080" stroke-width="4" marker-end="url(#k3)"/></svg>
+<div style="left: 310px; clip-path: url(#c3)"></div>
+<div style="left: 360px; mask: url(#m1)"></div>
+<svg class="nowhere">
+<linearGradient id="g1" class="off"><stop stop-color="#c00"/></linearGradient>
+<clipPath id="c1" class="off"><rect width="20" height="40"/></clipPath>
+<mask id="m1" class="off"><rect width="40" height="40" fill="#fff"/></mask>
+<defs class="off"><pattern id="p2" width="1" height="1"><rect width="40" height="40" fill="#c00"/></pattern></defs></svg>
+<svg class="off"><linearGradient id="g3"><stop stop-color="#c00"/></linearGradient>
+<clipPath id="c3"><rect width="20" height="40"/></clipPath><mask id="m3"><rect width="20" height="40" fill="#fff"/></mask>
+<marker id="k3" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="5" refY="5"><rect width="10" height="10" fill="#c00"/></marker></svg>

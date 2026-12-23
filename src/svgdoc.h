@@ -37,6 +37,7 @@
 /** An element of a tree made for vector, and the page's element it is a copy of. */
 typedef struct GLAYPAINT_SvgCopy {
   const GMARK_Tree_Node * copy, * original;
+  bool inherits; ///< The copy stands apart from the original's ancestors, whose inherited properties are its own (a `clipPath`, not what a `use` names).
 } GLAYPAINT_SvgCopy;
 
 /** What vector's callbacks need: the surface that draws, and the first failure that a callback could only report as vector's. */
@@ -53,6 +54,24 @@ typedef struct GLAYPAINT_SvgHost {
 /** Fill in the fonts, the host style (with `host_style`) and the foreignObject callback; `host` must outlive the document and its sessions. */
 void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower, bool host_style);
 
+/** The id a fragment names, its percent escapes decoded, NUL-terminated in `out`; false when it does not fit in `size` bytes. */
+bool glaypaint__decode_fragment(const char * text, size_t length, char * out, size_t size, size_t * out_length);
+
+/**
+ * Whether a `display: none` of the page turns off a `clipPath`, `mask`, `filter`, gradient, `pattern` or `marker` of it, so that a reference to
+ * `element` finds nothing: the rule is vector's (its design.md, H1), whose own reading does not reach what is above the outermost `svg`.
+ */
+bool glaypaint__svg_off(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * element);
+
+/**
+ * A document of the page's element `svg` with copies of the elements of the page that it references outside itself, by `href` and by the `url()`s of its
+ * attributes and of the page's sheets, and those they reference, each where it comes in the page: before what is in `svg`, or after it. The
+ * lowering reads one tree (SVG 2, "References": an id is of the whole document, whose first element with it is meant). `host->copies` says of
+ * which elements the copies are. `*out` NULL where nothing outside is referenced; ::GLAYPAINT_ERR_LIMIT for more than 255 elements.
+ */
+GLAYPAINT_Result glaypaint__svg_join(const GLAYPAINT_Painter * painter, GLAYPAINT_SvgHost * host, const GMARK_Tree_Node * svg,
+    GMARK_Tree_Document ** out);
+
 /** Free what `host` holds. */
 void glaypaint__svg_host_clear(GLAYPAINT_SvgHost * host);
 
@@ -66,6 +85,9 @@ GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_C
 
 /** Whether the node of a replaced element is an inline `svg`, or an `iframe`: the two kinds this draws from the tree. */
 bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element);
+
+/** Whether `element` is an inline `svg` with an element in it whose `mix-blend-mode` is not `normal`: the stacking context the picture is in is then a group. */
+bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element);
 
 /** Draw an inline `svg` or an `iframe` in the content box `box` (device px, `unit` device px per CSS px), clipped to it where asked. */
 GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element,

@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-reaching-outside</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="What an inline svg names is found in the other svg elements of the page: a symbol (of one that is not displayed too), a gradient a sheet names, a clipPath, a mask that inherits its fill, a marker and a filter; of two elements with one id the first of the page is meant.">
+<meta name="pixel-viewport" content="360 120">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; top: 10px; width: 40px; height: 40px; }
+svg.two { top: 60px; }
+.painted { fill: url(#g); }
+</style>
+<svg style="display: none">
+<symbol id="s" viewBox="0 0 10 10"><rect width="5" height="10" fill="#080"/><use href="#t"/></symbol>
+<rect id="twice" width="40" height="40" fill="#080"/>
+</svg>
+<svg style="left: 10px"><use href="#s" width="40" height="40"/></svg>
+<svg style="left: 60px"><rect class="painted" width="40" height="40"/></svg>
+<svg style="left: 110px"><rect width="40" height="40" fill="#080" clip-path="url(#c)"/></svg>
+<svg style="left: 160px"><rect width="40" height="40" fill="#080" mask="url('#m')"/></svg>
+<svg style="left: 210px"><path d="M5 5H20V35" fill="none" stroke="#080" stroke-width="4" marker-end="url(#k)"/></svg>
+<svg style="left: 260px"><rect width="20" height="40" fill="#080" filter="url(#f)"/></svg>
+<svg style="left: 310px"><use href="#twice"/><defs><rect id="twice" width="40" height="40" fill="#c00"/></defs></svg>
+<svg class="two" style="left: 10px"><use href="#own"/><defs><rect id="own" width="40" height="40" fill="#080"/></defs></svg>
+<svg style="width: 0; height: 0"><g fill="#fff"><mask id="m"><rect width="20" height="40"/></mask></g>
+<rect id="t" x="5" width="5" height="5" fill="#00c"/><rect id="own" width="40" height="40" fill="#c00"/>
+<clipPath id="c"><rect width="20" height="40"/></clipPath>
+<linearGradient id="g"><stop stop-color="#080"/><stop offset="1" stop-color="#00c"/></linearGradient>
+<marker id="k" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="5" refY="5"><rect width="10" height="10" fill="#00c"/></marker>
+<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="40" height="40"><feOffset dx="20"/></filter></svg>

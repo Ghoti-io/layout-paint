@@ -77,9 +77,10 @@ typedef struct GLAYPAINT_GroupPlan {
  * in it blends: Compositing and Blending 1 makes every stacking context an isolated group, and a group that nothing would show
  * as isolated is no group (the scene is told the context anyway, by the order of the list). The outermost context is the root
  * element's: its blending children blend with what the page has painted, as both pinned browsers draw it, so it is a group for its
- * own effects only.
+ * own effects only. An inline `svg` drawn in a context counts as a blending child when an element in it blends. The content of a
+ * `foreignObject` is a stacking context whole (SVG 2, 3.4), so there the outermost context is a group for its children too.
  */
-GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const GLAY_PaintList * list, GLAYPAINT_GroupPlan * out);
+GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const GLAY_Context * context, const GLAY_PaintList * list, GLAYPAINT_GroupPlan * out);
 void glaypaint__group_plan_free(const GLAYPAINT_Painter * painter, GLAYPAINT_GroupPlan * plan);
 
 /** Begin a scene group of `e`'s opacity and operator (isolated, as every stacking context is). */

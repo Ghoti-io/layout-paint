@@ -698,9 +698,9 @@ foreign-object-equals-html	570002a6928251af	aff55be0fd0c218d
 foreign-object-equals-html-reference	f9d0935de0fac2a5	aff55be0fd0c218d
 foreign-object-hidden-svg-style	51efbfd999832d9f	6015eb1cad198cb5
 foreign-object-image	2cac9b5b6f97c738	5c9c37832e415c05
-foreign-object-mask	5667c1404f4a538b	f3a932cb44d398e5
+foreign-object-mask	cebfc903aee1cc6b	f3a932cb44d398e5
 foreign-object-nested	6ce272cb5d3d9390	fa25ba426bea9e05
-foreign-object-opacity	347b5bb92cb63ec0	fbb6fc0f7db03ea5
+foreign-object-opacity	a131fc174967475a	fbb6fc0f7db03ea5
 foreign-object-overflow-visible	63d3e6caa9675278	638df933270d7745
 foreign-object-paragraph	ae3e95d00323ce5f	6e280349c4679425
 foreign-object-percentages	9ded945d8a4d357c	0a1bbe1c5c832fa5
@@ -996,7 +996,9 @@ inline-block-within-rtl	c30ac8f9b6ec61c0	1a907703110a5491
 inline-block-within-rtl-ref	790579405cf5c0a3	1a907703110a5491
 inline-block-within-shadow	e047d4680b9fdd23	7c2822038ac65810
 inline-box-goes-on	0bc0ce6b61a515c2	c713a1747d53fc65
+inline-svg-animation-at-its-begin	12597de5146f8079	9851df388d302b65
 inline-svg-basic	039435f548d7b37a	32a10bc6b968f0e5
+inline-svg-blend-in-context	262b6af36486a8a0	74b39ffde62f3765
 inline-svg-clip	671a2e02fb2e5e4c	35a5fc6239b8b5e5
 inline-svg-css-size	9c9d9ef8a296d629	458deea6f038f525
 inline-svg-current-color	889e56b11c6c81a4	eb2708fc13494b25
@@ -1004,6 +1006,9 @@ inline-svg-digits-of-a-number	4bd13d91ebc18443	3fda700cdd955025
 inline-svg-effects-once	1ae726c7b275c2d8	ce4d4f334e880ca5
 inline-svg-overflow-visible	acfb65f5fc6fff27	8bcdcba232a6c765
 inline-svg-page-style	03259d97fb775646	119580051c0bdd65
+inline-svg-paint-on-the-outermost	08ba6e0f460139ad	e7fbb2f8c1c95f65
+inline-svg-path-on-several-lines	f78815e0db2ccea1	c957f8861ca4f895
+inline-svg-reaching-outside	8f43973188dd67ce	7925d1d2cf72551d
 inline-svg-use	a354692b2935cfcc	5a8f35be73acd695
 leader-fill	7fec4fd1d4111289	21ebdc3bcc3edff5
 leader-fill-ref	70ce1da3590195db	21ebdc3bcc3edff5
@@ -1419,6 +1424,7 @@ svg-image-img-viewbox-meet	729ad381f19188a8	02cb7578f0b2b9a5
 svg-image-img-width-only	d35386e73cde401d	ef5334aceb9ffb85
 svg-page-mask-and-translate	dc0494d956b1a186	67de7a37763e5605
 svg-page-mask-and-translate-ref	dba7e93380cf07a9	67de7a37763e5605
+svg-reference-not-displayed	3828a3610c3e6d71	2161fa2bf79ae6e5
 table-collapsed-column-break	73579874ff807beb	6eedf9aec60866f5
 table-collapsed-column-break-dpr-1-5	7eb54186f299a69c	d241245aff23d925
 table-collapsed-column-break-dpr-2	16ce08bd6c26669c	7b32f48ddea61dc5

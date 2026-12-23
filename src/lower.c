@@ -4809,6 +4809,18 @@ done:
   return r;
 }
 
+/** Whether the box is a document's own (an `svg`, an `iframe`): the `fill` and the `stroke` of such an element are not of a text the painter draws, and those of an `svg` are read by what lowers it. */
+static bool holds_document(Ctx * c, const GLAY_Box * box) {
+  GLAYPAINT_Surface surface;
+  const GLAY_Node node = glay_box_node(box);
+  if (!node || glay_box_anonymous(box) || glay_box_pseudo(box) != GLAY_PSEUDO_NONE) {
+    return false;
+  }
+  memset(&surface, 0, sizeof surface);
+  surface.painter = c->painter;
+  return glaypaint__nested_replaced(&surface, node);
+}
+
 /** Report what `style` sets that the painter does not draw yet: every row of the table whose value is not the initial one. */
 static GLAYPAINT_Result sweep(Ctx * c, const GMARK_CSS_Computed_Style * style) {
   size_t mask, h;
@@ -5737,7 +5749,16 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   g = &c->groups[c->group_count++];
   memset(g, 0, sizeof *g);
   g->floor = c->clip_floor;
-  if (!(grouped || c->cut_mask) || outside(c, it->box) || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {
+  if (!(grouped || c->cut_mask) || outside(c, it->box)) {
+    return GLAYPAINT_OK;
+  }
+  if (c->painter->embedded_root && it->box == c->painter->embedded_root) {
+    /* The effects of a `foreignObject` are the drawing's that holds it; that what is in it blends with nothing outside is kept here. */
+    static const GLAYPAINT_GroupEffect alone = {.opacity = 1.0, .blend = GSHSCENE_COMPOSITE_SRC_OVER};
+    if ((r = clips_close(c)) != GLAYPAINT_OK || (r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__group_push(c->list, &alone)) != GLAYPAINT_OK) {
+      return r;
+    }
+    g->pops = 1;
     return GLAYPAINT_OK;
   }
   if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {
@@ -6823,7 +6844,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
         return r;
       }
     }
-    if (it->box && (r = sweep(c, (const GMARK_CSS_Computed_Style *)glay_box_style(it->box))) != GLAYPAINT_OK) {
+    if (it->box && !holds_document(c, it->box) && (r = sweep(c, (const GMARK_CSS_Computed_Style *)glay_box_style(it->box))) != GLAYPAINT_OK) {
       return r;
     }
     {
@@ -7047,7 +7068,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
       r = GLAYPAINT_ERR_OOM;
     }
     else {
-      r = glaypaint__group_plan(painter, plist, &c.plan);
+      r = glaypaint__group_plan(painter, context, plist, &c.plan);
     }
   }
   if (r == GLAYPAINT_OK) {

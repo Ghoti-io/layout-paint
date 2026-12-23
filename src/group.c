@@ -30,6 +30,7 @@
 #include "mask.h"
 
 #include "filter.h"
+#include "svgdoc.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -146,7 +147,7 @@ enum {
   F_CHILD = 4   /* a context directly in it blends */
 };
 
-GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const GLAY_PaintList * list, GLAYPAINT_GroupPlan * out) {
+GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const GLAY_Context * context, const GLAY_PaintList * list, GLAYPAINT_GroupPlan * out) {
   size_t n = glay_paint_list_count(list), depth = 0;
   unsigned char * flags;
   size_t * stack;
@@ -174,6 +175,13 @@ GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const 
       }
       stack[depth++] = i;
     }
+    else if (it->kind == GLAY_PAINT_CONTENT && depth > 0 && !(flags[stack[depth - 1]] & F_CHILD)) {
+      GLAY_Node node = NULL;
+      if (it->box && glay_box_pseudo(it->box) == 0 && glay_context_box_element(context, it->box, &node) == GLAY_OK && node &&
+          glaypaint__svg_blends(painter, node)) {
+        flags[stack[depth - 1]] |= F_CHILD;
+      }
+    }
     else if (it->kind == GLAY_PAINT_CONTEXT_END && depth > 0) {
       depth--;
     }
@@ -184,7 +192,7 @@ GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const 
     const GLAY_PaintItem * it = glay_paint_list_item(list, i);
     if (it->kind == GLAY_PAINT_CONTEXT_BEGIN) {
       bool root = depth == 0;
-      bool group = (flags[i] & F_OWN) || (!root && (flags[i] & F_CHILD));
+      bool group = (flags[i] & F_OWN) || ((!root || painter->embedded) && (flags[i] & F_CHILD));
       out->grouped[i] = group ? 1 : 0;
       depth++;
     }

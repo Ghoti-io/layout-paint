@@ -1238,3 +1238,9 @@ named is the file's, also when the metadata names no known algorithm or is empty
 modifier (Mozilla bug 2038424): the declaration is invalid there, so neither the images nor the font load, whether the hash is right or wrong. Chromium
 takes a `url()` with the same modifier twice for invalid, which the CSS Working Group resolved (w3c/csswg-drafts issue 12151); the grammar of the text,
 `url( <string> <url-modifier>* )`, does not say it yet.
+
+## 45. The blend mode of a shape in an inline `svg`
+
+`inline-svg-blend-in-context` has a `rect` of `mix-blend-mode: multiply` in an `svg` over a colored box. Chromium 159 blends it with the box, as
+Compositing 1 has it ("Everything in CSS that creates a stacking context" is an isolated group, and an `svg` in a page creates none), and not
+where a `g` around it is isolated, has an opacity, or says so by `will-change`. Firefox 162 blends within the `svg` alone.

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-animation-at-its-begin</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="The animations of an svg that begin with its document apply, one of no attribute there is does not keep the others from it, and one that begins later does not apply yet; an animation is above a declaration of the page and below an important one.">
+<meta name="pixel-viewport" content="260 60">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; top: 10px; width: 40px; height: 40px; }
+</style>
+<svg style="left: 10px"><rect width="40" height="40" fill="#c00"><set attributeName="fill" to="#080"/></rect></svg>
+<svg style="left: 60px"><rect><animate attributeName="href" attributeType="CSS" values="foo" dur="1s"/></rect><rect width="40" height="40" fill="#c00"><set attributeName="fill" to="#00c" fill="freeze"/></rect></svg>
+<svg style="left: 110px"><rect width="40" height="40" fill="#c0c"><set attributeName="fill" to="#c00" begin="1000s"/></rect></svg>
+<svg style="left: 160px"><rect width="40" height="40" style="fill: #c00"><set attributeName="fill" to="#080"/></rect></svg>
+<svg style="left: 210px"><rect width="40" height="40" style="fill: #00c !important"><set attributeName="fill" to="#c00"/></rect></svg>

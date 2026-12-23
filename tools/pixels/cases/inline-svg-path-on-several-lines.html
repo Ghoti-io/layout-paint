@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-path-on-several-lines</title>
+<meta name="spec" content="svg2-paths §TheDProperty">
+<meta name="assert" content="Path data of an attribute with line breaks and tabs is drawn whole, as the same data in a sheet's string whose breaks are escaped is.">
+<meta name="pixel-viewport" content="110 60">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; top: 10px; width: 40px; height: 40px; }
+.b { d: path("M0 0\a H40\a V40Z"); }
+</style>
+<svg style="left: 10px"><path fill="#080" d="
+	M0 0
+	H40
+	V40Z
+"/></svg>
+<svg style="left: 60px"><path class="b" fill="#00c"/></svg>
