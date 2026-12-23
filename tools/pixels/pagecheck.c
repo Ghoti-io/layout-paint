@@ -408,6 +408,18 @@ static void flat_planes(void) {
       {IN_3D("transform:rotateX(90deg)"), IN_3D("background:none")},
   };
 #undef IN_3D
+  /* Coplanar planes are drawn in painting order: what the root's own plane shows after another plane of the context is over it. */
+#define THREE(a, b, c)                                                                                                                 \
+  "<style>div{position:relative}p{position:absolute;margin:0;width:40px;height:30px}</style><div style=\"transform-style:preserve-3d\"><p style=\"" a  \
+  "\"></p><p style=\"left:10px;top:5px;" b "\"></p><p style=\"left:20px;top:9px;" c "\"></p></div>"
+  static const char * const kOrder[][2] = {
+      {THREE("background:red", "background:blue;transform:rotateX(0)", "background:lime"), THREE("background:red", "background:blue", "background:lime")},
+      {THREE("background:red;transform:rotateX(0)", "background:blue;opacity:.5", "background:lime;transform:rotateX(0)"),
+          THREE("background:red", "background:blue;opacity:.5", "background:lime")},
+      {THREE("background:red", "background:blue;transform:translateZ(1px)", "background:lime"), THREE("background:red", "background:blue;z-index:1", "background:lime")},
+  };
+#undef THREE
+  same_pictures("a coplanar plane", kOrder, sizeof kOrder / sizeof kOrder[0]);
   same_pictures("a plane", kSame, sizeof kSame / sizeof kSame[0]);
 }
 

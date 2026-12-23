@@ -194,6 +194,7 @@ typedef struct Plane {
   size_t floor;           ///< The list's `clip_floor`, kept as `open` is: a floor counts the clips of one list.
   double bb[4];           ///< The extent of what the plane draws, in the plane's own device pixels: x0, y0, x1, y1.
   bool have_bb, unbounded, done;
+  size_t groups;          ///< The scene groups of stacking contexts that are open in the list.
 } Plane;
 
 /** An element that begins a 3D rendering context and has no transform node: the planes of its content are drawn in this one. */
@@ -5756,6 +5757,9 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
     r = glaypaint__group_push_full(c->list, &e, folded ? chain.step[0].filter : NULL, mask);
     if (r == GLAYPAINT_OK) {
       g->pops = 1;
+      if (c->planes) {
+        c->planes[c->cur].groups++;
+      }
     }
     for (size_t k = chain.count; r == GLAYPAINT_OK && !folded && !capture && k-- > 0;) {
       if ((r = count_item(c)) == GLAYPAINT_OK &&
@@ -5853,6 +5857,9 @@ static GLAYPAINT_Result group_end(Ctx * c) {
   g = &c->groups[--c->group_count];
   if (!g->pops) {
     return GLAYPAINT_OK;
+  }
+  if (c->planes) {
+    c->planes[c->cur].groups--;
   }
   r = clips_close(c);
   c->clip_floor = g->floor;
@@ -6136,6 +6143,22 @@ static GLAYPAINT_Result plane_new(Ctx * c, size_t node, size_t anchor, const GLA
 }
 
 /**
+ * What is drawn in the plane `*id` after another plane of its context was begun comes after that one in painting order, which
+ * coplanar planes are drawn in: it goes in a further plane, at the same place. An end belongs where its beginning is.
+ */
+static GLAYPAINT_Result plane_after(Ctx * c, const GLAY_PaintItem * it, size_t * id) {
+  const Plane * p = &c->planes[*id];
+  bool later = false;
+  if (p->groups || (it && (it->kind == GLAY_PAINT_CONTEXT_END || it->kind == GLAY_PAINT_CONTAINER_END))) {
+    return GLAYPAINT_OK;
+  }
+  for (size_t i = *id + 1; i < c->plane_count && !later; i++) {
+    later = !c->planes[i].done && c->planes[i].owner == p->owner;
+  }
+  return later ? plane_new(c, p->node, p->anchor, p->owner, p->face, id) : GLAYPAINT_OK;
+}
+
+/**
  * The plane something drawn through chain node `node` is in, made when there is none yet; 0 for the device's. `it` is the item that
  * asks (NULL: a lookup of the host of a plane, which exists). A context whose root has no transform node is drawn in a plane of its own
  * (a Virtual): so is what its flat members hold.
@@ -6150,8 +6173,9 @@ static GLAYPAINT_Result plane_for(Ctx * c, size_t node, const GLAY_PaintItem * i
       if (!v->plane && (r = plane_new(c, 0, v->anchor, v->box, v->box, &v->plane)) != GLAYPAINT_OK) {
         return r;
       }
+      r = plane_after(c, it, &v->plane);
       *id = v->plane;
-      return GLAYPAINT_OK;
+      return r;
     }
   }
   if (pn) {
@@ -6162,6 +6186,9 @@ static GLAYPAINT_Result plane_for(Ctx * c, size_t node, const GLAY_PaintItem * i
         c->node_plane[pn] = 0;
         return r;
       }
+    }
+    if ((r = plane_after(c, it, &c->node_plane[pn])) != GLAYPAINT_OK) {
+      return r;
     }
     *id = c->node_plane[pn];
   }
