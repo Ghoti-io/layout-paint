@@ -37,6 +37,7 @@
 #include <ghoti.io/layout/layout.h>
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/markup/css.h>
+#include <ghoti.io/markup/encoding.h>
 #include <ghoti.io/markup/html.h>
 #include <ghoti.io/markup/xml.h>
 #include <ghoti.io/markup/tree.h>
@@ -213,29 +214,7 @@ static bool wpt_path(const char * url, size_t length, char * out, size_t size) {
   return length && length < size && snprintf(out, size, "%s/%.*s", url[0] == '/' ? g_wpt_root : g_wpt_dir, (int)length, url) < (int)size;
 }
 
-/** The text of a `<link rel=stylesheet>` of a test. The sheet copies it before the next call. */
-static GMARK_CSS_Status wpt_link(void * user, const GMARK_CSSOM_Link_Request * request, GMARK_CSSOM_Link_Text * text,
-    GMARK_CSSOM_Link_Outcome * outcome) {
-  static char * data;
-  static char path[4200];
-  size_t length = 0;
-  FILE * f;
-  (void)user;
-  *outcome = GMARK_CSSOM_LINK_FAILED;
-  if (request->alternate || request->disabled || !wpt_path(request->href, request->href_length, path, sizeof path) ||
-      !(f = fopen(path, "rb"))) {
-    return GMARK_CSS_OK;
-  }
-  fclose(f);
-  free(data);
-  data = read_file(path, &length);
-  text->text = data;
-  text->length = length;
-  text->base_url = path;
-  text->origin_clean = true;
-  *outcome = GMARK_CSSOM_LINK_LOADED;
-  return GMARK_CSS_OK;
-}
+#include "render_sheets.h"
 
 #include "render_view.h"
 
@@ -573,12 +552,14 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   memset(&pg->hr, 0, sizeof pg->hr);
   {
     const GMARK_HTML_Status status = gmark_html_parse(pg->html, pg->html_length, NULL, &pg->markup, &pg->hr);
+    g_rs_encoding = pg->hr.encoding ? gmark_encoding_for_label(pg->hr.encoding, strlen(pg->hr.encoding)) : GMARK_ENCODING_NONE;
     gmark_html_result_free(&pg->hr); /* a refusal keeps errors too */
     if (status != GMARK_HTML_OK) {
       die(case_path, "markup's HTML parser refused it");
     }
   }
   pg->mode = gmark_tree_document_mode(pg->markup);
+  g_rs_quirks = pg->mode == GMARK_TREE_MODE_QUIRKS;
   if (plain) {
     memset(&g_ro, 0, sizeof g_ro);
   }
@@ -597,6 +578,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->mo = gmark_css_markup_match_options(pg->css);
   pg->config = gmark_cssom_config_default();
   pg->config.registry = pg->registry;
+  pg->config.import = g_wpt_root ? &rs_import : NULL;
   pg->elements = *gmark_css_markup_interface(pg->css);
   pg->config.element_interface = &pg->elements;
   pg->elements.top_layer = top_in_layer;
@@ -653,7 +635,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   if (g_wpt_root) {
     const char * slash = strrchr(case_path, '/');
     snprintf(g_wpt_dir, sizeof g_wpt_dir, "%.*s", slash ? (int)(slash - case_path) : 1, slash ? case_path : ".");
-    pg->bo.link = wpt_link;
+    pg->bo.link = rs_link;
   }
   if (gmark_cssom_markup_binding_new(pg->doc, gmark_cssom_document_scope(pg->doc), pg->markup, &pg->bo, &pg->binding) != GMARK_CSS_OK ||
       gmark_cssom_markup_sync(pg->binding, NULL) != GMARK_CSS_OK) {
