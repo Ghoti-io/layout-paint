@@ -978,7 +978,8 @@ text stroke).
 same: HDR content is shown within white. A PQ-tagged raster is tone mapped (BT.2390, `GCOL_TRANSFORM_TONE_MAP`), not clipped.
 
 **Color glyphs** take their colors from the font: a stroke or a fill image of the text is not laid over them (Firefox; Chromium
-for bitmap glyphs, and it repaints COLR layers in the stroke color).
+for bitmap glyphs, and it repaints COLR layers in the stroke color). A layer in the text color is in the fill color, so nothing of it
+is drawn under a transparent `-webkit-text-fill-color`, stroked or not.
 
 **Synthetic bold and oblique.** The stroke of an emboldened glyph follows the emboldened outline: the band of the stroke about half
 the emboldening's width outside the glyph's own outline is taken as differences of strokes of that outline. A stroke of an

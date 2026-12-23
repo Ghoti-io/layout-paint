@@ -813,6 +813,14 @@ a transform; both ignore `stroke-*` where it is given. Both leave the text strok
 fill's silhouette), while css-text-decor-4 says an outer shadow includes any text stroke: `text-stroke-shadow` follows the text.
 `fill-opacity` and `stroke-opacity` differ by one level from the browsers' composited alpha (section 4's truncation).
 
+A color glyph's layer in the text color (palette index 0xFFFF) takes the fill color, transparent where
+`-webkit-text-fill-color` is, and never the color of `-webkit-text-stroke`: the Compatibility Standard makes the fill color "the
+foreground fill color". On `compat/webkit-text-stroke-colr-foreground-color-001` and `-004` (a transparent fill, a red stroke)
+Chromium 159 draws the layer red and Firefox 162 black, 10000 pixels each; both pass both pages' `match`, the reference
+being drawn the same way, and Chromium fails the `mismatch` of `-001`. Firefox's black is its bug 2093718, fixed for 163 by
+passing the fill color, "never the stroke color", which its author says is WebKit's behavior too. Nothing is drawn here,
+so both pages pass blank.
+
 ## Using this file
 
 Each case's class is computed by the checker from the two recordings (`EXACT` if they agree, `ENVELOPE` if one
