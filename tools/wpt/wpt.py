@@ -150,18 +150,23 @@ MATHML_FEATURES = frozenset("has_" + name for name in (
 # (Each of the three files only defines functions.)
 FEATURE_SCRIPT = re.compile(r"""<script\s+src=["']?/mathml/support/(?:feature-detection(?:-operators)?|fonts)\.js["']?\s*>\s*</script\s*>""")
 FEATURE_CHECK = re.compile(r"""<script>((?:\s*MathMLFeatureDetection\.ensure_for_match_reftest\(\s*["']\w+["']\s*\)\s*;?)+)\s*</script\s*>""")
+# (What only tells the harness that the page's fonts are there, which they are before a page is laid out here.)
+FONT_WAIT = re.compile(r"""<script>\s*window\.addEventListener\("load",\s*\(\)\s*=>\s*\{\s*loadAllFonts\(\)\.then\(\(\)\s*=>\s*document"""
+                       r"""\.documentElement\.classList\.remove\("reftest-wait"\)\);\s*\}\);\s*</script\s*>""")
 
 
-def without_feature_checks(text):
-    """The page without the scripts that only make sure of features layout has: they change nothing, so it is drawn as it is."""
+def without_idle_scripts(text):
+    """The page without the scripts that change nothing in it, so that it is drawn as it is: those that only make sure of features
+    layout has, and those that only wait for fonts."""
     def checked(match):
         return "" if set(re.findall(r"""["'](\w+)["']""", match.group(1))) <= MATHML_FEATURES else match.group(0)
-    return FEATURE_CHECK.sub(checked, FEATURE_SCRIPT.sub("", text))
+    text, waits = FONT_WAIT.subn("", FEATURE_CHECK.sub(checked, FEATURE_SCRIPT.sub("", text)))
+    return re.sub(r'''(<html\b[^<>]*?)\s+class=["']reftest-wait["']''', r"\1", text, count=1) if waits else text
 
 
 def not_runnable(path, text):
     """Why a page cannot be run here at all, or None."""
-    text = without_feature_checks(text)
+    text = without_idle_scripts(text)
     if "reftest-wait" in text or re.search(r"<(?:\w+:)?script\b|<(?:body|html|svg)\b[^<>]*\sonload\s*=", text, re.I):
         return "script"
     return None
@@ -500,6 +505,10 @@ SELFTEST = [
      '<script src="/mathml/support/feature-detection.js"></script><script>MathMLFeatureDetection.ensure_for_match_reftest("has_menclose");</script>', "script"),
     ("feature-and-more.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000",
      '<script src="/mathml/support/feature-detection.js"></script><script>MathMLFeatureDetection.ensure_for_match_reftest("has_mspace"); a();</script>', "script"),
+    ("font-wait.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000",
+     '<html class="reftest-wait"><script src="/mathml/support/fonts.js"></script><script>window.addEventListener("load", () => { loadAllFonts().then(() => document.documentElement.classList.remove("reftest-wait")); });</script>', "pass"),
+    ("font-wait-and-more.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000",
+     '<html class="reftest-wait"><script src="/mathml/support/fonts.js"></script><script>window.addEventListener("load", () => { loadAllFonts().then(a); });</script>', "script"),
     ("one-pixel.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+4,3:ff0000", "", "fail"),
     ("one-level.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:fe0000", "", "fail"),
     ("fuzzy.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:fe0000", '<meta name="fuzzy" content="0-1;0-1">', "pass"),
