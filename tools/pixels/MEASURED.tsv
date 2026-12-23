@@ -318,6 +318,8 @@ clip-rule-html	0	0	20000	0
 clip-sibling-containers	0	0	40000	0
 color-custom-space-reference	0	0	16000	0
 color-device-cmyk-expected	0	0	20000	0
+color-glyph-fill-color	0	0	4752	0
+color-glyph-fill-color-stroke	255	1792	4752	474
 color-glyph-stroke	229	6616	17712	662
 color-lab-lch	0	0	20000	0
 color-light-dark-dark	0	0	20000	0
@@ -1059,6 +1061,7 @@ text-decoration-spelling-error-dpr2	255	1928	80000	-
 text-decoration-styles	255	5559	96000	-
 text-decoration-thickness	255	720	50000	-
 text-decoration-vertical-dotted	255	1929	44800	-
+text-decoration-vertical-language	255	1740	72800	-
 text-decoration-vertical-lato	255	9217	107100	-
 text-decoration-vertical-lines	255	2400	44800	-
 text-decoration-vertical-position	255	2560	72800	-
@@ -1111,6 +1114,7 @@ text-stroke-scaled	232	20	10000	2
 text-stroke-shadow-ref	0	0	10000	0
 text-stroke-translucent	128	43	10000	6
 text-stroke-transparent-fill	232	20	10000	8
+text-synthesis-oblique-only	255	1222	52000	-
 text-vertical-upright-short-glyph	0	0	40000	0
 text-visibility	0	0	40000	0
 top-layer-modal-backdrop	0	0	40000	0
@@ -1199,6 +1203,7 @@ url-effect-reaching-outside	0	0	20000	0
 url-external-clip-path	0	0	14000	0
 url-external-filter	0	0	14000	0
 url-external-mask	0	0	14000	0
+url-integrity	255	2643	40000	-
 visibility-collapse	0	0	40000	0
 visibility-hidden-child-visible	0	0	40000	0
 zorder-context-isolates	0	0	40000	0

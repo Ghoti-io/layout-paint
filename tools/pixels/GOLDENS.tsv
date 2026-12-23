@@ -432,6 +432,8 @@ color-custom-space	448526f366884833	3ed08c002b0154dd
 color-custom-space-reference	3105a27fc76acec5	3ed08c002b0154dd
 color-device-cmyk	2ce26d554fd00af7	fbcc8ee883a1e645
 color-device-cmyk-expected	2ce26d554fd00af7	fbcc8ee883a1e645
+color-glyph-fill-color	5f904db38cc98af7	8e7aa2e18c5958e5
+color-glyph-fill-color-stroke	5f904db38cc98af7	8e7aa2e18c5958e5
 color-glyph-stroke	4c60702eb089f944	9ccc7d356d71b0ca
 color-lab-lch	8673878bbe1f403e	5dbebfdac6598da5
 color-light-dark-dark	c3eb9fde352efe9f	ac24c9f0cfb62aa5
@@ -992,7 +994,7 @@ list-style-image-inside-reference	f428cb3d378758be	07b52d2556acc013
 list-style-image-url	9ef00fa0059154c4	0ea0cf93ae989241
 list-style-image-url-reference	c7548cc6971dcbaa	0ea0cf93ae989241
 longhands-of-outline-and-repeat	bb945a9a0eb6d2c2	1d1530e9c7617a55
-marks-baseline	81bf317f1988caf9	a7e693283cbc1fcf
+marks-baseline	0cae1c8a9b30a2dd	a7e693283cbc1fcf
 marks-fraction	8323589c3097b3ad	8bf5d07b30feba48
 marks-fraction-recorded	9898b6da2d5981e1	01031ab69a97aaa2
 marks-fraction-recorded-vertical	9e7686bcfea61c65	1d11f32a2050063d
@@ -1443,6 +1445,7 @@ text-decoration-spelling-error-dpr2	7662829c6425066c	dedc43554f848546
 text-decoration-styles	8bb6f833137903ad	f2d7ff09d1643aaa
 text-decoration-thickness	816e70864fd2aea4	3461d810b328ce55
 text-decoration-vertical-dotted	650eda8a59c5e019	da75cb7fc61ab08d
+text-decoration-vertical-language	c6869354357906c1	af4078836bb64285
 text-decoration-vertical-lato	f1a303bc7f6741b6	26a92a37c8b947b5
 text-decoration-vertical-lines	9bc1b0e7ce40b7ec	1f96bd49ebf0bc25
 text-decoration-vertical-position	e2bf98bcb8e84cc8	3b64ef43a5ef53a5
@@ -1502,6 +1505,7 @@ text-stroke-shadow	2ceaf670f834330d	79749acc9e91c6b8
 text-stroke-shadow-ref	e9ea0a7942c6504b	79749acc9e91c6b8
 text-stroke-translucent	717623fce95c9a14	d2715b629700a1e5
 text-stroke-transparent-fill	0c51d44b73129922	70f8331abab91565
+text-synthesis-oblique-only	980db5981b9271be	074c24716a1bd896
 text-vertical-upright-short-glyph	5d73f9b40ecc9437	c751f7baaeb33de5
 text-visibility	a98e1bcf4041af95	b2504b874f15e3a5
 top-layer-modal-backdrop	0b7eff93653617c6	f5bb47df2755bfa5
@@ -1594,6 +1598,7 @@ url-effect-reaching-outside	7e1e923c90ade630	668e5821b5dfc8f5
 url-external-clip-path	a716caa56a23d83d	118af9d4e85b6fe5
 url-external-filter	ce09b1ba357bdfb6	3be6f317136e9565
 url-external-mask	4ec8ea717185a855	bceb649c2f8c8265
+url-integrity	18d001faebebc2cb	ef3b7ac9f8ca129b
 visibility-collapse	9e799bc5dca8d293	019eb3527612d715
 visibility-hidden-child-visible	ecdb61054e6c045c	99f083e7ca454de5
 zorder-context-isolates	79b84fe29901d870	f605c242932778fd
