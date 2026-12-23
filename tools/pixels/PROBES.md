@@ -813,13 +813,22 @@ a transform; both ignore `stroke-*` where it is given. Both leave the text strok
 fill's silhouette), while css-text-decor-4 says an outer shadow includes any text stroke: `text-stroke-shadow` follows the text.
 `fill-opacity` and `stroke-opacity` differ by one level from the browsers' composited alpha (section 4's truncation).
 
-A color glyph's layer in the text color (palette index 0xFFFF) takes the fill color, transparent where
-`-webkit-text-fill-color` is, and never the color of `-webkit-text-stroke`: the Compatibility Standard makes the fill color "the
-foreground fill color". On `compat/webkit-text-stroke-colr-foreground-color-001` and `-004` (a transparent fill, a red stroke)
-Chromium 159 draws the layer red and Firefox 162 black, 10000 pixels each; both pass both pages' `match`, the reference
-being drawn the same way, and Chromium fails the `mismatch` of `-001`. Firefox's black is its bug 2093718, fixed for 163 by
-passing the fill color, "never the stroke color", which its author says is WebKit's behavior too. Nothing is drawn here,
-so both pages pass blank.
+A color glyph's layer in the text color (palette index 0xFFFF) takes the fill color and never the color of `-webkit-text-stroke`.
+css-fonts-4 says the index "should be rendered according the 'color' property"; no browser does where the two differ. With
+`color: green` and no stroke, Chromium 159, Firefox 162 and Firefox 163 beta 7 draw the layer blue under
+`-webkit-text-fill-color: blue` and draw nothing under `transparent`. The Compatibility Standard says of the fill color only that
+it "defines the foreground fill color of an element's text content", and names no color fonts.
+
+With a red stroke the browsers part. Chromium draws the layer in the stroke's red, over an opaque fill too. Firefox 162 draws it
+in the fill color, but black where that is transparent, its bug 2093718; 163, with the fix, draws nothing there. The bug has two
+accounts of WebKit: its report saw red in a Playwright build, its fix says Safari Technology Preview takes the fill color.
+`compat/webkit-text-stroke-colr-foreground-color-001` and `-004` are written for the fixed behavior: a transparent fill and a red
+stroke, against `color: transparent` with the same stroke. Nothing is drawn here on either side, as in Firefox 163. `-001` also
+has a mismatch page, 10000 red pixels, which is what is drawn here too, so it does not pass by drawing nothing at all; `-004` has none.
+
+`color-glyph-fill-color` and `color-glyph-fill-color-stroke` hold the same rule where something is drawn: a blue fill color, green
+`color`, without and with a magenta stroke. Both browsers draw the first blue; Chromium draws the second magenta, and Firefox,
+which is followed, blue.
 
 ## Using this file
 
