@@ -1134,6 +1134,10 @@ radius-slice-cut-corners	b294faad3882e6f9	efce9bce22e58da5
 radius-style-transition	1efa5d9dfc8670aa	c2096a4b897222f5
 radius-uniform	2087552e4c31b025	ea644f7ac619fe01
 radius-webkit-aliases	9ac787582647d51e	8f564b9a477016b2
+regions-chain	c235e6d1be689db2	301ab67a2b3474e5
+regions-chain-ref	0cde6d8551bfd01e	301ab67a2b3474e5
+regions-stack	e4f6ea4897ad0e81	1a5fb3fc5cefc42d
+regions-stack-ref	69a6b254e1733f8c	1a5fb3fc5cefc42d
 ruby-annotation-lato	09062f35f90ae3f8	cb5197ec0ef1c7ab
 ruby-annotation-metrics	5edf8a50c53d92c8	3f4b460d6bc0bae5
 ruby-paint-order	69a3f1a681016a7c	1c3780b6a56755a3

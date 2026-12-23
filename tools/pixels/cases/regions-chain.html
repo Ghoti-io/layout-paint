@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>regions-chain</title>
+<meta name="spec" content="css-regions-1 §flow-from">
+<meta name="assert" content="The text of a named flow goes on from one region to the next, each of its own width and height, beside a region's ::before and past a forced break.">
+<meta name="reference" content="regions-chain-ref">
+<meta name="oracle" content="analytic no browser has regions">
+<meta name="pixel-viewport" content="260 80">
+<style>
+@font-face { font-family: Ahem; src: url(/fonts/Ahem.ttf); }
+html, body { margin: 0; padding: 0; background: #fff; }
+p { margin: 0; flow-into: f; font: 20px/1 Ahem; orphans: 1; widows: 1; color: #00f; }
+p + p { break-before: region; color: #c00; }
+div { position: absolute; top: 5px; flow-from: f; background: #fe8; }
+#b::before { content: "X"; display: block; font: 20px/1 Ahem; color: #080; }
+</style>
+<p>XX XX XX XX XX</p><p>XX XX</p>
+<div style="left:5px;width:100px;height:40px"></div>
+<div style="left:125px;width:60px" id="b"></div>
+<div style="left:205px;width:40px;height:60px">none of this</div>

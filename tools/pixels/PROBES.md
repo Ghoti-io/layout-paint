@@ -1070,3 +1070,9 @@ floated and in flex containers. The two browsers draw each of the three pictures
 stands around it is laid out from that width.
 
 Chromium refuses the viewport of a case at a ratio of 3 unless its window is given a size (`--window-size`, from there on only).
+
+## 41. Regions
+
+Neither browser has named flows, so `regions-chain` and `regions-stack` have references worked by hand from CSS Regions 1: the first from the widths of
+Ahem's letters, the second from section 3.2, by which each region is a stacking context and each part of an element with a blend mode is a group of its
+own and blends with the region that shows it. Its colors are pure, so that the product has no rounding.

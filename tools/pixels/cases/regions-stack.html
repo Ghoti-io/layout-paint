@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>regions-stack</title>
+<meta name="spec" content="css-regions-1 §flow-from">
+<meta name="assert" content="A region is a stacking context: each part of an element with a blend mode is a group of its own, blended with the region that shows it, and a negative z-index stays over the region's background.">
+<meta name="reference" content="regions-stack-ref">
+<meta name="oracle" content="analytic no browser has regions">
+<meta name="pixel-viewport" content="150 75">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.f { flow-into: f; }
+.r { position: absolute; top: 5px; width: 60px; flow-from: f; }
+</style>
+<div class="f" style="mix-blend-mode:multiply;height:60px;background:#00f"><div style="margin-left:20px;height:30px;background:#f00"></div></div>
+<div class="f" style="position:relative;top:-10px;z-index:-1;height:20px;background:#0f0"></div>
+<div class="r" style="left:5px;height:40px;background:#ff0"></div>
+<div class="r" style="left:85px;height:60px;background:#0ff"></div>
