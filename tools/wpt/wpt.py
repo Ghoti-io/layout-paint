@@ -142,8 +142,26 @@ def discover(root, paths):
                     yield os.path.relpath(os.path.join(base, name), root)
 
 
+# The elements and attributes that mathml/support/feature-detection.js asks a browser for, of those that layout has. Its
+# ensure_for_match_reftest() draws a red square where the browser lacks one, and nothing where it does not.
+MATHML_FEATURES = frozenset("has_" + name for name in (
+    "dir", "math", "mathsize", "mfrac", "mmultiscripts", "movablelimits", "mover", "mpadded", "mroot", "mrow", "ms", "mspace", "msqrt",
+    "msub", "msubsup", "msup", "mtable", "munder", "munderover", "operator_spacing", "operator_stretchy"))
+# (Each of the three files only defines functions.)
+FEATURE_SCRIPT = re.compile(r"""<script\s+src=["']?/mathml/support/(?:feature-detection(?:-operators)?|fonts)\.js["']?\s*>\s*</script\s*>""")
+FEATURE_CHECK = re.compile(r"""<script>((?:\s*MathMLFeatureDetection\.ensure_for_match_reftest\(\s*["']\w+["']\s*\)\s*;?)+)\s*</script\s*>""")
+
+
+def without_feature_checks(text):
+    """The page without the scripts that only make sure of features layout has: they change nothing, so it is drawn as it is."""
+    def checked(match):
+        return "" if set(re.findall(r"""["'](\w+)["']""", match.group(1))) <= MATHML_FEATURES else match.group(0)
+    return FEATURE_CHECK.sub(checked, FEATURE_SCRIPT.sub("", text))
+
+
 def not_runnable(path, text):
     """Why a page cannot be run here at all, or None."""
+    text = without_feature_checks(text)
     if "reftest-wait" in text or re.search(r"<(?:\w+:)?script\b|<(?:body|html|svg)\b[^<>]*\sonload\s*=", text, re.I):
         return "script"
     return None
@@ -476,6 +494,12 @@ SELFTEST = [
     ("same.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", "", "pass"),
     ("blank.html", "screen: 80x60:ffffff", "screen: 80x60:ffffff", "", "pass-blank"),
     ("onload.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", '<body onload="a()">', "script"),
+    ("feature-checked.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000",
+     '<script src="/mathml/support/feature-detection.js"></script><script>MathMLFeatureDetection.ensure_for_match_reftest("has_mspace");MathMLFeatureDetection.ensure_for_match_reftest("has_mspace");</script>', "pass"),
+    ("feature-missing.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000",
+     '<script src="/mathml/support/feature-detection.js"></script><script>MathMLFeatureDetection.ensure_for_match_reftest("has_menclose");</script>', "script"),
+    ("feature-and-more.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000",
+     '<script src="/mathml/support/feature-detection.js"></script><script>MathMLFeatureDetection.ensure_for_match_reftest("has_mspace"); a();</script>', "script"),
     ("one-pixel.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+4,3:ff0000", "", "fail"),
     ("one-level.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:fe0000", "", "fail"),
     ("fuzzy.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:fe0000", '<meta name="fuzzy" content="0-1;0-1">', "pass"),

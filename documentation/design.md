@@ -1081,6 +1081,8 @@ Measured 2026-12-22 at commit `a3eba6b15a620643949764bbf404896b3cd5f2ce`, which 
 
 A Japanese face of the fetched checkout stands after whatever a page names, so that CJK text is not one missing glyph.
 
-`math`, the generic family, is STIX Two Math.
+A page with a script is not run (`script`), since there is no script engine here. The pages of `mathml` whose scripts only ask whether the
+browser has a feature are drawn as they are: that check draws a red square where the feature is missing and nothing where it is not. The
+features it may ask for are listed in `wpt.py`, and a page that asks for another is not run. `math`, the generic family, is STIX Two Math.
 
 A `::first-line`'s own background is not drawn (the boxes and text on the line take its styles).
