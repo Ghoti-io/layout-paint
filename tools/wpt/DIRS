@@ -1,7 +1,6 @@
 # The directories of web-platform-tests whose reftests are scored (tools/wpt/wpt.py), and which tools/wpt/fetch.sh fetches. `[name]` begins
-# a set, whose score is printed on its own.
-# Left out are the directories no picture of a static page can judge: css-view-transitions (a transition between two states of a
-# page, started by a script), css-paint-api, css-layout-api and css-animation-worklet (pages that bring their own scripts to paint and to lay out).
+# a set, whose score is printed on its own. `directory/.` is the files of a directory without its subdirectories.
+# The directories of css/, mathml/ and svg/ that are left out are in LEFT-OUT.tsv, each with its reason.
 [painting, boxes and pages]
 css/compositing
 css/CSS2/borders
@@ -44,12 +43,14 @@ css/printing
 compat
 mathml
 [text, values and style]
+css/CSS2/.
 css/CSS2/abspos
 css/CSS2/backgrounds
 css/CSS2/bidi-text
 css/CSS2/box
 css/CSS2/box-display
 css/CSS2/cascade
+css/CSS2/cascade-import
 css/CSS2/colors
 css/CSS2/css21-errata
 css/CSS2/csswg-issues
@@ -57,6 +58,7 @@ css/CSS2/fonts
 css/CSS2/generated-content
 css/CSS2/i18n
 css/CSS2/lists
+css/CSS2/media
 css/CSS2/page-box
 css/CSS2/sec5
 css/CSS2/selectors

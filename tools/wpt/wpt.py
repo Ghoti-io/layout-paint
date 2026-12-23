@@ -130,13 +130,17 @@ def compared_pages(text, count, href=None):
 
 
 def discover(root, paths):
+    """The pages under each of `paths`, a file, a directory, or `directory/.`, whose own files are meant and not its directories."""
     for top in paths:
         full = os.path.join(root, top)
+        if top.endswith("/."):
+            yield from (top[:-1] + name for name in sorted(os.listdir(full)) if name.endswith(PAGES))
+            continue
         if os.path.isfile(full):
             yield top
             continue
         for base, dirs, files in os.walk(full):
-            dirs[:] = sorted(d for d in dirs if d not in ("reference", "support", "resources", "tools"))
+            dirs[:] = sorted(d for d in dirs if d not in NO_TESTS)
             for name in sorted(files):
                 if name.endswith(PAGES):
                     yield os.path.relpath(os.path.join(base, name), root)
@@ -337,8 +341,22 @@ def read_sets(path):
     return sets
 
 
+HELD = ("css/", "mathml/", "svg/")  # the parts of the suite of which every directory is scored or left out by name
+NO_TESTS = ("reference", "support", "resources", "tools")  # directories whose pages are no tests
+
+
+def left_out_failures(names, scored, left):
+    """What is wrong with LEFT-OUT.tsv: a directory with pages (`names`, the files of the suite) that is neither in it nor scored, and a line of it
+    by which no page is left out."""
+    some = [n for n in names if n.startswith(HELD) and n.endswith(PAGES) and not set(n.split("/")[:-1]) & set(NO_TESTS)]
+    alone = [n for n in some if not under(n, scored)]
+    return ["%s has pages, and neither DIRS nor LEFT-OUT.tsv has it" % d for d in sorted({os.path.dirname(n) for n in alone if not under(n, left)})] + [
+        "stale entry of LEFT-OUT.tsv: %s" % d for d in left if not any(under(n, [d]) for n in alone)]
+
+
 def under(test, paths):
-    return any(test == t or test.startswith(t.rstrip("/") + "/") for t in paths)
+    """Whether one of `paths` has the test, as discover() reads them."""
+    return any(os.path.dirname(test) == t[:-2] if t.endswith("/.") else test == t or test.startswith(t.rstrip("/") + "/") for t in paths)
 
 
 RULED = ("fail", "timeout", "error", "crash")  # the verdicts a ruling or an entry of the open list may explain
@@ -636,6 +654,19 @@ def ruling_failures():
                   {"d/a.html": "pass", "d/b.html": "fail", "d/d.html": "wpt-wrong"})
     if kept != "# a comment\nd/b.html\tfail\ty\nd/c.html\tfail\tz\n":
         failures.append("pruning leaves %r" % kept)
+    with tempfile.TemporaryDirectory() as tmp:
+        os.mkdir(os.path.join(tmp, "d"))
+        os.mkdir(os.path.join(tmp, "d", "e"))
+        for name in ("a.html", "a.css", "e/b.html"):
+            open(os.path.join(tmp, "d", name), "w").close()
+        for path, want in (("d", ["d/a.html", "d/e/b.html"]), ("d/.", ["d/a.html"]), ("d/e", ["d/e/b.html"])):
+            if list(discover(tmp, [path])) != want or [p for p in ("d/a.html", "d/e/b.html") if under(p, [path])] != want:
+                failures.append("%s has not the pages %s" % (path, want))
+    for names, left, want in ((["css/a/x.html", "css/b/x.html", "css/b/support/y.html", "css/c/n.css", "other/x.html"], ["css/b"], 0), (["css/a/x.html", "svg/b/x.svg"], [], 1),
+                              (["css/a/x.html"], ["css/b"], 1), (["css/a/x.html"], ["css/a"], 1), (["css/a/x.html", "css/x.html"], ["css/."], 0),
+                              (["css/x.html", "css/d/x.html"], ["css/."], 1)):
+        if len(left_out_failures(names, ["css/a"], left)) != want:
+            failures.append("%s with %s left out: not %d wrong" % (names, left, want))
     sets = read_sets(os.path.join(HERE, "DIRS"))
     names = [d for _, dirs in sets for d in dirs]
     if len(sets) < 2 or not all(dirs for _, dirs in sets) or len(set(names)) != len(names):
@@ -758,6 +789,9 @@ def main():
             parser.error("--crashtests needs a PATH")
         sys.exit(0 if crash_tests(args) else 1)
     sets = read_sets(os.path.join(HERE, "DIRS"))
+    names = subprocess.run(["git", "-c", "safe.directory=*", "-C", args.root, "ls-tree", "-r", "-z", "--name-only", "HEAD"], capture_output=True, text=True,
+                           check=True).stdout.split("\0")
+    unnamed = left_out_failures(names, [d for _, dirs in sets for d in dirs], list(rows(read(os.path.join(HERE, "LEFT-OUT.tsv")))))
     paths = args.paths or [d for _, dirs in sets for d in dirs]
     tests = [p for p in discover(args.root, paths) if references(read(os.path.join(args.root, p)))]
     if not tests:
@@ -767,6 +801,7 @@ def main():
             results = list(pool.map(lambda p: run_test(args, p, tmp), tests))
     results, wrong = rule(args, results, read_triage(os.path.join(HERE, "triage.tsv")), paths, read_open(open_list),
                           {test: verdict for test, (verdict, _) in read_triage(refused_list).items()})
+    wrong += unnamed
     for _, group in grouped(wrong):
         for why in group:
             print("wpt: %s" % why, file=sys.stderr)
