@@ -1069,8 +1069,8 @@ is partial and writes `wpt-results-partial.tsv`, and its figures are not the sco
 whole run does.
 
 `make wpt-crashtests` draws the suite's crash tests of `WPT_CRASHTESTS` (`mathml`), as they are before any script runs. They have no
-picture to compare: a page that crashes, does not end or ends in an unnamed error fails the run, and a refused one is named. Of the 126
-under `mathml`, 122 are drawn and 4 are refused for a multi-column container.
+picture to compare: a page that crashes, does not end or ends in an unnamed error fails the run, and a refused one is named. Of the 115
+under `mathml`, 113 are drawn and 2 are refused for columns that are balanced around a formula.
 
 Measured 2026-12-22 at commit `a3eba6b15a620643949764bbf404896b3cd5f2ce`, which the open list was made from:
 
@@ -1080,5 +1080,7 @@ Measured 2026-12-22 at commit `a3eba6b15a620643949764bbf404896b3cd5f2ce`, which 
 | text, values and style | 10572 | 6357 (60.1%) | 2360 | 265 | 3 | 1491 |
 
 A Japanese face of the fetched checkout stands after whatever a page names, so that CJK text is not one missing glyph.
+
+`math`, the generic family, is STIX Two Math.
 
 A `::first-line`'s own background is not drawn (the boxes and text on the line take its styles).

@@ -312,13 +312,14 @@ static size_t g_list_count;
 
 /** The pinned family that stands for the first of `names` a browser's system would have. `monospace` is no name of a font but one
     sole criterion, "that all glyphs have the same fixed width" (CSS Fonts 4, "monospace"), by which pages count columns; so a face
-    that keeps it stands for that one and for the names a system answers with such a face, and Lato for every other. */
+    that keeps it stands for that one and for the names a system answers with such a face. `math` is a font with a `MATH` table, which has
+    the larger forms of operators. Lato stands for every other. */
 static const char * stand_in(const WebFonts * wf, const GFNT_FontQuery * query) {
   const char * const * names = query->families;
   static const char * const fixed[] = {"monospace", "ui-monospace", "courier", "courier new"};
   static const char * const other[] = {"serif", "sans-serif", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-rounded",
-      "math", "arial", "helvetica", "times", "times new roman", "georgia", "verdana"};
-  const size_t fixed_generic = 2, other_generic = 9;   /* the generic families, which come first: a name spelled as one is not it */
+      "arial", "helvetica", "times", "times new roman", "georgia", "verdana"};
+  const size_t fixed_generic = 2, other_generic = 8;   /* the generic families, which come first: a name spelled as one is not it */
   for (size_t i = 0; i < query->family_count; i++) {
     const bool named = query->family_named && query->family_named[i];
     if (named && wf_describes(wf, names[i])) {
@@ -328,6 +329,9 @@ static const char * stand_in(const WebFonts * wf, const GFNT_FontQuery * query) 
       if (strcasecmp(names[i], fixed[k]) == 0 && !(named && k < fixed_generic)) {
         return "DejaVuSansMono";
       }
+    }
+    if (strcasecmp(names[i], "math") == 0 && !named) {
+      return "STIXTwoMath";
     }
     for (size_t k = 0; k < sizeof other / sizeof other[0]; k++) {
       if (strcasecmp(names[i], other[k]) == 0 && !(named && k < other_generic)) {

@@ -38,9 +38,7 @@
 #                     the math fonts of the checkout, only
 #   font-scale        the font library keeps the scale of a size over the units of the em to 1/65536, so a glyph of some thousand units is
 #                     up to 1/64 px larger or smaller than the box its reference draws
-#   default-font      the page is about the letters of the font a browser falls back to, and the harness's has no mathematical italic ones,
-#                     or it stretches or enlarges an operator of that font, and the harness's has no MATH table
-#                     or the reference sets its boxes on a line of text of the default font, which the test does not: in Ahem the pair is
+#   default-font      the reference sets its boxes on a line of text of the default font, which the test does not: in Ahem the pair is
 #                     identical
 #                     or the text is wider than the page expects at the harness's default size, or has characters no pinned font has
 #                     or what the reference reaches by it depends on the descent or the space of a usual serif font
@@ -149,9 +147,6 @@ css/css-borders/border-shape/border-shape-outline-with-thin-rounded-inset.html	s
 css/css-borders/border-shape/border-shape-outline-double-shape-with-thin-rounded-inset.html	stroke-fraction	3802 pixels, half of them at 4 levels, the most at 58 on the corners
 css/css-shadow/slotted-details-content-before.html	needs-markup	::slotted(x)::details-content and ::slotted(x)::before match nothing; without ::slotted() the page is right
 mathml/presentation-markup/operators/mo-lspace-rspace.html	wpt-wrong	it wants 3/18 em about U+223F, which the operator dictionary of MathML Core does not have, so 5/18 em; both pinned browsers have those too
-mathml/presentation-markup/operators/op-dict-3.html	default-font	symmetric and not symmetric are alike where nothing is stretched
-mathml/presentation-markup/operators/op-dict-5.html	default-font	stretchy and not stretchy are alike where the font has no larger form
-mathml/presentation-markup/operators/op-dict-7.html	default-font	largeop is the same as none where the font has no larger form
 mathml/presentation-markup/scripts/stretchy-mover-2a.html	wpt-wrong	it wants the operator of a `mover` that is alone in its row not to grow; MathML Core stretches it to the ink of the whole `mover`, its script included, and layout and both pinned browsers do
 mathml/presentation-markup/scripts/stretchy-mover-3.html	wpt-wrong	it wants the operator of a `mover` that is alone in its row not to grow; MathML Core stretches it to the ink of the whole `mover`, its script included, and layout and Chromium do; Firefox does not
 mathml/presentation-markup/scripts/stretchy-munderover-1e.html	wpt-wrong	it wants an operator that is alone in its row to have no space; MathML Core gives it the space of the dictionary, and layout and Chromium do; Firefox does not
@@ -160,7 +155,6 @@ mathml/relations/css-styling/first-line-first-letter-pseudo-elements-002.html	wp
 mathml/relations/css-styling/first-line-first-letter-pseudo-elements-004.html	wpt-wrong	it wants ::first-line on a span in an `mtext`, which MathML Core lays out as a block box, so that the span is an inline box; layout does as Firefox
 mathml/relations/css-styling/padding-border-margin/padding-border-margin-002.html	font-scale	one row of 300 pixels at 4 levels: the scale of 300px over 1000 units is rounded to 1/65536, which makes the sign of 5000 units 1/64 px taller than 1500px
 mathml/relations/css-styling/table-width-3.html	browsers-split	it wants a token as wide as the ink of its slanted text, as Firefox has it; MathML Core lays a token out as a block container, as wide as its advances, and Chromium does and fails the page by the same pixels
-mathml/relations/text-and-math/mi-automatic-italic-with-default-font.html	default-font	both letters are drawn as missing glyphs
 css/CSS2/floats/float-nowrap-7.html	browsers-split	wants a float in text that may not wrap below the line, as Firefox does; what is before its anchor leaves room, and CSS 2 9.5.1, rule 8 places it as high as possible, as Chromium does
 css/CSS2/floats/float-nowrap-8.html	browsers-split	wants a float in text that may not wrap below the line, as Firefox does; what is before its anchor leaves room, and CSS 2 9.5.1, rule 8 places it as high as possible, as Chromium does
 css/CSS2/floats/float-nowrap-9.html	browsers-split	wants a float in text that may not wrap below the line, as Firefox does; what is before its anchor leaves room, and CSS 2 9.5.1, rule 8 places it as high as possible, as Chromium does
