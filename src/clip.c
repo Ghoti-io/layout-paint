@@ -80,7 +80,7 @@ void glaypaint__physical_gutters(const GLAY_Fragment * fragment, double out[4]) 
   gutters_physical(fragment, out);
 }
 
-GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const GLAY_PaintNode * n, int part,
+GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const GLAY_PaintNode * n, int part, const GLAYPAINT_ClipWhole * whole,
     GLAYPAINT_ClipShape * out) {
   const GLAY_Box * box = n->fragment ? glay_fragment_box(n->fragment) : NULL;
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
@@ -166,6 +166,22 @@ GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const 
     }
     ew = bw;
     eh = bh;
+    for (int k = 0; whole && k < 4; k++) {
+      if (whole->cut[k]) {
+        /* The edge moves out to where the undivided box has it. */
+        const double by = whole->past[k] - whole->inset[k] + in[k];
+        const bool across = k == GMARK_CSS_SIDE_LEFT || k == GMARK_CSS_SIDE_RIGHT;
+        *(across ? &out->w : &out->h) += by;
+        *(across ? &ew : &eh) += whole->past[k];
+        if (k == GMARK_CSS_SIDE_LEFT) {
+          out->x -= by;
+        }
+        else if (k == GMARK_CSS_SIDE_TOP) {
+          out->y -= by;
+        }
+        in[k] = whole->inset[k];
+      }
+    }
     /* A fieldset's overflow is its content box's (HTML, 15.3.13), which has the fieldset's radii itself and no border:
        the corners are the edge's own, as both pinned browsers round them. */
     if (glay_fragment_fieldset(n->fragment)) {

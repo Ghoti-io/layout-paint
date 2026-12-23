@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-fragments-background-round</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="The background of a box in three columns with round corners is clipped to the curve of the undivided box, and to that of each piece under clone.">
+<meta name="oracle" content="analytic Chromium places images and dashes otherwise than the text has it, and the corners and dashes of Firefox are not those followed: the undivided box behind a clip">
+<meta name="reference" content="box-fragments-background-round-ref">
+<meta name="pixel-viewport" content="680 120">
+<style>
+html, body { margin: 0; background: #fff; }
+.c { position: absolute; width: 300px; height: 60px; columns: 3; column-gap: 30px; column-fill: auto; }
+.i { height: 130px; }
+.content { border: 4px solid #246; padding: 3px; border-radius: 20px; background: #fc8 content-box; }
+</style>
+<div class="c" style="left: 20px; top: 20px"><div class="content" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 20px"><div class="content" style="box-decoration-break: clone"><div class="i"></div></div></div>

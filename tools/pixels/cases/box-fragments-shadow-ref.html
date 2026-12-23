@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-fragments-shadow-ref</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="The shadows of box-fragments-shadow, each piece by itself.">
+<meta name="oracle" content="chromium its corners and dashes are those followed">
+<meta name="pixel-viewport" content="680 300">
+<style>
+html, body { margin: 0; background: #fff; }
+html { overflow: hidden; }
+.w { position: absolute; width: 80px; }
+.w > div { box-sizing: border-box; }
+.outer { border: 4px solid #246; padding: 3px; box-shadow: 5px 5px 0 3px #0808; background: #fc8; }
+.round { border: 4px solid #246; padding: 3px; border-radius: 20px; box-shadow: 5px -5px 0 3px #080; background: #fc8; }
+.inset { border: 4px solid #246; padding: 3px; box-shadow: inset 5px 5px 0 3px #0808; background: #fc8; }
+</style>
+<div class="w" style="left: 20px; top: 20px; height: 144px; clip-path: inset(-20px -14px 84px -14px)"><div class="outer" style="height: 144px"></div></div>
+<div class="w" style="left: 130px; top: -40px; height: 144px; clip-path: inset(60px -14px 24px -14px)"><div class="outer" style="height: 144px"></div></div>
+<div class="w" style="left: 240px; top: -100px; height: 144px; clip-path: inset(120px -14px -20px -14px)"><div class="outer" style="height: 144px"></div></div>
+<div class="w" style="left: 360px; top: 20px"><div class="outer" style="height: 60px"></div></div>
+<div class="w" style="left: 470px; top: 20px"><div class="outer" style="height: 60px"></div></div>
+<div class="w" style="left: 580px; top: 20px"><div class="outer" style="height: 52px"></div></div>
+<div class="w" style="left: 20px; top: 110px; height: 144px; clip-path: inset(-20px -14px 84px -14px)"><div class="round" style="height: 144px"></div></div>
+<div class="w" style="left: 130px; top: 50px; height: 144px; clip-path: inset(60px -14px 24px -14px)"><div class="round" style="height: 144px"></div></div>
+<div class="w" style="left: 240px; top: -10px; height: 144px; clip-path: inset(120px -14px -20px -14px)"><div class="round" style="height: 144px"></div></div>
+<div class="w" style="left: 360px; top: 110px"><div class="round" style="height: 60px"></div></div>
+<div class="w" style="left: 470px; top: 110px"><div class="round" style="height: 60px"></div></div>
+<div class="w" style="left: 580px; top: 110px"><div class="round" style="height: 52px"></div></div>
+<div class="w" style="left: 20px; top: 200px; height: 144px; clip-path: inset(-20px -14px 84px -14px)"><div class="inset" style="height: 144px"></div></div>
+<div class="w" style="left: 130px; top: 140px; height: 144px; clip-path: inset(60px -14px 24px -14px)"><div class="inset" style="height: 144px"></div></div>
+<div class="w" style="left: 240px; top: 80px; height: 144px; clip-path: inset(120px -14px -20px -14px)"><div class="inset" style="height: 144px"></div></div>
+<div class="w" style="left: 360px; top: 200px"><div class="inset" style="height: 60px"></div></div>
+<div class="w" style="left: 470px; top: 200px"><div class="inset" style="height: 60px"></div></div>
+<div class="w" style="left: 580px; top: 200px"><div class="inset" style="height: 52px"></div></div>

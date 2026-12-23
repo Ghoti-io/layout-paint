@@ -47,6 +47,8 @@ border-corner-part-round	ENVELOPE	1	28	20000
 border-corner-round	ENVELOPE	1	35	4000
 border-corner-square	ENVELOPE	1	3804	50000
 border-shape-overflow-rect	ENVELOPE	0	0	22000
+box-fragments-background-ref	ENVELOPE	1	8578	510000
+box-fragments-border-image	ENVELOPE	0	0	204000
 box-shadow-blur	BLUR	2	1780	12000
 box-shadow-blur-large	BLUR	1	564	19200
 box-shadow-blur-offset	BLUR	1	200	15400

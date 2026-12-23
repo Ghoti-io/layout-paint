@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-fragments-border-dashes</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="The dashes and dots of a box in three columns are laid out along the sides of the undivided box, and round each piece under clone.">
+<meta name="oracle" content="analytic Chromium places images and dashes otherwise than the text has it, and the corners and dashes of Firefox are not those followed: the undivided box behind a clip">
+<meta name="reference" content="box-fragments-border-dashes-ref">
+<meta name="pixel-viewport" content="680 210">
+<style>
+html, body { margin: 0; background: #fff; }
+.c { position: absolute; width: 300px; height: 60px; columns: 3; column-gap: 30px; column-fill: auto; }
+.i { height: 130px; }
+.dashed { border: 4px dashed #246; padding: 3px; }
+.dotted { border: 7px dotted #246; padding: 0; }
+</style>
+<div class="c" style="left: 20px; top: 20px"><div class="dashed" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 20px"><div class="dashed" style="box-decoration-break: clone"><div class="i"></div></div></div>
+<div class="c" style="left: 20px; top: 110px"><div class="dotted" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 110px"><div class="dotted" style="box-decoration-break: clone"><div class="i"></div></div></div>

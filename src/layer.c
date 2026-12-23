@@ -654,6 +654,15 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       c0y -= g->scroll_dy;
       c1y -= g->scroll_dy;
     }
+    if (g->cut_to_piece && attach != ATTACH_FIXED) {
+      c0x = c0x > g->piece.x ? c0x : g->piece.x;
+      c1x = c1x < g->piece.x + g->piece.w ? c1x : g->piece.x + g->piece.w;
+      c0y = c0y > g->piece.y ? c0y : g->piece.y;
+      c1y = c1y < g->piece.y + g->piece.h ? c1y : g->piece.y + g->piece.h;
+      if (!(c1x > c0x && c1y > c0y)) {
+        goto done; /* the area painted is in other fragments */
+      }
+    }
     if (attach == ATTACH_FIXED) {
       /* The tiles cover the viewport only as far as the repeat takes them: the viewport rectangle is the area. */
       c0x = origin_area.r.x;

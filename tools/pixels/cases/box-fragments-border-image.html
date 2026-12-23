@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-fragments-border-image</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="The border image of a box in three columns is drawn round the undivided box, and round each piece under clone.">
+<meta name="pixel-image" content="nine-12x12.png 6e926d4e4c54815ecff1c5f995231d4af9441dbae9220736797efea2b6d5ba02">
+<meta name="pixel-viewport" content="680 300">
+<style>
+html, body { margin: 0; background: #fff; }
+.c { position: absolute; width: 300px; height: 60px; columns: 3; column-gap: 30px; column-fill: auto; }
+.i { height: 130px; }
+.image { border: 6px solid; padding: 1px; border-image: url(/images/nine-12x12.png) 4 repeat; image-rendering: pixelated; }
+.gradient { border: 6px solid; padding: 1px; border-image: linear-gradient(#f00, #00f) 6; }
+.outset { border: 6px solid; padding: 1px; border-image: url(/images/nine-12x12.png) 4 stretch; border-image-outset: 4px; image-rendering: pixelated; }
+</style>
+<div class="c" style="left: 20px; top: 20px"><div class="image" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 20px"><div class="image" style="box-decoration-break: clone"><div class="i"></div></div></div>
+<div class="c" style="left: 20px; top: 110px"><div class="gradient" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 110px"><div class="gradient" style="box-decoration-break: clone"><div class="i"></div></div></div>
+<div class="c" style="left: 20px; top: 200px"><div class="outset" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 200px"><div class="outset" style="box-decoration-break: clone"><div class="i"></div></div></div>

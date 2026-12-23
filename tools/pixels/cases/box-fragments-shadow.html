@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-fragments-shadow</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="The shadows of a box in three columns are those of the undivided box, with none at a side that was cut, and those of each piece under clone.">
+<meta name="oracle" content="analytic Chromium has a strip of the inset shadow at the top of each later piece, and Firefox draws it past the cut: the undivided box behind a clip">
+<meta name="reference" content="box-fragments-shadow-ref">
+<meta name="pixel-viewport" content="680 300">
+<style>
+html, body { margin: 0; background: #fff; }
+.c { position: absolute; width: 300px; height: 60px; columns: 3; column-gap: 30px; column-fill: auto; }
+.i { height: 130px; }
+.outer { border: 4px solid #246; padding: 3px; box-shadow: 5px 5px 0 3px #0808; background: #fc8; }
+.round { border: 4px solid #246; padding: 3px; border-radius: 20px; box-shadow: 5px -5px 0 3px #080; background: #fc8; }
+.inset { border: 4px solid #246; padding: 3px; box-shadow: inset 5px 5px 0 3px #0808; background: #fc8; }
+</style>
+<div class="c" style="left: 20px; top: 20px"><div class="outer" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 20px"><div class="outer" style="box-decoration-break: clone"><div class="i"></div></div></div>
+<div class="c" style="left: 20px; top: 110px"><div class="round" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 110px"><div class="round" style="box-decoration-break: clone"><div class="i"></div></div></div>
+<div class="c" style="left: 20px; top: 200px"><div class="inset" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 200px"><div class="inset" style="box-decoration-break: clone"><div class="i"></div></div></div>

@@ -54,6 +54,7 @@
 #include "plane.h"
 #include "transform.h"
 
+#include <ghoti.io/layout/fragment_index.h>
 #include <ghoti.io/layout/frameset.h>
 #include <ghoti.io/layout/paint.h>
 #include <ghoti.io/layout/paint_box.h>
@@ -148,6 +149,20 @@ typedef struct Piece {
   bool divided;         ///< A fragmentainer ends in it: its pieces are cut across the block axis.
 } Piece;
 
+typedef struct Rect {
+  double x, y, w, h;
+} Rect;
+
+/** A fragment of a box that a fragmentainer's end divided, and the box it is a part of (CSS Fragmentation 3, 5.4, `slice`). */
+typedef struct Slice {
+  const GLAY_Fragment * fragment; ///< The fragment; NULL for no slice.
+  Rect piece;                     ///< Its border box, on device pixels.
+  Rect whole;                     ///< The undivided box's: `piece` made longer at the sides that are cut.
+  double width, height;           ///< The size of the undivided box as laid out.
+  bool cut[4];                    ///< The sides of `piece` the box goes on past, by ::GMARK_CSS_Side.
+  const GLAY_Fragment * end[4];   ///< The fragment that has the box's own edge of each side, NULL where it was not laid out.
+} Slice;
+
 /** One plane of a paint (see chain_make): what is drawn in it, the clips open in its list, and how far its ink reaches. */
 typedef struct Plane {
   size_t node;            ///< The transform node that is the plane; 0 for the plane of an element that begins a context and has none.
@@ -205,6 +220,7 @@ typedef struct Ctx {
   unsigned char * root_node; ///< Per node: the transform node of an element that begins a 3D rendering context.
   size_t max_clip_depth;
   double * shift_x, * shift_y; ///< Per node, what a scroll, sticky or anchor node shifts its content by, in CSS px (scroll.c).
+  bool * clip_twice;        ///< Per node, its clip is two scene clips: the shape of an undivided box, and the fragment of it.
   bool * clip_group;        ///< Per node, its clip is a masked group, not a scene clip (`border-shape`).
   const GSHSCENE_Resource ** take_mask; /**< While set, a masked overflow clip hands its mask here and pushes nothing. */
   size_t * clip_parent;   ///< Per node, the nearest ancestor node (not itself) that is a clip.
@@ -233,6 +249,8 @@ typedef struct Ctx {
   const GLAYPAINT_Partial * partial; ///< The stretches of each border side that are drawn (border-limit, border-clip); NULL when the whole border is.
   size_t piece_cap;
   bool copies;              ///< Something in the list is shown over again (GLAY_PaintItem::copy).
+  GLAY_FragmentIndex * index; ///< The boxes that fragmentainers divided.
+  Slice slice;              ///< The one the box being drawn is of.
   size_t * item_next;       ///< Per DECORATIONS item, the next one of its box, plus 1; 0 for the last.
 
   /* The canvas. */
@@ -326,10 +344,6 @@ static GLAYPAINT_Result count_item(Ctx * c) {
 static GLAYPAINT_Result count_item_cb(void * ctx) {
   return count_item((Ctx *)ctx);
 }
-
-typedef struct Rect {
-  double x, y, w, h;
-} Rect;
 
 typedef struct RRect {
   Rect r;
@@ -622,6 +636,12 @@ static bool unseen(const Ctx * c, const GLAY_Box * box) {
 
 /** Pop what the clip node `id` pushed: a scene clip, or the masked group of a `border-shape` of one shape. */
 static GLAYPAINT_Result node_pop(Ctx * c, size_t id) {
+  if (c->clip_twice && c->clip_twice[id]) {
+    GLAYPAINT_Result r = clip_pop(c);
+    if (r != GLAYPAINT_OK) {
+      return r;
+    }
+  }
   return c->clip_group && c->clip_group[id] ? glaypaint__group_pop(c->list) : clip_pop(c);
 }
 
@@ -788,7 +808,8 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
   c->shift_x = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_x);
   c->shift_y = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, c->node_count + 1, sizeof *c->shift_y);
   c->clip_group = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->clip_group);
-  if (!c->clip_group || !c->map || !c->plane_of || !c->node_plane || !c->bpar || !c->raw4 || !c->root_node || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending || !c->shift_x || !c->shift_y) {
+  c->clip_twice = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, 2 * c->node_count + 2, sizeof *c->clip_twice);
+  if (!c->clip_group || !c->clip_twice || !c->map || !c->plane_of || !c->node_plane || !c->bpar || !c->raw4 || !c->root_node || !c->clip_parent || !c->clip_depth || !c->is_clip || !c->open || !c->pending || !c->shift_x || !c->shift_y) {
     return GLAYPAINT_ERR_OOM;
   }
   /* The transform node of an element that begins a 3D rendering context is a plane: the box's own paint takes part in the depth sort. */
@@ -888,17 +909,148 @@ static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * st
 
 static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface);
 
+/** Whether `box-decoration-break` has each fragment of the box drawn as a box of its own. */
+static bool box_cloned(const Ctx * c, const GMARK_CSS_Computed_Style * style) {
+  const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(c->painter->registry, "box-decoration-break", 20);
+  return id && glaypaint__is_keyword(gmark_css_computed_root(style, id), "clone");
+}
+
+/**
+ * Whether `fragment`, whose border box is `rect` as laid out and `piece` on device pixels, was cut from a longer box: `*out` is then that box.
+ * The fragmentainers' gaps are not in it, and what a fieldset's legend takes at its start is not of the border box that is drawn.
+ */
+static bool slice_find(const Ctx * c, const GLAY_Fragment * fragment, const GLAY_PhysicalRect * rect, const Rect * piece, Slice * out) {
+  GLAY_FragmentIndexEntry at;
+  memset(out, 0, sizeof *out);
+  if (!fragment || !glay_fragment_index_find(c->index, fragment, &at) || at.past || !(at.start_broken || at.end_broken)) {
+    return false;
+  }
+  const GMARK_CSS_Flow * flow = glay_fragment_flow(fragment);
+  const GMARK_CSS_Side start = gmark_css_flow_block_side(flow, false), end = gmark_css_flow_block_side(flow, true);
+  const bool across = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT;
+  const bool forward = start == GMARK_CSS_SIDE_TOP || start == GMARK_CSS_SIDE_LEFT;
+  const double from = unit_px(across ? rect->x : rect->y), size = unit_px(across ? rect->width : rect->height);
+  const double before = unit_px(at.before), whole = unit_px(at.whole);
+  /* The box from its block-start edge to its block-end one, along the axis. */
+  const double a = forward ? from - before : from + size + before, b = forward ? a + whole : a - whole;
+  double lo = glaypaint__snap(dmin(a, b)), hi = glaypaint__snap(dmax(a, b));
+  /* The first and the last fragment of the box in this copy of it. */
+  const size_t n = glay_fragment_index_count(c->index, at.box);
+  for (size_t i = 0; i < n; i++) {
+    const GLAY_FragmentIndexEntry * p = glay_fragment_index_at(c->index, at.box, i);
+    if (p->copy == at.copy && !p->past && p->index == 0 && !p->start_broken) {
+      out->end[start] = p->fragment;
+    }
+    if (p->copy == at.copy && !p->past && p->index + 1 == p->count && !p->end_broken) {
+      out->end[end] = p->fragment;
+    }
+  }
+  if (at.start_broken && out->end[start]) {
+    const GLAY_FragmentFieldset * fs = glay_fragment_fieldset(out->end[start]);
+    if (fs) {
+      const double offset = glaypaint__snap(unit_px(fs->border_offset));
+      *(forward ? &lo : &hi) += forward ? offset : -offset;
+    }
+  }
+  out->fragment = fragment;
+  out->piece = *piece;
+  out->whole = *piece;
+  out->cut[start] = at.start_broken;
+  out->cut[end] = at.end_broken;
+  {
+    /* A side that is not cut stays where the piece has it. */
+    const double was_lo = across ? piece->x : piece->y, was_hi = was_lo + (across ? piece->w : piece->h);
+    lo = out->cut[forward ? start : end] ? dmin(lo, was_lo) : was_lo;
+    hi = out->cut[forward ? end : start] ? dmax(hi, was_hi) : was_hi;
+  }
+  *(across ? &out->whole.x : &out->whole.y) = lo;
+  *(across ? &out->whole.w : &out->whole.h) = hi - lo;
+  out->width = across ? whole : unit_px(rect->width);
+  out->height = across ? unit_px(rect->height) : whole;
+  return true;
+}
+
+/** Clip to the fragment `s`, at the sides that are cut: past the others there are shadows and the like. */
+static GLAYPAINT_Result slice_clip(Ctx * c, const Slice * s, Aff map) {
+  const double reach = 4 * (s->whole.w + s->whole.h) + 4096;
+  const double x0 = s->piece.x - (s->cut[GMARK_CSS_SIDE_LEFT] ? 0 : reach), y0 = s->piece.y - (s->cut[GMARK_CSS_SIDE_TOP] ? 0 : reach);
+  const double x1 = s->piece.x + s->piece.w + (s->cut[GMARK_CSS_SIDE_RIGHT] ? 0 : reach), y1 = s->piece.y + s->piece.h + (s->cut[GMARK_CSS_SIDE_BOTTOM] ? 0 : reach);
+  GSHGEOM_Path * path = NULL;
+  GLAYPAINT_Result r = path_new(c, &path);
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  if (gshgeom_path_add_rect(path, x0, y0, x1 - x0, y1 - y0, 0, 0) != GSHGEOM_OK) {
+    gshgeom_path_destroy(path);
+    return GLAYPAINT_ERR_OOM;
+  }
+  return clip_push_path(c, path, map);
+}
+
+/** Whether any corner of `rr` is not a point. */
+static bool has_corners(const GSHGEOM_Corner corner[4]) {
+  for (int k = 0; k < 4; k++) {
+    if (corner[k].rx > 0 && corner[k].ry > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The clip edge of the undivided box, where the clip node `n` is of a fragment of a box that is drawn as one that was cut. */
+static bool clip_whole(const Ctx * c, const GLAY_PaintNode * n, GLAYPAINT_ClipWhole * out) {
+  const GLAY_Box * box = n->fragment && n->kind == GLAY_PAINT_NODE_CLIP ? glay_fragment_box(n->fragment) : NULL;
+  const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
+  const GMARK_CSS_Flow * flow = box ? glay_fragment_flow(n->fragment) : NULL;
+  GLAY_FragmentIndexEntry at;
+  memset(out, 0, sizeof *out);
+  if (!style || !glay_fragment_index_find(c->index, n->fragment, &at) || !(at.start_broken || at.end_broken) || at.past || box_cloned(c, style)) {
+    return false;
+  }
+  const GMARK_CSS_Side start = gmark_css_flow_block_side(flow, false), end = gmark_css_flow_block_side(flow, true);
+  out->cut[start] = at.start_broken;
+  out->cut[end] = at.end_broken;
+  out->past[start] = unit_px(at.before);
+  out->past[end] = dmax(0, unit_px(at.whole) - unit_px(at.before) - unit_px(glay_fragment_size(n->fragment).block_size));
+  for (size_t i = 0, count = glay_fragment_index_count(c->index, box); i < count; i++) {
+    const GLAY_FragmentIndexEntry * p = glay_fragment_index_at(c->index, box, i);
+    const GLAY_FragmentScroll * sc = glay_fragment_scroll(p->fragment);
+    if (p->copy != at.copy || p->past || !sc) {
+      continue;
+    }
+    const double first = unit_px(sc->clip.offset.block_offset);
+    if (p->index == 0 && !p->start_broken) {
+      out->inset[start] = first;
+    }
+    if (p->index + 1 == p->count && !p->end_broken) {
+      out->inset[end] = unit_px(glay_fragment_size(p->fragment).block_size) - first - unit_px(sc->clip.size.block_size);
+    }
+  }
+  return true;
+}
+
 static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
   /* An id past the nodes is the scrollport clip of a scroll container with scrollbars (see chain_make). */
   bool port = id >= c->node_count;
   size_t i = port ? id - c->node_count : id;
   const GLAY_PaintNode * n = glay_paint_list_node(c->plist, i);
-  GLAYPAINT_ClipShape shape;
+  GLAYPAINT_ClipShape shape, of_whole;
+  GLAYPAINT_ClipWhole whole;
   GSHGEOM_Path * path = NULL;
   RRect rr;
+  bool twice = false;
   GLAYPAINT_Result r;
-  if ((r = glaypaint__clip_shape(c->painter, n, port ? 1 : 0, &shape)) != GLAYPAINT_OK) {
+  if ((r = glaypaint__clip_shape(c->painter, n, port ? 1 : 0, NULL, &shape)) != GLAYPAINT_OK) {
     return r;
+  }
+  if (!port && shape.boxed && clip_whole(c, n, &whole)) {
+    /* The corners are the undivided box's, wherever the ends of the fragmentainers cut them: its edge, cut again to this fragment's. */
+    if ((r = glaypaint__clip_shape(c->painter, n, 0, &whole, &of_whole)) != GLAYPAINT_OK) {
+      return r;
+    }
+    twice = has_corners(of_whole.c);
+    memset(shape.c, 0, sizeof shape.c);
+    shape.shaped = false;
   }
   memset(&rr, 0, sizeof rr);
   rr.r.x = shape.x;
@@ -964,7 +1116,31 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
     gshgeom_path_destroy(path);
     return r;
   }
-  return clip_push_path(c, path, c->map[n->kind == GLAY_PAINT_NODE_CLIP_RECT ? n->space : n->parent]);
+  r = clip_push_path(c, path, c->map[n->kind == GLAY_PAINT_NODE_CLIP_RECT ? n->space : n->parent]);
+  if (r != GLAYPAINT_OK || !twice) {
+    return r;
+  }
+  rr.r.x = of_whole.x;
+  rr.r.y = of_whole.y;
+  rr.r.w = of_whole.w;
+  rr.r.h = of_whole.h;
+  memcpy(rr.c, of_whole.c, sizeof rr.c);
+  rr.shaped = of_whole.shaped;
+  memcpy(rr.k, of_whole.k, sizeof rr.k);
+  memcpy(rr.ax, of_whole.ax, sizeof rr.ax);
+  memcpy(rr.ay, of_whole.ay, sizeof rr.ay);
+  path = NULL;
+  if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = path_add_rrect(path, &rr)) != GLAYPAINT_OK) {
+    gshgeom_path_destroy(path);
+    return r;
+  }
+  if ((r = clip_push_path(c, path, c->map[n->parent])) == GLAYPAINT_OK) {
+    c->clip_twice[id] = true;
+  }
+  return r;
 }
 
 /** Put the scene list in the clip state of `node`: pop the clips it is not inside and push the ones it is. */
@@ -2450,7 +2626,7 @@ static void piece_whole(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Comp
  * The padding layout used, in device pixels: `exact` as it is, and `pad` so that the content edge, like the border edge, is on
  * a device pixel, the one the edge as laid out rounds to. False where the fragment recorded none.
  */
-static void used_padding(const GLAY_PaintItem * it, const RRect * outer, const double bw[4], double pad[4], double exact[4]) {
+static void used_padding(const Ctx * c, const GLAY_PaintItem * it, const RRect * outer, const double bw[4], double pad[4], double exact[4]) {
   const double edge[4] = {unit_px(it->rect.y), (unit_px(it->rect.x) + unit_px(it->rect.width)),
       (unit_px(it->rect.y) + unit_px(it->rect.height)), unit_px(it->rect.x)};
   const double drawn[4] = {outer->r.y, outer->r.x + outer->r.w, outer->r.y + outer->r.h, outer->r.x};
@@ -2464,6 +2640,11 @@ static void used_padding(const GLAY_PaintItem * it, const RRect * outer, const d
   }
   for (int k = 0; k < 4; k++) {
     const double in = k == GMARK_CSS_SIDE_TOP || k == GMARK_CSS_SIDE_LEFT ? 1 : -1;
+    if (c->slice.fragment && c->slice.fragment == it->fragment && c->slice.cut[k]) {
+      /* The padding of a side that is cut is in another fragment. */
+      GLAY_Unit there[4];
+      used[k] = c->slice.end[k] && glay_fragment_padding(c->slice.end[k], there) ? there[k] : glay_unit_zero();
+    }
     /* An edge that is not the box's own (a cut of a sliced box, a fieldset's border) is where it is drawn. */
     const double from = glaypaint__snap(edge[k]) == drawn[k] ? edge[k] : drawn[k];
     exact[k] = unit_px(used[k]);
@@ -2504,7 +2685,14 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
   }
   geometry->scroll_container = sc && sc->scroll_container;
   geometry->zoom = zoom;
-  used_padding(it, outer, bw, geometry->pad, geometry->pad_exact);
+  used_padding(c, it, outer, bw, geometry->pad, geometry->pad_exact);
+  if (c->slice.fragment && c->slice.fragment == it->fragment) {
+    geometry->cut_to_piece = true;
+    geometry->piece.x = c->slice.piece.x;
+    geometry->piece.y = c->slice.piece.y;
+    geometry->piece.w = c->slice.piece.w;
+    geometry->piece.h = c->slice.piece.h;
+  }
   if (it->has_margin) {
     geometry->margin_used = true;
     for (int k = 0; k < 4; k++) {
@@ -2907,6 +3095,32 @@ static GLAYPAINT_Result part_in_cell(Ctx * c, PartBackground * b, const GLAY_Box
   return glaypaint__draw_layers(&surface, &b->geometry);
 }
 
+/* The fragment of `box` in the same fragmentainer, and the same copy of a repeated part, as the fragment at `at`. */
+static const GLAY_Fragment * fragment_beside(const Ctx * c, const GLAY_Box * box, const GLAY_FragmentIndexEntry * at) {
+  for (size_t i = 0, n = glay_fragment_index_count(c->index, box); i < n; i++) {
+    const GLAY_FragmentIndexEntry * p = glay_fragment_index_at(c->index, box, i);
+    if (p->fragmentainer == at->fragmentainer && p->copy == at->copy && !p->past) {
+      return p->fragment;
+    }
+  }
+  return NULL;
+}
+
+/* The shadows of a row or a row group, which has no border; of one that was divided, those of the undivided one, cut. */
+static GLAYPAINT_Result part_shadows(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, const RRect * outer, double zoom, Aff map,
+    const Slice * slice, bool inset) {
+  static const double none[4] = {0, 0, 0, 0};
+  GLAYPAINT_Result r;
+  if (glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.box_shadow_offset), "none")) {
+    return GLAYPAINT_OK;
+  }
+  if (slice && (r = slice_clip(c, slice, map)) != GLAYPAINT_OK) {
+    return r;
+  }
+  r = draw_box_shadows(c, it, style, outer, none, none, zoom, map, true, true, false, inset);
+  return r == GLAYPAINT_OK && slice ? clip_pop(c) : r;
+}
+
 /* A row, a column or a group of them: its background, shown in its cells, and of a row and a row group the shadows and the outline
    around its own box. */
 static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
@@ -2927,10 +3141,20 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
   const bool over = over_borders(c, it->box);
   const bool framed = !t->column && is_visible(c, style);
   const double zoom = glaypaint__used_zoom(style);
-  if ((r = activate(c, it->node)) != GLAYPAINT_OK || (r = style_radii(c, style, border, unit_px(it->rect.width), unit_px(it->rect.height), &outer)) != GLAYPAINT_OK) {
+  GLAY_FragmentIndexEntry place;
+  Slice slice, of_cell;
+  memset(&place, 0, sizeof place);
+  if (it->fragment && glay_fragment_index_find(c->index, it->fragment, &place) && place.past) {
+    return framed ? outline_keep(c, it, style, NULL, 0) : GLAYPAINT_OK; /* it has ended before this fragment */
+  }
+  /* A part that was divided has its shadows and its images from the undivided one. */
+  const bool sliced = !box_cloned(c, style) && slice_find(c, it->fragment, &it->rect, &border, &slice);
+  if ((r = activate(c, it->node)) != GLAYPAINT_OK ||
+      (r = sliced ? style_radii(c, style, slice.whole, slice.width, slice.height, &outer)
+                  : style_radii(c, style, border, unit_px(it->rect.width), unit_px(it->rect.height), &outer)) != GLAYPAINT_OK) {
     return r;
   }
-  if (framed && (r = draw_box_shadows(c, it, style, &outer, none, none, zoom, map, true, true, false, false)) != GLAYPAINT_OK) {
+  if (framed && (r = part_shadows(c, it, style, &outer, zoom, map, sliced ? &slice : NULL, false)) != GLAYPAINT_OK) {
     return r;
   }
   memset(&b, 0, sizeof b);
@@ -2944,7 +3168,11 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
   images = !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none");
   if ((b.colored || images) && !economy_drops(c, style)) {
     const GMARK_CSS_Flow * flow = glay_fragment_flow(it->fragment);
+    if (sliced) {
+      c->slice = slice;
+    }
     geometry_make(c, it, style, &outer, none, zoom, &b.geometry);
+    memset(&c->slice, 0, sizeof c->slice);
     b.geometry.part = true;
     /* It has neither padding nor borders, whatever its style says of them. */
     memset(b.geometry.pad, 0, sizeof b.geometry.pad);
@@ -2971,7 +3199,12 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
       }
       const double cx = x + unit_px(at.x), cy = y + unit_px(at.y), cw = unit_px(at.width), ch = unit_px(at.height);
       const Rect box = snapped(cx, cy, cw, ch);
-      if ((r = style_radii(c, own, box, cw, ch, &b.cell)) != GLAYPAINT_OK) {
+      /* The cell's corners are the undivided cell's, of which this is a piece. */
+      const GLAY_Fragment * piece = fragment_beside(c, cell->box, &place);
+      const GLAY_PhysicalRect cell_rect = {glay_unit_add(it->rect.x, at.x, &clamped), glay_unit_add(it->rect.y, at.y, &clamped), at.width, at.height};
+      const bool cut = piece && !box_cloned(c, own) && slice_find(c, piece, &cell_rect, &box, &of_cell);
+      if ((r = style_radii(c, own, cut ? of_cell.whole : box, cut ? of_cell.width : cw, cut ? of_cell.height : ch, &b.cell)) != GLAYPAINT_OK ||
+          (cut && (r = slice_clip(c, &of_cell, map)) != GLAYPAINT_OK)) {
         break;
       }
       if (over) {
@@ -2982,6 +3215,9 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
       }
       round_rect_of(&b.cell, &b.geometry.cell);
       r = part_in_cell(c, &b, cell->box);
+      if (r == GLAYPAINT_OK && cut) {
+        r = clip_pop(c);
+      }
     }
     if (r == GLAYPAINT_OK && group) {
       r = glaypaint__group_pop(c->list);
@@ -2993,7 +3229,7 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
   if (!framed) {
     return GLAYPAINT_OK;
   }
-  if ((r = draw_box_shadows(c, it, style, &outer, none, none, zoom, map, true, true, false, true)) != GLAYPAINT_OK) {
+  if ((r = part_shadows(c, it, style, &outer, zoom, map, sliced ? &slice : NULL, true)) != GLAYPAINT_OK) {
     return r;
   }
   return outline_keep(c, it, style, NULL, 0);
@@ -3345,8 +3581,8 @@ static GLAYPAINT_Result draw_boundary(Ctx * c, const GLAY_PaintItem * it, const 
 }
 
 /* Whether what is drawn of the box of `it`, divided between fragmentainers, depends on where it was cut: the sides, corners, shadows
-   and images of the undivided box, of which each piece shows its part (CSS Fragmentation 3, 5.4), or a clip or a mask of it. Only
-   a plain color is the same either way, and so is a box whose pieces are each drawn whole (`clone`). */
+   and images of the undivided box, of which each piece shows its part (CSS Fragmentation 3, 5.4). Only a plain color is the same
+   either way, and so is a box whose pieces are each drawn whole (`clone`). */
 static bool cut_shows(const Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style) {
   const GLAYPAINT_Props * P = &c->painter->props;
   GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
@@ -3356,8 +3592,7 @@ static bool cut_shows(const Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_
   const bool collapsed = table && (table->collapsed || table->has_border); /* (it has no border of its own) */
   const bool own_clip = !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_clip), "border-box");
   double w = 0;
-  const GMARK_CSS_Property_Id bdb = gmark_css_registry_find_property(c->painter->registry, "box-decoration-break", 20);
-  if (bdb && glaypaint__is_keyword(gmark_css_computed_root(style, bdb), "clone")) {
+  if (box_cloned(c, style)) {
     return false;
   }
   for (int e = 0; e < 2; e++) {
@@ -3374,8 +3609,7 @@ static bool cut_shows(const Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_
     }
   }
   return !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") ||
-      !glaypaint__is_keyword(gmark_css_computed_root(style, P->box_shadow_offset), "none") || glaypaint__mask_active(c->painter, style) ||
-      glaypaint__clip_path_active(c->painter, style, false) || glaypaint__border_shape_active(c->painter, style);
+      !glaypaint__is_keyword(gmark_css_computed_root(style, P->box_shadow_offset), "none") || glaypaint__border_shape_active(c->painter, style);
 }
 
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
@@ -3400,7 +3634,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   piece = piece_find(c, box, it->copy, false);
   if (piece && piece->divided) {
     /* Each piece has its inline sides, and none is a stretch of a line. */
-    if ((!it->fragment || glay_fragment_part(it->fragment) != GLAY_FRAGMENT_REPEATED) && cut_shows(c, it, style)) {
+    if (glaypaint__mask_active(c->painter, style) || glaypaint__clip_path_active(c->painter, style, false)) {
       return refuse(c, "box-decoration-break", "7.PT3");
     }
     piece = NULL;
@@ -3419,6 +3653,10 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   /* An empty cell that is hidden is as one with `visibility: hidden`: nothing of it is drawn, its outline neither. */
   if (table && table->empty_cell && hides_empty(c, style)) {
     return GLAYPAINT_OK;
+  }
+  GLAY_FragmentIndexEntry place;
+  if (it->fragment && glay_fragment_index_find(c->index, it->fragment, &place) && place.past) {
+    return outline_keep(c, it, style, NULL, 0); /* the box has ended before it, and only an outline goes round what is there of it */
   }
   /* In the collapsed model a table and its cells draw no border of their own, nor an image of one. */
   const bool collapsed = table && (table->collapsed || table->has_border);
@@ -3442,7 +3680,15 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   /* A fieldset with a rendered legend (HTML, 15.3.13) has its background and borders drawn from `border_offset` down from
      the block-start edge of its box, and its border is not drawn behind the legend. */
   const bool legend_gap = fieldset_legend(it, &border, &gap);
-  if ((r = style_radii(c, style, border, unit_px(it->rect.width), unit_px(it->rect.height), &outer)) != GLAYPAINT_OK) {
+  /* Of a box that was divided what is drawn is the undivided box, clipped to this piece of it. */
+  Slice slice;
+  if (it->fragment && slice_find(c, it->fragment, &it->rect, &border, &slice) && cut_shows(c, it, style)) {
+    if ((r = style_radii(c, style, slice.whole, slice.width, slice.height, &outer)) != GLAYPAINT_OK || (r = slice_clip(c, &slice, map)) != GLAYPAINT_OK) {
+      return r;
+    }
+    c->slice = slice;
+  }
+  else if ((r = style_radii(c, style, border, unit_px(it->rect.width), unit_px(it->rect.height), &outer)) != GLAYPAINT_OK) {
     return r;
   }
   if ((r = widget_draw(c, it, style, map, &border, &native)) != GLAYPAINT_OK) {
@@ -3481,6 +3727,12 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     const double x = unit_px(it->rect.x), y = unit_px(it->rect.y), w = unit_px(it->rect.width), h = unit_px(it->rect.height);
     const double edge[4] = {y, x + w, y + h, x};
     collapsed_widths(table->border, edge, &border, bw);
+    for (int k = 0; c->slice.fragment && k < 4; k++) {
+      if (c->slice.cut[k]) {
+        const GLAY_FragmentTable * there = c->slice.end[k] ? glay_fragment_table(c->slice.end[k]) : NULL;
+        bw[k] = there ? glaypaint__snap(unit_px(there->border[k])) : 0;
+      }
+    }
   }
   if (native) {
     /* The toolkit's picture is the whole of the border. */
@@ -3644,7 +3896,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         if (glaypaint__is_keyword(lastv, "content-box")) {
           /* The padding layout used, so that a percentage (of the containing block's width) is already a length. */
           double exact[4];
-          used_padding(it, &outer, bw, pad, exact);
+          used_padding(c, it, &outer, bw, pad, exact);
           for (int k = 0; k < 4; k++) {
             ins[k] += pad[k];
           }
@@ -3802,6 +4054,12 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     }
     c->partial = NULL; /* an outline is drawn whole whatever the border is, and so are the lines at the parent's */
     if (!image_drawn && !collapsed && (r = draw_boundary(c, it, style, map, &outer, bw, sides)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  if (c->slice.fragment) {
+    memset(&c->slice, 0, sizeof c->slice);
+    if ((r = clip_pop(c)) != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -4964,6 +5222,12 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   }
   if ((e.backdrop || e.filtered || e.masked) && in_copies(c, it)) {
     return refuse(c, e.masked ? "mask" : e.filtered ? "filter" : "backdrop-filter", "7.PT3");
+  }
+  if (e.backdrop) {
+    GLAY_FragmentIndexEntry at;
+    if (it->fragment && glay_fragment_index_find(c->index, it->fragment, &at) && (at.count > 1 || at.end_broken)) {
+      return refuse(c, "backdrop-filter of a box in fragments", "7.PT3");
+    }
   }
   if (e.backdrop && (r = backdrop_draw(c, it, style, e.opacity)) != GLAYPAINT_OK) {
     return r;
@@ -6190,6 +6454,9 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     const char * missing = NULL;
     r = glaypaint__image_props((GLAYPAINT_Painter *)painter, &missing) || missing ? GLAYPAINT_OK : GLAYPAINT_ERR_OOM;
   }
+  if (r == GLAYPAINT_OK && glay_fragment_index_create(&painter->allocator, result, &c.index, NULL) != GLAY_OK) {
+    r = GLAYPAINT_ERR_OOM;
+  }
   r = r == GLAYPAINT_OK ? chain_make(&c) : r;
   if (r == GLAYPAINT_OK) {
     r = pieces_make(&c);
@@ -6268,6 +6535,8 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.clip_depth);
     a->free_fn(a->ctx, c.is_clip);
     a->free_fn(a->ctx, c.clip_group);
+    a->free_fn(a->ctx, c.clip_twice);
+    glay_fragment_index_destroy(c.index);
     a->free_fn(a->ctx, c.pending);
     a->free_fn(a->ctx, c.shift_x);
     a->free_fn(a->ctx, c.shift_y);

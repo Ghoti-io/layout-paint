@@ -91,14 +91,24 @@ typedef struct GLAYPAINT_ClipShape {
   double inset[4];     ///< From the border box in to the edge, per side (top, right, bottom, left).
 } GLAYPAINT_ClipShape;
 
+/** What a clip edge has of the box that its fragment is a part of, by ::GMARK_CSS_Side. */
+typedef struct GLAYPAINT_ClipWhole {
+  bool cut[4];     ///< The box goes on past this side of the fragment.
+  double past[4];  ///< Where `cut`: from this side of the fragment to the border edge of the undivided box, in device px.
+  double inset[4]; ///< Where `cut`: from that edge in to the clip edge there.
+} GLAYPAINT_ClipWhole;
+
 /**
  * @brief The shape a clip or scroll node cuts with, in device px, before the node's own parent chain maps it.
  *
  * @param part 0 for the clip edge (a scroll container's padding edge, a clipping box's overflow clip edge, rounded by the
  *   border radii moved to that edge), 1 for a scroll container's scrollport, which is a rectangle inside the padding edge
  *   by the width of its scrollbars (a node with no scrollbar has only part 0).
+ * @param whole Of a box that was divided and is drawn as one that was cut: how far the edge of the undivided box is past the edge of this
+ *   fragment on each physical side, and how far inside its border box it is there (GLAYPAINT_ClipWhole). The shape is then the undivided box's.
+ *   NULL: the fragment is the box.
  */
-GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const GLAY_PaintNode * node, int part,
+GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const GLAY_PaintNode * node, int part, const GLAYPAINT_ClipWhole * whole,
     GLAYPAINT_ClipShape * out);
 
 /** @brief The scrollbar gutters of a scroll container's fragment, physical, in device px, in the order top, right, bottom, left. */

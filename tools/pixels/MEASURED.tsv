@@ -233,6 +233,8 @@ border-widths-colors	36	44	40000	1
 border-zero-width-curve	103	1458	36000	-
 box-border-1px	0	0	40000	0
 box-dpr-2	0	0	40000	0
+box-fragments-border-image	255	11084	204000	-
+box-fragments-ended	47	520	68000	1
 box-offset-half	0	0	40000	0
 box-shadow-blur	10	2704	12000	18
 box-shadow-blur-large	0	0	19200	0

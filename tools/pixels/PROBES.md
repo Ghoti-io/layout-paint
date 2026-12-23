@@ -1136,3 +1136,22 @@ it, over floats and boxes of a negative `z-index` and under everything on the li
   does not say; Chromium is followed. Preserved spaces that do not hang are in it in both.
 * `box-shadow` on a `::first-line`: Chromium draws it, Firefox does not. It is not among the properties that apply, and is not drawn. `opacity` is among them;
   Firefox applies it and Chromium does not. It is refused until the paint list has a group for a line.
+
+## 43. A box in columns
+
+`box-fragments-*`: what CSS Fragmentation 3, 5.4 says of a box a column's end divides, each picture compared with a hand-made copy in which the undivided box is behind
+a clip for each column (`slice`), or each fragment is a box of its own (`clone`).
+
+* **Firefox** draws both as its own drawing of the copies, for borders of every style, round corners (also ones that would overlap in a short piece), backgrounds and
+  border images, in every writing mode. It is right, but its curves are anti-aliased and its dashes laid out otherwise than Chromium's, which the painter follows.
+* **Chromium** under `slice` places dashes and images, stretches gradients and cuts border images otherwise; under `clone` it draws an image in some of the fragments
+  only, or in none of them.
+* So each case is held to its copy (`box-fragments-*-ref`) as Chromium draws that; `box-fragments-border-image`, which has neither curves nor dashes, to Firefox.
+* **Shadows** (`box-fragments-shadow`): neither. Chromium has a strip of an inset shadow at the top of each later fragment, and Firefox draws an outer shadow past the
+  cut.
+* **`overflow: clip` with round corners** (`box-fragments-overflow`): the two clip to different corners, both others than the copy's.
+* **Tables** (`box-fragments-table`): Firefox moves these tables whole; Chromium divides them, and draws the table, the row group and the cell as the text has it but for
+  the place of the image in the cell, a pixel off.
+* **Outlines**: both close the outline round each fragment. The text does not say.
+* **A box that has ended** (`box-fragments-ended`): in the columns that only what overflows it reaches both draw its outline, round a fragment without height, and
+  nothing else of it.

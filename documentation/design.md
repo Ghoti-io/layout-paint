@@ -334,6 +334,14 @@ reorders: stacking is layout's, tested there.
   so the paint list has items of one box and one line for each place, and `GLAY_PaintItem::copy` says which. Items of another copy
   are not more pieces of a box that was cut, nor more runs of a line: each copy is drawn whole. A `clip-path`, a `mask` or a filter on
   a box in several copies would have to be made for each, and is refused (7.PT3).
+* **A box that a column or a page divides** (CSS Fragmentation 3, 5.4). `glay_fragment_index_*` says of each fragment how much of its box
+  is before it and how long the whole is. Under `slice` the decorations are those of the undivided box - its corners, its dashes, its
+  layers, its border image, its shadows - and a clip open at the sides that are not cut leaves this fragment's part of them. The widths
+  and the paddings of a side that is cut are those of the fragment that has the side. Tiles that no part of the fragment shows are not
+  made. Under `clone` each fragment is a box of its own. The corners an `overflow: clip` box cuts its contents to go the same way: the
+  undivided box's edge, cut again to the fragment. A row or a row group has the same, and shows its background in the pieces of its cells.
+  Of a box that has ended, whose later fragments are there only for what overflows it, only the outline is drawn,
+  which goes round each fragment. A `mask`, a `clip-path` and a `backdrop-filter` of a divided box are refused.
 * **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
   `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment. A fragment with none
   recorded is of a box padding does not apply to (a table's row or column), and its padding is zero whatever its style says.
