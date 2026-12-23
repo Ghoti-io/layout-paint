@@ -2477,8 +2477,6 @@ css/css-images/image-set/image-set-zero-resolution-rendering-2.html	pass-blank
 css/css-images/image-set/image-set-zero-resolution-rendering.html	pass-blank
 css/css-images/svg-images-are-ignored.html	refused
 css/css-images/svg-script-is-ignored.html	refused
-css/css-inline/initial-letter/Initial-letter-breaking-vlr.html	refused
-css/css-inline/initial-letter/Initial-letter-breaking-vrl.html	refused
 css/css-inline/initial-letter/initial-letter-breaking-slr.html	refused
 css/css-inline/initial-letter/initial-letter-breaking-srl.html	refused
 css/css-inline/text-box-trim/not-at-page-edges-001-print.html	refused
