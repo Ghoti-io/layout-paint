@@ -413,6 +413,15 @@ static void canvas_of_a_table(void) {
   same_pictures("the canvas of a table", kSame, sizeof kSame / sizeof kSame[0]);
 }
 
+/* A block that splits an inline box is decorated by it, unless a box on the way says it is not to be. */
+static void decorations_of_a_split_inline(void) {
+  static const char * const kSame[][2] = {
+      {"<u>x<p>Ap</p>y</u>", "<u>x</u><p style=\"text-decoration:underline\">Ap</p><u>y</u>"},
+      {"<u>x<p style=\"text-decoration-skip-self:skip-all\">Ap</p>y</u>", "<u>x</u><p>Ap</p><u>y</u>"},
+  };
+  same_pictures("a decoration of a split inline box", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
 /* What a backdrop filter reads ends at the nearest backdrop root, and what it makes is composited over what it read. */
 static void backdrops(void) {
 #define ON_BLUE(style, filter)                                                                                                         \
@@ -811,6 +820,7 @@ int main(int argc, char ** argv) {
   flat_planes();
   backdrops();
   canvas_of_a_table();
+  decorations_of_a_split_inline();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();

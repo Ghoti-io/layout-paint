@@ -1256,7 +1256,7 @@ static void displacement_of(const GLAY_PaintItem * item, const GLAY_LineText * l
     and the decorating box that say `text-decoration-skip-self` (CSS Text Decoration 4: "skip this element ... don't draw across it, don't propagate to it"). */
 static unsigned skipped_kinds(GLAYPAINT_Text * t, const GLAY_TextRun * run, const GLAY_TextDecoration * td) {
   unsigned mask = 0;
-  for (const GLAY_Box * b = run->box; b && b != td->box; b = glay_box_parent(b)) {
+  for (const GLAY_Box * b = run->box, * split; b && b != td->box; b = (split = glay_box_split_inline(b)) ? split : glay_box_parent(b)) {
     const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(b);
     const GMARK_CSS_Value * v = style ? gmark_css_computed_root(style, t->p.decoration_skip_self) : NULL;
     if (!v) {
