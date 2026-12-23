@@ -27,7 +27,7 @@ PATTERNS='gmark_css_computed_(effective_zoom|device_pixel_ratio)[[:space:]]*\(
 
 # file<TAB>text of the line
 ALLOWED='highlight.c	128.0 / 255.0
-highlight.c	64.0 * t->h.ratio
+decor.c	far = 64 * em
 decor.c	(double)upm / 64.0
 bordershape.c	FAR_OFF / 64
 lower.c	k = floor(k * 64 + 0.5) / 64

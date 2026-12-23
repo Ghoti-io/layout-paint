@@ -633,6 +633,8 @@ highlight-custom-surrogates	204	758	30000	0
 highlight-custom-transparent-lets-through	0	0	30000	0
 highlight-custom-two-ranges	0	0	30000	0
 highlight-custom-wrapped	0	0	36000	0
+highlight-decoration-far	170	400	22000	67
+highlight-decoration-thick	136	5600	22000	67
 highlight-emphasis	170	6400	20000	67
 highlight-emphasis-drawn	0	0	20000	0
 highlight-grammar-error-ref	0	0	30000	0

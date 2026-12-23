@@ -1309,6 +1309,31 @@ void glaypaint__column_extent(const GLAY_TextRun * run, const TextGlyphs * g, do
   *x1 = base + (fr.s > 0 ? f.asc : f.desc);
 }
 
+double glaypaint__decor_reach(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const GMARK_CSS_Computed_Style * over) {
+  GLAY_LineText line;
+  double reach = 0;
+  if (!glay_fragment_line_text(item->fragment, &line)) {
+    return 0;   /* nothing is drawn either */
+  }
+  for (size_t n = 0; n < run->decoration_count; n++) {
+    const GLAY_TextDecoration * td = &run->decorations[n];
+    const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)td->style, * read = over ? over : style;
+    double em, thick = 0, offset = 0, dx, dy, far;
+    if (!style) {
+      continue;
+    }
+    em = font_px(t, style) * run->zoom;
+    /* `auto` and `from-font` are left to the ems: a font's own numbers are of 16 bits, and seldom more than a tenth of one. */
+    (void)glaypaint__read_length(gmark_css_computed_root(read, t->p.decoration_thickness), run->zoom, em, &thick);
+    (void)glaypaint__read_length(gmark_css_computed_root(read, t->p.underline_offset), run->zoom, em, &offset);
+    displacement_of(item, &line, td, &dx, &dy);
+    /* A double line is three thicknesses high and a wave four, on one side of its place or the other. */
+    far = 64 * em + 4 * gmath_fabs(thick) + gmath_fabs(offset) + gmath_fabs(dx - run->dx) + gmath_fabs(dy - run->dy);
+    reach = far > reach ? far : reach;
+  }
+  return reach;
+}
+
 GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through) {
   return glaypaint__decor_draw_ex(t, item, run, g, through, NULL, NULL);
 }

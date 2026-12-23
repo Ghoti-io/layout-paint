@@ -483,7 +483,7 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
   GLAYPAINT_Result r = GLAYPAINT_OK;
   double * rects = hcalloc(t, n + 1, 4 * sizeof *rects);
   bool * skip = hcalloc(t, n + 1, sizeof *skip);
-  const double grow = 64.0 * t->h.ratio;
+  const double grow = glaypaint__decor_reach(t, item, run, NULL);
   TextGlyphs gl = *g;
   size_t count;
   if (!rects || !skip) {
@@ -530,7 +530,7 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
     r = clipped_decor(t, item, run, g, false, NULL, layer->color_explicit ? layer->color : NULL, rects, count);
     if (r == GLAYPAINT_OK) {
       own_decoration(run, layer->style, &own, &td);
-      count = cells(item, run, g, plan, li, W_COVERED, false, grow, rects);
+      count = cells(item, run, g, plan, li, W_COVERED, false, glaypaint__decor_reach(t, item, &own, layer->style), rects);
       r = clipped_decor(t, item, &own, g, false, layer->style, NULL, rects, count);
     }
     /* The glyphs this layer is the top of, by the color they take. */
@@ -585,7 +585,7 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
     r = clipped_decor(t, item, run, g, true, NULL, layer->color_explicit ? layer->color : NULL, rects, count);
     if (r == GLAYPAINT_OK) {
       own_decoration(run, layer->style, &own, &td);
-      count = cells(item, run, g, plan, li, W_COVERED, false, grow, rects);
+      count = cells(item, run, g, plan, li, W_COVERED, false, glaypaint__decor_reach(t, item, &own, layer->style), rects);
       r = clipped_decor(t, item, &own, g, true, layer->style, NULL, rects, count);
     }
   }

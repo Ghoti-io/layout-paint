@@ -259,6 +259,12 @@ GLAYPAINT_Result glaypaint__decor_draw(GLAYPAINT_Text * t, const GLAY_PaintItem 
 GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, bool through,
     const GMARK_CSS_Computed_Style * over, const double * recolor);
 
+/**
+ * How far from the glyphs of `run`, in device px, its decorations may be drawn, at the most: what a clip that is to cut them along the line
+ * only leaves on either side of it. `over` as in glaypaint__decor_draw_ex().
+ */
+double glaypaint__decor_reach(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const GMARK_CSS_Computed_Style * over);
+
 /** The shadows of `style`'s `text-shadow` over the glyphs of `g` (and, with `decorations`, over the run's decorations), as the run's own are drawn. */
 GLAYPAINT_Result glaypaint__text_shadows(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const GMARK_CSS_Computed_Style * style,
     const TextGlyphs * g, const TextSynth * synth, bool decorations, bool inset);

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>highlight-decoration-far</title>
+<meta name="spec" content="css-pseudo-4 §highlight-text">
+<meta name="spec" content="css-text-decor-4 §underline-offset">
+<meta name="assert" content="The decorations of selected text are drawn over the stretch that is selected however far from the letters they are: an underline 90 pixels below them.">
+<meta name="highlight" content="selection t 1 3">
+<meta name="pixel-viewport" content="100 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; font: 20px/20px Ahem; color: #222; white-space: nowrap; }
+::selection { background: #fc0; }
+</style>
+<div style="left: 10px; top: 100px; text-decoration: underline #00c 10px; text-underline-offset: 90px"><span id="t">XXXX</span></div>

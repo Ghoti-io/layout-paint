@@ -322,6 +322,8 @@ rule-inline-direction-ignored	gap-rule-flow	src/lower.c	rule.inline_reversed = i
 rule-not-snapped	gap-rule-fractions	src/lower.c	r.x = glaypaint__snap(g->x + px[0]);	r.x = g->x + px[0];
 highlight-marks-over-line-through	highlight-emphasis	src/highlight.c	  /* A layer's inner shadows are over its text	  r = r == GLAYPAINT_OK ? glaypaint__marks_emphasis(t, item, run, g) : r;\n  /* A layer's inner shadows are over its text
 highlight-marks-not-drawn	highlight-emphasis-drawn	src/highlight.c	    r = glaypaint__marks_emphasis(t, item, run, g);	    r = GLAYPAINT_OK;
+highlight-clip-short-of-the-offset	highlight-decoration-far	src/decor.c	64 * em + 4 * gmath_fabs(thick) + gmath_fabs(offset)	2 * em + 4 * gmath_fabs(thick) + 0 * gmath_fabs(offset)
+highlight-clip-short-of-the-thickness	highlight-decoration-thick	src/decor.c	64 * em + 4 * gmath_fabs(thick) + gmath_fabs(offset)	2 * em + 0 * gmath_fabs(thick) + gmath_fabs(offset)
 border-zero-width-cuts-curve	border-zero-width-curve	src/lower.c	return s->w <= 0 ? END_TAPER :	return s->w <= 0 ? END_SQUARE :
 border-zero-width-cut-at-middle	border-zero-width-curve	src/lower.c	return lo > hi ? (lo + hi) / 2 : dmin(dmax(middle, lo), hi);	return lo > hi ? (lo + hi) / 2 : middle;
 border-corner-cut-on-both-sides	border-corner-square	src/lower.c	return END_SQUARE;\n  }\n  return end;	return END_MITER;\n  }\n  return end;
