@@ -29,6 +29,7 @@
 #include <ghoti.io/math/basic.h>
 #include "mask.h"
 
+#include "clippath.h"
 #include "filter.h"
 #include "svgdoc.h"
 
@@ -156,8 +157,42 @@ bool glaypaint__group_effect_visible(const GLAYPAINT_GroupEffect * e) {
 enum {
   F_OWN = 1,   /* the context's own style asks for an effect */
   F_BLENDS = 2, /* its mix-blend-mode is not normal */
-  F_CHILD = 4   /* a context directly in it blends */
+  F_CHILD = 4,  /* a context directly in it blends, or it is the backdrop root of one with a backdrop filter */
+  F_ROOT = 8    /* it is a backdrop root with no effect of its own */
 };
+
+/* Whether a list value holds a word that is one of the `count` in `names` (ASCII case-insensitively). */
+static bool names_one_of(const GMARK_CSS_Value * v, const char * const * names, size_t count) {
+  const size_t n = !v ? 0 : v->kind == GMARK_CSS_VAL_LIST ? v->child_count : 1;
+  for (size_t i = 0; i < n; i++) {
+    const GMARK_CSS_Value * item = v->kind == GMARK_CSS_VAL_LIST ? &v->children[i] : v;
+    for (size_t k = 0; item->text.data && k < count; k++) {
+      size_t at = 0;
+      while (at < item->text.length && names[k][at]) {
+        const char ch = item->text.data[at];
+        if ((ch >= 'A' && ch <= 'Z' ? (char)(ch - 'A' + 'a') : ch) != names[k][at]) {
+          break;
+        }
+        at++;
+      }
+      if (at == item->text.length && !names[k][at]) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/* Filter Effects 2, "Backdrop Root": beside the elements that are drawn as a group for an effect of their own, one with a clip path, and
+   one whose `will-change` names a property that would make a root. */
+static bool backdrop_root(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style) {
+  static const char * const names[] = {"filter", "opacity", "mask", "mask-image", "mask-border", "mask-border-source", "clip-path", "backdrop-filter",
+      "mix-blend-mode", "-webkit-filter", "-webkit-backdrop-filter", "-webkit-clip-path", "-webkit-mask", "-webkit-mask-image", "-webkit-mask-box-image",
+      "-webkit-mask-box-image-source", "-webkit-opacity"};
+  const GMARK_CSS_Property_Id will = find(painter, "will-change");
+  return style && (glaypaint__clip_path_active(painter, style, false) ||
+                      (will && names_one_of(gmark_css_computed_root(style, will), names, sizeof names / sizeof names[0])));
+}
 
 GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const GLAY_Context * context, const GLAY_PaintList * list, GLAYPAINT_GroupPlan * out) {
   size_t n = glay_paint_list_count(list), depth = 0;
@@ -173,7 +208,7 @@ GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const 
     r = GLAYPAINT_ERR_OOM;
     goto done;
   }
-  /* First pass: each context's own effect, and which contexts have a blending child. */
+  /* First pass: each context's own effect, and which contexts have a child that reads them. */
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(list, i);
     if (it->kind == GLAY_PAINT_CONTEXT_BEGIN) {
@@ -182,6 +217,16 @@ GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const 
         goto done;
       }
       flags[i] = (unsigned char)((glaypaint__group_effect_visible(&e) ? F_OWN : 0) | (e.blends ? F_BLENDS : 0));
+      if (!(flags[i] & F_OWN) && backdrop_root(painter, it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL)) {
+        flags[i] |= F_ROOT;
+      }
+      /* What a backdrop filter reads begins at the nearest root around it, which is then a group. */
+      for (size_t k = depth; e.backdrop && k-- > 0;) {
+        if (flags[stack[k]] & (F_OWN | F_ROOT)) {
+          flags[stack[k]] |= F_CHILD;
+          break;
+        }
+      }
       if (e.blends && depth > 0) {
         flags[stack[depth - 1]] |= F_CHILD;
       }

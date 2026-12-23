@@ -105,7 +105,7 @@ Transforms 2 requires and Chromium does) and draws each convex piece through the
   flattens (the context's root, or the viewport), taken with the node's own depth. A plane is hidden when its box has
   `backface-visibility: hidden` and that matrix turns its back to the viewer (the sign of the plane's normal through the inverse,
   as in section 17). What of it can be seen is its ink (the extent of what is drawn in it, widened by the box and text shadows,
-  the outline and half a line's height of a line of text; unbounded for a filter, a backdrop filter or a border image), cut to the
+  the outline and half a line's height of a line of text; a filter's reach, a border image's outset; unbounded for the rules in a container's gaps), cut to the
   half-space in front of the viewer and to the viewport. The picture is made at the scale the screen draws the plane at where it
   draws it largest (a multiple of 1/64, at least 2 for the picture to be sampled finely, at most 8, and no more than the render
   holds), and is magnified with the linear filter and minified with the area filter.

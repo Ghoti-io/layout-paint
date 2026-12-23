@@ -363,7 +363,8 @@ static GLAYPAINT_Result join_pictures(const GLAYPAINT_Surface * s, const GSHSCEN
 /**
  * A backdrop's filters as one: a group of the scene reads the backdrop once, so the steps of a list that holds `url()`
  * references are joined into one graph, each step's source being the step before it (Filter Effects 1, "filter": "the output
- * of each function is the input of the next").
+ * of each function is the input of the next"). The result is composited over the backdrop (Filter Effects 2, "Filtering and
+ * Clipping", its last step), and the scene puts it in the backdrop's place: the backdrop is under it in the graph.
  */
 static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain * chain) {
   GSHSCENE_Filter step[GLAYPAINT_FILTER_STEPS], joined;
@@ -385,6 +386,8 @@ static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain
       ni += step[k].primitives[i].input_count;
     }
   }
+  n++;
+  ni += 2;
   if (n > GSHSCENE_FILTER_MAX_PRIMITIVES) {
     return GLAYPAINT_ERR_LIMIT;
   }
@@ -456,6 +459,14 @@ static GLAYPAINT_Result merge(const GLAYPAINT_Surface * s, GLAYPAINT_FilterChain
     }
   }
   if (r == GLAYPAINT_OK) {
+    prim[used].kind = GSHSCENE_FILTER_MERGE;
+    prim[used].color_space = GSHSCENE_FILTER_SPACE_SRGB;
+    prim[used].input_count = 2;
+    prim[used].inputs = &inputs[at];
+    inputs[at++].kind = GSHSCENE_FILTER_INPUT_SOURCE_GRAPHIC;
+    inputs[at].kind = GSHSCENE_FILTER_INPUT_RESULT;
+    inputs[at++].index = (uint32_t)(used - 1);
+    used++;
     joined.region_mode = GSHSCENE_FILTER_REGION_AUTO;
     joined.color_space = GSHSCENE_FILTER_SPACE_SRGB;
     joined.primitive_count = used;
@@ -708,7 +719,7 @@ static GLAYPAINT_Result read_functions(const GLAYPAINT_Surface * s, const GMARK_
       skew = skew || chain->step[k].skew;
     }
     /* A step in the box's own space is read again by the caller, from a surface in that space. */
-    if (!skew && chain->count > 1) {
+    if (!skew && chain->count) {
       r = merge(s, chain);
     }
   }

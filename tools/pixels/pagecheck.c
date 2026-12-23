@@ -398,6 +398,26 @@ static void groups_of_a_table(void) {
   same_pictures("a table", kSame, sizeof kSame / sizeof kSame[0]);
 }
 
+/* What a backdrop filter reads ends at the nearest backdrop root, and what it makes is composited over what it read. */
+static void backdrops(void) {
+#define ON_BLUE(style, filter)                                                                                                         \
+  "<style>p{margin:0;width:40px;height:30px}b{display:block;width:40px;height:30px;" filter "}</style>"                                  \
+  "<div style=\"background:#00f\"><p style=\"" style "\"><b></b></p></div>"
+#define INVERT "backdrop-filter:invert(1)"
+  static const char * const kSame[][2] = {
+      {ON_BLUE("clip-path:inset(-100%)", INVERT), ON_BLUE("", "")},
+      {ON_BLUE("will-change:mask-image", INVERT), ON_BLUE("", "")},
+      {ON_BLUE("will-change:top,Mix-Blend-Mode", INVERT), ON_BLUE("", "")},
+      {ON_BLUE("will-change:transform", INVERT), ON_BLUE("", "background:#ff0")},
+      {ON_BLUE("transform:translateX(0)", INVERT), ON_BLUE("", "background:#ff0")},
+      {ON_BLUE("", "backdrop-filter:opacity(0)"), ON_BLUE("", "")},
+      {ON_BLUE("", "backdrop-filter:invert(1) opacity(0)"), ON_BLUE("", "")},
+  };
+#undef INVERT
+#undef ON_BLUE
+  same_pictures("a backdrop", kSame, sizeof kSame / sizeof kSame[0]);
+}
+
 /* A plane of a 3D rendering context that no perspective bends has the edges a 2D transform gives it. */
 static void flat_planes(void) {
 #define IN_3D(style) "<div style=\"transform-style:preserve-3d;width:50px;height:50px\"><p style=\"width:40px;height:30px;background:red;" style "\"></div>"
@@ -774,6 +794,7 @@ int main(int argc, char ** argv) {
   center_of_a_gradient_by_calculation();
   groups_of_a_table();
   flat_planes();
+  backdrops();
   far_things();
   the_locale_of_the_caller();
   the_files_of_a_test();
