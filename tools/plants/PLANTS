@@ -413,3 +413,7 @@ iframe-document-not-zoomed	iframe-zoom	src/svgdoc.c	box->r.h / unit, unit, &fram
 scroll-between-pixels	scroll-half-pixel-dpr15	src/scroll.c	if (!glay_fragment_scroll_position(fragment, &state, &state)) {	if (!glay_fragment_scroll_range(fragment, &range)) {
 math-token-hinted	math-token-outline	src/text.c	return glay_box_math_text(box) ||	return (box && false) ||
 column-rule-where-no-column-follows	column-rule	src/gaps.c	return (flags & GLAY_GAP_BEFORE) && (flags & GLAY_GAP_AFTER);	return (flags & GLAY_GAP_BEFORE) && !(flags & GLAY_GAP_AFTER);
+repeated-pattern-by-tiles	background-repeat-translate-dpr15	src/layer.c	if (pic.kind == GLAYPAINT_PIC_RASTER && !on_pixels(fill_map)	if (0 && pic.kind == GLAYPAINT_PIC_RASTER && !on_pixels(fill_map)
+moved-picture-covered-twice	image-pixelated-translate-dpr15	src/layer.c	return rr->shaped || on_pixels(m);	return on_pixels(m) || !rr->shaped || rr->shaped;
+repeated-tile-sampled-in-its-pixels	background-repeat-fraction	src/layer.c	bool exact_x = rounded || rep_x == REPEAT_REPEAT,	bool exact_x = rounded,
+single-image-ends-by-its-place	background-no-repeat-fraction	src/layer.c	out[0].b = out[0].a + (size < 1.0 ? 1.0 : size);	out[0].b = size < 0 ? 0 : glaypaint__snap(p + t);

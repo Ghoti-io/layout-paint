@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-no-repeat-fraction</title>
+<meta name="spec" content="css-backgrounds-3 §background-repeat">
+<meta name="assert" content="A picture that is not repeated is as large as its size rounded, a device pixel at the least, wherever its position puts it.">
+<meta name="pixel-viewport" content="270 170">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 40px; height: 21px; image-rendering: pixelated; }
+</style>
+<div style="left:10.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.33px 0.33px / 8.27px 7.31px no-repeat"></div>
+<div style="left:60.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.33px 0.33px / 8.7px 9.13px no-repeat"></div>
+<div style="left:110.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.33px 0.33px / 20.61px 5.37px no-repeat"></div>
+<div style="left:160.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.33px 0.33px / 7.31px 11.57px no-repeat"></div>
+<div style="left:210.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.33px 0.33px / 12.9px 8.27px no-repeat"></div>
+<div style="left:10.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.8px 0.8px / 8.27px 7.31px no-repeat"></div>
+<div style="left:60.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.8px 0.8px / 8.7px 9.13px no-repeat"></div>
+<div style="left:110.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.8px 0.8px / 20.61px 5.37px no-repeat"></div>
+<div style="left:160.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.8px 0.8px / 7.31px 11.57px no-repeat"></div>
+<div style="left:210.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.8px 0.8px / 12.9px 8.27px no-repeat"></div>
+<div style="left:10.70px;top:70.70px;background:url(/images/tile-4x4.png) 3.11px 3.11px / 8.27px 7.31px no-repeat"></div>
+<div style="left:60.70px;top:70.70px;background:url(/images/tile-4x4.png) 3.11px 3.11px / 8.7px 9.13px no-repeat"></div>
+<div style="left:110.70px;top:70.70px;background:url(/images/tile-4x4.png) 3.11px 3.11px / 20.61px 5.37px no-repeat"></div>
+<div style="left:160.70px;top:70.70px;background:url(/images/tile-4x4.png) 3.11px 3.11px / 7.31px 11.57px no-repeat"></div>
+<div style="left:210.70px;top:70.70px;background:url(/images/tile-4x4.png) 3.11px 3.11px / 12.9px 8.27px no-repeat"></div>
+<div style="left:10.00px;top:100.00px;background:url(/images/tile-4x4.png) 1.37px 1.37px / 8.27px 7.31px no-repeat"></div>
+<div style="left:60.00px;top:100.00px;background:url(/images/tile-4x4.png) 1.37px 1.37px / 8.7px 9.13px no-repeat"></div>
+<div style="left:110.00px;top:100.00px;background:url(/images/tile-4x4.png) 1.37px 1.37px / 20.61px 5.37px no-repeat"></div>
+<div style="left:160.00px;top:100.00px;background:url(/images/tile-4x4.png) 1.37px 1.37px / 7.31px 11.57px no-repeat"></div>
+<div style="left:210.00px;top:100.00px;background:url(/images/tile-4x4.png) 1.37px 1.37px / 12.9px 8.27px no-repeat"></div>
+<div style="left:10.00px;top:130.00px;background:url(/images/tile-4x4.png) 0.37px 0.37px / 0.2px 0.2px no-repeat"></div>
+<div style="left:60.00px;top:130.00px;background:url(/images/tile-4x4.png) 1.8px 1.8px / 0.4px 0.4px no-repeat"></div>
+<div style="left:110.00px;top:130.00px;background:url(/images/tile-4x4.png) 0px 0px / 0.6px 0.6px no-repeat"></div>
+<div style="left:160.00px;top:130.00px;background:url(/images/tile-4x4.png) 0.37px 0.37px / 1.3px 1.3px no-repeat"></div>
+<div style="left:210.00px;top:130.00px;background:url(/images/tile-4x4.png) 0.8px 0.8px / 2.4px 2.4px no-repeat"></div>

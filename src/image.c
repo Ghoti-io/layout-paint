@@ -1381,7 +1381,12 @@ static GLAYPAINT_Result draw_raster(const GLAYPAINT_Surface * s, GLAYPAINT_Aff f
   gshscene_image_paint_init(&ip);
   ip.image = pic->image;
   ip.map = glaypaint__aff_map(m);
-  ip.extend_x = ip.extend_y = GSHSCENE_IMAGE_EXTEND_PAD;
+  {
+    /* The axes of the picture as it is shown; a quarter turn of the stored one swaps them. */
+    bool turned = pic->orientation >= 5;
+    ip.extend_x = (turned ? pic->repeat_y : pic->repeat_x) ? GSHSCENE_IMAGE_EXTEND_REPEAT : GSHSCENE_IMAGE_EXTEND_PAD;
+    ip.extend_y = (turned ? pic->repeat_x : pic->repeat_y) ? GSHSCENE_IMAGE_EXTEND_REPEAT : GSHSCENE_IMAGE_EXTEND_PAD;
+  }
   ip.magnify = ip.minify = pic->rendering >= 2 ? GSHSCENE_IMAGE_FILTER_NEAREST : GSHSCENE_IMAGE_FILTER_LINEAR;
   if (pic->rendering < 2) {
     ip.minify = GSHSCENE_IMAGE_FILTER_AREA;

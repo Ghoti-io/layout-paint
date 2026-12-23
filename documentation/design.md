@@ -339,14 +339,18 @@ reorders: stacking is layout's, tested there.
   takes its tile size from `background-size` (CSS Backgrounds 3, 2.9, with CSS Images 3, 5.3 for the default size), the
   tiles from `background-repeat` and the position from `background-position` (the four-value forms, the logical
   longhands, calculations), and is clipped to `background-clip` and placed in `background-origin`. `space` and `round` are
-  lowered, not approximated: a `round` tile is a fractional length and the picture is sampled at that length with the edges
-  of the tile covering the pixels they round to; `space` snaps each destination, as Firefox does (section 6). `fixed`
+  lowered, not approximated. A `repeat` or `round` tile may be a fractional length, and the picture is sampled at that length
+  and from where the tile begins, with the edges of the tile covering the pixels they round to; `space` snaps each destination,
+  as Firefox does, and a picture that is not repeated has its start and its size rounded each, as in Chromium (section 6). `fixed`
   positions against the viewport through the root's chain. `local` on a scroll container positions the layer in the scrolling
   area (its percentage sizes and positions are of that area, and the layer moves with the offset) and clips it to the
   scrollport, so that nothing is drawn under the border or a scrollbar even with `background-clip: border-box`; `border-box`
   and `content-box` in `background-origin` are the scrolling area grown by the border widths and shrunk by the padding, and
   `content-box` in `background-clip` cuts at the scrolled content edge (both pinned browsers do this; Chromium and Firefox
-  agree to the pixel). A repeating layer has at most 65,536 tiles, and a diagnostic when it would have more.
+  agree to the pixel). A repeating layer has at most 65,536 tiles, and a diagnostic when it would have more. Under a transform
+  that leaves edges between pixels a repeated raster is one item with a repeating image paint, so that its tiles have no seams;
+  a picture in an area with square corners is then cut to the area and not clipped to it, so that an edge is covered once. A tile of
+  another kind (a gradient, an SVG image) is still an item each, and a rounded area still a clip.
 * **Pictures.** A raster is interned in the scene store as the caller decoded it (an orientation datum, a resolution and the
   color space come with it) and sampled with the scene's bilinear filter when enlarged and its area filter when reduced, or
   nearest-neighbor under `image-rendering: pixelated` and `crisp-edges`. A device pixel whose center is on the edge between

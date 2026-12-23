@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-repeat-fraction</title>
+<meta name="spec" content="css-backgrounds-3 §background-repeat">
+<meta name="assert" content="A picture whose tiles are of a fractional size is sampled at that size, in one pattern that goes on over the tiles, from its position in the rounded box.">
+<meta name="pixel-viewport" content="270 170">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 40px; height: 21px; image-rendering: pixelated; }
+</style>
+<div style="left:10.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.03125px 0.03125px / 7.34375px 9.34375px"></div>
+<div style="left:60.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.03125px 0.03125px / 9.34375px 5.25px"></div>
+<div style="left:110.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.03125px 0.03125px / 20.6875px 7.34375px"></div>
+<div style="left:160.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.03125px 0.03125px / 5.25px 13.34375px"></div>
+<div style="left:210.00px;top:10.00px;background:url(/images/tile-4x4.png) 0.03125px 0.03125px / 13.34375px 5.25px"></div>
+<div style="left:10.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.53125px 0.53125px / 7.34375px 9.34375px"></div>
+<div style="left:60.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.53125px 0.53125px / 9.34375px 5.25px"></div>
+<div style="left:110.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.53125px 0.53125px / 20.6875px 7.34375px"></div>
+<div style="left:160.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.53125px 0.53125px / 5.25px 13.34375px"></div>
+<div style="left:210.20px;top:40.20px;background:url(/images/tile-4x4.png) 0.53125px 0.53125px / 13.34375px 5.25px"></div>
+<div style="left:10.70px;top:70.70px;background:url(/images/tile-4x4.png) 2.59375px 2.59375px / 7.34375px 9.34375px"></div>
+<div style="left:60.70px;top:70.70px;background:url(/images/tile-4x4.png) 2.59375px 2.59375px / 9.34375px 5.25px"></div>
+<div style="left:110.70px;top:70.70px;background:url(/images/tile-4x4.png) 2.59375px 2.59375px / 20.6875px 7.34375px"></div>
+<div style="left:160.70px;top:70.70px;background:url(/images/tile-4x4.png) 2.59375px 2.59375px / 5.25px 13.34375px"></div>
+<div style="left:210.70px;top:70.70px;background:url(/images/tile-4x4.png) 2.59375px 2.59375px / 13.34375px 5.25px"></div>
+<div style="left:10.00px;top:100.00px;background:url(/images/tile-4x4.png) -2.78125px -2.78125px / 7.34375px 9.34375px"></div>
+<div style="left:60.00px;top:100.00px;background:url(/images/tile-4x4.png) -2.78125px -2.78125px / 9.34375px 5.25px"></div>
+<div style="left:110.00px;top:100.00px;background:url(/images/tile-4x4.png) -2.78125px -2.78125px / 20.6875px 7.34375px"></div>
+<div style="left:160.00px;top:100.00px;background:url(/images/tile-4x4.png) -2.78125px -2.78125px / 5.25px 13.34375px"></div>
+<div style="left:210.00px;top:100.00px;background:url(/images/tile-4x4.png) -2.78125px -2.78125px / 13.34375px 5.25px"></div>
+<div style="left:10.70px;top:130.70px;background:url(/images/tile-4x4.png) 1.03125px 1.03125px / 7.34375px 9.34375px"></div>
+<div style="left:60.70px;top:130.70px;background:url(/images/tile-4x4.png) 1.03125px 1.03125px / 9.34375px 5.25px"></div>
+<div style="left:110.70px;top:130.70px;background:url(/images/tile-4x4.png) 1.03125px 1.03125px / 20.6875px 7.34375px"></div>
+<div style="left:160.70px;top:130.70px;background:url(/images/tile-4x4.png) 1.03125px 1.03125px / 5.25px 13.34375px"></div>
+<div style="left:210.70px;top:130.70px;background:url(/images/tile-4x4.png) 1.03125px 1.03125px / 13.34375px 5.25px"></div>

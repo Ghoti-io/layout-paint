@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-pixelated-tile-phase-dpr15</title>
+<meta name="spec" content="css-images-3 §the-image-rendering">
+<meta name="assert" content="At a device pixel ratio of 1.5 the tiles of a pixelated background whose position is not a whole number of device pixels begin at a device pixel.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<meta name="pixel-dpr" content="1.5">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img, div { position: absolute; image-rendering: pixelated; }
+</style>
+<div style="left:71px;top:141px;width:50px;height:41px;background:url(/images/tile-4x4.png) 3px 1px / 10px 7px"></div>
+<div style="left:132px;top:140px;width:50px;height:40px;background:url(/images/quad-8x6.png) no-repeat 1px 1px / 45px 33px"></div>

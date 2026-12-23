@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-repeat-translate-dpr15</title>
+<meta name="spec" content="css-backgrounds-3 §background-repeat">
+<meta name="assert" content="The tiles of a background that a transform moves by a part of a device pixel meet without a seam.">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<meta name="pixel-dpr" content="1.5">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img, div { position: absolute; image-rendering: pixelated; }
+</style>
+<div style="left:20px;top:20px;width:40px;height:40px;background:url(/images/tile-4x4.png) 0 0 / 8px 8px;transform:translate(.5px,.25px)"></div>

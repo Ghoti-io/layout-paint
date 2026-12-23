@@ -247,6 +247,33 @@ static void cut_long(double * a, double * w, double lo, double hi) {
   *w = b - *a;
 }
 
+/** The part of a tile's side [*a, *a + *w) within [lo, hi]. */
+static void cut_to(double * a, double * w, double lo, double hi) {
+  double b = *a + *w;
+  *a = *a > lo ? *a : lo;
+  b = b < hi ? b : hi;
+  *w = b - *a;
+}
+
+/** Whether the map takes whole pixels to whole pixels, unturned. */
+static bool on_pixels(GLAYPAINT_Aff m) {
+  return m.a == 1 && m.d == 1 && m.b == 0 && m.c == 0 && floor_d(m.e) == m.e && floor_d(m.f) == m.f;
+}
+
+/**
+ * Whether what is drawn in the area is clipped to it, and not only cut to it. Where the map puts the area's edges between pixels, a clip
+ * and a fill that both end there cover the pixel twice over, and a quarter of a pixel is a sixteenth: an area with square corners is then
+ * not clipped to.
+ */
+static bool needs_clip(GLAYPAINT_Aff m, const GLAYPAINT_RoundRect * rr) {
+  for (int i = 0; i < 4; i++) {
+    if (rr->c[i].rx > 0 && rr->c[i].ry > 0) {
+      return true;
+    }
+  }
+  return rr->shaped || on_pixels(m);
+}
+
 /** The tile size of CSS Backgrounds 3, 2.9 and the default sizing algorithm of CSS Images 3, 5.3. */
 static bool resolve_size(const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_Picture * pic,
     const GLAYPAINT_Tok * toks, size_t n, double aw, double ah, Size * out) {
@@ -394,8 +421,11 @@ static bool axis_tiles(int mode, double area0, double alen, double t, double p, 
     mode = REPEAT_NONE; /* fewer than two fit: one image, at the position */
   }
   if (mode == REPEAT_NONE) {
+    /* One image: its start and its size are rounded each by itself, and it is a pixel at the least, so that its size does not
+       change with its place (what Chromium does; the text gives neither). */
+    double size = glaypaint__snap(t);
     out[0].a = glaypaint__snap(p);
-    out[0].b = glaypaint__snap(p + t);
+    out[0].b = out[0].a + (size < 1.0 ? 1.0 : size);
     out[0].x = p;
     *count = 1;
     return true;
@@ -414,6 +444,11 @@ static bool axis_tiles(int mode, double area0, double alen, double t, double p, 
   }
   *count = n;
   return true;
+}
+
+/** Whether the tiles of an axis are one pattern without gaps. */
+static bool continuous(int mode) {
+  return mode == REPEAT_REPEAT || mode == REPEAT_NONE || mode == REPEAT_ROUND;
 }
 
 /* ---- one layer --------------------------------------------------------------------------------------------------- */
@@ -597,7 +632,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       clipped_twice = true;
     }
   }
-  else {
+  else if (attach == ATTACH_FIXED || needs_clip(s->map, &clip_area)) {
     if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
       goto done;
     }
@@ -648,6 +683,15 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       ys[0].b = ys[yn - 1].b;
       xn = yn = 1;
     }
+    /* Under a map that leaves the tiles' edges between pixels, a tile each would show a seam where two of them cover a part of the
+       same pixel: a raster is then drawn as one pattern. */
+    if (pic.kind == GLAYPAINT_PIC_RASTER && !on_pixels(fill_map) && xn > 0 && yn > 0 && continuous(rep_x) && continuous(rep_y)) {
+      pic.repeat_x = xn > 1;
+      pic.repeat_y = yn > 1;
+      xs[0].b = xs[xn - 1].b;
+      ys[0].b = ys[yn - 1].b;
+      yn = xn = 1;
+    }
     for (size_t j = 0; j < yn; j++) {
       for (size_t i = 0; i < xn; i++) {
         GLAYPAINT_Rect tile;
@@ -661,14 +705,21 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
         if (attach != ATTACH_FIXED && (tile.x >= c1x || tile.x + tile.w <= c0x || tile.y >= c1y || tile.y + tile.h <= c0y)) {
           continue;
         }
-        /* A `round` tile is a fractional length by construction (and the other axis follows it when that was `auto`), and the
-           browsers sample the picture at that length (the pixel pattern is continuous); the tile's edges still cover whole pixels. */
+        /* The pattern of a repeated picture is continuous: the browsers sample it at the length and the place of the tile as they
+           are, where the tile covers the whole pixels its edges round to. A `round` tile is a fractional length by construction, and
+           the other axis follows it when that was `auto`. */
         {
-          bool exact = rep_x == REPEAT_ROUND || rep_y == REPEAT_ROUND;
-          double pw = exact ? tw : tile.w, ph = exact ? th : tile.h;
-          double px0 = exact ? xs[i].x : tile.x, py0 = exact ? ys[j].x : tile.y;
+          bool rounded = rep_x == REPEAT_ROUND || rep_y == REPEAT_ROUND;
+          bool exact_x = rounded || rep_x == REPEAT_REPEAT, exact_y = rounded || rep_y == REPEAT_REPEAT;
+          /* Drawn as one pattern, the tile is still a tile's length: `tile` is what it covers. */
+          double pw = exact_x ? tw : tile.w, ph = exact_y ? th : tile.h;
+          double px0 = exact_x ? xs[i].x : tile.x, py0 = exact_y ? ys[j].x : tile.y;
           cut_long(&tile.x, &tile.w, c0x, c1x);
           cut_long(&tile.y, &tile.h, c0y, c1y);
+          if (!clipped) {
+            cut_to(&tile.x, &tile.w, c0x, c1x);
+            cut_to(&tile.y, &tile.h, c0y, c1y);
+          }
           r = glaypaint__picture_draw(s, fill_map, &pic, pw, ph, glaypaint__aff_translate(px0, py0), tile, NULL);
         }
         if (r != GLAYPAINT_OK) {
@@ -1080,12 +1131,15 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     glaypaint__picture_release(s, &pic);
     return GLAYPAINT_OK;
   }
-  /* The element's content is clipped to its content box, as the `overflow: clip` of the user agent's style for replaced elements. */
-  if ((r = glaypaint__clip_round_rect(s, s->map, &box)) != GLAYPAINT_OK) {
-    glaypaint__picture_release(s, &pic);
-    return r;
+  /* The element's content is clipped to its content box, as the `overflow: clip` of the user agent's style for replaced elements;
+     what is drawn is cut to the box below, too. */
+  if (needs_clip(s->map, &box)) {
+    if ((r = glaypaint__clip_round_rect(s, s->map, &box)) != GLAYPAINT_OK) {
+      glaypaint__picture_release(s, &pic);
+      return r;
+    }
+    clipped = true;
   }
-  clipped = true;
   {
     /* Only the picture itself is drawn: the part of the content box it covers. */
     GLAYPAINT_Rect region = box.r;

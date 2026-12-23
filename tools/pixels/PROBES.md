@@ -1073,6 +1073,21 @@ stands around it is laid out from that width.
 flipped, turned and scaled. The two browsers draw both pictures alike to the pixel: each device pixel is sampled at its center, and a center on the edge
 between two source pixels takes the earlier.
 
+**Where the tiles of a background fall** (`background-repeat-fraction`, `background-no-repeat-fraction`, both also at 1.5, `image-pixelated-tile-phase-dpr15`).
+Measured with a picture of four columns that all differ, over four places of the box, five positions and six sizes, repeated and not, at 1 and at 1.5.
+* **Repeated:** both browsers sample one pattern that goes on over the tiles, at the exact size of the tile; no tile is stretched to whole pixels. Chromium begins
+  the pattern at the exact position in the rounded box; Firefox rounds the place where it begins to a pixel. Chromium is followed.
+* **Not repeated:** Chromium rounds the start and the size, each by itself, and the image is a pixel wide at the least; Firefox rounds the two edges, so that the
+  width changes with the place and an image of less than a pixel may not be seen. Chromium is followed.
+* **One exception in Chromium, not followed:** a repeated tile whose size rounds to the size of the box (20.69px, 20.94px and 21.31px in a box 21px high) is drawn
+  as if it had the box's size. Firefox keeps the length, as the text has it, and so does the painter. No case holds this.
+* The sizes and positions of the repeated cases are whole 64ths of a pixel, in which Chromium keeps a length, and leave no pixel's center on an edge between two
+  source pixels: on such an edge Chromium takes now one and now the other from tile to tile.
+
+**Moved by a part of a pixel** (`image-pixelated-translate-dpr15`, `background-repeat-translate-dpr15`): a translation of three quarters of a device pixel across
+and three eighths down. Chromium covers the pixels at the edges in part (a quarter of a pixel is 190 of 255 over white) and draws the tiles of a background
+without a seam between them; Firefox moves the picture to a whole pixel. Chromium is followed.
+
 Chromium refuses the viewport of a case at a ratio of 3 unless its window is given a size (`--window-size`, from there on only).
 
 ## 41. Regions

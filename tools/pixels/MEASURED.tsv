@@ -63,6 +63,8 @@ background-image-turned	0	0	40000	0
 background-image-zoom	0	0	40000	0
 background-layers-clip-lists	0	0	40000	0
 background-layers-order	0	0	40000	0
+background-no-repeat-fraction	255	373	45900	-
+background-no-repeat-fraction-dpr15	255	1147	103275	-
 background-origin-border	0	0	40000	0
 background-origin-boxes	0	0	40000	0
 background-origin-content-percent	1	1900	40000	0
@@ -76,6 +78,8 @@ background-position-logical-physical	0	0	40000	0
 background-position-longhands	0	0	40000	0
 background-position-min-max-ref	0	0	40000	0
 background-position-percent	0	0	40000	0
+background-repeat-fraction	255	4777	45900	33
+background-repeat-fraction-dpr15	255	8110	103275	44
 background-repeat-logical-physical	0	0	40000	0
 background-repeat-mixed	0	0	40000	0
 background-repeat-none-offset	0	0	40000	0
@@ -86,6 +90,7 @@ background-repeat-round-width	255	20	40000	6
 background-repeat-space-border	255	1440	40000	12
 background-repeat-space-fits	255	288	40000	-
 background-repeat-space-one	0	0	40000	0
+background-repeat-translate-dpr15	134	210	90000	1
 background-repeat-x-only	0	0	40000	0
 background-repeat-y-only	0	0	40000	0
 background-size-auto-height	0	0	40000	0
@@ -691,7 +696,9 @@ image-icc-background	0	0	20000	0
 image-icc-p3	0	0	20000	0
 image-icc-p3-16	0	0	20000	0
 image-pixelated-dpr15	0	0	90000	0
+image-pixelated-tile-phase-dpr15	255	1458	90000	34
 image-pixelated-transform-dpr15	0	0	90000	0
+image-pixelated-translate-dpr15	134	432	90000	2
 image-rendering-bilinear-enlarge	0	0	40000	0
 image-rendering-crisp-edges-enlarge	0	0	40000	0
 image-rendering-pixelated-enlarge	0	0	40000	0
