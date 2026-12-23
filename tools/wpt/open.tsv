@@ -289,11 +289,12 @@ css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-short
 css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-002.html	fail	unsorted
 css/css-break/box-decoration-break-clone-005.tentative.html	fail	a positioned box is beside the repeated edges of a container with box-decoration-break: clone, not over them (7.B4m)
 css/css-break/fieldset-009.html	fail	positioned boxes in a legend that breaks (Firefox fails it too) (7.B4m)
+css/css-break/flexbox/multi-line-row-flex-fragmentation-039.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
+css/css-break/flexbox/multi-line-row-flex-fragmentation-040.html	fail	`break-after: avoid` on an item between two lines of a flex container moves the line in nested columns in Chromium, and not here
+css/css-break/flexbox/multi-line-row-flex-fragmentation-059.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
+css/css-break/out-of-flow-in-multicolumn-024.html	fail	a positioned box above the positioned box that contains it, in nested columns
 css/css-break/out-of-flow-in-multicolumn-057.html	fail	an inline box begins at the end of the line before a wrap, not on the next line (line layout, not breaks; the same without columns) (7.B4m)
 css/css-break/out-of-flow-in-multicolumn-089.html	fail	the pieces of an inline box are not kept while only positioned boxes go on, so a fixed box in one of them is placed by its static position (7.B4m)
-css/css-break/out-of-flow-in-multicolumn-093.html	fail	only the size and place of the bullet in our fonts differ from the reference (harness: fonts)
-css/css-break/out-of-flow-in-multicolumn-095.html	fail	balanced columns are lower than what a positioned box in them cannot divide (7.B4k)
-css/css-break/out-of-flow-in-multicolumn-099.html	fail	balanced columns are lower than what a positioned box in them cannot divide (7.B4k)
 css/css-break/overflow-clip-022.html	fail	a table that clips and contains a positioned box does not clip it (7.B4m)
 css/css-break/table/break-avoidance-007.html	fail	a table that columns divide
 css/css-break/table/caption-margin-005.html	fail	a table that columns divide
@@ -621,7 +622,6 @@ css/css-fonts/test-synthetic-italic-3.html	fail	unsorted
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-012.html	fail	gap rules of a flex container that columns divide
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-014.html	fail	gap rules of a flex container that columns divide
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-034.html	fail	rules beside flex items that are not in the later fragment (7.B5b)
-css/css-gaps/multicol/multicol-gap-decorations-visibility-all-empty-columns.html	fail	rules between columns that are empty are not drawn (Firefox neither) (7.B4m)
 css/css-grid/abspos/grid-abspos-staticpos-align-self-safe-001.html	fail	unsorted
 css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	fail	text at a fraction of a pixel
 css/css-grid/grid-definition/grid-template-columns-fit-content-001.html	fail	unsorted
@@ -834,8 +834,14 @@ css/css-masking/mask-image/mask-clip-6.html	fail	svg in the page
 css/css-masking/mask-image/mask-composite-2d.html	fail	svg in the page
 css/css-masking/mask-image/mask-image-cross-site-iframe-offset.sub.html	fail	harness: a page or an image in a frame or object
 css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
-css/css-multicol/baseline-000.html	fail	text at a fraction of a pixel
+css/css-multicol/baseline-000.html	fail	a letter keeps its kerning with a space that is then removed
+css/css-multicol/baseline-003.html	fail	a letter keeps its kerning with a space that is then removed
+css/css-multicol/baseline-004.html	fail	a letter keeps its kerning with a space that is then removed
+css/css-multicol/baseline-005.html	fail	a letter keeps its kerning with a space that is then removed
+css/css-multicol/baseline-006.html	fail	a letter keeps its kerning with a space that is then removed
 css/css-multicol/moz-multicol3-column-balancing-break-inside-avoid-1.html	fail	balanced columns with breaks to avoid
+css/css-multicol/multicol-nested-014.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
+css/css-multicol/multicol-nested-016.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
 css/css-overflow/display-flex-svg-overflow-default.html	fail	svg in the page
 css/css-overflow/line-clamp/block-ellipsis-002.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-003.html	fail	line-clamp

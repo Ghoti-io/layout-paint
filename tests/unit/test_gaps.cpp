@@ -289,6 +289,26 @@ TEST(Gaps, NormalInMultiColumnBreaksColumnRulesAndWantsBothSides) {
   EXPECT_EQ(s, "0-220 ");
 }
 
+// A box that spans the columns lies across their gaps between two rows: it is no gap, so that the rules' ends at it are caps.
+TEST(Gaps, WhatSpansTheColumnsBreaksTheirRules) {
+  Cross c;
+  const GLAY_GapJunction ends[] = {at(100, 100, GLAY_GAP_NONE), at(120, 120, GLAY_GAP_NONE)};
+  c.gaps.container = GLAY_GAPS_MULTICOL;
+  c.gap[0].junctions = ends;
+  c.gap[0].junction_count = 2;
+  c.inset(0, c.v.px(3), c.v.px(7));
+  c.runs[0] = {{1, kBoth}, {2, kCrossed}, {3, kBoth}};
+  EXPECT_EQ(c.column(), "3-97 123-217 ");
+  c.in.spec[0].brk = GLAYPAINT_BREAK_NONE;
+  EXPECT_EQ(c.column(), "3-217 ");
+  c.runs[0] = {{1, 0}, {2, kCrossed}, {3, GLAY_GAP_BEFORE}};
+  EXPECT_EQ(c.column(), "103-117 ");
+  c.in.spec[0].items = GLAYPAINT_ITEMS_AROUND;
+  EXPECT_EQ(c.column(), "103-217 ");
+  c.in.spec[0].items = GLAYPAINT_ITEMS_ALL;
+  EXPECT_EQ(c.column(), "3-217 ");
+}
+
 TEST(Gaps, BreakingAtEveryCrossingIsHeldToTheLimit) {
   Cross c;
   std::string s;

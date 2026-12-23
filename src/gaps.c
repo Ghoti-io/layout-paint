@@ -229,9 +229,10 @@ static GLAYPAINT_Result endpoint(const GLAYPAINT_RuleInput * in, int axis, size_
     junction = j->crossing != GLAY_GAP_NONE; /* a flex line's end, and a rule runs all along the gap that touches it */
   }
   else {
-    /* Another segment that is painted touches the junction: this gap's own past it, or one of the gap that crosses. */
-    junction = painted(in, axis, flags_at(gap, end ? at + 1 : at - 1)) || j->crossing == GLAY_GAP_NONE;
-    if (!junction) {
+    /* Another segment that is painted touches the junction: this gap's own past it, or one of the gap that crosses.
+       What spans the columns of a multi-column container is no gap. */
+    junction = painted(in, axis, flags_at(gap, end ? at + 1 : at - 1)) || (j->crossing == GLAY_GAP_NONE && in->gaps->container != GLAY_GAPS_MULTICOL);
+    if (!junction && j->crossing != GLAY_GAP_NONE) {
       const GLAY_Gap * other = &in->gaps->gaps[1 - axis][j->crossing];
       junction = painted(in, 1 - axis, flags_at(other, index)) || painted(in, 1 - axis, flags_at(other, index + 1));
     }
