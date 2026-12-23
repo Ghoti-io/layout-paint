@@ -2397,14 +2397,10 @@ static bool is_visible(Ctx * c, const GMARK_CSS_Computed_Style * style) {
   return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");
 }
 
-/** Whether `box` is an inline box (`display: inline`). */
+/** Whether `box` is an inline box. */
 static bool is_inline(const GLAYPAINT_Painter * painter, const GLAY_Box * box) {
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
-  const GMARK_CSS_Value * v = style ? gmark_css_computed_root(style, painter->props.display) : NULL;
-  if (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 2 && glaypaint__is_keyword(&v->children[1], "flow")) {
-    v = &v->children[0]; /* `display: inline flow` */
-  }
-  return glaypaint__is_keyword(v, "inline");
+  return style && glaypaint__inline_flow(gmark_css_computed_root(style, painter->props.display));
 }
 
 /** What tells the pieces of one box from those of another: the box, or for an inline box its element, since the parts of one that a block broke

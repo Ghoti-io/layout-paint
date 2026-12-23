@@ -37,16 +37,12 @@
 /** Whether a computed `display` makes an inline box (one text runs through) and not a block container. */
 static bool inline_display(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style) {
   const GMARK_CSS_Value * v = gmark_css_computed_root(style, t->p.display);
-  static const char * const words[] = {"inline", "contents", "ruby", "ruby-base", "ruby-text", "ruby-base-container", "ruby-text-container"};
+  static const char * const words[] = {"contents", "ruby", "ruby-base", "ruby-text", "ruby-base-container", "ruby-text-container"};
   if (!v) {
     return false;
   }
-  if (v->kind == GMARK_CSS_VAL_LIST && v->child_count) {
-    /* `inline` or `inline flow`: an inline box; `inline flow-root` is an atomic inline, a block container of its own. */
-    if (v->child_count > 2 || !glaypaint__is_keyword(&v->children[0], "inline")) {
-      return false;
-    }
-    return v->child_count == 1 || glaypaint__is_keyword(&v->children[1], "flow");
+  if (glaypaint__inline_flow(v)) {
+    return true; /* `inline flow-root` is an atomic inline, a block container of its own */
   }
   for (size_t i = 0; i < sizeof words / sizeof *words; i++) {
     if (glaypaint__is_keyword(v, words[i])) {

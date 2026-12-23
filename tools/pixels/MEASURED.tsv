@@ -732,6 +732,7 @@ initial-letter-lato-ref	194	13429	270000	19
 initial-letter-sink	255	17425	66000	-
 initial-letter-text-boxes	0	0	40000	0
 inline-block-within-decorations	98	4566	120000	56
+inline-block-within-list-item	0	0	120000	0
 inline-block-within-round	59	312	62400	3
 inline-block-within-shadow	221	9	62400	9
 inline-box-goes-on	0	0	64000	0
@@ -1085,6 +1086,7 @@ text-fill-color	0	0	40000	0
 text-hyphen-color	0	0	66000	0
 text-hyphen-marks	0	0	60000	0
 text-lato	44	608	40000	22
+text-overflow-in-list-item	0	0	14400	0
 text-overflow-marks	28	725	27000	20
 text-preserved-controls	36	92	48000	9
 text-relative-offset	0	0	40000	0

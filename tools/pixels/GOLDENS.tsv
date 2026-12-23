@@ -963,6 +963,7 @@ initial-letter-sink	77cc392efb5ef843	915096f91e6f8f28
 initial-letter-text	f8755d4028bb6ab7	2622f01fc467cfa5
 initial-letter-text-boxes	63ef5f14ab24ec55	2622f01fc467cfa5
 inline-block-within-decorations	186928148e1f3fd5	b11ed49608f76ab9
+inline-block-within-list-item	92b20a0ef1207f7b	7f53b49a5d876dbd
 inline-block-within-round	8383ca9d85c51ffd	09c956f184ca9929
 inline-block-within-rtl	c30ac8f9b6ec61c0	1a907703110a5491
 inline-block-within-rtl-ref	790579405cf5c0a3	1a907703110a5491
@@ -1473,6 +1474,7 @@ text-fill-color	57c3c6c1caecb094	5ceed0d1e2def4a5
 text-hyphen-color	a0a66f742c755d14	3cac9d62835ef925
 text-hyphen-marks	89782203f4e6670a	a089df9a9d9c7aa5
 text-lato	74eb951c424dc6ec	fa06a5b555710549
+text-overflow-in-list-item	31332f28caf86113	c40c8160597fece5
 text-overflow-marks	fdf74d3601fe3430	753f4935dda5fe9e
 text-preserved-controls	c10095afe419605c	f407bc38cb39e215
 text-relative-offset	6fe0e0c837492a35	fbcb474943d5e30a

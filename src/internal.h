@@ -128,6 +128,8 @@ bool glaypaint__later_item(GLAY_PaintKind kind, const char ** feature, const cha
 
 /** Whether `v` is the keyword `word` (ASCII case-insensitive), looking through a list of one. */
 bool glaypaint__is_keyword(const GMARK_CSS_Value * v, const char * word);
+/** Whether a computed `display` is that of an inline box: outside `inline` and inside `flow`, a list item or not. */
+bool glaypaint__inline_flow(const GMARK_CSS_Value * display);
 
 /** The `K` of a computed `corner-*-shape` (`superellipse(K)`): 1 for round, 0 bevel, -1 scoop, 2 squircle, 1e308 square, -1e308 notch; 1 for a value it does not know. */
 double glaypaint__read_corner_shape(const GMARK_CSS_Value * v);

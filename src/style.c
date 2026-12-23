@@ -224,6 +224,22 @@ bool glaypaint__is_keyword(const GMARK_CSS_Value * v, const char * word) {
   return true;
 }
 
+bool glaypaint__inline_flow(const GMARK_CSS_Value * display) {
+  /* `inline`, or a list of its parts: `inline flow list-item`. */
+  const size_t n = display && display->kind == GMARK_CSS_VAL_LIST ? display->child_count : 0;
+  bool outside = n == 0 && glaypaint__is_keyword(display, "inline");
+  for (size_t i = 0; i < n; i++) {
+    const GMARK_CSS_Value * part = &display->children[i];
+    if (glaypaint__is_keyword(part, "inline")) {
+      outside = true;
+    }
+    else if (!glaypaint__is_keyword(part, "flow") && !glaypaint__is_keyword(part, "list-item")) {
+      return false;
+    }
+  }
+  return outside;
+}
+
 void glaypaint__quantize_color(const double raw[4], double rgba[4]) {
   /* A browser holds a color in bytes and composites its premultiplied bytes: the alpha is rounded to a byte and each
      channel's product with it to a byte, which is what the sink is given back as a straight color. A color outside sRGB (only a

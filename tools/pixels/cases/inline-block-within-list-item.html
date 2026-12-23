@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-block-within-list-item</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="An inline box that is a list item is broken by a block as any other: under slice it has no border or padding at the break, and under clone each part has its own.">
+<meta name="pixel-viewport" content="480 250">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+.l { position: absolute; width: 180px; font: 20px/40px Ahem; color: #0808; }
+.l div { height: 20px; background: #8cf; }
+span { list-style: none; }
+.k0 { border: 4px solid #246; }
+.k1 { border: 4px solid #246; padding: 3px; background: #fc8; }
+</style>
+<div class="l" style="left: 20px; top: 10px"><span class="k0" style="display: inline list-item; box-decoration-break: slice">xxxx<div></div>xx</span></div>
+<div class="l" style="left: 260px; top: 10px"><span class="k0" style="display: inline list-item; box-decoration-break: clone">xxxx<div></div>xx</span></div>
+<div class="l" style="left: 20px; top: 130px"><span class="k1" style="display: list-item inline flow; box-decoration-break: slice">xxxx<div></div>xx</span></div>
+<div class="l" style="left: 260px; top: 130px"><span class="k1" style="display: list-item inline flow; box-decoration-break: clone">xxxx<div></div>xx</span></div>
