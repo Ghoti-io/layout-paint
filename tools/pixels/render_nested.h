@@ -33,7 +33,7 @@ static const GLAY_Environment * g_rn_env;
 
 static struct {
   GLAY_MarkupTreeOptions page;   ///< What the page's adapter was made with.
-  GLAY_ContextOptions context;   ///< What the page's context was made with.
+  GLAY_ContextOptions context;
   GLAY_MarkupTree * foreign[RN_MAX];
   const GMARK_Tree_Node * foreign_root[RN_MAX];
   size_t foreign_count;
@@ -79,6 +79,18 @@ static GLAYPAINT_Result rn_foreign(void * user, const GMARK_Tree_Node * element,
   return GLAYPAINT_OK;
 }
 
+/** The conditions a document's media queries are asked under: those of its own viewport and ratio, in `env`. The document retains them. */
+static GMARK_CSS_Conditions * rn_conditions(const GMARK_CSS_Registry * registry, const GMARK_CSS_Environment * env) {
+  GMARK_CSS_Media_Environment media = gmark_css_media_environment_default(env);
+  GMARK_CSS_Conditions_Options options = gmark_css_conditions_options_default();
+  GMARK_CSS_Conditions * conditions = NULL;
+  options.media = &media;
+  if (gmark_css_conditions_new(registry, &options, &conditions) != GMARK_CSS_OK) {
+    die("the media environment", NULL);
+  }
+  return conditions;
+}
+
 /* One frame at a time is enough: a frame's picture is made before the next is asked for. */
 static struct {
   GMARK_Tree_Document * markup;
@@ -92,15 +104,15 @@ static struct {
   WebFonts web;
   GLAY_Fonts fonts;
   GLAY_FontMetrics * metrics;
+  GMARK_CSS_Environment cenv;
 } g_rf[RN_MAX];
 static size_t g_rf_count;
 
 static struct {
   GMARK_CSSOM_Config config;
-  GMARK_CSS_Environment environment;
 } g_rf_template;
 
-static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, double height, GLAYPAINT_Frame * out, bool * found) {
+static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, double height, double ratio, GLAYPAINT_Frame * out, bool * found) {
   GMARK_Tree_Attribute source;
   GMARK_HTML_Result hr;
   GMARK_CSS_Selector_Match_Options mo;
@@ -112,6 +124,7 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   GLAY_Error error;
   bool clamped = false;
   size_t i = g_rf_count;
+  GMARK_CSS_Conditions * conditions;
   (void)user;
   *found = false;
   if (!gmark_tree_element_get_attribute((const GMARK_Tree_Node *)element, NULL, "srcdoc", &source)) {
@@ -135,6 +148,20 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   }
   mo = gmark_css_markup_match_options(g_rf[i].css);
   elements = *gmark_css_markup_interface(g_rf[i].css);
+  /* The document's own viewport, ratio and fonts. */
+  g_rf[i].cenv = *g_rf_template.config.environment;
+  g_rf[i].cenv.device_pixel_ratio = ratio;
+  g_rf[i].cenv.small_viewport.width = g_rf[i].cenv.large_viewport.width = g_rf[i].cenv.dynamic_viewport.width = width;
+  g_rf[i].cenv.small_viewport.height = g_rf[i].cenv.large_viewport.height = g_rf[i].cenv.dynamic_viewport.height = height;
+  g_rf[i].cenv.user = NULL; /* the page's metrics */
+  g_rf[i].fonts = *co.fonts;
+  g_rf[i].fonts.user = &g_rf[i].web;
+  if (glay_font_metrics_create(&g_rf[i].fonts, NULL, &g_rf[i].metrics, &error) != GLAY_OK ||
+      glay_font_metrics_environment(g_rf[i].metrics, &g_rf[i].cenv, &error) != GLAY_OK) {
+    die("the fonts of a srcdoc", error.message);
+  }
+  config.environment = &g_rf[i].cenv;
+  config.conditions = conditions = rn_conditions(config.registry, &g_rf[i].cenv);
   config.element_interface = &elements;
   config.match_options = &mo;
   config.tree_version_user = g_rf[i].markup;
@@ -147,12 +174,8 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
       gmark_cssom_markup_sync(g_rf[i].binding, NULL) != GMARK_CSS_OK) {
     die("the styles of a srcdoc", NULL);
   }
+  gmark_css_conditions_free(conditions);
   wf_open(&g_rf[i].web, g_rf[i].doc, g_case_path);
-  g_rf[i].fonts = *co.fonts;
-  g_rf[i].fonts.user = &g_rf[i].web;
-  if (glay_font_metrics_create(&g_rf[i].fonts, NULL, &g_rf[i].metrics, &error) != GLAY_OK) {
-    die("the fonts of a srcdoc", error.message);
-  }
   co.fonts = &g_rf[i].fonts;
   co.font_metrics = g_rf[i].metrics;
   to = glay_markup_tree_options_default();
@@ -168,6 +191,7 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   memset(&g_rf[i].env, 0, sizeof g_rf[i].env);
   g_rf[i].env = *g_rn_env;
   g_rf[i].env.view = NULL;
+  g_rf[i].env.device_pixel_ratio = ratio;
   g_rf[i].env.viewport_width = glay_unit_from_raw((int64_t)(width * 64), &clamped);
   g_rf[i].env.viewport_height = glay_unit_from_raw((int64_t)(height * 64), &clamped);
   if (glay_context_create(&co, &g_rf[i].context, &error) != GLAY_OK ||

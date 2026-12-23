@@ -481,6 +481,9 @@ foreign-object-rotate	0	0	40000	0
 foreign-object-translate	0	0	40000	0
 foreign-object-viewbox	0	0	40000	0
 foreign-object-viewport-units	0	0	40000	0
+foreign-object-zoom	0	0	66000	0
+foreign-object-zoom-own	255	4301	66000	-
+foreign-object-zoom-viewbox	0	0	66000	0
 frameset-borders	208	3424	60000	268
 frameset-borders-dpr-2	255	1840	115200	-
 frameset-borders-none	81	720	36000	191
@@ -662,6 +665,9 @@ highlight-vertical-upright	0	0	52000	0
 highlight-webkit-fill	0	0	30000	0
 highlight-webkit-stroke	0	0	30000	0
 iframe-basic	0	0	40000	0
+iframe-viewport	0	0	120000	0
+iframe-zoom	0	0	120000	0
+iframe-zoom-own	0	0	120000	0
 image-animation-background-reference	0	0	40000	0
 image-animation-border-image-reference	0	0	40000	0
 image-animation-canvas-body-only-reference	0	0	40000	0
@@ -751,6 +757,7 @@ math-operator-stretched	255	2675	78000	-
 math-operator-transform	255	912	22000	14
 math-radical-ref	82	1406	56000	8
 math-radical-turned-ref	72	785	70400	2
+media-queries-dpr2	0	0	80000	0
 menclose-alpha-ref	46	1612	79900	7
 menclose-angle-ref	13	80	38700	2
 menclose-arrows-ref	12	107	88200	2

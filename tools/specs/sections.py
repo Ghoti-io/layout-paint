@@ -295,16 +295,16 @@ class Drafts:
 # A reference to a section: `§7.2`, `§first-line-inheritance`, `#first-line-inheritance` or a bare `7.2` (`'s` and a
 # sentence's closing period are not part of it).
 REF = r"(?:§\s?(?:\d+(?:\.\d+)*|[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9])|#[a-z][a-z0-9-]*[a-z0-9]|\d+(?:\.\d+)*(?![\d.]*\s?(?:px|em|%)))"
-# What names a draft: a CSS shortname with its level (css-inline-3, cssom-view-1, motion-1), css2 (and its older
+# What names a draft: a CSS shortname with its level (css-inline-3, cssom-view-1, motion-1, mediaqueries-5), css2 (and its older
 # spellings CSS2, CSS 2, CSS 2.2, which the check refuses), a chapter of SVG 2 (svg2-paths), mathml-core, and html, quirks and
 # design.md when a reference follows.
-DRAFT = r"(?P<draft>\b(?:css[a-z0-9]*(?:-[a-z0-9]+)*-\d+|filter-effects-\d+|compositing-\d+|fill-stroke-\d+|motion-\d+|svg2-[a-z]+|mathml-core|css2|CSS ?2(?:\.[12])?|html|HTML|quirks|design\.md)\b)"
+DRAFT = r"(?P<draft>\b(?:css[a-z0-9]*(?:-[a-z0-9]+)*-\d+|filter-effects-\d+|compositing-\d+|fill-stroke-\d+|motion-\d+|mediaqueries-\d+|svg2-[a-z]+|mathml-core|css2|CSS ?2(?:\.[12])?|html|HTML|quirks|design\.md)\b)"
 # A draft and the references that follow it, joined by `and`, `or` and commas: `css-inline-3 #a and #b`, `css2 §9.1.1
 # and §10.1`.
 CHAIN = re.compile(DRAFT + r"(?P<refs>(?:[ ,]+(?:and |or )?" + REF + r"(?=[\s,.;:)'\"]|$))*)")
 ONE_REF = re.compile(r"[ ,]*(?:and |or )?(" + REF + r")")
 BARE = re.compile(r"(?<![\w#])§\s?(\d+(?:\.\d+)*|[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9])")
-NEEDS_REF = re.compile(r"^(?:css[a-z0-9]*(?:-[a-z0-9]+)*-\d+|filter-effects-\d+|compositing-\d+|fill-stroke-\d+|motion-\d+|mathml-core|css2)$")
+NEEDS_REF = re.compile(r"^(?:css[a-z0-9]*(?:-[a-z0-9]+)*-\d+|filter-effects-\d+|compositing-\d+|fill-stroke-\d+|motion-\d+|mediaqueries-\d+|mathml-core|css2)$")
 
 
 def citations(reason):

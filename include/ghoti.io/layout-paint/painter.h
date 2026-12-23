@@ -219,10 +219,13 @@ typedef struct GLAYPAINT_Content {
    */
   GLAYPAINT_Result (*foreign)(void * user, const GMARK_Tree_Node * element, GLAY_ContextOptions * out, bool * found);
   /**
-   * The document an `iframe` element (`element`) shows in a content box of `width` by `height` CSS px, laid out by the caller.
+   * The document an `iframe` element (`element`) shows in a content box of `width` by `height` CSS px, laid out by the caller at
+   * `ratio` device px a CSS px: the page's ratio times the `zoom` the element is under, which its document is magnified by (CSS
+   * Viewport 1), so that is the `device_pixel_ratio` of the layout's environment and of its styles'. The document's viewport is the
+   * content box, in CSS px of its own.
    * `*found` false: the frame shows nothing (a diagnostic of kind MISSING).
    */
-  GLAYPAINT_Result (*frame)(void * user, GLAY_Node element, double width, double height, GLAYPAINT_Frame * out, bool * found);
+  GLAYPAINT_Result (*frame)(void * user, GLAY_Node element, double width, double height, double ratio, GLAYPAINT_Frame * out, bool * found);
   /**
    * The element with this `id` in another document: the one `url` names (`url_length` bytes, the URL as written without its
    * fragment), or NULL. A `url()` of `filter`, `backdrop-filter`, `clip-path` or `mask-image` with a fragment that does not start

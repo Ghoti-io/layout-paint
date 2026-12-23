@@ -858,6 +858,12 @@ size.
 with any white space about them, and no other: not that of SVG, not one of the two in another case. MathML Core asks for its own ("HTML and
 SVG"); no text names XHTML's.
 
+A `zoom` on the page magnifies the content of a `foreignObject` once, with the `svg`, and the document of an `iframe` with its
+box, viewport units and media queries staying those of the box in the document's own pixels (`foreign-object-zoom*`,
+`iframe-zoom*`); the browsers agree. A `zoom` on the `foreignObject` element itself is where they part
+(`foreign-object-zoom-own`): Chromium draws as if there were none, as it does for every element inside an `svg`; Firefox
+magnifies the content and not the rectangle. How `zoom` acts inside an `svg` is not settled (w3c/csswg-drafts issue 10490).
+
 ## 29. A selection over a replaced element
 
 `highlight-replaced-selection` (an image with a padding and a border, `::selection { background: #f00 }`): Chromium lays the

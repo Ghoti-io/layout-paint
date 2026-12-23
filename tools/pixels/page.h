@@ -514,6 +514,7 @@ typedef struct Page {
   GMARK_CSSOM_Config config;
   GMARK_CSS_Environment cenv;
   GLAY_FontMetrics * metrics;
+  GMARK_CSS_Conditions * conditions;
   GMARK_CSSOM_Document * doc;
   GMARK_CSSOM_Markup_Options bo;
   GMARK_CSSOM_Markup_Binding * binding;
@@ -617,6 +618,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     die(case_path, pg->error.message);
   }
   pg->config.environment = &pg->cenv;
+  pg->conditions = rn_conditions(pg->config.registry, &pg->cenv);
+  pg->config.conditions = pg->conditions;
   if (gmark_cssom_document_new(&pg->config, &pg->doc) != GMARK_CSS_OK ||
       (!g_ro.no_ua && (gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
           gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK)) ||
@@ -940,6 +943,7 @@ static void page_close(Page * pg) {
   glay_markup_tree_destroy(pg->adapter);
   gmark_cssom_markup_binding_free(pg->binding);
   gmark_cssom_document_release(pg->doc);
+  gmark_css_conditions_free(pg->conditions);
   glay_font_metrics_destroy(pg->metrics);
   wf_close(&g_wf);
   gmark_css_markup_adapter_free(pg->css);

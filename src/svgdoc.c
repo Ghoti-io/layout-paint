@@ -26,6 +26,7 @@
 
 #include <ghoti.io/layout-paint/macros.h>
 
+#include "scale.h"
 #include "svgdoc.h"
 #include "internal.h"
 #include "number.h"
@@ -243,6 +244,9 @@ static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, G
   GSHSCENE_List * wrap = NULL;
   GSHGEOM_Map scale;
   GSHSCENE_Result sr = GSHSCENE_OK;
+  GMARK_CSS_Computed_Style * style = NULL;
+  uint64_t version;
+  double zoom = 1;
   bool found = false, clamped[4] = {false, false, false, false};
   GLAY_Unit x, y;
   double values[4];
@@ -258,20 +262,27 @@ static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, G
     r = glaypaint_report_refuse(s->report, "foreign-object", "host");
     goto done;
   }
+  /* Its content is laid out under the `zoom` it computes, and the rectangle is in the element's own user units. */
+  memset(&error, 0, sizeof error);
+  if (options.tree->style(options.tree->user, options.tree->root(options.tree->user), GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
+    r = glaypaint_report_refuse(s->report, "foreign-object", "layout");
+    goto done;
+  }
+  zoom = glaypaint__used_zoom(style) / s->ratio;
+  gmark_css_computed_free(style);
   x = unit_of(q->x, &clamped[0]);
   y = unit_of(q->y, &clamped[1]);
-  block.width = unit_of(q->width, &clamped[2]);
-  block.height = unit_of(q->height, &clamped[3]);
+  block.width = unit_of(q->width * zoom, &clamped[2]);
+  block.height = unit_of(q->height * zoom, &clamped[3]);
   values[0] = glay_unit_to_px(x);
   values[1] = glay_unit_to_px(y);
-  values[2] = glay_unit_to_px(block.width);
-  values[3] = glay_unit_to_px(block.height);
+  values[2] = glay_unit_to_px(block.width) / zoom;
+  values[3] = glay_unit_to_px(block.height) / zoom;
   /* Only a saturated side is a change to the rectangle: the truncation to 1/64 px moves no device pixel of it. */
   if (clamped[0]) result->x = values[0];
   if (clamped[1]) result->y = values[1];
   if (clamped[2]) result->width = values[2];
   if (clamped[3]) result->height = values[3];
-  memset(&error, 0, sizeof error);
   {
     GLAY_Result g = glay_context_create(&options, &context, &error);
     if (g == GLAY_OK) {
@@ -290,9 +301,9 @@ static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, G
   if ((r = paint_layout(s, options.tree, true, context, layout, s->env, &inner)) != GLAYPAINT_OK || !inner) {
     goto done;
   }
-  /* The content is painted in device pixels of the page's ratio; the picture vector places is in the element's user units. */
-  if (s->ratio != 1) {
-    if (gshgeom_map_scale(2, 1.0 / s->ratio, 1.0 / s->ratio, 1, &scale) != GSHGEOM_OK) {
+  /* The content is painted in device pixels, under its zoom; the picture vector places is in the element's user units. */
+  if (s->ratio * zoom != 1) {
+    if (gshgeom_map_scale(2, 1.0 / (s->ratio * zoom), 1.0 / (s->ratio * zoom), 1, &scale) != GSHGEOM_OK) {
       r = GLAYPAINT_ERR_INTERNAL;
     }
     else if (gshscene_list_create(NULL, NULL, s->store, &wrap) != GSHSCENE_OK) {
@@ -549,7 +560,7 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, GLAY_Node elemen
   bool found = false;
   memset(&frame, 0, sizeof frame);
   frame.size = sizeof frame;
-  if ((r = content->frame(content->user, element, box->r.w / unit, box->r.h / unit, &frame, &found)) != GLAYPAINT_OK) {
+  if ((r = content->frame(content->user, element, box->r.w / unit, box->r.h / unit, unit, &frame, &found)) != GLAYPAINT_OK) {
     return r;
   }
   if (!found || !frame.context || !frame.result || !frame.environment) {

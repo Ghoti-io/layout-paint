@@ -999,11 +999,13 @@ outermost element, so that each applies once.
 layout context whose styled tree is rooted at that element; the rectangle is the containing block
 (`glay_context_layout_embedded`), the viewport stays the page's, and the result is painted by a copy of the painter into a
 display list of its own. Lengths are truncated to layout's 1/64 px and saturated; only a saturated side is reported back as a
-clamp. The embedded root has no canvas, no viewport scrollbar and no group of its own: opacity, transform, clip and mask of the
+clamp. The content is laid out under the `zoom` the element computes, in a rectangle so much larger, and the picture is scaled
+back: the element's rectangle is in its own user units, so an outer `zoom` magnifies it once, with the `svg`, and one on the
+element itself does not magnify it. The embedded root has no canvas, no viewport scrollbar and no group of its own: opacity, transform, clip and mask of the
 element are vector's. A `foreignObject` inside the content is drawn the same way, to a depth of 16.
 
-**`iframe`.** The content table's `frame` gives a laid out document for the content box's size; it is painted and clipped the
-same way.
+**`iframe`.** The content table's `frame` gives a laid out document for the content box's size, at the page's ratio times the
+`zoom` the `iframe` is under, which magnifies its document as it does its box; it is painted and clipped the same way.
 
 **SVG images.** A content picture may be an SVG document's bytes with its natural dimensions. It is lowered at the size it is
 drawn at (once per size), so it stays sharp; the root takes that size, and a root with a size and no `viewBox` is given one with

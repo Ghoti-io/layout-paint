@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>media-queries-dpr2</title>
+<meta name="spec" content="mediaqueries-5 §mq-features">
+<meta name="spec" content="mediaqueries-5 §resolution">
+<meta name="assert" content="At a device pixel ratio of two the width and height of a media query are in CSS pixels and its resolution is two, in the page and in an iframe, whose width is its own.">
+<meta name="pixel-viewport" content="200 100">
+<meta name="pixel-dpr" content="2">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; top: 10px; width: 20px; height: 20px; background: #c00; }
+iframe { position: absolute; left: 10px; top: 40px; width: 120px; height: 40px; border: 0; }
+@media (width: 200px) and (height: 100px) { #a { background: #080; } }
+@media (resolution: 2dppx) { #b { background: #080; } }
+@media not (min-width: 201px) { #c { background: #080; } }
+</style>
+<div id="a" style="left: 10px"></div><div id="b" style="left: 40px"></div><div id="c" style="left: 70px"></div>
+<iframe srcdoc="<style>body{margin:0}div{position:absolute;top:0;width:20px;height:20px;background:#c00}@media (width:120px) and (height:40px){#a{background:#080}}@media (resolution:2dppx){#b{background:#080}}</style><div id=a></div><div id=b style='left:30px'></div>" scrolling=no></iframe>

@@ -640,6 +640,9 @@ foreign-object-rotate	3f6df5a6028b8a0f	519f36aad4dc75e5
 foreign-object-translate	f4f259b1f35cf772	66c6ed407b1679a5
 foreign-object-viewbox	f1d3e46609f24e0b	cc0eb5fdf00339a5
 foreign-object-viewport-units	9d703f9b9c05ba9c	ccf4bc29d97b3cc5
+foreign-object-zoom	6417dbe9c8831d76	41f46f1d059e77d8
+foreign-object-zoom-own	dcc53871bf56e2fc	8ec71aa73e09882a
+foreign-object-zoom-viewbox	0877cac601eec017	421c9d601bd46c85
 frameset-borders	8d1fac4f692cc103	7def83bd9e4f3185
 frameset-borders-dpr-2	85bebfbb6ae36b08	4850e301783b34e5
 frameset-borders-none	515458a536fd5327	67c4c964cc34f925
@@ -862,6 +865,9 @@ highlight-vertical-upright	ca48a25fa33d3253	bcb7b8e0c96dd2a5
 highlight-webkit-fill	8feb551e25ba90c8	c347bd587270f165
 highlight-webkit-stroke	8feb551e25ba90c8	c347bd587270f165
 iframe-basic	6536a580cd6bb566	2bbec4988226af25
+iframe-viewport	4916fe867014841d	26b77365423bfbe5
+iframe-zoom	0247e9756e2b393e	7488d4015cde5725
+iframe-zoom-own	0247e9756e2b393e	7488d4015cde5725
 image-animation-background	654df8aea782ff75	5a40542f9122d725
 image-animation-background-reference	dda6e2af3b33508f	5a40542f9122d725
 image-animation-border-image	740379785172a1b3	37e57b724a9cb725
@@ -979,6 +985,7 @@ math-radical	49cb8185d8553d21	f8b278abb5e43690
 math-radical-ref	3261155823b211d4	c434161343e9c4a5
 math-radical-turned	86ae43c11d6f442e	99b82ad4ba81661b
 math-radical-turned-ref	6f0ef007685d3bba	f48a867ed0f28597
+media-queries-dpr2	cd428d04171294f4	5bdcc1347fee7025
 menclose-alpha	b7e3c1d007d9ad52	8f0e1e1fd1510830
 menclose-alpha-ref	9f5e8d465564c9fb	938f414c363d4a59
 menclose-angle	1bdcd20f322f135f	66a006a426374799
