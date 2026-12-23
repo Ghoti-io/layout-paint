@@ -144,6 +144,7 @@ typedef struct Piece {
   double before;        ///< `offset` before the piece being drawn.
   bool bordered;        ///< It is a table's grid whose collapsed borders the walk has drawn.
   size_t first, last;   ///< The first and the last of its DECORATIONS items, plus 1; Ctx::item_next has those between them.
+  bool divided;         ///< A fragmentainer ends in it: its pieces are cut across the block axis.
 } Piece;
 
 /** One plane of a paint (see chain_make): what is drawn in it, the clips open in its list, and how far its ink reaches. */
@@ -2276,6 +2277,7 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
         p->first = i + 1;
       }
       p->last = i + 1;
+      p->divided = p->divided || (it->fragment && (glay_fragment_part(it->fragment) == GLAY_FRAGMENT_CONTINUED || glay_fragment_break_token(it->fragment)));
       {
         const GMARK_CSS_Computed_Style * st = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
         if (st) {
@@ -3239,6 +3241,40 @@ static GLAYPAINT_Result draw_boundary(Ctx * c, const GLAY_PaintItem * it, const 
   return r == GLAYPAINT_OK ? clip_pop(c) : r;
 }
 
+/* Whether what is drawn of the box of `it`, divided between fragmentainers, depends on where it was cut: the sides, corners, shadows
+   and images of the undivided box, of which each piece shows its part (CSS Fragmentation 3, 5.4), or a clip or a mask of it. Only
+   a plain color is the same either way, and so is a box whose pieces are each drawn whole (`clone`). */
+static bool cut_shows(const Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style) {
+  const GLAYPAINT_Props * P = &c->painter->props;
+  GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
+  const GMARK_CSS_Side ends[2] = {gmark_css_flow_block_side(&flow, false), gmark_css_flow_block_side(&flow, true)};
+  const double zoom = glaypaint__used_zoom(style);
+  const GLAY_FragmentTable * table = item_table(it);
+  const bool collapsed = table && (table->collapsed || table->has_border); /* (it has no border of its own) */
+  const bool own_clip = !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_clip), "border-box");
+  double w = 0;
+  const GMARK_CSS_Property_Id bdb = gmark_css_registry_find_property(c->painter->registry, "box-decoration-break", 20);
+  if (bdb && glaypaint__is_keyword(gmark_css_computed_root(style, bdb), "clone")) {
+    return false;
+  }
+  for (int e = 0; e < 2; e++) {
+    if ((!collapsed && style_has_width(read_border_style(gmark_css_computed_root(style, P->border_style[ends[e]]))) &&
+            glaypaint__read_length(gmark_css_computed_root(style, P->border_width[ends[e]]), zoom, 0, &w) && w > 0) ||
+        (own_clip && !(glaypaint__read_length(gmark_css_computed_root(style, P->padding[ends[e]]), zoom, 0, &w) && w == 0))) {
+      return true;
+    }
+  }
+  for (int k = 0; k < 4; k++) {
+    const GMARK_CSS_Value * h = value_at(gmark_css_computed_root(style, P->radius[k]), 0);
+    if (!h || !glaypaint__read_length(h, zoom, 1, &w) || w > 0) {
+      return true;
+    }
+  }
+  return !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") ||
+      !glaypaint__is_keyword(gmark_css_computed_root(style, P->box_shadow_offset), "none") || glaypaint__mask_active(c->painter, style) ||
+      glaypaint__clip_path_active(c->painter, style, false) || glaypaint__border_shape_active(c->painter, style);
+}
+
 static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
   const GMARK_CSS_Computed_Style * style = item_style(c, it);
@@ -3259,6 +3295,13 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     return GLAYPAINT_OK;
   }
   piece = piece_find(c, box, false);
+  if (piece && piece->divided) {
+    /* Each piece has its inline sides, and none is a stretch of a line. */
+    if ((!it->fragment || glay_fragment_part(it->fragment) != GLAY_FRAGMENT_REPEATED) && cut_shows(c, it, style)) {
+      return refuse(c, "box-decoration-break", "7.PT3");
+    }
+    piece = NULL;
+  }
   if (piece) {
     first = piece->seen == 0;
     last = piece->seen + 1 == piece->count;
