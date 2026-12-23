@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-pixelated-dpr15</title>
+<meta name="spec" content="css-images-3 §the-image-rendering">
+<meta name="assert" content="At a device pixel ratio of 1.5 a pixelated image is sampled at the center of each device pixel, from the source pixel that center is in, and where the center falls on an edge between two from the earlier one.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="pixel-image" content="ramp-16x16.png 45a592cbd96b390ba22d7af06c5a5bc26f56af843b806c21bc5b063bb8d5cd74">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<meta name="pixel-dpr" content="1.5">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img, div { position: absolute; image-rendering: pixelated; }
+</style>
+<img src="/images/quad-8x6.png" style="left:10px;top:10px;">
+<img src="/images/quad-8x6.png" style="left:31px;top:10px;">
+<img src="/images/quad-8x6.png" style="left:50px;top:11px;width:16px;height:12px">
+<img src="/images/quad-8x6.png" style="left:80px;top:10px;width:20px;height:15px">
+<img src="/images/quad-8x6.png" style="left:111px;top:11px;width:25px;height:17px">
+<img src="/images/quad-8x6.png" style="left:10px;top:40px;width:5px;height:5px">
+<img src="/images/quad-8x6.png" style="left:31px;top:41px;width:7px;height:3px">
+<img src="/images/quad-8x6.png" style="left:50px;top:40px;width:40px;height:30px;object-fit:cover">
+<img src="/images/quad-8x6.png" style="left:110px;top:41px;width:41px;height:23px;object-fit:contain">
+<img src="/images/ramp-16x16.png" style="left:10px;top:90px;">
+<img src="/images/ramp-16x16.png" style="left:41px;top:91px;width:8px;height:8px">
+<img src="/images/ramp-16x16.png" style="left:60px;top:90px;width:13px;height:9px">
+<img src="/images/ramp-16x16.png" style="left:90px;top:91px;width:32px;height:32px">
+<img src="/images/ramp-16x16.png" style="left:135px;top:90px;width:33px;height:31px">
+<div style="left:10px;top:140px;width:50px;height:41px;background:url(/images/tile-4x4.png)"></div>
+<div style="left:71px;top:141px;width:50px;height:41px;background:url(/images/tile-4x4.png) 2px 4px / 10px 6px"></div>
+<div style="left:132px;top:140px;width:50px;height:40px;background:url(/images/quad-8x6.png) no-repeat 2px 2px / 44px 32px"></div>

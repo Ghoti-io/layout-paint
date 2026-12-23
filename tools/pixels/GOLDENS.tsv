@@ -902,6 +902,8 @@ image-gama-srgb	78b2b0f48367acd3	3529aa770b79d4a5
 image-icc-background	316fcdc11be79b0a	b383773b33c8e4a5
 image-icc-p3	316fcdc11be79b0a	b383773b33c8e4a5
 image-icc-p3-16	620384e984954713	b383773b33c8e4a5
+image-pixelated-dpr15	52c17816cd1bc554	e32bdce55cb07908
+image-pixelated-transform-dpr15	cd098ebcb913163e	eb9e2fe662343b43
 image-rendering-bilinear-enlarge	c5ce8eae0f3906f8	001e46ea7fe86e77
 image-rendering-crisp-edges-enlarge	b10ba4443cad4fef	d516122c8222d723
 image-rendering-pixelated-enlarge	b10ba4443cad4fef	d516122c8222d723

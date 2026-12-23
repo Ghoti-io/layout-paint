@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>image-pixelated-transform-dpr15</title>
+<meta name="spec" content="css-images-3 §the-image-rendering">
+<meta name="assert" content="At a device pixel ratio of 1.5 a pixelated image that a transform flips, turns or enlarges is sampled at the center of each device pixel.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="pixel-image" content="ramp-16x16.png 45a592cbd96b390ba22d7af06c5a5bc26f56af843b806c21bc5b063bb8d5cd74">
+<meta name="pixel-dpr" content="1.5">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img, div { position: absolute; image-rendering: pixelated; }
+</style>
+<img src="/images/quad-8x6.png" style="left:20px;top:20px;width:32px;height:24px;transform:scaleX(-1)">
+<img src="/images/quad-8x6.png" style="left:71px;top:21px;width:32px;height:24px;transform:scaleY(-1)">
+<img src="/images/quad-8x6.png" style="left:120px;top:20px;width:32px;height:24px;transform:rotate(90deg)">
+<img src="/images/quad-8x6.png" style="left:20px;top:71px;transform:scale(2);transform-origin:0 0">
+<img src="/images/quad-8x6.png" style="left:71px;top:71px;width:16px;height:12px;transform:scale(1.5);transform-origin:0 0">
+<img src="/images/quad-8x6.png" style="left:120px;top:70px;width:32px;height:24px;transform:translate(2px,4px)">
+<img src="/images/quad-8x6.png" style="left:20px;top:130px;transform:rotate(180deg);width:16px;height:12px">
+<img src="/images/ramp-16x16.png" style="left:71px;top:130px;width:16px;height:12px;transform:scale(-3,3)">

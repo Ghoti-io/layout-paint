@@ -1069,6 +1069,10 @@ Both draw sharp edges. The text gives a position no precision; Chromium is follo
 floated and in flex containers. The two browsers draw each of the three pictures alike to the pixel. A border is a whole number of device pixels wide, and what
 stands around it is laid out from that width.
 
+`image-pixelated-dpr15`, `image-pixelated-transform-dpr15`: a pixelated image at 1.5, at its own size, enlarged, reduced, cut by `object-fit`, as tiles, and
+flipped, turned and scaled. The two browsers draw both pictures alike to the pixel: each device pixel is sampled at its center, and a center on the edge
+between two source pixels takes the earlier.
+
 Chromium refuses the viewport of a case at a ratio of 3 unless its window is given a size (`--window-size`, from there on only).
 
 ## 41. Regions

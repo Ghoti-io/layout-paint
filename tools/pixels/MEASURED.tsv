@@ -690,6 +690,8 @@ image-gama-srgb	0	0	20000	0
 image-icc-background	0	0	20000	0
 image-icc-p3	0	0	20000	0
 image-icc-p3-16	0	0	20000	0
+image-pixelated-dpr15	0	0	90000	0
+image-pixelated-transform-dpr15	0	0	90000	0
 image-rendering-bilinear-enlarge	0	0	40000	0
 image-rendering-crisp-edges-enlarge	0	0	40000	0
 image-rendering-pixelated-enlarge	0	0	40000	0
