@@ -87,7 +87,8 @@ background-clip-text-inline	f10f98f9de541fe1	df06cceb288e3de5
 background-clip-text-layer-list	1155770af26d1ee5	2f9774c5130a9955
 background-clip-text-layers	612f51c454fe7d02	bcea877b90f1d0c5
 background-clip-text-out-of-flow	8758bd34be409ac1	5b0077725fceda85
-background-clip-text-transform	9910faebf4c3bd98	0f23d5f3defa7d49
+background-clip-text-transform	0831d64c9509213d	be1df42ba9f312d2
+background-gradient-lone-translate	92ab1deb52ece8f2	80f567f6bc130cc9
 background-gradient-tiles-translate-dpr15	19c3fd57dba887fd	2721d0ba4e930ad0
 background-image-16bit	a410a2a3dffc1f0c	7a8c849becee202e
 background-image-alpha	39cc05e1d338d42e	8d5607f0dbef04c5
@@ -105,6 +106,8 @@ background-image-turned	366f68b12d98e2ea	a2a112b4e21a893b
 background-image-zoom	347c26a21b0fb1e4	ea39dad297c1625a
 background-layers-clip-lists	b631af0d559220a6	fbbc423f37712445
 background-layers-order	218e82a00d9628c8	0638affd63e7d1a5
+background-local-translate	710e17797d7c3f2d	63dc4a5557fd0eee
+background-local-translate-round	0a16d93510fb6031	7431557895627300
 background-no-repeat-fraction	a5e8219125399118	3bde0415c099c859
 background-no-repeat-fraction-dpr15	d8a90022490221a5	cb74208313b7e20b
 background-origin-border	be3a0918f81aad84	81e1d11ef791c7dd
@@ -138,7 +141,7 @@ background-repeat-space-one	7fad2259aee2c9ef	ef522ff875b19da5
 background-repeat-translate-dpr15	d9aab417de734106	4ecc8da33085d676
 background-repeat-x-only	6b167995f0ab4fc5	db5d6b44ff94d98f
 background-repeat-y-only	347ede7197e746de	563f32719c819519
-background-round-corners-translate-dpr15	b1424b85d4688a60	67c3dc3c663e01c9
+background-round-corners-translate-dpr15	0a2faf5e3793e57e	0c163d3596d0ba2a
 background-size-auto-height	fcfde2bcfca11f00	d516122c8222d723
 background-size-auto-ratio	fcfde2bcfca11f00	d516122c8222d723
 background-size-contain	5e0ff392824acf24	61a916dccde5ee3b
@@ -152,6 +155,9 @@ background-size-percent-auto	fcfde2bcfca11f00	d516122c8222d723
 background-size-zero	3185db8f7740b5fb	9d99bdea179d28c5
 background-svg-fraction	fd51d727d4c6139f	3037d4cbd08552e5
 background-svg-fraction-dpr15	f3918b8762c4e649	29e0da8ddb81bb55
+background-svg-lone-translate	fee6aa678271dd18	82e94f0a0f29d14b
+background-svg-lone-translate-edge	7c35e8d9bf48d18e	e5ec7c5703561bd5
+background-svg-lone-translate-round	e930e6732e84e925	2f81593bdd838605
 background-svg-small	aa962029560964e3	e27141ea7fa079d4
 background-svg-small-dpr15	0268149efeafaa09	50506bb840d390f4
 background-svg-small-repeat	a923fb793e86ba6c	d9720711737f3d25
@@ -768,6 +774,8 @@ gradient-smooth-radial-sizes	da459ac68afaebfc	9282d108a28c7321
 gradient-smooth-repeating-conic	0892f90e5d1e23d8	bff0a52297b593ad
 gradient-smooth-repeating-linear	67ccc01c22789ec0	71580044b79a11e9
 gradient-smooth-repeating-radial	2a325e64a6313961	78b45ea268b99c85
+gradient-tile-fractional	7321137649b38bfa	ef62e6ed4a147a15
+gradient-tile-fractional-ref	8e5803f4b9e75e56	ef62e6ed4a147a15
 gradient-webkit-linear	d42b7e0d364a4b29	ffd35d10c275e96b
 gradient-webkit-radial	5f7073bf1a0446ba	d14d4fdeeae5bfc2
 gradient-wide-stops	9e371f93f2828ee2	7d5586f8529d3225
@@ -1561,7 +1569,7 @@ transform-context-identity	51cf3dee3d8c29f2	464925a1af3d23bd
 transform-dpr-125	bacb5dfcbef72b71	832198e862458e95
 transform-dpr2	1553d5039d5fd1a8	dedc405d9ec95d85
 transform-fixed-containing	1b0ddeb51cc55e18	20de85c2e9d2eafb
-transform-gradient	cacb432686616be7	85f6022129bb8a74
+transform-gradient	89df691a47e679af	ce10672c113e287e
 transform-image-pixelated	b5ea67dc1427f965	64e4b190c05a3965
 transform-image-rotate	1cd5753b643b396a	75eebfd49eed1ccd
 transform-individual	321bcbe7cfaaacdc	7dfbacabb3fd9fb9

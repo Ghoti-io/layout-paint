@@ -162,6 +162,7 @@ typedef struct GLAYPAINT_Picture {
   double rgba[4];                  ///< A flat color.
   bool repeat_x, repeat_y;         ///< A raster: what is drawn is one pattern of it, repeated along the axis as it is shown.
   bool pattern;                    ///< Another picture: what is drawn is one pattern of it, repeated both ways without gaps.
+  bool lone;                       ///< One tile covers all that is drawn; an SVG image's pattern is then of it and its mirror images.
   bool in_cell;                    ///< It is being drawn as the tile of a pattern, whose cell cuts it.
   const GLAYPAINT_RoundRect * outline; ///< A raster or a pattern: what is filled with it, in place of the rectangle; NULL: that.
   int rendering;                   ///< The `image-rendering` mode: 0 auto, 1 smooth, 2 pixelated, 3 crisp-edges.
@@ -253,6 +254,8 @@ GLAYPAINT_Result glaypaint__fill_rect(const GLAYPAINT_Surface * s, GLAYPAINT_Aff
 
 /** The border (0), padding (1) or content (2) edge of a box, rounded as it is, or (3) the unlimited painting area of `no-clip` (layer.c). */
 void glaypaint__box_edge(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, int which, GLAYPAINT_RoundRect * out);
+/** The scrollport at whole device pixels, where a translation leaves it between them (layer.c). */
+bool glaypaint__whole_port(GLAYPAINT_Aff map, const double port[4], double out[4]);
 
 /** Add the outline of a rounded rectangle (its corner shaping included) to `path`. */
 GSHGEOM_Result glaypaint__path_add_round_rect(GSHGEOM_Path * path, const GLAYPAINT_RoundRect * rr);

@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-local-translate</title>
+<meta name="spec" content="css-backgrounds-3 §background-attachment">
+<meta name="assert" content="A background that scrolls with its box, when the box is moved by a part of a pixel, is cut at whole pixels by the box, and covers in part only the pixels at its own edges.">
+<meta name="oracle" content="chromium Firefox moves by whole pixels">
+<meta name="pixel-image" content="ramp.svg 48a04478040828246defafab0a60cf0227266c2f33b5b9b3a56eadcdce7fa604">
+<meta name="pixel-viewport" content="340 120">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; width: 12px; height: 12px; overflow: hidden; }
+div::before { content: ""; display: block; height: 24px; }
+.m0 { background: #246 local; }
+.m1 { background: linear-gradient(#c00, #0a0) local; }
+.m2 { background: url(/images/ramp.svg) 0 0 / 12px 24px local; }
+.m3 { background: url(/images/ramp.svg) 0 0 / 12px 24px no-repeat local; }
+.m4 { background: linear-gradient(#c00, #0a0) 0 6px local; }
+</style>
+<div class="m0" style="left: 10px; top: 10px; transform: translate(0px, 0px)"></div>
+<div class="m0" style="left: 30px; top: 10px; transform: translate(0.0625px, 0.25px)"></div>
+<div class="m0" style="left: 50px; top: 10px; transform: translate(0.125px, 0.5px)"></div>
+<div class="m0" style="left: 70px; top: 10px; transform: translate(0.1875px, 0.75px)"></div>
+<div class="m0" style="left: 90px; top: 10px; transform: translate(0.25px, 0px)"></div>
+<div class="m0" style="left: 110px; top: 10px; transform: translate(0.3125px, 0.25px)"></div>
+<div class="m0" style="left: 130px; top: 10px; transform: translate(0.375px, 0.5px)"></div>
+<div class="m0" style="left: 150px; top: 10px; transform: translate(0.4375px, 0.75px)"></div>
+<div class="m0" style="left: 170px; top: 10px; transform: translate(0.5px, 0px)"></div>
+<div class="m0" style="left: 190px; top: 10px; transform: translate(0.5625px, 0.25px)"></div>
+<div class="m0" style="left: 210px; top: 10px; transform: translate(0.625px, 0.5px)"></div>
+<div class="m0" style="left: 230px; top: 10px; transform: translate(0.6875px, 0.75px)"></div>
+<div class="m0" style="left: 250px; top: 10px; transform: translate(0.75px, 0px)"></div>
+<div class="m0" style="left: 270px; top: 10px; transform: translate(0.8125px, 0.25px)"></div>
+<div class="m0" style="left: 290px; top: 10px; transform: translate(0.875px, 0.5px)"></div>
+<div class="m0" style="left: 310px; top: 10px; transform: translate(0.9375px, 0.75px)"></div>
+<div class="m1" style="left: 10px; top: 30px; transform: translate(0px, 0px)"></div>
+<div class="m1" style="left: 30px; top: 30px; transform: translate(0.0625px, 0.25px)"></div>
+<div class="m1" style="left: 50px; top: 30px; transform: translate(0.125px, 0.5px)"></div>
+<div class="m1" style="left: 70px; top: 30px; transform: translate(0.1875px, 0.75px)"></div>
+<div class="m1" style="left: 90px; top: 30px; transform: translate(0.25px, 0px)"></div>
+<div class="m1" style="left: 110px; top: 30px; transform: translate(0.3125px, 0.25px)"></div>
+<div class="m1" style="left: 130px; top: 30px; transform: translate(0.375px, 0.5px)"></div>
+<div class="m1" style="left: 150px; top: 30px; transform: translate(0.4375px, 0.75px)"></div>
+<div class="m1" style="left: 170px; top: 30px; transform: translate(0.5px, 0px)"></div>
+<div class="m1" style="left: 190px; top: 30px; transform: translate(0.5625px, 0.25px)"></div>
+<div class="m1" style="left: 210px; top: 30px; transform: translate(0.625px, 0.5px)"></div>
+<div class="m1" style="left: 230px; top: 30px; transform: translate(0.6875px, 0.75px)"></div>
+<div class="m1" style="left: 250px; top: 30px; transform: translate(0.75px, 0px)"></div>
+<div class="m1" style="left: 270px; top: 30px; transform: translate(0.8125px, 0.25px)"></div>
+<div class="m1" style="left: 290px; top: 30px; transform: translate(0.875px, 0.5px)"></div>
+<div class="m1" style="left: 310px; top: 30px; transform: translate(0.9375px, 0.75px)"></div>
+<div class="m2" style="left: 10px; top: 50px; transform: translate(0px, 0px)"></div>
+<div class="m2" style="left: 30px; top: 50px; transform: translate(0.0625px, 0.25px)"></div>
+<div class="m2" style="left: 50px; top: 50px; transform: translate(0.125px, 0.5px)"></div>
+<div class="m2" style="left: 70px; top: 50px; transform: translate(0.1875px, 0.75px)"></div>
+<div class="m2" style="left: 90px; top: 50px; transform: translate(0.25px, 0px)"></div>
+<div class="m2" style="left: 110px; top: 50px; transform: translate(0.3125px, 0.25px)"></div>
+<div class="m2" style="left: 130px; top: 50px; transform: translate(0.375px, 0.5px)"></div>
+<div class="m2" style="left: 150px; top: 50px; transform: translate(0.4375px, 0.75px)"></div>
+<div class="m2" style="left: 170px; top: 50px; transform: translate(0.5px, 0px)"></div>
+<div class="m2" style="left: 190px; top: 50px; transform: translate(0.5625px, 0.25px)"></div>
+<div class="m2" style="left: 210px; top: 50px; transform: translate(0.625px, 0.5px)"></div>
+<div class="m2" style="left: 230px; top: 50px; transform: translate(0.6875px, 0.75px)"></div>
+<div class="m2" style="left: 250px; top: 50px; transform: translate(0.75px, 0px)"></div>
+<div class="m2" style="left: 270px; top: 50px; transform: translate(0.8125px, 0.25px)"></div>
+<div class="m2" style="left: 290px; top: 50px; transform: translate(0.875px, 0.5px)"></div>
+<div class="m2" style="left: 310px; top: 50px; transform: translate(0.9375px, 0.75px)"></div>
+<div class="m3" style="left: 10px; top: 70px; transform: translate(0px, 0px)"></div>
+<div class="m3" style="left: 30px; top: 70px; transform: translate(0.0625px, 0.25px)"></div>
+<div class="m3" style="left: 50px; top: 70px; transform: translate(0.125px, 0.5px)"></div>
+<div class="m3" style="left: 70px; top: 70px; transform: translate(0.1875px, 0.75px)"></div>
+<div class="m3" style="left: 90px; top: 70px; transform: translate(0.25px, 0px)"></div>
+<div class="m3" style="left: 110px; top: 70px; transform: translate(0.3125px, 0.25px)"></div>
+<div class="m3" style="left: 130px; top: 70px; transform: translate(0.375px, 0.5px)"></div>
+<div class="m3" style="left: 150px; top: 70px; transform: translate(0.4375px, 0.75px)"></div>
+<div class="m3" style="left: 170px; top: 70px; transform: translate(0.5px, 0px)"></div>
+<div class="m3" style="left: 190px; top: 70px; transform: translate(0.5625px, 0.25px)"></div>
+<div class="m3" style="left: 210px; top: 70px; transform: translate(0.625px, 0.5px)"></div>
+<div class="m3" style="left: 230px; top: 70px; transform: translate(0.6875px, 0.75px)"></div>
+<div class="m3" style="left: 250px; top: 70px; transform: translate(0.75px, 0px)"></div>
+<div class="m3" style="left: 270px; top: 70px; transform: translate(0.8125px, 0.25px)"></div>
+<div class="m3" style="left: 290px; top: 70px; transform: translate(0.875px, 0.5px)"></div>
+<div class="m3" style="left: 310px; top: 70px; transform: translate(0.9375px, 0.75px)"></div>
+<div class="m4" style="left: 10px; top: 90px; transform: translate(0px, 0px)"></div>
+<div class="m4" style="left: 30px; top: 90px; transform: translate(0.0625px, 0.25px)"></div>
+<div class="m4" style="left: 50px; top: 90px; transform: translate(0.125px, 0.5px)"></div>
+<div class="m4" style="left: 70px; top: 90px; transform: translate(0.1875px, 0.75px)"></div>
+<div class="m4" style="left: 90px; top: 90px; transform: translate(0.25px, 0px)"></div>
+<div class="m4" style="left: 110px; top: 90px; transform: translate(0.3125px, 0.25px)"></div>
+<div class="m4" style="left: 130px; top: 90px; transform: translate(0.375px, 0.5px)"></div>
+<div class="m4" style="left: 150px; top: 90px; transform: translate(0.4375px, 0.75px)"></div>
+<div class="m4" style="left: 170px; top: 90px; transform: translate(0.5px, 0px)"></div>
+<div class="m4" style="left: 190px; top: 90px; transform: translate(0.5625px, 0.25px)"></div>
+<div class="m4" style="left: 210px; top: 90px; transform: translate(0.625px, 0.5px)"></div>
+<div class="m4" style="left: 230px; top: 90px; transform: translate(0.6875px, 0.75px)"></div>
+<div class="m4" style="left: 250px; top: 90px; transform: translate(0.75px, 0px)"></div>
+<div class="m4" style="left: 270px; top: 90px; transform: translate(0.8125px, 0.25px)"></div>
+<div class="m4" style="left: 290px; top: 90px; transform: translate(0.875px, 0.5px)"></div>
+<div class="m4" style="left: 310px; top: 90px; transform: translate(0.9375px, 0.75px)"></div>

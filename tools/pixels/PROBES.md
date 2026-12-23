@@ -1132,13 +1132,22 @@ an SVG image, and one of half a pixel each way of areas with round corners. Fire
 * No tile of a gradient or an SVG image shows a seam: two tiles that meet inside a pixel cover it once between them.
 * In an area with round corners, one background picture that fills it (a raster, a gradient, an SVG image) covers a moved edge once, as a background color does.
   Tiles in such an area, of any kind, and an `<img>` cover it twice: a quarter of a pixel is a sixteenth there.
-* An SVG image that is not repeated, and one in an `<img>`, covers its first edge twice too, and leaves out the pixel past its last edge where that is covered
-  by three eighths. The painter covers each edge twice, so the last one shows as a faint line. No case holds this.
+* An SVG image that is not repeated, one in an `<img>`, and a repeated one of which one tile covers a square area, cover their edges twice too, and leave out a
+  pixel that they cover less than half. Where the box cuts the image, the cut is at a whole pixel. Measured at sixteen places, sixteenths of a pixel apart
+  (`background-svg-lone-translate`). The second covering counts four rows a pixel there, so the cases are moved down by quarters.
+* One SVG image all over an area with round corners covers its edge once, repeated or not (`background-svg-lone-translate-round`).
+* One tile of a gradient over a whole box has the color of its own end at a moved edge (`background-gradient-lone-translate`), and so has an SVG image
+  (`background-svg-lone-translate-edge`, whose corners are too small to see, since `TEXTINK`, the class of a curve, does not see colors).
+* A background that scrolls with its box (`local`) is cut at whole pixels by the scrollport, so that it shows in no pixel that this covers less than half, and fills
+  one that it covers more. Only the scrolled content's own edges, where they are at the scrollport's, cover a pixel in part, and an SVG image's twice. The color, when
+  it scrolls, covers the box's edges in part, and has no pixel covered less than half (`background-local-translate`). Round corners clip a layer once more, and the
+  color not (`background-local-translate-round`). `local` on a box that is no scroll container, and `fixed` under a transform, are as `scroll` in both browsers.
 * Chromium draws a gradient's tile into pixels first and samples those, so that a hard stop inside a tile (`#c00 50%, #0a0 0`) blends the two colors in the pixel it
-  falls in, and does the same to an SVG image with hard edges. The painter takes the color at the pixel's center, as for a gradient that is not repeated. No case
-  holds this: the SVG image of the case is a smooth ramp (`images/ramp.svg`).
+  falls in, and does the same to an SVG image with hard edges. The painter takes the color at the pixel's center, as for a gradient that is not repeated, which is
+  what CSS Images 3 defines for a point of the image; the SVG image of the case is a smooth ramp (`images/ramp.svg`). Unmoved, a tile of a fractional width has the same
+  difference there, and Firefox makes such tiles whole pixels, of 8 and 9 for one of 8.29. Neither has the colors at the centers of the pixels all through, so
+  `gradient-tile-fractional` is held to a copy made of a box for each column of pixels, in the colors reckoned for their centers.
 * A curved edge is sampled at four rows a pixel there, so the case with round corners is moved by half a pixel each way, whose quarters those rows hold exactly.
-Not measured: an SVG image that is not repeated in an area with round corners.
 
 Chromium refuses the viewport of a case at a ratio of 3 unless its window is given a size (`--window-size`, from there on only).
 

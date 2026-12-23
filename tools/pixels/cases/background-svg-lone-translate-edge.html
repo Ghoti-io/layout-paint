@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-svg-lone-translate-edge</title>
+<meta name="spec" content="css-backgrounds-3 §background-image">
+<meta name="assert" content="One SVG image all over a box with round corners that is moved by a part of a pixel has at each edge the color of that edge, and not that of the other end.">
+<meta name="oracle" content="chromium Firefox moves by whole pixels">
+<meta name="pixel-image" content="ramp.svg 48a04478040828246defafab0a60cf0227266c2f33b5b9b3a56eadcdce7fa604">
+<meta name="pixel-viewport" content="340 60">
+<style>
+html, body { margin: 0; background: #fff; }
+div, img { position: absolute; width: 12px; height: 12px; }
+.m0 { background: url(/images/ramp.svg) 0 0 / 12px 12px no-repeat; border-radius: 0.02px; }
+.m1 { background: url(/images/ramp.svg) 0 0 / 12px 12px; border-radius: 0.02px; }
+</style>
+<div class="m0" style="left: 10px; top: 10px; transform: translate(0px, 0px)"></div>
+<div class="m0" style="left: 30px; top: 10px; transform: translate(0.0625px, 0.25px)"></div>
+<div class="m0" style="left: 50px; top: 10px; transform: translate(0.125px, 0.5px)"></div>
+<div class="m0" style="left: 70px; top: 10px; transform: translate(0.1875px, 0.75px)"></div>
+<div class="m0" style="left: 90px; top: 10px; transform: translate(0.25px, 0px)"></div>
+<div class="m0" style="left: 110px; top: 10px; transform: translate(0.3125px, 0.25px)"></div>
+<div class="m0" style="left: 130px; top: 10px; transform: translate(0.375px, 0.5px)"></div>
+<div class="m0" style="left: 150px; top: 10px; transform: translate(0.4375px, 0.75px)"></div>
+<div class="m0" style="left: 170px; top: 10px; transform: translate(0.5px, 0px)"></div>
+<div class="m0" style="left: 190px; top: 10px; transform: translate(0.5625px, 0.25px)"></div>
+<div class="m0" style="left: 210px; top: 10px; transform: translate(0.625px, 0.5px)"></div>
+<div class="m0" style="left: 230px; top: 10px; transform: translate(0.6875px, 0.75px)"></div>
+<div class="m0" style="left: 250px; top: 10px; transform: translate(0.75px, 0px)"></div>
+<div class="m0" style="left: 270px; top: 10px; transform: translate(0.8125px, 0.25px)"></div>
+<div class="m0" style="left: 290px; top: 10px; transform: translate(0.875px, 0.5px)"></div>
+<div class="m0" style="left: 310px; top: 10px; transform: translate(0.9375px, 0.75px)"></div>
+<div class="m1" style="left: 10px; top: 30px; transform: translate(0px, 0px)"></div>
+<div class="m1" style="left: 30px; top: 30px; transform: translate(0.0625px, 0.25px)"></div>
+<div class="m1" style="left: 50px; top: 30px; transform: translate(0.125px, 0.5px)"></div>
+<div class="m1" style="left: 70px; top: 30px; transform: translate(0.1875px, 0.75px)"></div>
+<div class="m1" style="left: 90px; top: 30px; transform: translate(0.25px, 0px)"></div>
+<div class="m1" style="left: 110px; top: 30px; transform: translate(0.3125px, 0.25px)"></div>
+<div class="m1" style="left: 130px; top: 30px; transform: translate(0.375px, 0.5px)"></div>
+<div class="m1" style="left: 150px; top: 30px; transform: translate(0.4375px, 0.75px)"></div>
+<div class="m1" style="left: 170px; top: 30px; transform: translate(0.5px, 0px)"></div>
+<div class="m1" style="left: 190px; top: 30px; transform: translate(0.5625px, 0.25px)"></div>
+<div class="m1" style="left: 210px; top: 30px; transform: translate(0.625px, 0.5px)"></div>
+<div class="m1" style="left: 230px; top: 30px; transform: translate(0.6875px, 0.75px)"></div>
+<div class="m1" style="left: 250px; top: 30px; transform: translate(0.75px, 0px)"></div>
+<div class="m1" style="left: 270px; top: 30px; transform: translate(0.8125px, 0.25px)"></div>
+<div class="m1" style="left: 290px; top: 30px; transform: translate(0.875px, 0.5px)"></div>
+<div class="m1" style="left: 310px; top: 30px; transform: translate(0.9375px, 0.75px)"></div>

@@ -3035,6 +3035,17 @@ static const GMARK_CSS_Value * color_clip(const Ctx * c, const GMARK_CSS_Compute
              ? &clip->children[(layers - 1) % clip->child_count] : clip;
 }
 
+/** Whether the background color scrolls with the content of a scroll container, as the last layer does. */
+static bool color_scrolls(const Ctx * c, const GMARK_CSS_Computed_Style * style) {
+  const char * missing = NULL;
+  const GLAYPAINT_ImageProps * props = glaypaint__image_props(c->painter, &missing);
+  const GMARK_CSS_Value * v = props ? gmark_css_computed_root(style, props->bg_attachment) : NULL;
+  const GMARK_CSS_Value * images = gmark_css_computed_root(style, c->painter->props.background_image);
+  const size_t layers = images && images->kind == GMARK_CSS_VAL_LIST && images->separator == GMARK_CSS_SEP_COMMA && images->child_count ? images->child_count : 1;
+  return glaypaint__is_keyword(v && v->kind == GMARK_CSS_VAL_LIST && v->separator == GMARK_CSS_SEP_COMMA && v->child_count
+             ? &v->children[(layers - 1) % v->child_count] : v, "local");
+}
+
 /* Keep the outline of the box of `it` for the end of its group. `shaped`: the geometry of a box with a `border-shape`. */
 static GLAYPAINT_Result outline_keep(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style,
     const GLAYPAINT_BoxGeometry * shaped, double shape_width) {
@@ -3924,6 +3935,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         double ins[4] = {0, 0, 0, 0};
         GSHGEOM_Path * path = NULL;
         RRect area;
+        bool ported = false;
         if (over || glaypaint__is_keyword(lastv, "padding-box") || glaypaint__is_keyword(lastv, "content-box")) {
           for (int k = 0; k < 4; k++) {
             ins[k] = bw[k];
@@ -3938,6 +3950,30 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           }
         }
         area = rrect_inset(&outer, ins);
+        if (color_scrolls(c, style)) {
+          GLAYPAINT_BoxGeometry scrolled;
+          geometry_make(c, it, style, &outer, bw, zoom, &scrolled);
+          GLAYPAINT_Surface surface;
+          double port[4];
+          surface_make(c, map, &surface);
+          if (scrolled.scroll_container && scrolled.local_ok && glaypaint__whole_port(surface.map, scrolled.scrollport, port)) {
+            /* It scrolls with the box, so that the scrollport cuts it, at whole pixels. A border is not in the scrollport, and is over the color. */
+            Slice cut;
+            memset(&cut, 0, sizeof cut);
+            for (int k = 0; k < 4; k++) {
+              cut.cut[k] = !(bw[k] > 0);
+            }
+            cut.whole = outer.r;
+            cut.piece.x = port[0];
+            cut.piece.y = port[1];
+            cut.piece.w = port[2];
+            cut.piece.h = port[3];
+            if ((r = slice_clip(c, &cut, map)) != GLAYPAINT_OK) {
+              return r;
+            }
+            ported = true;
+          }
+        }
         if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
           return r;
         }
@@ -3945,7 +3981,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           gshgeom_path_destroy(path);
           return r;
         }
-        if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, map)) != GLAYPAINT_OK) {
+        if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, map)) != GLAYPAINT_OK || (ported && (r = clip_pop(c)) != GLAYPAINT_OK)) {
           return r;
         }
       }

@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-tile-fractional</title>
+<meta name="spec" content="css-images-4 §gradients">
+<meta name="assert" content="A repeated gradient whose tile is no whole number of pixels wide has at each pixel the color of the place at its middle.">
+<meta name="oracle" content="analytic Chromium draws one tile and scales it, and Firefox makes the tiles whole pixels: the colors at the middles of the pixels, reckoned">
+<meta name="reference" content="gradient-tile-fractional-ref">
+<meta name="pixel-viewport" content="290 78">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; width: 60px; height: 24px; }
+.m0 { background: linear-gradient(90deg, #c00 50%, #0a0 0) 0 0 / 8.29px 24px; }
+.m1 { background: linear-gradient(90deg, #c00 50%, #0a0 0) 0 0 / 7.33px 24px; }
+.m2 { background: linear-gradient(90deg, #c00 50%, #0a0 0) 0 0 / 3.43px 24px; }
+.m3 { background: linear-gradient(90deg, #c00 50%, #0a0 0) 0 0 / 1.6px 24px; }
+.m4 { background: linear-gradient(90deg, #c00, #0a0) 0 0 / 8.29px 24px; }
+.m5 { background: linear-gradient(90deg, #c00, #0a0) 0 0 / 7.33px 24px; }
+.m6 { background: linear-gradient(90deg, #c00, #0a0) 0 0 / 3.43px 24px; }
+.m7 { background: linear-gradient(90deg, #c00, #0a0) 0 0 / 1.6px 24px; }
+</style>
+<div class="m0" style="left: 10px; top: 10px"></div>
+<div class="m1" style="left: 80px; top: 10px"></div>
+<div class="m2" style="left: 150px; top: 10px"></div>
+<div class="m3" style="left: 220px; top: 10px"></div>
+<div class="m4" style="left: 10px; top: 44px"></div>
+<div class="m5" style="left: 80px; top: 44px"></div>
+<div class="m6" style="left: 150px; top: 44px"></div>
+<div class="m7" style="left: 220px; top: 44px"></div>

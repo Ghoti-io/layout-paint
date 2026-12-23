@@ -348,6 +348,8 @@ reorders: stacking is layout's, tested there.
   Each page is a layout of its own, which does not say how long a box is that goes on. So a caller lays out all pages and names them
   (`glaypaint_painter_set_pages()`) before it paints the first; of an inline box the pieces on the pages before are counted there too. A
   page that goes on to others and was not named is an error of the caller, and not drawn as if its boxes ended there.
+* **A picture moved by a part of a pixel.** An edge that cuts an SVG image, and that of a scrollport whose background scrolls in it, are
+  moved to whole pixels, and the image's own edge leaves out a pixel that it covers less than half (`tools/pixels/PROBES.md`, section 40).
 * **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
   `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment. A fragment with none
   recorded is of a box padding does not apply to (a table's row or column), and its padding is zero whatever its style says.

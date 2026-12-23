@@ -34,6 +34,7 @@
 #include "contour.h"
 #include "crossfade.h"
 #include "effects.h"
+#include "group.h"
 #include "paintimg.h"
 
 #include <ghoti.io/color/transform.h>
@@ -1505,7 +1506,38 @@ static GLAYPAINT_Result draw_gradient(const GLAYPAINT_Surface * s, GLAYPAINT_Aff
   paint.kind = GSHSCENE_PAINT_GRADIENT;
   paint.rgba[3] = 1.0;
   paint.resource = pic->prep;
+  if (pic->outline && to_local.a == 1 && to_local.d == 1) {
+    /* All over an area with round corners: the outline, in the picture's space. */
+    GLAYPAINT_RoundRect moved = *pic->outline;
+    const GLAYPAINT_RoundRect * outline = pic->outline;
+    moved.r.x -= to_local.e;
+    moved.r.y -= to_local.f;
+    for (int k = 0; k < 4; k++) {
+      moved.ax[k] -= to_local.e;
+      moved.ay[k] -= to_local.f;
+    }
+    pic->outline = &moved;
+    r = fill_outline_paint(s, glaypaint__aff_compose(fill_map, to_local), pic, region, &paint);
+    pic->outline = outline;
+    return r;
+  }
   return fill_rect_paint(s, glaypaint__aff_compose(fill_map, to_local), region, &paint);
+}
+
+/**
+ * The length `*w` drawn from `*a` on, along an axis moved by `shift` on which the picture is `length` long from `from`: it ends at whole pixels.
+ * Where the picture itself ends there its edge covers a pixel in part already, so that the pixel is only left out where that is less than
+ * half; where the picture is cut the cut is moved to the pixel.
+ */
+static void whole_edges(double * a, double * w, double shift, double from, double length) {
+  static const double near = 1.0 / 65536;
+  const double b = *a + *w, first = glaypaint__snap(*a + shift) - shift, last = glaypaint__snap(b + shift) - shift;
+  const bool begins = *a - from < near, ends = from + length - b < near;
+  const double lo = begins && first < *a ? *a : first, hi = ends && last > b ? b : last;
+  if (hi > lo) {
+    *a = lo;
+    *w = hi - lo;
+  }
 }
 
 /** An SVG image at `size_w` by `size_h` device px: lowered in that viewport and clipped to the region the fill covers. */
@@ -1553,6 +1585,12 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
   /* An SVG image is lowered at its own size, the size drawn but for its rounding; an element's painting is scaled to it. */
   m = glaypaint__aff_map(glaypaint__aff_compose(fill_map, glaypaint__aff_compose(to_local, pic->kind == GLAYPAINT_PIC_SVG
       ? glaypaint__aff_scale(pic->unit * size_w / view_w, pic->unit * size_h / view_h) : glaypaint__aff_scale(size_w / pic->w, size_h / pic->h))));
+  /* Moved to between pixels, both browsers end an image that a box cuts at a whole pixel, and Chromium leaves out one that the image's own edge
+     covers by less than half: else a faint line stands past the image (PROBES.md, section 40). */
+  if (!pic->in_cell && fill_map.a == 1 && fill_map.d == 1 && fill_map.b == 0 && fill_map.c == 0) {
+    whole_edges(&edge.r.x, &edge.r.w, fill_map.e, to_local.e, to_local.a * size_w);
+    whole_edges(&edge.r.y, &edge.r.h, fill_map.f, to_local.f, to_local.d * size_h);
+  }
   /* In a pattern's tile the cell is what cuts it. A clip there, wherever its edge is, is cut to the cell too, and would weigh the
      picture's edge once more (shape-scene's PT6). */
   if (!pic->in_cell && (r = glaypaint__clip_round_rect(s, fill_map, &edge)) != GLAYPAINT_OK) {
@@ -1568,6 +1606,53 @@ static GLAYPAINT_Result draw_svg(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill
     GLAYPAINT_Result q = glaypaint__clip_pop(s);
     return r != GLAYPAINT_OK ? r : q;
   }
+}
+
+/**
+ * The outline of `pic`, filled with the pattern of one tile that covers all of it. Beside the tile are its mirror images, so that a pixel at an
+ * edge that the outline moves off the pixels has the color of that edge, where a repeat has the other end's. The four lattices, the tile and
+ * its images across, down and both, have no cell in common: their coverages add up to one everywhere.
+ */
+static GLAYPAINT_Result fill_mirrored(const GLAYPAINT_Surface * s, GLAYPAINT_Aff fill_map, const GLAYPAINT_Picture * pic, GSHSCENE_Pattern * pattern,
+    GLAYPAINT_Aff to_local, GLAYPAINT_Rect clip) {
+  const GLAYPAINT_Rect area = {clip.x - 1, clip.y - 1, clip.w + 2, clip.h + 2};
+  GLAYPAINT_GroupEffect e;
+  GLAYPAINT_Result r, q;
+  memset(&e, 0, sizeof e);
+  e.opacity = 1.0;
+  e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
+  pattern->x_step = 2 * pattern->w;
+  pattern->y_step = 2 * pattern->h;
+  if ((r = glaypaint__clip_round_rect(s, fill_map, pic->outline)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if ((r = s->count(s->ctx)) == GLAYPAINT_OK && (r = glaypaint__group_push(s->list, &e)) == GLAYPAINT_OK) {
+    e.blend = GSHSCENE_COMPOSITE_PLUS;
+    for (int k = 0; k < 4 && r == GLAYPAINT_OK; k++) {
+      const GSHSCENE_Resource * res = NULL;
+      GSHSCENE_Paint paint;
+      GSHSCENE_Result sr;
+      pattern->map = glaypaint__aff_map(glaypaint__aff_compose(to_local, glaypaint__aff_scale(k & 1 ? -1 : 1, k & 2 ? -1 : 1)));
+      if ((sr = gshscene_store_intern_pattern(s->store, pattern, &res)) != GSHSCENE_OK) {
+        r = from_scene(sr);
+        break;
+      }
+      memset(&paint, 0, sizeof paint);
+      paint.kind = GSHSCENE_PAINT_PATTERN;
+      paint.rgba[3] = 1.0;
+      paint.resource = res;
+      if ((r = s->count(s->ctx)) == GLAYPAINT_OK && (r = glaypaint__group_push(s->list, &e)) == GLAYPAINT_OK) {
+        r = fill_rect_paint(s, fill_map, area, &paint);
+        q = glaypaint__group_pop(s->list);
+        r = r != GLAYPAINT_OK ? r : q;
+      }
+      gshscene_resource_release(res);
+    }
+    q = glaypaint__group_pop(s->list);
+    r = r != GLAYPAINT_OK ? r : q;
+  }
+  q = glaypaint__clip_pop(s);
+  return r != GLAYPAINT_OK ? r : q;
 }
 
 /**
@@ -1612,6 +1697,11 @@ static GLAYPAINT_Result draw_pattern(const GLAYPAINT_Surface * s, GLAYPAINT_Aff 
   pattern.tile = tile;
   pattern.w = pattern.x_step = size_w;
   pattern.h = pattern.y_step = size_h;
+  if (pic->lone && pic->outline && pic->kind == GLAYPAINT_PIC_SVG) {
+    r = fill_mirrored(s, fill_map, pic, &pattern, to_local, clip);
+    gshscene_resource_release(tile);
+    return r;
+  }
   pattern.map = glaypaint__aff_map(to_local);
   sr = gshscene_store_intern_pattern(s->store, &pattern, &res);
   gshscene_resource_release(tile);

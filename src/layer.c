@@ -40,6 +40,14 @@ enum { AREA_BORDER, AREA_PADDING, AREA_CONTENT, AREA_TEXT, AREA_BORDER_AREA, ARE
 enum { ATTACH_SCROLL, ATTACH_LOCAL, ATTACH_FIXED };
 enum { TILES_MAX = 1u << 16 };
 
+static double dmax(double a, double b) {
+  return a > b ? a : b;
+}
+
+static double dmin(double a, double b) {
+  return a < b ? a : b;
+}
+
 static double floor_d(double v) {
   if (!(v > -4.0e15 && v < 4.0e15)) {
     return v;
@@ -260,6 +268,19 @@ static bool on_pixels(GLAYPAINT_Aff m) {
   return m.a == 1 && m.d == 1 && m.b == 0 && m.c == 0 && floor_d(m.e) == m.e && floor_d(m.f) == m.f;
 }
 
+/** The scrollport `port` with its edges at the device pixels they round to, where `map` moves it by a part of one; false where it does not.
+    A scroll container that is moved clips what scrolls in it at whole pixels (PROBES.md, section 40). */
+bool glaypaint__whole_port(GLAYPAINT_Aff map, const double port[4], double out[4]) {
+  if (on_pixels(map) || !(map.a == 1 && map.d == 1 && map.b == 0 && map.c == 0)) {
+    return false;
+  }
+  out[0] = glaypaint__snap(port[0] + map.e) - map.e;
+  out[1] = glaypaint__snap(port[1] + map.f) - map.f;
+  out[2] = glaypaint__snap(port[0] + port[2] + map.e) - map.e - out[0];
+  out[3] = glaypaint__snap(port[1] + port[3] + map.f) - map.f - out[1];
+  return true;
+}
+
 /**
  * Whether what is drawn in the area is clipped to it, and not only cut to it. Where the map puts the area's edges between pixels, a clip
  * and a fill that both end there cover the pixel twice over, and a quarter of a pixel is a sixteenth: an area with square corners is then
@@ -474,6 +495,8 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   GLAYPAINT_Aff fill_map;
   bool clipped = false, clipped_twice = false, local;
   GLAYPAINT_RoundRect visible;
+  GLAYPAINT_Rect shown = {0, 0, 0, 0}; /* what the scrollport shows of a `local` layer */
+  bool port_moved = false;
   Span * xs = NULL, * ys = NULL;
   size_t xn = 0, yn = 0;
   GLAYPAINT_Painter * pa = s->painter;
@@ -528,6 +551,22 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   area_of(s, g, origin_kind, true, &origin_area);
   if (local) {
     local_areas(s, g, clip_kind, origin_kind, &visible, &clip_area, &origin_area);
+    double port[4];
+    port_moved = glaypaint__whole_port(s->map, g->scrollport, port);
+    if (port_moved) {
+      /* What scrolls is cut at whole pixels, and covers its own edges, where it has one there, as far as it reaches. */
+      const double x0 = dmax(port[0], g->scroll_area[0] + g->scroll_dx), y0 = dmax(port[1], g->scroll_area[1] + g->scroll_dy);
+      shown.w = dmax(0, dmin(port[0] + port[2], g->scroll_area[0] + g->scroll_area[2] + g->scroll_dx) - x0);
+      shown.h = dmax(0, dmin(port[1] + port[3], g->scroll_area[1] + g->scroll_area[3] + g->scroll_dy) - y0);
+      shown.x = x0;
+      shown.y = y0;
+      if (clip_kind != AREA_CONTENT) {
+        clip_area.r = shown;
+      }
+    }
+    else {
+      shown = visible.r;
+    }
   }
   if (g->part) {
     clip_area = g->cell;
@@ -624,27 +663,13 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   ox = origin_area.r.x + posn[0].pct * (aw - tw) + posn[0].len;
   oy = origin_area.r.y + posn[1].pct * (ah - th) + posn[1].len;
 
-  /* The painting area is the clip's box; the clip is pushed through the box's chain. */
-  if (local) {
-    /* What scrolls shows only through the scrollport; a layer clipped to the content box is cut again at the content's own edge. */
-    if ((r = glaypaint__clip_round_rect(s, s->map, &visible)) != GLAYPAINT_OK) {
-      goto done;
-    }
-    clipped = true;
-    if (clip_kind == AREA_CONTENT) {
-      if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
-        goto done;
-      }
-      clipped_twice = true;
-    }
-  }
   {
     /* `fixed` draws through the viewport's chain; its tiles lie in the viewport's space, the clip in the box's. The clip
        box in the tiles' space is only needed to leave out the tiles that cannot show. */
     double c0x = clip_area.r.x, c1x = c0x + clip_area.r.w, c0y = clip_area.r.y, c1y = c0y + clip_area.r.h;
     if (local) {
       /* The visible part of the box, in the content's space. */
-      double vx0 = visible.r.x, vx1 = vx0 + visible.r.w, vy0 = visible.r.y, vy1 = vy0 + visible.r.h;
+      double vx0 = shown.x, vx1 = vx0 + shown.w, vy0 = shown.y, vy1 = vy0 + shown.h;
       c0x = c0x > vx0 ? c0x : vx0;
       c1x = c1x < vx1 ? c1x : vx1;
       c0y = c0y > vy0 ? c0y : vy0;
@@ -716,29 +741,52 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     }
     const bool one = xn == 1 && yn == 1 && !pic.repeat_x && !pic.repeat_y;
     /* Any other picture that is repeated is drawn so by a pattern paint, and a gradient in an area with round corners; a color has no
-       tiles to tell apart. So is an SVG image under any map where its tiles are not whole pixels: drawn at its own size into the
+       tiles to tell apart. So is one SVG image all over such an area, whose edge its outline then covers once; in a square area one is
+       drawn as if it were not repeated. One gradient never needs a pattern, which would mix the colors of its two ends in a pixel at its edge. So is an SVG image under any map where its tiles are not whole pixels: drawn at its own size into the
        pixels a tile rounds to, it would leave some of them covered in part. */
     if (pic.kind != GLAYPAINT_PIC_RASTER && pic.kind != GLAYPAINT_PIC_COLOR && xn > 0 && yn > 0 &&
+        !(one && !on_pixels(fill_map) && (pic.kind == GLAYPAINT_PIC_GRADIENT || (vector && (local || !needs_clip(s->map, &clip_area))))) &&
         (!on_pixels(fill_map) || (vector && (between_pixels(rep_x, tw, ox) || between_pixels(rep_y, th, oy)))) &&
         continuous(rep_x) && continuous(rep_y) &&
-        (rep_x != REPEAT_NONE || rep_y != REPEAT_NONE || (pic.kind == GLAYPAINT_PIC_GRADIENT && needs_clip(s->map, &clip_area)))) {
+        (rep_x != REPEAT_NONE || rep_y != REPEAT_NONE || (pic.kind == GLAYPAINT_PIC_GRADIENT && needs_clip(s->map, &clip_area)) ||
+            (vector && xs[0].a <= c0x && xs[0].b >= c1x && ys[0].a <= c0y && ys[0].b >= c1y && !on_pixels(s->map) && needs_clip(s->map, &clip_area)))) {
       pic.pattern = true;
       xs[0].b = xs[xn - 1].b;
       ys[0].b = ys[yn - 1].b;
       xn = yn = 1; /* one fill of all of them */
     }
-    if (!local && (attach == ATTACH_FIXED || needs_clip(s->map, &clip_area))) {
+    /* The painting area is the clip's box; the clip is pushed through the box's chain. What scrolls shows only through the scrollport, and
+       a layer clipped to the content box is cut again at the content's own edge. A square area between pixels is what the tiles are cut to,
+       which covers its edges once. */
+    if (attach == ATTACH_FIXED || needs_clip(s->map, &clip_area) || (local && needs_clip(s->map, &visible))) {
       /* One picture all over an area with round corners is filled into its outline, which covers a moved edge once. Tiles in one are
          clipped, and their edge is covered twice, as in Chromium (PROBES.md, section 40). */
       if (attach != ATTACH_FIXED && !on_pixels(s->map) && one && xs[0].a <= c0x && xs[0].b >= c1x && ys[0].a <= c0y && ys[0].b >= c1y &&
-          (pic.pattern || pic.kind == GLAYPAINT_PIC_RASTER)) {
+          (pic.pattern || pic.kind == GLAYPAINT_PIC_RASTER || pic.kind == GLAYPAINT_PIC_GRADIENT) && !(local && (port_moved || clip_kind == AREA_CONTENT))) {
+        if (local) {
+          /* The scrollport, in the content's space. */
+          clip_area = visible;
+          clip_area.r.x -= g->scroll_dx;
+          clip_area.r.y -= g->scroll_dy;
+          for (int k = 0; k < 4; k++) {
+            clip_area.ax[k] -= g->scroll_dx;
+            clip_area.ay[k] -= g->scroll_dy;
+          }
+        }
         pic.outline = &clip_area;
-      }
-      else if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
-        goto done;
+        pic.lone = one;
       }
       else {
+        if ((r = glaypaint__clip_round_rect(s, s->map, local ? &visible : &clip_area)) != GLAYPAINT_OK) {
+          goto done;
+        }
         clipped = true;
+        if (local && clip_kind == AREA_CONTENT) {
+          if ((r = glaypaint__clip_round_rect(s, s->map, &clip_area)) != GLAYPAINT_OK) {
+            goto done;
+          }
+          clipped_twice = true;
+        }
       }
     }
     for (size_t j = 0; j < yn; j++) {
@@ -765,7 +813,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
           double px0 = exact_x ? xs[i].x : tile.x, py0 = exact_y ? ys[j].x : tile.y;
           cut_long(&tile.x, &tile.w, c0x, c1x);
           cut_long(&tile.y, &tile.h, c0y, c1y);
-          if (!clipped) {
+          if (!clipped || port_moved) {
             cut_to(&tile.x, &tile.w, c0x, c1x);
             cut_to(&tile.y, &tile.h, c0y, c1y);
           }

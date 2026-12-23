@@ -344,3 +344,10 @@ inline-block-within-rtl	text	ENVELOPE	PROBES.md §43	css-break-3 §break-decorat
 inline-block-within-rtl-ref	chromium	ENVELOPE	PROBES.md §43	css-break-3 §break-decoration: under slice the parts are one box laid end to end; the copy made by hand
 inline-block-within-round	chromium	TEXTINK	PROBES.md §43	css-break-3 §break-decoration: under slice the round corners are at the two ends of the box; the browsers draw the same corners, with a curve sampled otherwise
 inline-block-within-shadow	chromium	ENVELOPE	PROBES.md §43	css-break-3 §break-decoration: under slice a box is drawn as if rendered with no breaks and is sliced afterwards, so that the shadow of the undivided box is under the start of the second part too; the section names a break by a block among those it is for. Firefox leaves the shadow out there, as far as it is moved
+background-svg-lone-translate	chromium	FILTER	PROBES.md §40	css-transforms-1 §transform-rendering: Firefox moves the picture by whole pixels, the text gives no precision
+background-svg-lone-translate-edge	chromium	FILTER	PROBES.md §40	css-transforms-1 §transform-rendering: Firefox moves the picture by whole pixels, the text gives no precision
+background-svg-lone-translate-round	chromium	TEXTINK	PROBES.md §40	css-transforms-1 §transform-rendering: Firefox moves the picture by whole pixels, the text gives no precision
+background-local-translate	chromium	FILTER	PROBES.md §40	css-transforms-1 §transform-rendering: Firefox moves the picture by whole pixels, the text gives no precision
+background-gradient-lone-translate	chromium	FILTER	PROBES.md §40	css-transforms-1 §transform-rendering: Firefox moves the picture by whole pixels, the text gives no precision
+background-local-translate-round	chromium	TEXTINK	PROBES.md §40	css-transforms-1 §transform-rendering: Firefox moves the picture by whole pixels, the text gives no precision
+gradient-tile-fractional	text	ENVELOPE	PROBES.md §40	css-images-3 §gradients: the color at each point of the image is defined; Chromium samples a tile it drew into pixels first and Firefox makes the tiles whole pixels; held to a copy of a box for each column of pixels
