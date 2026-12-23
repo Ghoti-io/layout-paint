@@ -113,7 +113,7 @@ struct Cross {
   Cross() {
     gaps.container = GLAY_GAPS_GRID;
     in.gaps = &gaps;
-    in.zoom = in.dpr = 1;
+    in.zoom = 1;
     for (int x = 0; x < 2; x++) {
       gap[x].junctions = &junction;
       gap[x].junction_count = 1;

@@ -233,7 +233,7 @@ GLAYPAINT_Result glaypaint__text_stroke_path(GLAYPAINT_Text * t, size_t node, GS
     const double clip[4]);
 
 /** The extent across a column (page x, device px) that a vertical or turned run's content area covers: its ascent and descent about its baseline. */
-void glaypaint__column_extent(GLAYPAINT_Text * t, const GLAY_TextRun * run, const TextGlyphs * g, double * x0, double * x1);
+void glaypaint__column_extent(const GLAY_TextRun * run, const TextGlyphs * g, double * x0, double * x1);
 
 /**
  * @brief The decorations of a run (CSS Text Decoration 4, 5.1): its underlines and overlines before the text, its line-throughs

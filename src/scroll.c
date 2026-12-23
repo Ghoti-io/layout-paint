@@ -141,7 +141,7 @@ bool glaypaint__scroll_geometry(GLAY_Context * context, const GLAY_Environment *
   return true;
 }
 
-bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * env, const GLAY_Fragment * fragment, double dpr,
+bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * env, const GLAY_Fragment * fragment,
     const double pad[4], double port[4], double area[4]) {
   GLAYPAINT_ScrollGeometry g;
   double gutter[4], gl, gr, gt, gb, aw, ah, reach;
@@ -150,10 +150,10 @@ bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * en
     return false;
   }
   glaypaint__physical_gutters(fragment, gutter);
-  gl = glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * dpr);
-  gr = glaypaint__snap(gutter[GMARK_CSS_SIDE_RIGHT] * dpr);
-  gt = glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * dpr);
-  gb = glaypaint__snap(gutter[GMARK_CSS_SIDE_BOTTOM] * dpr);
+  gl = glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]);
+  gr = glaypaint__snap(gutter[GMARK_CSS_SIDE_RIGHT]);
+  gt = glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]);
+  gb = glaypaint__snap(gutter[GMARK_CSS_SIDE_BOTTOM]);
   port[0] = pad[0] + gl;
   port[1] = pad[1] + gt;
   port[2] = pad[2] - gl - gr;
@@ -161,8 +161,8 @@ bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * en
   /* The scrolling area lies from the scrollport's start edge in each axis, or ends at its end edge where the axis runs
      from the right or the bottom (the offset is measured from there); either axis also reaches back toward its start by what
      overflows there in a reversed flex container, the block axis by what content alignment gave it. */
-  aw = (g.horizontal ? g.inline_area : g.block_area) * dpr;
-  ah = (g.horizontal ? g.block_area : g.inline_area) * dpr;
+  aw = (g.horizontal ? g.inline_area : g.block_area);
+  ah = (g.horizontal ? g.block_area : g.inline_area);
   reversed_x = g.horizontal ? g.inline_reversed : g.block_reversed;
   reversed_y = g.horizontal ? g.block_reversed : g.inline_reversed;
   area[2] = aw;
@@ -170,11 +170,11 @@ bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * en
   area[0] = reversed_x ? port[0] + port[2] - aw : port[0];
   area[1] = reversed_y ? port[1] + port[3] - ah : port[1];
   /* What reaches past the start side: the left in one axis, the top in the other; reversed, the far side. */
-  reach = -(g.horizontal ? g.inline_min : g.block_min) * dpr;
+  reach = -(g.horizontal ? g.inline_min : g.block_min);
   if (reach > 0) {
     area[0] += reversed_x ? reach : -reach;
   }
-  reach = -(g.horizontal ? g.block_min : g.inline_min) * dpr;
+  reach = -(g.horizontal ? g.block_min : g.inline_min);
   if (reach > 0) {
     area[1] += reversed_y ? reach : -reach;
   }

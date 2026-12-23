@@ -47,7 +47,7 @@ extern "C" {
  * @param x, y The fragment's top left corner on the page, in layout px.
  */
 GLAYPAINT_Result glaypaint__math_shape(const GLAY_FragmentMath * math, size_t index, const GMARK_CSS_Flow * flow, GLAY_Unit width, GLAY_Unit height,
-    double x, double y, double dpr, GSHGEOM_Path * path);
+    double x, double y, GSHGEOM_Path * path);
 
 #ifdef __cplusplus
 }

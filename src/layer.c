@@ -248,7 +248,7 @@ static void cut_long(double * a, double * w, double lo, double hi) {
 }
 
 /** The tile size of CSS Backgrounds 3, 2.9 and the default sizing algorithm of CSS Images 3, 5.3. */
-static bool resolve_size(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_Picture * pic,
+static bool resolve_size(const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_Picture * pic,
     const GLAYPAINT_Tok * toks, size_t n, double aw, double ah, Size * out) {
   bool contain = false, cover = false, w_auto = true, h_auto = true;
   double ew = 0, eh = 0, w, h;
@@ -269,7 +269,7 @@ static bool resolve_size(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometr
     }
     else {
       double px;
-      if (!glaypaint__read_length(t->v, g->zoom, s->dpr, count == 0 ? aw : ah, &px) || px < 0) {
+      if (!glaypaint__read_length(t->v, g->zoom, count == 0 ? aw : ah, &px) || px < 0) {
         return false;
       }
       if (count == 0) {
@@ -516,7 +516,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->size), index, NULL), &size_toks, &size_n)) != GLAYPAINT_OK) {
     goto done;
   }
-  if (!resolve_size(s, g, &pic, size_toks, size_n, aw, ah, &size)) {
+  if (!resolve_size(g, &pic, size_toks, size_n, aw, ah, &size)) {
     r = glaypaint_report_refuse(s->report, "background-size", "5.4.2");
     goto done;
   }
@@ -558,7 +558,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     }
     posn[0].pct = posn[0].len = posn[1].pct = posn[1].len = 0;
     if ((xi || yi) && pos_n > 0) {
-      if (!glaypaint__read_position(pos, pos_n, &at, g->zoom, s->dpr, basis, posn) || at != pos_n) {
+      if (!glaypaint__read_position(pos, pos_n, &at, g->zoom, basis, posn) || at != pos_n) {
         r = glaypaint_report_refuse(s->report, "background-position", "5.4.2");
         goto done;
       }
@@ -566,14 +566,14 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     if (!xi || !yi) {
       if (!xi) {
         if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->position_x), index, NULL), &px_toks, &px_n)) != GLAYPAINT_OK ||
-            !glaypaint__read_axis(px_toks, px_n, false, g->zoom, s->dpr, basis[0], &posn[0])) {
+            !glaypaint__read_axis(px_toks, px_n, false, g->zoom, basis[0], &posn[0])) {
           r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-x", "5.4.2");
           goto done;
         }
       }
       if (!yi) {
         if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->position_y), index, NULL), &py_toks, &py_n)) != GLAYPAINT_OK ||
-            !glaypaint__read_axis(py_toks, py_n, true, g->zoom, s->dpr, basis[1], &posn[1])) {
+            !glaypaint__read_axis(py_toks, py_n, true, g->zoom, basis[1], &posn[1])) {
           r = r != GLAYPAINT_OK ? r : glaypaint_report_refuse(s->report, "background-position-y", "5.4.2");
           goto done;
         }
@@ -862,7 +862,7 @@ static size_t view_box_args(const GMARK_CSS_Value * v, const GMARK_CSS_Value ** 
  * result says whether there is one: it has no effect without a natural size, which `pic` has here. A view box with no area leaves
  * nothing to draw (`*empty`); layout takes its natural size as zero in the same case.
  */
-static bool read_view_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_ImageProps * P, const GLAYPAINT_Picture * pic,
+static bool read_view_box(const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_ImageProps * P, const GLAYPAINT_Picture * pic,
     double view[4]) {
   const GMARK_CSS_Value * v = gmark_css_computed_root(g->style, P->object_view_box);
   const GMARK_CSS_Value * a[4];
@@ -881,8 +881,8 @@ static bool read_view_box(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeomet
   }
   {
     const GMARK_CSS_Value * t = a[0], * r = n > 1 ? a[1] : a[0], * b = n > 2 ? a[2] : a[0], * l = n > 3 ? a[3] : r;
-    if (!glaypaint__read_length(t, g->zoom, s->dpr, pic->h, &e[0]) || !glaypaint__read_length(r, g->zoom, s->dpr, pic->w, &e[1]) ||
-        !glaypaint__read_length(b, g->zoom, s->dpr, pic->h, &e[2]) || !glaypaint__read_length(l, g->zoom, s->dpr, pic->w, &e[3])) {
+    if (!glaypaint__read_length(t, g->zoom, pic->h, &e[0]) || !glaypaint__read_length(r, g->zoom, pic->w, &e[1]) ||
+        !glaypaint__read_length(b, g->zoom, pic->h, &e[2]) || !glaypaint__read_length(l, g->zoom, pic->w, &e[3])) {
       return false;
     }
   }
@@ -998,7 +998,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   }
   /* The view box replaces the picture's natural size and ratio for object-fit and object-position; the whole picture is then drawn
      scaled so that the view box fills the object rectangle (CSS Images 5, 4). */
-  vb_ok = !gmark_css_computed_is_initial(g->style, P->object_view_box) && read_view_box(s, g, P, &pic, view);
+  vb_ok = !gmark_css_computed_is_initial(g->style, P->object_view_box) && read_view_box(g, P, &pic, view);
   if (vb_ok) {
     nat_w = view[2];
     nat_h = view[3];
@@ -1055,7 +1055,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
       glaypaint__picture_release(s, &pic);
       return r;
     }
-    if (!glaypaint__read_position(toks, n, &at, g->zoom, s->dpr, basis, posn)) {
+    if (!glaypaint__read_position(toks, n, &at, g->zoom, basis, posn)) {
       glaypaint__toks_free(s->painter, toks);
       glaypaint__picture_release(s, &pic);
       return glaypaint_report_refuse(s->report, "object-position", "5.4.2");

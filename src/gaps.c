@@ -221,7 +221,7 @@ static GLAYPAINT_Result endpoint(const GLAYPAINT_RuleInput * in, int axis, size_
   const GLAY_Gap * gap = &in->gaps->gaps[axis][index];
   const bool outer = end ? at == gap->junction_count : at == 0;
   const GLAY_GapJunction * j = outer ? (end ? &gap->after : &gap->before) : &gap->junctions[end ? at : at - 1];
-  const double low = glay_unit_to_px(j->start) * in->dpr, high = glay_unit_to_px(j->end) * in->dpr, across = high - low;
+  const double low = glay_unit_to_px(j->start), high = glay_unit_to_px(j->end), across = high - low;
   const double edge = end ? low : high;
   bool junction, joined;
   double inset = 0, crossing = 0;
@@ -244,7 +244,7 @@ static GLAYPAINT_Result endpoint(const GLAYPAINT_RuleInput * in, int axis, size_
     /* To the middle of the junction, and on over half of the rule that crosses there. */
     inset = junction ? -(across + crossing) / 2 : 0;
   }
-  else if (!glaypaint__read_length(in->spec[axis].inset[junction][end], in->zoom, in->dpr, across, &inset)) {
+  else if (!glaypaint__read_length(in->spec[axis].inset[junction][end], in->zoom, across, &inset)) {
     return GLAYPAINT_ERR_INTERNAL;
   }
   *out = end ? edge - inset : edge + inset;

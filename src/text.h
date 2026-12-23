@@ -56,7 +56,7 @@ typedef struct GLAYPAINT_TextHost {
   GLAY_Context * context;
   GSHSCENE_Store * store;
   GSHSCENE_List * list;
-  double dpr;
+  double ratio; ///< Device pixels in a CSS px.
   void * user;
   /** Put the scene list in the clip state of chain node `node`. */
   GLAYPAINT_Result (*activate)(void * user, size_t node);
@@ -66,7 +66,7 @@ typedef struct GLAYPAINT_TextHost {
   GLAYPAINT_Result (*count_item)(void * user);
   /** Report what is not drawn: the property's ledger name and the slice that will. */
   GLAYPAINT_Result (*refuse)(void * user, const char * property, const char * owner);
-  double viewport_w, viewport_h; ///< The viewport in CSS px.
+  double viewport_w, viewport_h; ///< The viewport in device px.
   /** What the image files draw with, at chain node `node`. */
   GLAYPAINT_Result (*surface)(void * user, size_t node, struct GLAYPAINT_Surface * out);
   /** The fragments of `box` (those of line `line` only, when not NULL); false when it has none. */

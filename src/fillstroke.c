@@ -97,15 +97,15 @@ static bool length_of(const GLAYPAINT_Text * t, const GMARK_CSS_Value * v, doubl
     return false;
   }
   if (v->kind == GMARK_CSS_VAL_PERCENTAGE && !(v->flags & GMARK_CSS_VFLAG_MATH)) {
-    *out = v->number / 100.0 * viewport_basis(t) * t->h.dpr;
+    *out = v->number / 100.0 * viewport_basis(t);
     return true;
   }
   if (v->kind == GMARK_CSS_VAL_NUMBER && !(v->flags & GMARK_CSS_VFLAG_MATH)) {
-    *out = v->number * zoom * t->h.dpr;
+    *out = v->number * zoom;
     return true;
   }
   /* A calculation's percentage is of the same basis, which is in CSS px as the lengths in it are before zoom. */
-  return glaypaint__read_length(v, zoom, t->h.dpr, viewport_basis(t) * t->h.dpr, out);
+  return glaypaint__read_length(v, zoom, viewport_basis(t), out);
 }
 
 static bool has_word(const GMARK_CSS_Value * v, const char * word) {
@@ -466,8 +466,8 @@ static GLAYPAINT_Result area_of(GLAYPAINT_Text * t, const GLAYPAINT_PaintedRun *
   if (!owner) {
     *node = 0;
     area[0] = area[1] = 0;
-    area[2] = t->h.viewport_w * t->h.dpr;
-    area[3] = t->h.viewport_h * t->h.dpr;
+    area[2] = t->h.viewport_w;
+    area[3] = t->h.viewport_h;
     *ok = true;
     return GLAYPAINT_OK;
   }

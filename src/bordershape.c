@@ -135,7 +135,7 @@ static GLAYPAINT_Result shape_path(const GLAYPAINT_Surface * s, const GLAYPAINT_
     return glaypaint_report_refuse(s->report, "border-shape", "5.9.2");
   }
   /* The border radii are ignored (as if zero) under `border-shape`: the reference box is square. */
-  r = glaypaint__basic_shape_path(s->painter, g->zoom, s->dpr, sh->fn[k], &edge.r, out, rule, valid, &empty);
+  r = glaypaint__basic_shape_path(s->painter, g->zoom, sh->fn[k], &edge.r, out, rule, valid, &empty);
   if (r == GLAYPAINT_OK && empty) {
     *valid = true;
   }
@@ -613,7 +613,7 @@ GLAYPAINT_Result glaypaint__border_shape_shadows(const GLAYPAINT_Surface * s, co
   bool valid = false;
   double half;
   GLAYPAINT_Result r;
-  if ((r = glaypaint__shadows_read(s->painter, s->dpr, g->style, g->zoom, false, s->report, NULL, NULL, &list, &n)) != GLAYPAINT_OK || !n) {
+  if ((r = glaypaint__shadows_read(s->painter, g->style, g->zoom, false, s->report, NULL, NULL, &list, &n)) != GLAYPAINT_OK || !n) {
     return r;
   }
   r = paths_of(s, g, &sh, paths, rules, &valid);

@@ -250,7 +250,7 @@ GLAYPAINT_Result glaypaint__draw_border_image_of(const GLAYPAINT_Surface * s, co
         if (is_number(v)) {
           outset[k] = number_of(v) * g->bw[k];
         }
-        else if (!glaypaint__read_length(v, zoom, s->dpr, 0, &outset[k])) {
+        else if (!glaypaint__read_length(v, zoom, 0, &outset[k])) {
           ok = false;
         }
       }
@@ -283,8 +283,8 @@ GLAYPAINT_Result glaypaint__draw_border_image_of(const GLAYPAINT_Surface * s, co
   /* The slice, in fractions of the picture. A raster's numbers are image pixels; a picture with none, CSS px of its size. */
   {
     size_t nums[4], nn = 0;
-    double tw = pic.kind == GLAYPAINT_PIC_RASTER ? (double)(pic.orientation >= 5 ? pic.ih : pic.iw) : pw / (zoom * s->dpr);
-    double th = pic.kind == GLAYPAINT_PIC_RASTER ? (double)(pic.orientation >= 5 ? pic.iw : pic.ih) : ph / (zoom * s->dpr);
+    double tw = pic.kind == GLAYPAINT_PIC_RASTER ? (double)(pic.orientation >= 5 ? pic.ih : pic.iw) : pw / zoom;
+    double th = pic.kind == GLAYPAINT_PIC_RASTER ? (double)(pic.orientation >= 5 ? pic.iw : pic.ih) : ph / zoom;
     for (size_t i = 0; i < sn; i++) {
       if (glaypaint__tok_is(&st[i], "fill")) {
         fill = true;
@@ -343,7 +343,7 @@ GLAYPAINT_Result glaypaint__draw_border_image_of(const GLAYPAINT_Surface * s, co
         else if (is_number(v)) {
           width[k] = number_of(v) * g->bw[k];
         }
-        else if (!glaypaint__read_length(v, zoom, s->dpr, basis, &width[k])) {
+        else if (!glaypaint__read_length(v, zoom, basis, &width[k])) {
           r = glaypaint_report_refuse(s->report, (P->mask ? "mask-border-width" : "border-image-width"), "5.4.2");
           goto done;
         }

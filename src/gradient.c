@@ -56,7 +56,7 @@ struct GLAYPAINT_GradientSpec {
   GLAYPAINT_Painter * painter;
   GradKind kind;
   bool repeating;
-  double zoom, dpr;
+  double zoom;
   /* linear */
   bool to_corner_or_side;
   bool corner_to_corner; /* a -webkit- corner: the line runs from that corner to the opposite one, no magic angle */
@@ -200,14 +200,14 @@ static bool pos_ok(const GLAYPAINT_Tok * t, GradKind kind) {
 }
 
 /** A radius: a length, or a percentage of the box (kept as a fraction); a calculation with a percentage is not read. */
-static bool read_radius(const GMARK_CSS_Value * v, double zoom, double dpr, GLAYPAINT_Axis * out) {
+static bool read_radius(const GMARK_CSS_Value * v, double zoom, GLAYPAINT_Axis * out) {
   double px;
   if (v->kind == GMARK_CSS_VAL_PERCENTAGE && !(v->flags & GMARK_CSS_VFLAG_MATH)) {
     out->pct = v->number / 100.0;
     out->len = 0;
     return v->number >= 0;
   }
-  if ((v->flags & GMARK_CSS_VFLAG_MATH_PERCENT) || !glaypaint__read_length(v, zoom, dpr, 0, &px) || px < 0) {
+  if ((v->flags & GMARK_CSS_VFLAG_MATH_PERCENT) || !glaypaint__read_length(v, zoom, 0, &px) || px < 0) {
     return false;
   }
   out->pct = 0;
@@ -247,10 +247,10 @@ static bool name_is(const GMARK_CSS_Value * f, const char * name) {
 
 /* The position after `at`, into the gradient's center. Read into a local: GCC under -fsanitize=thread loses the size of
  * `g->at` and refuses the direct call (-Werror=stringop-overflow). */
-static bool read_center(const GLAYPAINT_Tok * toks, size_t n, size_t * at, double zoom, double dpr, const double basis[2],
+static bool read_center(const GLAYPAINT_Tok * toks, size_t n, size_t * at, double zoom, const double basis[2],
     GLAYPAINT_GradientSpec * g) {
   GLAYPAINT_Axis center[2];
-  if (!glaypaint__read_position(toks, n, at, zoom, dpr, basis, center)) {
+  if (!glaypaint__read_position(toks, n, at, zoom, basis, center)) {
     return false;
   }
   memcpy(g->at, center, sizeof center);
@@ -265,7 +265,7 @@ static bool read_center(const GLAYPAINT_Tok * toks, size_t n, size_t * at, doubl
  *
  * @return false on a form that draws nothing.
  */
-static bool read_legacy_config(const GLAYPAINT_Tok * toks, size_t n, size_t * at, double zoom, double dpr, GLAYPAINT_GradientSpec * g) {
+static bool read_legacy_config(const GLAYPAINT_Tok * toks, size_t n, size_t * at, double zoom, GLAYPAINT_GradientSpec * g) {
   const double unknown[2] = {NAN, NAN}; /* no box yet; a negative basis is a real one */
   double d;
   if (n == 0 || is_color_tok(&toks[0])) {
@@ -289,7 +289,7 @@ static bool read_legacy_config(const GLAYPAINT_Tok * toks, size_t n, size_t * at
     g->corner_to_corner = true;
     return *at > 0;
   }
-  if (!read_center(toks, n, at, zoom, dpr, unknown, g)) {
+  if (!read_center(toks, n, at, zoom, unknown, g)) {
     *at = 0; /* no position: a shape, a size */
   }
   if (*at > 0) {
@@ -302,7 +302,7 @@ static bool read_legacy_config(const GLAYPAINT_Tok * toks, size_t n, size_t * at
     (*at)++;
   }
   if (*at + 1 < n && is_lp_tok(&toks[*at]) && !toks[*at + 1].comma) {
-    if (!is_lp_tok(&toks[*at + 1]) || !read_radius(toks[*at].v, zoom, dpr, &g->rx) || !read_radius(toks[*at + 1].v, zoom, dpr, &g->ry)) {
+    if (!is_lp_tok(&toks[*at + 1]) || !read_radius(toks[*at].v, zoom, &g->rx) || !read_radius(toks[*at + 1].v, zoom, &g->ry)) {
       return false;
     }
     g->size = RS_EXPLICIT;
@@ -360,7 +360,6 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
   }
   g->painter = painter;
   g->zoom = zoom;
-  g->dpr = s->dpr;
   {
     GMARK_CSS_Value plain = *fn; /* the name without the prefix of an old WebKit gradient */
     legacy = fn->text.length > 8 && memcmp(fn->text.data, "-webkit-", 8) == 0;
@@ -379,7 +378,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
   g->at[0].pct = g->at[1].pct = 0.5;
   has_config = !legacy && n > 0 && !is_color_tok(&toks[0]);
   if (legacy && n > 0 && !is_color_tok(&toks[0])) {
-    bad = !read_legacy_config(toks, n, &at, zoom, s->dpr, g) || at >= n || !toks[at].comma;
+    bad = !read_legacy_config(toks, n, &at, zoom, g) || at >= n || !toks[at].comma;
     if (!bad) {
       at++; /* the comma */
     }
@@ -417,7 +416,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
         else if (glaypaint__tok_is(t, "at") && !saw_at) {
           at++;
           saw_at = true;
-          if (!read_center(toks, n, &at, zoom, s->dpr, unknown, g)) bad = true;
+          if (!read_center(toks, n, &at, zoom, unknown, g)) bad = true;
         }
         else {
           bad = true;
@@ -442,13 +441,13 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
           at++;
         }
         else if (is_lp_tok(t) && !saw_size) {
-          if (!read_radius(t->v, zoom, s->dpr, &g->rx)) {
+          if (!read_radius(t->v, zoom, &g->rx)) {
             bad = true;
             break;
           }
           at++;
           if (at < n && !toks[at].comma && is_lp_tok(&toks[at])) {
-            if (g->circle || !read_radius(toks[at].v, zoom, s->dpr, &g->ry)) {
+            if (g->circle || !read_radius(toks[at].v, zoom, &g->ry)) {
               bad = true;
               break;
             }
@@ -464,7 +463,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
         else if (glaypaint__tok_is(t, "at") && !saw_at) {
           at++;
           saw_at = true;
-          if (!read_center(toks, n, &at, zoom, s->dpr, unknown, g)) bad = true;
+          if (!read_center(toks, n, &at, zoom, unknown, g)) bad = true;
         }
         else {
           bad = true;
@@ -657,7 +656,7 @@ static bool stop_pos(const GLAYPAINT_GradientSpec * g, const GMARK_CSS_Value * v
     }
     return false;
   }
-  return glaypaint__read_length(v, g->zoom, g->dpr, basis, out);
+  return glaypaint__read_length(v, g->zoom, basis, out);
 }
 
 static void premul(const double in[4], double out[4]) {

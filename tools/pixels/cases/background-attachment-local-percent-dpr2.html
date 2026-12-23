@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-attachment-local-percent-dpr2</title>
+<meta name="spec" content="css-backgrounds-3 §background-attachment">
+<meta name="spec" content="css-overflow-3 §scrolling">
+<meta name="assert" content="At a device pixel ratio of 2, where the offset is in CSS pixels and what it moves by is in device pixels. A percentage size and position are of the scrolling area: 50% of 300px is 150px, and `right bottom` is its far corner, not the scrollport's.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="pixel-dpr" content="2">
+<meta name="scroll" content="s 100 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.s { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; overflow: scroll; scrollbar-width: none; border: 8px solid rgba(0,0,0,0.35); background: url(/images/quad-8x6.png) local no-repeat right bottom / 50% 50%; image-rendering: pixelated; }
+.k { width: 300px; height: 300px; }
+</style>
+<div class=s id=s><div class=k></div></div>

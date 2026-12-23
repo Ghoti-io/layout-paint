@@ -79,7 +79,7 @@ TEST(Transform, TheProductAppliesTheRightFactorFirstAndMayOverwriteAnArgument) {
   EXPECT_DOUBLE_EQ(b[12], 10);    // the scale first, then the translation
 }
 
-TEST(Transform, ADeviceMatrixScalesATranslationAndAPerspectiveByTheRatioAndLeavesTheRest) {
+TEST(Transform, ADeviceMatrixIsTheOneLayoutHas) {
   double m[16], out[16];
   identity(m);
   m[12] = 10;
@@ -87,20 +87,17 @@ TEST(Transform, ADeviceMatrixScalesATranslationAndAPerspectiveByTheRatioAndLeave
   m[14] = 6;
   m[11] = -0.01;
   m[0] = 0.5;
-  glaypaint__matrix_device(out, m, 2, false);
-  EXPECT_DOUBLE_EQ(out[12], 20);
-  EXPECT_DOUBLE_EQ(out[13], -8);
-  EXPECT_DOUBLE_EQ(out[14], 12);
-  EXPECT_DOUBLE_EQ(out[11], -0.005);
-  EXPECT_DOUBLE_EQ(out[0], 0.5);
-  EXPECT_DOUBLE_EQ(out[15], 1);
+  glaypaint__matrix_device(out, m, false);
+  for (int i = 0; i < 16; i++) {
+    EXPECT_EQ(out[i], m[i]) << i;   // its translation and its perspective are in device pixels already
+  }
 }
 
 TEST(Transform, AMatrixThatFlattensDropsTheDepthOfThePointsItMaps) {
   double m[16], out[16];
   rotate_y(m, 40);
   m[14] = 9;
-  glaypaint__matrix_device(out, m, 1, true);
+  glaypaint__matrix_device(out, m, true);
   EXPECT_EQ(out[2], 0);
   EXPECT_EQ(out[6], 0);
   EXPECT_EQ(out[10], 0);

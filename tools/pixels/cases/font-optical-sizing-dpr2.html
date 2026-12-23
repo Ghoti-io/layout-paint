@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>font-optical-sizing-dpr2</title>
+<meta name="spec" content="css-fonts-4 §font-optical-sizing-def">
+<meta name="assert" content="The optical size is the font size in CSS pixels: at a device pixel ratio of two a font of 20px is drawn at 40 and has the design of one of 20.">
+<meta name="pixel-viewport" content="200 100">
+<meta name="pixel-dpr" content="2">
+<style>
+@font-face { font-family: RobotoExtremo; src: url(/fonts/RobotoExtremo-VF.subset.ttf); }
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; top: 10px; font: 20px/20px RobotoExtremo; color: #000;  }
+</style>
+<div>x</div>

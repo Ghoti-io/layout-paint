@@ -80,7 +80,7 @@ void glaypaint__physical_gutters(const GLAY_Fragment * fragment, double out[4]) 
   gutters_physical(fragment, out);
 }
 
-GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const GLAY_PaintNode * n, double dpr, int part,
+GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const GLAY_PaintNode * n, int part,
     GLAYPAINT_ClipShape * out) {
   const GLAY_Box * box = n->fragment ? glay_fragment_box(n->fragment) : NULL;
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
@@ -107,19 +107,19 @@ GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const 
   }
   if (n->kind == GLAY_PAINT_NODE_CLIP_RECT) {
     /* `clip`: the rectangle where it is, as `rect()` gives it to a stacking context (clippath.c). */
-    out->x = left * dpr;
-    out->y = top * dpr;
-    out->w = (right - left) * dpr;
-    out->h = (bottom - top) * dpr;
+    out->x = left;
+    out->y = top;
+    out->w = (right - left);
+    out->h = (bottom - top);
     return GLAYPAINT_OK;
   }
   if (n->kind == GLAY_PAINT_NODE_CLIP && n->clip_x != n->clip_y) {
     both = false;
   }
-  out->x = glaypaint__snap(left * dpr);
-  out->y = glaypaint__snap(top * dpr);
-  out->w = dmax(0, glaypaint__snap(right * dpr) - out->x);
-  out->h = dmax(0, glaypaint__snap(bottom * dpr) - out->y);
+  out->x = glaypaint__snap(left);
+  out->y = glaypaint__snap(top);
+  out->w = dmax(0, glaypaint__snap(right) - out->x);
+  out->h = dmax(0, glaypaint__snap(bottom) - out->y);
   if (!both) {
     /* One axis only: the other is unbounded, and the corners are square. */
     const double far = 1048576.0;
@@ -164,11 +164,8 @@ GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const 
         in[k] -= gutter[k];
       }
     }
-    for (int k = 0; k < 4; k++) {
-      in[k] *= dpr;
-    }
-    ew = bw * dpr;
-    eh = bh * dpr;
+    ew = bw;
+    eh = bh;
     /* A fieldset's overflow is its content box's (HTML, 15.3.13), which has the fieldset's radii itself and no border:
        the corners are the edge's own, as both pinned browsers round them. */
     if (glay_fragment_fieldset(n->fragment)) {
@@ -182,7 +179,7 @@ GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const 
     out->border[2] = ew;
     out->border[3] = eh;
     memcpy(out->inset, in, sizeof out->inset);
-    r = glaypaint__style_corners(painter, style, dpr, out->x - in[GMARK_CSS_SIDE_LEFT], out->y - in[GMARK_CSS_SIDE_TOP], ew, eh, base,
+    r = glaypaint__style_corners(painter, style, out->x - in[GMARK_CSS_SIDE_LEFT], out->y - in[GMARK_CSS_SIDE_TOP], ew, eh, base,
         out->k, out->ax, out->ay, &out->shaped);
     if (r != GLAYPAINT_OK) {
       return r;

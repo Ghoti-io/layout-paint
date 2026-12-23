@@ -134,8 +134,8 @@ static GLAYPAINT_Result drop_shadow_args(const GLAYPAINT_Surface * s, const GMAR
   /* No color is `currentcolor` (Filter Effects 1, `drop-shadow()`). */
   *reads_current = !color || (color->kind == GMARK_CSS_VAL_KEYWORD && color->text.length == 12 && strncasecmp(color->text.data, "currentcolor", 12) == 0) ||
       (color->kind == GMARK_CSS_VAL_COLOR && color->color && color->color->kind == GMARK_CSS_COLOR_KEYWORD && color->color->keyword == GMARK_CSS_COLOR_KW_CURRENTCOLOR);
-  if (!offs || offs->child_count != 2 || !glaypaint__read_length(&offs->children[0], zoom, s->dpr, 0, dx) ||
-      !glaypaint__read_length(&offs->children[1], zoom, s->dpr, 0, dy) || (blur && !glaypaint__read_length(blur, zoom, s->dpr, 0, sigma))) {
+  if (!offs || offs->child_count != 2 || !glaypaint__read_length(&offs->children[0], zoom, 0, dx) ||
+      !glaypaint__read_length(&offs->children[1], zoom, 0, dy) || (blur && !glaypaint__read_length(blur, zoom, 0, sigma))) {
     return GLAYPAINT_ERR_INTERNAL;
   }
   if (*sigma < 0) {
@@ -504,7 +504,7 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     }
     if (is(f, "blur")) {
       double sd = 0;
-      if (f->child_count && !glaypaint__read_length(&f->children[0], zoom, s->dpr, 0, &sd)) {
+      if (f->child_count && !glaypaint__read_length(&f->children[0], zoom, 0, &sd)) {
         r = GLAYPAINT_ERR_INTERNAL;
         goto done;
       }

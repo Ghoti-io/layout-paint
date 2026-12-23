@@ -183,10 +183,10 @@ GLAYPAINT_ColorKind glaypaint__read_forced(const GLAYPAINT_Painter * painter, GL
     GMARK_CSS_Property_Id property, const GMARK_CSS_Value * v, double rgba[4]);
 
 /**
- * @brief A computed length as device pixels: the value times the style's effective zoom times `dpr`, a percentage of
+ * @brief A computed length as device pixels: the value times `zoom` (the style's used one, scale.h), a percentage of
  *   `basis` (in the same unit, device pixels) first. False for what is not a length.
  */
-bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double dpr, double basis, double * out);
+bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double basis, double * out);
 
 /** Round to the nearest integer, a half going up (the pinned browsers' rule for a box edge, PROBES.md section 2). */
 double glaypaint__snap(double v);

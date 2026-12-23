@@ -71,7 +71,7 @@ static bool is_none(const GMARK_CSS_Value * v) {
 }
 
 /** The parts of a `border-*-clip` value, lengths and percentages (of `side`) resolved, `fr` parts as weights. */
-static GLAYPAINT_Result clip_parts(const GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v, double zoom, double dpr, double side,
+static GLAYPAINT_Result clip_parts(const GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v, double zoom, double side,
     Part ** out, size_t * count) {
   size_t n = v->kind == GMARK_CSS_VAL_LIST ? v->child_count : 1;
   Part * parts = alloc(painter, n, sizeof *parts);
@@ -84,7 +84,7 @@ static GLAYPAINT_Result clip_parts(const GLAYPAINT_Painter * painter, const GMAR
       parts[i].flex = true;
       parts[i].length = e->number > 0 ? e->number : 0;
     }
-    else if (!glaypaint__read_length(e, zoom, dpr, side, &parts[i].length)) {
+    else if (!glaypaint__read_length(e, zoom, side, &parts[i].length)) {
       release(painter, parts);
       return GLAYPAINT_ERR_INTERNAL;
     }
@@ -240,7 +240,7 @@ static int limit_mode(const GMARK_CSS_Value * v, const GMARK_CSS_Value ** distan
 }
 
 GLAYPAINT_Result glaypaint__partial_read(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double zoom,
-    double dpr, double w, double h, const double rx[4], const double ry[4], GLAYPAINT_Partial * out) {
+    double w, double h, const double rx[4], const double ry[4], GLAYPAINT_Partial * out) {
   const GLAYPAINT_Props * P = &painter->props;
   const GMARK_CSS_Value * lv = gmark_css_computed_root(style, P->border_limit), * dist = NULL;
   int mode = limit_mode(lv, &dist);
@@ -255,7 +255,7 @@ GLAYPAINT_Result glaypaint__partial_read(const GLAYPAINT_Painter * painter, cons
     if (dist->kind == GMARK_CSS_VAL_PERCENTAGE) {
       d = -dist->number / 100.0;
     }
-    else if (!glaypaint__read_length(dist, zoom, dpr, 0, &d) || d < 0) {
+    else if (!glaypaint__read_length(dist, zoom, 0, &d) || d < 0) {
       return GLAYPAINT_ERR_INTERNAL;
     }
   }
@@ -271,7 +271,7 @@ GLAYPAINT_Result glaypaint__partial_read(const GLAYPAINT_Painter * painter, cons
     if (!is_none(cv)) {
       Part * parts = NULL;
       size_t n = 0;
-      if ((r = clip_parts(painter, cv, zoom, dpr, side, &parts, &n)) != GLAYPAINT_OK ||
+      if ((r = clip_parts(painter, cv, zoom, side, &parts, &n)) != GLAYPAINT_OK ||
           (r = clip_spans(painter, parts, n, side, &clip, &nc)) != GLAYPAINT_OK) {
         release(painter, parts);
         release(painter, limit);

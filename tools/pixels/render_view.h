@@ -150,6 +150,7 @@ static bool rv_state(void * user, const void * element, int pseudo, GLAY_ScrollS
 static bool rv_resolve(GLAY_Context * context, const GLAY_LayoutResult * result, const char * file) {
   GLAY_PaintList * list = NULL;
   GLAY_Error error;
+  const double ratio = glay_layout_result_device_pixel_ratio(result);
   memset(&error, 0, sizeof error);
   if (!g_rv_scroll_count) {
     return false;
@@ -190,8 +191,8 @@ static bool rv_resolve(GLAY_Context * context, const GLAY_LayoutResult * result,
       }
       i_phys = horizontal ? sc->x : sc->y;
       b_phys = horizontal ? sc->y : sc->x;
-      sc->inline_offset = glay_unit_from_raw((int64_t)(inline_reversed ? -i_phys : i_phys) * 64, &clamped);
-      sc->block_offset = glay_unit_from_raw((int64_t)(block_reversed ? -b_phys : b_phys) * 64, &clamped);
+      sc->inline_offset = glay_unit_from_css_px((double)(inline_reversed ? -i_phys : i_phys), ratio, &clamped);
+      sc->block_offset = glay_unit_from_css_px((double)(block_reversed ? -b_phys : b_phys), ratio, &clamped);
     }
   }
   glay_paint_list_destroy(list);

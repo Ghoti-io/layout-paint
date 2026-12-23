@@ -34,17 +34,17 @@ struct Shape {
   GSHGEOM_Path * path = nullptr;
   GLAYPAINT_Result result;
 
-  Shape(const GLAY_MathItem & item, const GMARK_CSS_Flow & f, double dpr = 1, double x = 10, double y = 20) {
+  Shape(const GLAY_MathItem & item, const GMARK_CSS_Flow & f, double x = 10, double y = 20) {
     EXPECT_EQ(gshgeom_path_create(nullptr, nullptr, 2, &path), GSHGEOM_OK);
     const GLAY_FragmentMath math{&item, 1};
-    result = glaypaint__math_shape(&math, 0, &f, u(100), u(60), x, y, dpr, path);
+    result = glaypaint__math_shape(&math, 0, &f, u(100), u(60), x, y, path);
     EXPECT_EQ(result, GLAYPAINT_OK);
   }
   /* One of several items of the fragment. */
-  Shape(const std::vector<GLAY_MathItem> & items, size_t index, const GMARK_CSS_Flow & f, double dpr, double x, double y) {
+  Shape(const std::vector<GLAY_MathItem> & items, size_t index, const GMARK_CSS_Flow & f, double x, double y) {
     const GLAY_FragmentMath math{items.data(), items.size()};
     EXPECT_EQ(gshgeom_path_create(nullptr, nullptr, 2, &path), GSHGEOM_OK);
-    result = glaypaint__math_shape(&math, index, &f, u(100), u(60), x, y, dpr, path);
+    result = glaypaint__math_shape(&math, index, &f, u(100), u(60), x, y, path);
     EXPECT_EQ(result, GLAYPAINT_OK);
   }
   Shape(const Shape &) = delete;
@@ -88,14 +88,13 @@ TEST(MathShape, ABarIsItsRectangleInTheFlowOnDevicePixels) {
   Shape(bar, flow(GMARK_CSS_WRITING_MODE_VERTICAL_RL)).covers(78, 25, 80, 65);
   Shape(bar, flow(GMARK_CSS_WRITING_MODE_VERTICAL_LR)).covers(40, 25, 42, 65);
   Shape(bar, flow(GMARK_CSS_WRITING_MODE_SIDEWAYS_LR)).covers(40, 35, 42, 75);
-  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 2).covers(30, 100, 110, 104);
   /* Between pixels it is Chromium's: its ends at the nearest, its middle on an edge of a pixel, or in the middle of one where it
      covers an odd number, and never thinner than one. */
   bar = item(GLAY_MATH_ITEM_BAR, 5, 30, 40, 1.5);
-  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, 10.25, 20.25).covers(15, 50, 55, 52);
-  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, 10.5, 20.5).covers(16, 50, 56, 52);
-  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, 10, 20.75).covers(15, 52, 55, 53);
-  Shape(bar, flow(GMARK_CSS_WRITING_MODE_VERTICAL_LR), 1, 10.75, 20).covers(42, 25, 43, 65);
+  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 10.25, 20.25).covers(15, 50, 55, 52);
+  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 10.5, 20.5).covers(16, 50, 56, 52);
+  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 10, 20.75).covers(15, 52, 55, 53);
+  Shape(bar, flow(GMARK_CSS_WRITING_MODE_VERTICAL_LR), 10.75, 20).covers(42, 25, 43, 65);
   bar = item(GLAY_MATH_ITEM_BAR, 5, 30, 40, 0.25);
   Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB)).covers(15, 50, 55, 51);
   /* One of no width (the root of nothing) is nothing. */
@@ -109,14 +108,14 @@ TEST(MathShape, AnUprightBarIsThinAlongTheLine) {
   bar.upright = true;
   for (double x = 10; x < 11; x += 0.125) {
     GSHGEOM_Bounds b{};
-    Shape shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, x);
+    Shape shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), x);
     ASSERT_EQ(gshgeom_path_bounds(shape.path, &b), GSHGEOM_OK);
     EXPECT_EQ(b.max.x - b.min.x, 1) << x;
   }
   bar = item(GLAY_MATH_ITEM_BAR, 30, 5, 1.5, 40);
   bar.upright = true;
-  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, 10.25, 20.25).covers(40, 25, 42, 65);
-  Shape(bar, flow(GMARK_CSS_WRITING_MODE_VERTICAL_LR), 1, 10.25, 20.25).covers(15, 50, 55, 52);
+  Shape(bar, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 10.25, 20.25).covers(40, 25, 42, 65);
+  Shape(bar, flow(GMARK_CSS_WRITING_MODE_VERTICAL_LR), 10.25, 20.25).covers(15, 50, 55, 52);
 }
 
 /* Sides that meet in layout meet on the page, wherever between two pixels they are and as thin as they are. */
@@ -124,19 +123,17 @@ TEST(MathShape, BarsThatMeetEndWhereTheOtherIsDrawn) {
   for (const double t : {0.25, 0.75, 1.5, 3.390625, 4.0}) {
     std::vector<GLAY_MathItem> sides = {item(GLAY_MATH_ITEM_BAR, 5, 10, 60, t), item(GLAY_MATH_ITEM_BAR, 5, 10 + t, t, 40), item(GLAY_MATH_ITEM_BAR, 65 - t, 10 + t, t, 40)};
     sides[1].upright = sides[2].upright = true;
-    for (const double dpr : {1.0, 1.5, 2.0}) {
-      for (double at = 10; at < 11; at += 0.09375) {
-        GSHGEOM_Bounds b[3];
-        for (size_t i = 0; i < 3; i++) {
-          Shape shape(sides, i, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), dpr, at, at + 0.3);
-          ASSERT_EQ(gshgeom_path_bounds(shape.path, &b[i]), GSHGEOM_OK);
-        }
-        EXPECT_EQ(b[0].min.x, b[1].min.x) << t << " " << dpr << " " << at;
-        EXPECT_EQ(b[0].max.x, b[2].max.x) << t << " " << dpr << " " << at;
-        EXPECT_EQ(b[0].max.y, b[1].min.y) << t << " " << dpr << " " << at;
-        EXPECT_EQ(b[0].max.y, b[2].min.y) << t << " " << dpr << " " << at;
-        EXPECT_GE(b[1].max.x - b[1].min.x, 1);
+    for (double at = 10; at < 11; at += 0.09375) {
+      GSHGEOM_Bounds b[3];
+      for (size_t i = 0; i < 3; i++) {
+        Shape shape(sides, i, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), at, at + 0.3);
+        ASSERT_EQ(gshgeom_path_bounds(shape.path, &b[i]), GSHGEOM_OK);
       }
+      EXPECT_EQ(b[0].min.x, b[1].min.x) << t << " " << at;
+      EXPECT_EQ(b[0].max.x, b[2].max.x) << t << " " << at;
+      EXPECT_EQ(b[0].max.y, b[1].min.y) << t << " " << at;
+      EXPECT_EQ(b[0].max.y, b[2].min.y) << t << " " << at;
+      EXPECT_GE(b[1].max.x - b[1].min.x, 1);
     }
   }
 }
@@ -150,8 +147,8 @@ TEST(MathShape, ABoxHasItsSidesOnDevicePixels) {
     box.radius = {u(radius), u(radius)};
     for (double at = 10; at < 11; at += 0.09375) {
       GSHGEOM_Bounds b{}, over{}, under{};
-      Shape shape(box, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, at, at), a(top, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, at, at),
-          c(bottom, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, at, at);
+      Shape shape(box, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), at, at), a(top, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), at, at),
+          c(bottom, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), at, at);
       ASSERT_EQ(gshgeom_path_bounds(shape.path, &b), GSHGEOM_OK);
       ASSERT_EQ(gshgeom_path_bounds(a.path, &over), GSHGEOM_OK);
       ASSERT_EQ(gshgeom_path_bounds(c.path, &under), GSHGEOM_OK);
@@ -165,7 +162,7 @@ TEST(MathShape, ABoxHasItsSidesOnDevicePixels) {
     }
   }
   box.radius = {u(30), u(20)};
-  Shape(box, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 1, 10.25, 20.25).covers(15.25, 30.25, 75.25, 70.25);
+  Shape(box, flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB), 10.25, 20.25).covers(15.25, 30.25, 75.25, 70.25);
 }
 
 TEST(MathShape, ALineIsAStrokeWithSquareEnds) {
@@ -218,7 +215,7 @@ TEST(MathShape, AnItemOfGlyphsHasNoShape) {
   GMARK_CSS_Flow f = flow(GMARK_CSS_WRITING_MODE_HORIZONTAL_TB);
   ASSERT_EQ(gshgeom_path_create(nullptr, nullptr, 2, &path), GSHGEOM_OK);
   const GLAY_FragmentMath math{&sign, 1};
-  EXPECT_EQ(glaypaint__math_shape(&math, 0, &f, u(1), u(1), 0, 0, 1, path), GLAYPAINT_ERR_INTERNAL);
+  EXPECT_EQ(glaypaint__math_shape(&math, 0, &f, u(1), u(1), 0, 0, path), GLAYPAINT_ERR_INTERNAL);
   gshgeom_path_destroy(path);
 }
 

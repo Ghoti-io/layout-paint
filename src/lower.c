@@ -26,8 +26,8 @@
  * order; this file draws it: the canvas, the background color and its clip, the borders, the outlines, and the chain of
  * clips, scroll offsets and two dimensional transforms each item is drawn through.
  *
- * Coordinates. Layout speaks CSS px in 1/64; the list is made in device pixels. A length becomes device pixels by the
- * device pixel ratio, and a box edge, a border edge and an outline edge is then rounded to the nearest device pixel
+ * Coordinates. A layout's lengths are in 1/64 device px, and the list is made in device pixels; a style's are in CSS px, and
+ * become device pixels by glaypaint__used_zoom(). A box edge, a border edge and an outline edge is then rounded to the nearest device pixel
  * (glaypaint__snap), which is what both pinned browsers do (PROBES.md, section 2). The chain's maps are in device
  * pixels too, so the snapping happens in the space the box is laid out in, before any transform moves it.
  */
@@ -184,7 +184,7 @@ typedef struct Ctx {
   GSHSCENE_List * list;
   GLAYPAINT_Report * report;
   const GLAY_PaintList * plist;
-  double dpr;
+  double ratio; ///< Device pixels in a CSS px.
   bool border_once; ///< A border is being drawn as an area to clip to (background-clip: border-area): each dot and dash once.
   const void * area_sides; ///< The four Side of the box being drawn, for the mask of `border-area` (surface_make's clip_border).
   const void * area_outer; ///< Its border box (an RRect).
@@ -635,6 +635,11 @@ static double unit_px(GLAY_Unit u) {
   return glay_unit_to_px(u);
 }
 
+/** A length of the environment, which is in CSS px, in device px. */
+static double viewport_px(GLAY_Unit css, double ratio) {
+  return glay_unit_to_px(glay_unit_from_css_px(glay_unit_to_px(css), ratio, NULL));
+}
+
 /** The scroll offset of the scroll container `fragment`, in physical px: positive when the content has moved up and to the left. */
 static void scroll_offset(Ctx * c, const GLAY_Fragment * fragment, double * dx, double * dy) {
   GLAYPAINT_ScrollGeometry g;
@@ -730,11 +735,11 @@ static bool reaches_the_eye(const double under[16], const double m[16], double x
 static void chain_transform(Ctx * c, size_t i, size_t p, const GLAY_PaintNode * n) {
   double raw[16], flat[16], a[6];
   bool affine;
-  glaypaint__matrix_device(raw, n->matrix.m, c->dpr, false);
-  glaypaint__matrix_device(flat, n->matrix.m, c->dpr, n->flattens);
+  glaypaint__matrix_device(raw, n->matrix.m, false);
+  glaypaint__matrix_device(flat, n->matrix.m, n->flattens);
   {
-    const double x = unit_px(n->rect.x) * c->dpr, y = unit_px(n->rect.y) * c->dpr;
-    if (!reaches_the_eye(c->raw4[p], raw, x, y, unit_px(n->rect.width) * c->dpr, unit_px(n->rect.height) * c->dpr)) {
+    const double x = unit_px(n->rect.x), y = unit_px(n->rect.y);
+    if (!reaches_the_eye(c->raw4[p], raw, x, y, unit_px(n->rect.width), unit_px(n->rect.height))) {
       matrix_about_snapped(raw, glaypaint__snap(x) - x, glaypaint__snap(y) - y);
       matrix_about_snapped(flat, glaypaint__snap(x) - x, glaypaint__snap(y) - y);
     }
@@ -811,7 +816,7 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
       c->map[0] = aff_identity();
       if (icb && glay_fragment_scroll(icb)) {
         glaypaint__physical_gutters(icb, gutter);
-        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));
+        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]));
       }
       aff_to_m4(&c->map[0], c->raw4[0]);
       c->bpar[0] = SIZE_MAX;
@@ -842,7 +847,7 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
           c->clip_parent[i] = v;
           c->clip_depth[i]++;
         }
-        chain_shift(c, i, c->shift_x[i] * c->dpr, c->shift_y[i] * c->dpr);
+        chain_shift(c, i, c->shift_x[i], c->shift_y[i]);
         break;
       }
       case GLAY_PAINT_NODE_CLIP:
@@ -860,7 +865,7 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
         break;
       case GLAY_PAINT_NODE_STICKY:
       case GLAY_PAINT_NODE_ANCHOR:
-        chain_shift(c, i, c->shift_x[i] * c->dpr, c->shift_y[i] * c->dpr);
+        chain_shift(c, i, c->shift_x[i], c->shift_y[i]);
         break;
       default:
         return GLAYPAINT_ERR_INTERNAL;
@@ -889,7 +894,7 @@ static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
   GSHGEOM_Path * path = NULL;
   RRect rr;
   GLAYPAINT_Result r;
-  if ((r = glaypaint__clip_shape(c->painter, n, c->dpr, port ? 1 : 0, &shape)) != GLAYPAINT_OK) {
+  if ((r = glaypaint__clip_shape(c->painter, n, port ? 1 : 0, &shape)) != GLAYPAINT_OK) {
     return r;
   }
   memset(&rr, 0, sizeof rr);
@@ -1058,7 +1063,7 @@ static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * st
     if (!w) {
       w = h;
     }
-    if (!h || !glaypaint__read_length(h, zoom, c->dpr, width, &rx) || !glaypaint__read_length(w, zoom, c->dpr, height, &ry)) {
+    if (!h || !glaypaint__read_length(h, zoom, width, &rx) || !glaypaint__read_length(w, zoom, height, &ry)) {
       return GLAYPAINT_ERR_INTERNAL;
     }
     out->c[k].rx = c->square_corners >> k & 1 ? 0 : dmax(0, rx);
@@ -1090,7 +1095,7 @@ static GLAYPAINT_Result style_radii(Ctx * c, const GMARK_CSS_Computed_Style * st
   return GLAYPAINT_OK;
 }
 
-GLAYPAINT_Result glaypaint__style_corners(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
+GLAYPAINT_Result glaypaint__style_corners(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double x,
     double y, double w, double h, GSHGEOM_Corner out[4], double k[4], double ax[4], double ay[4], bool * shaped) {
   Ctx probe;
   Rect border = {x, y, w, h};
@@ -1098,7 +1103,6 @@ GLAYPAINT_Result glaypaint__style_corners(const GLAYPAINT_Painter * painter, con
   GLAYPAINT_Result r;
   memset(&probe, 0, sizeof probe);
   probe.painter = (GLAYPAINT_Painter *)painter;
-  probe.dpr = dpr;
   r = style_radii(&probe, style, border, w, h, &rr);
   if (r == GLAYPAINT_OK) {
     memcpy(out, rr.c, 4 * sizeof *out);
@@ -1110,15 +1114,14 @@ GLAYPAINT_Result glaypaint__style_corners(const GLAYPAINT_Painter * painter, con
   return r;
 }
 
-GLAYPAINT_Result glaypaint__style_radii(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
+GLAYPAINT_Result glaypaint__style_radii(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double x,
     double y, double w, double h, GSHGEOM_Corner out[4]) {
   Ctx probe;
   Rect border = {x, y, w, h};
   RRect rr;
   GLAYPAINT_Result r;
   memset(&probe, 0, sizeof probe);
-  probe.painter = (GLAYPAINT_Painter *)painter; /* style_radii reads the painter's properties and the ratio, nothing else */
-  probe.dpr = dpr;
+  probe.painter = (GLAYPAINT_Painter *)painter; /* style_radii reads the painter's properties, nothing else */
   r = style_radii(&probe, style, border, w, h, &rr);
   if (r == GLAYPAINT_OK) {
     memcpy(out, rr.c, 4 * sizeof *out);
@@ -2227,7 +2230,7 @@ static Piece * piece_find(Ctx * c, const GLAY_Box * box, bool insert) {
 }
 
 /** The inline extent of the piece of a box that `it` is, in device pixels, snapped by its edges like the border box. */
-static double piece_extent(const Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, bool * forward) {
+static double piece_extent(const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, bool * forward) {
   GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
   GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false);
   bool horizontal = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT;
@@ -2236,7 +2239,7 @@ static double piece_extent(const Ctx * c, const GLAY_PaintItem * it, const GMARK
   if (forward) {
     *forward = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_TOP;
   }
-  return dmax(0, glaypaint__snap((a + l) * c->dpr) - glaypaint__snap(a * c->dpr));
+  return dmax(0, glaypaint__snap(a + l) - glaypaint__snap(a));
 }
 
 static GLAYPAINT_Result pieces_make(Ctx * c) {
@@ -2276,7 +2279,7 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
       {
         const GMARK_CSS_Computed_Style * st = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
         if (st) {
-          p->total += piece_extent(c, it, st, NULL);
+          p->total += piece_extent(it, st, NULL);
         }
       }
     }
@@ -2300,7 +2303,7 @@ static GLAYPAINT_Result draw_scrollbars(Ctx * c, const GLAY_Fragment * fragment,
   if (!sc || !sc->scroll_container || !(sc->inline_scrollbar || sc->block_scrollbar)) {
     return GLAYPAINT_OK;
   }
-  if ((r = glaypaint__scrollbar_fills(c->painter, c->context, c->env, style, fragment, c->dpr, pad, fills, &count, &refused)) !=
+  if ((r = glaypaint__scrollbar_fills(c->painter, c->context, c->env, style, fragment, pad, fills, &count, &refused)) !=
       GLAYPAINT_OK) {
     return r;
   }
@@ -2364,8 +2367,8 @@ static GLAYPAINT_Result draw_viewport_scrollbars(Ctx * c) {
     return GLAYPAINT_OK;
   }
   memset(&outer, 0, sizeof outer);
-  outer.r.w = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
-  outer.r.h = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
+  outer.r.w = glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio));
+  outer.r.h = glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio));
   if ((r = activate(c, 0)) != GLAYPAINT_OK) {
     return r;
   }
@@ -2383,7 +2386,7 @@ static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   surface->store = c->store;
   surface->list = c->list;
   surface->report = c->report;
-  surface->dpr = c->dpr;
+  surface->ratio = c->ratio;
   memcpy(&surface->map, &map, sizeof surface->map);
   memcpy(&surface->root_map, &c->map[0], sizeof surface->root_map);
   surface->count = &count_item_cb;
@@ -2393,8 +2396,8 @@ static void surface_make(Ctx * c, Aff map, GLAYPAINT_Surface * surface) {
   surface->clip_text = &text_mask;
   surface->clip_border = &border_mask;
   surface->clip_border_text = &border_text_mask;
-  surface->viewport_w = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
-  surface->viewport_h = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
+  surface->viewport_w = glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio));
+  surface->viewport_h = glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio));
 }
 
 /** The border box of the unbroken box of which `piece` is one: moved back by the pieces before it, and as long as all of them. */
@@ -2404,7 +2407,7 @@ static void piece_whole(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Comp
   GMARK_CSS_Flow flow = gmark_css_computed_flow(style);
   GMARK_CSS_Side start = gmark_css_flow_inline_side(&flow, false);
   double offset = found ? found->before : 0, total = found ? found->total : 0;
-  (void)piece_extent(c, it, style, &forward);
+  (void)piece_extent(it, style, &forward);
   *whole = *piece;
   if (start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT) {
     whole->w = total;
@@ -2421,9 +2424,9 @@ static void piece_whole(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Comp
  * The padding layout used, in device pixels: `exact` as it is, and `pad` so that the content edge, like the border edge, is on
  * a device pixel, the one the edge as laid out rounds to. False where the fragment recorded none.
  */
-static void used_padding(const Ctx * c, const GLAY_PaintItem * it, const RRect * outer, const double bw[4], double pad[4], double exact[4]) {
-  const double edge[4] = {unit_px(it->rect.y) * c->dpr, (unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr,
-      (unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr, unit_px(it->rect.x) * c->dpr};
+static void used_padding(const GLAY_PaintItem * it, const RRect * outer, const double bw[4], double pad[4], double exact[4]) {
+  const double edge[4] = {unit_px(it->rect.y), (unit_px(it->rect.x) + unit_px(it->rect.width)),
+      (unit_px(it->rect.y) + unit_px(it->rect.height)), unit_px(it->rect.x)};
   const double drawn[4] = {outer->r.y, outer->r.x + outer->r.w, outer->r.y + outer->r.h, outer->r.x};
   GLAY_Unit used[4];
   /* Layout records the padding of every box that has one. Where it records none padding does not apply (a row, a column), whatever the
@@ -2437,7 +2440,7 @@ static void used_padding(const Ctx * c, const GLAY_PaintItem * it, const RRect *
     const double in = k == GMARK_CSS_SIDE_TOP || k == GMARK_CSS_SIDE_LEFT ? 1 : -1;
     /* An edge that is not the box's own (a cut of a sliced box, a fieldset's border) is where it is drawn. */
     const double from = glaypaint__snap(edge[k]) == drawn[k] ? edge[k] : drawn[k];
-    exact[k] = unit_px(used[k]) * c->dpr;
+    exact[k] = unit_px(used[k]);
     pad[k] = dmax(0, in * (glaypaint__snap(from + in * (bw[k] + exact[k])) - drawn[k]) - bw[k]);
   }
 }
@@ -2475,21 +2478,19 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
   }
   geometry->scroll_container = sc && sc->scroll_container;
   geometry->zoom = zoom;
-  used_padding(c, it, outer, bw, geometry->pad, geometry->pad_exact);
+  used_padding(it, outer, bw, geometry->pad, geometry->pad_exact);
   if (it->has_margin) {
     geometry->margin_used = true;
     for (int k = 0; k < 4; k++) {
-      geometry->margin[k] = unit_px(it->margin[k]) * c->dpr;
+      geometry->margin[k] = unit_px(it->margin[k]);
     }
   }
   if (it->fragment) {
     scroll_offset(c, it->fragment, &geometry->scroll_dx, &geometry->scroll_dy);
-    geometry->scroll_dx *= c->dpr;
-    geometry->scroll_dy *= c->dpr;
     if (geometry->scroll_container) {
       RRect padding = rrect_inset(outer, bw);
       double pad[4] = {padding.r.x, padding.r.y, padding.r.w, padding.r.h};
-      geometry->local_ok = glaypaint__scroll_rects(c->context, c->env, it->fragment, c->dpr, pad, geometry->scrollport, geometry->scroll_area);
+      geometry->local_ok = glaypaint__scroll_rects(c->context, c->env, it->fragment, pad, geometry->scrollport, geometry->scroll_area);
     }
   }
 }
@@ -2499,7 +2500,7 @@ static GLAYPAINT_Result canvas_group_end(Ctx * c);
 /** For a fieldset with a rendered legend: moves the block-start edge of `border`, in device pixels, down to where
     the border is drawn, and gives the rectangle the border is not drawn in, which is the legend's inline extent from the
     box's block-start edge to the inner edge of the drawn border or further. False for any other box. */
-static bool fieldset_legend(const Ctx * c, const GLAY_PaintItem * it, Rect * border, Rect * gap) {
+static bool fieldset_legend(const GLAY_PaintItem * it, Rect * border, Rect * gap) {
   const GLAY_FragmentFieldset * fs = it->fragment ? glay_fragment_fieldset(it->fragment) : NULL;
   if (!fs) {
     return false;
@@ -2513,13 +2514,13 @@ static bool fieldset_legend(const Ctx * c, const GLAY_PaintItem * it, Rect * bor
     return false;
   }
   const double left = unit_px(it->rect.x), top = unit_px(it->rect.y);
-  const double offset = glaypaint__snap(unit_px(fs->border_offset) * c->dpr);
-  const double width = glaypaint__snap(unit_px(fs->border_block_start) * c->dpr);
+  const double offset = glaypaint__snap(unit_px(fs->border_offset));
+  const double width = glaypaint__snap(unit_px(fs->border_block_start));
   /* Far enough that nothing of the border is outside it: the box itself. */
   const double reach = dmax(border->w, border->h);
   if (horizontal) {
-    const double a = glaypaint__snap((left + unit_px(legend.x)) * c->dpr);
-    const double b = glaypaint__snap((left + unit_px(legend.x) + unit_px(legend.width)) * c->dpr);
+    const double a = glaypaint__snap(left + unit_px(legend.x));
+    const double b = glaypaint__snap(left + unit_px(legend.x) + unit_px(legend.width));
     border->h = dmax(0, border->h - offset);
     if (start == GMARK_CSS_SIDE_TOP) {
       border->y += offset;
@@ -2530,8 +2531,8 @@ static bool fieldset_legend(const Ctx * c, const GLAY_PaintItem * it, Rect * bor
     gap->h = reach + width;
   }
   else {
-    const double a = glaypaint__snap((top + unit_px(legend.y)) * c->dpr);
-    const double b = glaypaint__snap((top + unit_px(legend.y) + unit_px(legend.height)) * c->dpr);
+    const double a = glaypaint__snap(top + unit_px(legend.y));
+    const double b = glaypaint__snap(top + unit_px(legend.y) + unit_px(legend.height));
     border->w = dmax(0, border->w - offset);
     if (start == GMARK_CSS_SIDE_LEFT) {
       border->x += offset;
@@ -2716,8 +2717,8 @@ static GLAYPAINT_Result widget_draw(Ctx * c, const GLAY_PaintItem * it, const GM
   req.y = border->y;
   req.width = border->w;
   req.height = border->h;
-  req.device_pixel_ratio = c->dpr;
-  req.zoom = glaypaint__used_zoom(style);
+  req.device_pixel_ratio = c->ratio;
+  req.zoom = glaypaint__used_zoom(style) / c->ratio;
   if ((r = w->paint(w->user, &req, c->store, &picture)) != GLAYPAINT_OK) {
     return r;
   }
@@ -2831,22 +2832,22 @@ static bool over_borders(Ctx * c, const GLAY_Box * box) {
 }
 
 /* The rectangle from (x, y), `w` by `h`, in device pixels, each edge rounded to a whole one. */
-static Rect snapped(const Ctx * c, double x, double y, double w, double h) {
+static Rect snapped(double x, double y, double w, double h) {
   Rect r;
-  r.x = glaypaint__snap(x * c->dpr);
-  r.y = glaypaint__snap(y * c->dpr);
-  r.w = dmax(0, glaypaint__snap((x + w) * c->dpr) - r.x);
-  r.h = dmax(0, glaypaint__snap((y + h) * c->dpr) - r.y);
+  r.x = glaypaint__snap(x);
+  r.y = glaypaint__snap(y);
+  r.w = dmax(0, glaypaint__snap(x + w) - r.x);
+  r.h = dmax(0, glaypaint__snap(y + h) - r.y);
   return r;
 }
 
 /* Of a table or a cell in the collapsed model at `rect`, whose border box is drawn at `border`: the widths of its halves of the
    borders, up to where those are drawn. */
-static void collapsed_widths(const Ctx * c, const GLAY_Unit half[4], const double edge[4], const Rect * border, double bw[4]) {
+static void collapsed_widths(const GLAY_Unit half[4], const double edge[4], const Rect * border, double bw[4]) {
   const double drawn[4] = {border->y, border->x + border->w, border->y + border->h, border->x};
   for (int k = 0; k < 4; k++) {
     const double in = k == GMARK_CSS_SIDE_TOP || k == GMARK_CSS_SIDE_LEFT ? 1 : -1;
-    bw[k] = dmax(0, in * (glaypaint__snap((edge[k] + in * unit_px(half[k])) * c->dpr) - drawn[k]));
+    bw[k] = dmax(0, in * (glaypaint__snap(edge[k] + in * unit_px(half[k])) - drawn[k]));
   }
 }
 
@@ -2889,7 +2890,7 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
   const Aff map = c->map[it->node];
   const double x = unit_px(it->rect.x), y = unit_px(it->rect.y);
-  const Rect border = snapped(c, x, y, unit_px(it->rect.width), unit_px(it->rect.height));
+  const Rect border = snapped(x, y, unit_px(it->rect.width), unit_px(it->rect.height));
   PartBackground b;
   RRect outer;
   bool images, group = false;
@@ -2900,7 +2901,7 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
   const bool over = over_borders(c, it->box);
   const bool framed = !t->column && is_visible(c, style);
   const double zoom = glaypaint__used_zoom(style);
-  if ((r = activate(c, it->node)) != GLAYPAINT_OK || (r = style_radii(c, style, border, unit_px(it->rect.width) * c->dpr, unit_px(it->rect.height) * c->dpr, &outer)) != GLAYPAINT_OK) {
+  if ((r = activate(c, it->node)) != GLAYPAINT_OK || (r = style_radii(c, style, border, unit_px(it->rect.width), unit_px(it->rect.height), &outer)) != GLAYPAINT_OK) {
     return r;
   }
   if (framed && (r = draw_box_shadows(c, it, style, &outer, none, none, zoom, map, true, true, false, false)) != GLAYPAINT_OK) {
@@ -2943,14 +2944,14 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
         return GLAYPAINT_ERR_INTERNAL;
       }
       const double cx = x + unit_px(at.x), cy = y + unit_px(at.y), cw = unit_px(at.width), ch = unit_px(at.height);
-      const Rect box = snapped(c, cx, cy, cw, ch);
-      if ((r = style_radii(c, own, box, cw * c->dpr, ch * c->dpr, &b.cell)) != GLAYPAINT_OK) {
+      const Rect box = snapped(cx, cy, cw, ch);
+      if ((r = style_radii(c, own, box, cw, ch, &b.cell)) != GLAYPAINT_OK) {
         break;
       }
       if (over) {
         const double edge[4] = {cy, cx + cw, cy + ch, cx};
         double bw[4];
-        collapsed_widths(c, cell->border, edge, &box, bw);
+        collapsed_widths(cell->border, edge, &box, bw);
         b.cell = rrect_inset(&b.cell, bw);
       }
       round_rect_of(&b.cell, &b.geometry.cell);
@@ -3019,7 +3020,7 @@ static GLAYPAINT_Result draw_table_borders(Ctx * c, const GLAY_PaintItem * it) {
       return r;
     }
     if (ok && (r = draw_rule(c, c->map[it->node],
-                   snapped(c, unit_px(it->rect.x) + unit_px(rect.x), unit_px(it->rect.y) + unit_px(rect.y), unit_px(rect.width), unit_px(rect.height)),
+                   snapped(unit_px(it->rect.x) + unit_px(rect.x), unit_px(it->rect.y) + unit_px(rect.y), unit_px(rect.width), unit_px(rect.height)),
                    horizontal, read_border_style(gmark_css_computed_root(from, P->border_style[p->side])), rgba)) != GLAYPAINT_OK) {
       return r;
     }
@@ -3130,12 +3131,12 @@ static GLAYPAINT_Result draw_frame_borders(Ctx * c, const GLAY_PaintItem * it) {
   const double x = unit_px(it->rect.x), y = unit_px(it->rect.y), width = unit_px(g->border_width);
   for (size_t i = 1; i < columns && r == GLAYPAINT_OK; i++) {
     if (shown[i]) {
-      r = frame_border(c, map, snapped(c, x + unit_px(g->columns[i].start) - width, y, width, unit_px(it->rect.height)), false, says.frame_border_color);
+      r = frame_border(c, map, snapped(x + unit_px(g->columns[i].start) - width, y, width, unit_px(it->rect.height)), false, says.frame_border_color);
     }
   }
   for (size_t i = 1; i < rows && i * columns < count && r == GLAYPAINT_OK; i++) {
     if (lines[i]) {
-      r = frame_border(c, map, snapped(c, x, y + unit_px(g->rows[i].start) - width, unit_px(it->rect.width), width), true, says.frame_border_color);
+      r = frame_border(c, map, snapped(x, y + unit_px(g->rows[i].start) - width, unit_px(it->rect.width), width), true, says.frame_border_color);
     }
   }
   a->free_fn(a->ctx, shown);
@@ -3162,12 +3163,12 @@ static GLAYPAINT_Result padding_edge(Ctx * c, const GLAY_PaintItem * it, double 
   const GLAY_FragmentTable * table = item_table(it);
   const double zoom = glaypaint__used_zoom(style);
   const double x = unit_px(it->rect.x) + dx, y = unit_px(it->rect.y) + dy, w = unit_px(it->rect.width), h = unit_px(it->rect.height);
-  Rect border = snapped(c, x, y, w, h), gap;
+  Rect border = snapped(x, y, w, h), gap;
   double bw[4];
   GLAYPAINT_Result r;
-  (void)fieldset_legend(c, it, &border, &gap);
+  (void)fieldset_legend(it, &border, &gap);
   for (int k = 0; k < 4; k++) {
-    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw[k])) {
+    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, 0, &bw[k])) {
       return GLAYPAINT_ERR_INTERNAL;
     }
     if ((table && table->collapsed) || !style_has_width(read_border_style(gmark_css_computed_root(style, P->border_style[k])))) {
@@ -3176,9 +3177,9 @@ static GLAYPAINT_Result padding_edge(Ctx * c, const GLAY_PaintItem * it, double 
   }
   if (table && table->has_border) {
     const double edge[4] = {y, x + w, y + h, x};
-    collapsed_widths(c, table->border, edge, &border, bw);
+    collapsed_widths(table->border, edge, &border, bw);
   }
-  if ((r = style_radii(c, style, border, w * c->dpr, h * c->dpr, out)) == GLAYPAINT_OK) {
+  if ((r = style_radii(c, style, border, w, h, out)) == GLAYPAINT_OK) {
     *out = rrect_inset(out, bw);
   }
   return r;
@@ -3263,7 +3264,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     last = piece->seen + 1 == piece->count;
     piece->seen++;
     piece->before = piece->offset; /* what the pieces before this one take */
-    piece->offset += piece_extent(c, it, style, NULL);
+    piece->offset += piece_extent(it, style, NULL);
   }
   if (!is_visible(c, style)) {
     return GLAYPAINT_OK;
@@ -3284,18 +3285,18 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   c->mask_box = box; /* what a `background-clip: text` layer of this box is cut to (text_mask) */
 
   /* The border box, rounded to device pixels by its edges. */
-  x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
-  y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
-  x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);
-  y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);
+  x0 = glaypaint__snap(unit_px(it->rect.x));
+  y0 = glaypaint__snap(unit_px(it->rect.y));
+  x1 = glaypaint__snap(unit_px(it->rect.x) + unit_px(it->rect.width));
+  y1 = glaypaint__snap(unit_px(it->rect.y) + unit_px(it->rect.height));
   border.x = x0;
   border.y = y0;
   border.w = dmax(0, x1 - x0);
   border.h = dmax(0, y1 - y0);
   /* A fieldset with a rendered legend (HTML, 15.3.13) has its background and borders drawn from `border_offset` down from
      the block-start edge of its box, and its border is not drawn behind the legend. */
-  const bool legend_gap = fieldset_legend(c, it, &border, &gap);
-  if ((r = style_radii(c, style, border, unit_px(it->rect.width) * c->dpr, unit_px(it->rect.height) * c->dpr, &outer)) != GLAYPAINT_OK) {
+  const bool legend_gap = fieldset_legend(it, &border, &gap);
+  if ((r = style_radii(c, style, border, unit_px(it->rect.width), unit_px(it->rect.height), &outer)) != GLAYPAINT_OK) {
     return r;
   }
   if ((r = widget_draw(c, it, style, map, &border, &native)) != GLAYPAINT_OK) {
@@ -3306,7 +3307,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   for (int k = 0; k < 4; k++) {
     const GMARK_CSS_Value * cv = gmark_css_computed_root(style, P->border_color[k]);
     sides[k].style = read_border_style(gmark_css_computed_root(style, P->border_style[k]));
-    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw[k])) {
+    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, 0, &bw[k])) {
       return GLAYPAINT_ERR_INTERNAL;
     }
     if (it->fragment && glay_fragment_frameset(it->fragment)) {
@@ -3333,7 +3334,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   if (collapsed && table->has_border) {
     const double x = unit_px(it->rect.x), y = unit_px(it->rect.y), w = unit_px(it->rect.width), h = unit_px(it->rect.height);
     const double edge[4] = {y, x + w, y + h, x};
-    collapsed_widths(c, table->border, edge, &border, bw);
+    collapsed_widths(table->border, edge, &border, bw);
   }
   if (native) {
     /* The toolkit's picture is the whole of the border. */
@@ -3376,7 +3377,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         }
         /* The radii again with the cut corners square before the overlapping curves are scaled down: a corner this piece does not
            have takes no room from one it has. */
-        r = style_radii(c, style, outer.r, unit_px(it->rect.width) * c->dpr, unit_px(it->rect.height) * c->dpr, &outer);
+        r = style_radii(c, style, outer.r, unit_px(it->rect.width), unit_px(it->rect.height), &outer);
         c->square_corners = 0;
         if (r != GLAYPAINT_OK) {
           return r;
@@ -3397,7 +3398,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       rx[k] = outer.c[k].rx;
       ry[k] = outer.c[k].ry;
     }
-    if ((r = glaypaint__partial_read(c->painter, style, zoom, c->dpr, outer.r.w, outer.r.h, rx, ry, &c->partial_data)) != GLAYPAINT_OK) {
+    if ((r = glaypaint__partial_read(c->painter, style, zoom, outer.r.w, outer.r.h, rx, ry, &c->partial_data)) != GLAYPAINT_OK) {
       return r;
     }
     for (int k = 0; k < 4; k++) {
@@ -3497,7 +3498,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         if (glaypaint__is_keyword(lastv, "content-box")) {
           /* The padding layout used, so that a percentage (of the containing block's width) is already a length. */
           double exact[4];
-          used_padding(c, it, &outer, bw, pad, exact);
+          used_padding(it, &outer, bw, pad, exact);
           for (int k = 0; k < 4; k++) {
             ins[k] += pad[k];
           }
@@ -3560,7 +3561,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           r = GLAYPAINT_ERR_INTERNAL;
         }
         else {
-          double vw = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr), vh = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
+          double vw = glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio)), vh = glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio));
           double x0c = -cmap.e / cmap.a, y0c = -cmap.f / cmap.d;
           geometry.canvas = true;
           geometry.canvas_rect.x = x0c;
@@ -3710,13 +3711,13 @@ static GLAYPAINT_Result draw_focus_ring(Ctx * c, const Outline * o, const GMARK_
     const RRect * base, double offset, const double rgba[4]) {
   static const double white[4] = {1, 1, 1, 1};
   const GLAYPAINT_Props * P = &c->painter->props;
-  double zoom = glaypaint__used_zoom(style), u = c->dpr, thinnest = 0, expand;
+  double zoom = glaypaint__used_zoom(style), u = c->ratio, thinnest = 0, expand;
   Aff map = c->map[o->node];
   RRect mid;
   GLAYPAINT_Result r;
   for (int k = 0; k < 4; k++) {
     double bw;
-    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw)) {
+    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, 0, &bw)) {
       return GLAYPAINT_ERR_INTERNAL;
     }
     if (read_border_style(gmark_css_computed_root(style, P->border_style[k])) == BS_NONE) {
@@ -3767,8 +3768,8 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
   focus = glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "auto");
   bs = focus ? BS_SOLID : read_border_style(gmark_css_computed_root(style, P->outline_style));
   zoom = glaypaint__used_zoom(style);
-  if (!glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, c->dpr, 0, &width) ||
-      !glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, c->dpr, 0, &offset)) {
+  if (!glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, 0, &width) ||
+      !glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, 0, &offset)) {
     return GLAYPAINT_ERR_INTERNAL;
   }
   {
@@ -3799,15 +3800,15 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
       return r;
     }
   }
-  x0 = glaypaint__snap(unit_px(o->rect.x) * c->dpr);
-  y0 = glaypaint__snap(unit_px(o->rect.y) * c->dpr);
-  x1 = glaypaint__snap((unit_px(o->rect.x) + unit_px(o->rect.width)) * c->dpr);
-  y1 = glaypaint__snap((unit_px(o->rect.y) + unit_px(o->rect.height)) * c->dpr);
+  x0 = glaypaint__snap(unit_px(o->rect.x));
+  y0 = glaypaint__snap(unit_px(o->rect.y));
+  x1 = glaypaint__snap(unit_px(o->rect.x) + unit_px(o->rect.width));
+  y1 = glaypaint__snap(unit_px(o->rect.y) + unit_px(o->rect.height));
   border.x = x0;
   border.y = y0;
   border.w = dmax(0, x1 - x0);
   border.h = dmax(0, y1 - y0);
-  if ((r = style_radii(c, style, border, unit_px(o->rect.width) * c->dpr, unit_px(o->rect.height) * c->dpr, &base)) != GLAYPAINT_OK) {
+  if ((r = style_radii(c, style, border, unit_px(o->rect.width), unit_px(o->rect.height), &base)) != GLAYPAINT_OK) {
     return r;
   }
   if (focus) {
@@ -3979,8 +3980,8 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
     if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
       return r;
     }
-    if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr),
-            glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr), 0, 0) != GSHGEOM_OK) {
+    if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio)),
+            glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio)), 0, 0) != GSHGEOM_OK) {
       gshgeom_path_destroy(path);
       return GLAYPAINT_ERR_INTERNAL;
     }
@@ -4007,8 +4008,8 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
   if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
   }
-  if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr),
-          glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr), 0, 0) != GSHGEOM_OK) {
+  if (gshgeom_path_add_rect(path, 0, 0, glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio)),
+          glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio)), 0, 0) != GSHGEOM_OK) {
     gshgeom_path_destroy(path);
     return GLAYPAINT_ERR_INTERNAL;
   }
@@ -4048,15 +4049,15 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   if ((r = activate(c, it->node)) != GLAYPAINT_OK) {
     return r;
   }
-  border.x = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
-  border.y = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
-  border.w = dmax(0, glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr) - border.x);
-  border.h = dmax(0, glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr) - border.y);
-  if ((r = style_radii(c, style, border, unit_px(it->rect.width) * c->dpr, unit_px(it->rect.height) * c->dpr, &outer)) != GLAYPAINT_OK) {
+  border.x = glaypaint__snap(unit_px(it->rect.x));
+  border.y = glaypaint__snap(unit_px(it->rect.y));
+  border.w = dmax(0, glaypaint__snap(unit_px(it->rect.x) + unit_px(it->rect.width)) - border.x);
+  border.h = dmax(0, glaypaint__snap(unit_px(it->rect.y) + unit_px(it->rect.height)) - border.y);
+  if ((r = style_radii(c, style, border, unit_px(it->rect.width), unit_px(it->rect.height), &outer)) != GLAYPAINT_OK) {
     return r;
   }
   for (int k = 0; k < 4; k++) {
-    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, c->dpr, 0, &bw[k])) {
+    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, 0, &bw[k])) {
       return GLAYPAINT_ERR_INTERNAL;
     }
     if (!style_has_width(read_border_style(gmark_css_computed_root(style, P->border_style[k])))) {
@@ -4065,10 +4066,10 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   }
   surface_make(c, map, &surface);
   geometry_make(c, it, style, &outer, bw, zoom, &geometry);
-  geometry.unsnapped.x = unit_px(it->rect.x) * c->dpr;
-  geometry.unsnapped.y = unit_px(it->rect.y) * c->dpr;
-  geometry.unsnapped.w = unit_px(it->rect.width) * c->dpr;
-  geometry.unsnapped.h = unit_px(it->rect.height) * c->dpr;
+  geometry.unsnapped.x = unit_px(it->rect.x);
+  geometry.unsnapped.y = unit_px(it->rect.y);
+  geometry.unsnapped.w = unit_px(it->rect.width);
+  geometry.unsnapped.h = unit_px(it->rect.height);
   if ((r = glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box), glay_box_content_image(box),
            (const GMARK_CSS_Computed_Style *)glay_box_content_style(box))) != GLAYPAINT_OK ||
       glay_box_pseudo(box) != 0) {
@@ -4166,7 +4167,6 @@ static GLAYPAINT_Result draw_gaps(Ctx * c, const GLAY_PaintItem * it) {
   }
   in.gaps = gaps;
   in.zoom = glaypaint__used_zoom(style);
-  in.dpr = c->dpr;
   for (int x = 0; x < 2; x++) {
     const GMARK_CSS_Value * brk = gmark_css_computed_root(style, P->rule_break[x]), * items = gmark_css_computed_root(style, P->rule_items[x]);
     in.spec[x].brk = glaypaint__is_keyword(brk, "none")           ? GLAYPAINT_BREAK_NONE
@@ -4191,7 +4191,7 @@ static GLAYPAINT_Result draw_gaps(Ctx * c, const GLAY_PaintItem * it) {
     for (size_t i = 0; i < gaps->count[x]; i++) {
       const BorderStyle s = read_border_style(glaypaint__rule_value(&styles[x], gaps, (GLAY_GapAxis)x, i));
       if (s != BS_NONE && s != BS_HIDDEN &&
-          !glaypaint__read_length(glaypaint__rule_value(&width[x], gaps, (GLAY_GapAxis)x, i), in.zoom, c->dpr, 0, &widths[x][i])) {
+          !glaypaint__read_length(glaypaint__rule_value(&width[x], gaps, (GLAY_GapAxis)x, i), in.zoom, 0, &widths[x][i])) {
         r = GLAYPAINT_ERR_INTERNAL;
         goto done;
       }
@@ -4203,10 +4203,10 @@ static GLAYPAINT_Result draw_gaps(Ctx * c, const GLAY_PaintItem * it) {
     const GMARK_CSS_Side is = gmark_css_flow_inline_side(flow, false), bs = gmark_css_flow_block_side(flow, false);
     rule.c = c;
     rule.map = c->map[it->node];
-    rule.x = unit_px(it->rect.x) * c->dpr;
-    rule.y = unit_px(it->rect.y) * c->dpr;
-    rule.w = unit_px(it->rect.width) * c->dpr;
-    rule.h = unit_px(it->rect.height) * c->dpr;
+    rule.x = unit_px(it->rect.x);
+    rule.y = unit_px(it->rect.y);
+    rule.w = unit_px(it->rect.width);
+    rule.h = unit_px(it->rect.height);
     rule.inline_horizontal = is == GMARK_CSS_SIDE_LEFT || is == GMARK_CSS_SIDE_RIGHT;
     rule.inline_reversed = is == GMARK_CSS_SIDE_RIGHT || is == GMARK_CSS_SIDE_BOTTOM;
     rule.block_reversed = bs == GMARK_CSS_SIDE_RIGHT || bs == GMARK_CSS_SIDE_BOTTOM;
@@ -4217,8 +4217,8 @@ static GLAYPAINT_Result draw_gaps(Ctx * c, const GLAY_PaintItem * it) {
     const int x = n ? 1 - first : first;
     for (size_t i = 0; i < gaps->count[x]; i++) {
       const GLAY_LogicalRect * at = &gaps->gaps[x][i].rect;
-      const double from = unit_px(x == GLAY_GAP_COLUMN ? at->offset.inline_offset : at->offset.block_offset) * c->dpr;
-      const double middle = from + unit_px(x == GLAY_GAP_COLUMN ? at->size.inline_size : at->size.block_size) * c->dpr / 2;
+      const double from = unit_px(x == GLAY_GAP_COLUMN ? at->offset.inline_offset : at->offset.block_offset);
+      const double middle = from + unit_px(x == GLAY_GAP_COLUMN ? at->size.inline_size : at->size.block_size) / 2;
       bool ok;
       if (widths[x][i] <= 0) {
         continue;
@@ -4528,10 +4528,10 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
   Aff place = aff_identity();
   Rect bounds;
   GLAYPAINT_Result r, q;
-  x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
-  y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
-  x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);
-  y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);
+  x0 = glaypaint__snap(unit_px(it->rect.x));
+  y0 = glaypaint__snap(unit_px(it->rect.y));
+  x1 = glaypaint__snap(unit_px(it->rect.x) + unit_px(it->rect.width));
+  y1 = glaypaint__snap(unit_px(it->rect.y) + unit_px(it->rect.height));
   border.x = x0;
   border.y = y0;
   border.w = dmax(0, x1 - x0);
@@ -4545,7 +4545,7 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
     }
   }
   masked = !c->mask_lock && under_masked_overflow(c, node);
-  if ((r = style_radii(c, style, border, unit_px(it->rect.width) * c->dpr, unit_px(it->rect.height) * c->dpr, &outer)) != GLAYPAINT_OK ||
+  if ((r = style_radii(c, style, border, unit_px(it->rect.width), unit_px(it->rect.height), &outer)) != GLAYPAINT_OK ||
       (!masked && (r = activate(c, node)) != GLAYPAINT_OK)) {
     return r;
   }
@@ -4569,7 +4569,7 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
     }
     if (own) {
       GLAYPAINT_Surface local = surface;
-      const double unit = c->dpr * zoom;
+      const double unit = zoom;
       if (!(unit > 0)) {
         glaypaint__filter_chain_release(&chain);
         return GLAYPAINT_OK;
@@ -4662,11 +4662,11 @@ static GLAYPAINT_Result backdrop_draw(Ctx * c, const GLAY_PaintItem * it, const 
 enum { FRAME_CLIP_PATH = 1, FRAME_CLIP = 2 };
 
 /** The border box of `it` in device pixels, rounded to whole pixels by its edges. */
-static Rect device_border_box(const Ctx * c, const GLAY_PaintItem * it) {
+static Rect device_border_box(const GLAY_PaintItem * it) {
   Rect b;
-  double x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr), y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
-  double x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);
-  double y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);
+  double x0 = glaypaint__snap(unit_px(it->rect.x)), y0 = glaypaint__snap(unit_px(it->rect.y));
+  double x1 = glaypaint__snap(unit_px(it->rect.x) + unit_px(it->rect.width));
+  double y1 = glaypaint__snap(unit_px(it->rect.y) + unit_px(it->rect.height));
   b.x = x0;
   b.y = y0;
   b.w = dmax(0, x1 - x0);
@@ -4680,7 +4680,7 @@ static Rect device_border_box(const Ctx * c, const GLAY_PaintItem * it) {
  * element").
  */
 static Rect device_bounding_box(Ctx * c, const GLAY_PaintItem * it) {
-  Rect b = device_border_box(c, it);
+  Rect b = device_border_box(it);
   const Piece * pieces = it->box ? piece_find(c, it->box, false) : NULL;
   double x1, y1;
   if (!pieces || pieces->count < 2) {
@@ -4691,7 +4691,7 @@ static Rect device_bounding_box(Ctx * c, const GLAY_PaintItem * it) {
   for (size_t i = 0; i < glay_paint_list_count(c->plist); i++) {
     const GLAY_PaintItem * k = glay_paint_list_item(c->plist, i);
     if (k->kind == GLAY_PAINT_DECORATIONS && k->box == it->box) {
-      const Rect p = device_border_box(c, k);
+      const Rect p = device_border_box(k);
       x1 = dmax(x1, p.x + p.w);
       y1 = dmax(y1, p.y + p.h);
       b.x = dmin(b.x, p.x);
@@ -4711,14 +4711,14 @@ static GLAYPAINT_Result box_surface(Ctx * c, const GLAY_PaintItem * it, const GM
   RRect outer;
   double bw[4], zoom = glaypaint__used_zoom(style);
   GLAYPAINT_Result r;
-  border = device_border_box(c, it);
-  if ((r = style_radii(c, style, border, unit_px(it->rect.width) * c->dpr, unit_px(it->rect.height) * c->dpr, &outer)) != GLAYPAINT_OK) {
+  border = device_border_box(it);
+  if ((r = style_radii(c, style, border, unit_px(it->rect.width), unit_px(it->rect.height), &outer)) != GLAYPAINT_OK) {
     return r;
   }
   for (int s = 0; s < 4; s++) {
     const GMARK_CSS_Value * bs = gmark_css_computed_root(style, P->border_style[s]);
     bw[s] = 0;
-    if (style_has_width(read_border_style(bs)) && !glaypaint__read_length(gmark_css_computed_root(style, P->border_width[s]), zoom, c->dpr, 0, &bw[s])) {
+    if (style_has_width(read_border_style(bs)) && !glaypaint__read_length(gmark_css_computed_root(style, P->border_width[s]), zoom, 0, &bw[s])) {
       return GLAYPAINT_ERR_INTERNAL;
     }
   }
@@ -4997,8 +4997,8 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
     for (size_t i = 0; i < n; i++) {
       const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
       if (it->kind == GLAY_PAINT_TEXT && (const void *)it->fragment == line) {
-        mid = across ? (unit_px(it->rect.y) + unit_px(it->rect.height) / 2) * c->dpr
-                     : (unit_px(it->rect.x) + unit_px(it->rect.width) / 2) * c->dpr;
+        mid = across ? (unit_px(it->rect.y) + unit_px(it->rect.height) / 2)
+                     : (unit_px(it->rect.x) + unit_px(it->rect.width) / 2);
         break;
       }
     }
@@ -5010,14 +5010,14 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
     if (it->kind != GLAY_PAINT_DECORATIONS || it->box != box) {
       continue;
     }
-    r[0] = glaypaint__snap(unit_px(it->rect.x) * c->dpr);
-    r[1] = glaypaint__snap(unit_px(it->rect.y) * c->dpr);
-    r[2] = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);
-    r[3] = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);
+    r[0] = glaypaint__snap(unit_px(it->rect.x));
+    r[1] = glaypaint__snap(unit_px(it->rect.y));
+    r[2] = glaypaint__snap(unit_px(it->rect.x) + unit_px(it->rect.width));
+    r[3] = glaypaint__snap(unit_px(it->rect.y) + unit_px(it->rect.height));
     double extent = 0;
     bool forward = true;
     if (line && own) {
-      extent = piece_extent(c, it, own, &forward);
+      extent = piece_extent(it, own, &forward);
       if (r[across ? 1 : 0] > mid || r[across ? 3 : 2] < mid) {
         before += extent;
         continue;
@@ -5043,7 +5043,7 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
           double px = 0;
           const GMARK_CSS_Value * sv = gmark_css_computed_root(style, st);
           if (!glaypaint__is_keyword(sv, "none") && !glaypaint__is_keyword(sv, "hidden") &&
-              glaypaint__read_length(gmark_css_computed_root(style, w), glaypaint__used_zoom(style), c->dpr, 0, &px)) {
+              glaypaint__read_length(gmark_css_computed_root(style, w), glaypaint__used_zoom(style), 0, &px)) {
             out->border[k] = px >= 1 ? (double)(long)px : px > 0 ? 1 : 0;
           }
         }
@@ -5051,7 +5051,7 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
       GLAY_Unit units[4];
       if (it->fragment && glay_fragment_padding(it->fragment, units)) {
         for (int k = 0; k < 4; k++) {
-          out->padding[k] = glaypaint__snap(unit_px(units[k]) * c->dpr);
+          out->padding[k] = glaypaint__snap(unit_px(units[k]));
         }
       }
     }
@@ -5289,10 +5289,10 @@ static GLAYPAINT_Result ink_reach(Ctx * c, const GMARK_CSS_Computed_Style * styl
   GLAYPAINT_Result r;
   *reach = 0;
   if (text) {
-    r = glaypaint__shadows_read(c->painter, c->dpr, style, zoom, true, c->report, NULL, NULL, &shadows, &count);
+    r = glaypaint__shadows_read(c->painter, style, zoom, true, c->report, NULL, NULL, &shadows, &count);
   }
   else {
-    r = glaypaint__shadows_read(c->painter, c->dpr, style, zoom, false, c->report, NULL, NULL, &shadows, &count);
+    r = glaypaint__shadows_read(c->painter, style, zoom, false, c->report, NULL, NULL, &shadows, &count);
   }
   if (r != GLAYPAINT_OK) {
     return r;
@@ -5306,9 +5306,9 @@ static GLAYPAINT_Result ink_reach(Ctx * c, const GMARK_CSS_Computed_Style * styl
     double width = 0, offset = 0;
     const GMARK_CSS_Value * os = gmark_css_computed_root(style, P->outline_style);
     if (!glaypaint__is_keyword(os, "none") && !glaypaint__is_keyword(os, "hidden") &&
-        glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, c->dpr, 0, &width) &&
-        glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, c->dpr, 0, &offset)) {
-      *reach = dmax(*reach, width + dmax(offset, 0) + (glaypaint__is_keyword(os, "auto") ? 8 * c->dpr * zoom : 0));
+        glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, 0, &width) &&
+        glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, 0, &offset)) {
+      *reach = dmax(*reach, width + dmax(offset, 0) + (glaypaint__is_keyword(os, "auto") ? 8 * zoom : 0));
     }
     {
       GLAYPAINT_GroupEffect e;
@@ -5329,8 +5329,8 @@ static GLAYPAINT_Result ink_reach(Ctx * c, const GMARK_CSS_Computed_Style * styl
 static GLAYPAINT_Result plane_extent(Ctx * c, const GLAY_PaintItem * it) {
   Plane * p = &c->planes[c->cur];
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
-  double x0 = unit_px(it->rect.x) * c->dpr, y0 = unit_px(it->rect.y) * c->dpr;
-  double x1 = x0 + unit_px(it->rect.width) * c->dpr, y1 = y0 + unit_px(it->rect.height) * c->dpr;
+  double x0 = unit_px(it->rect.x), y0 = unit_px(it->rect.y);
+  double x1 = x0 + unit_px(it->rect.width), y1 = y0 + unit_px(it->rect.height);
   double m = 2, reach = 0, lo[2] = {INFINITY, INFINITY}, hi[2] = {-INFINITY, -INFINITY};
   Aff map;
   GLAYPAINT_Result r;
@@ -5406,13 +5406,13 @@ static GLAYPAINT_Result chain_abs4(Ctx * c, size_t node, double out[16]) {
     double t[16];
     switch (n->kind) {
       case GLAY_PAINT_NODE_TRANSFORM:
-        glaypaint__matrix_device(t, n->matrix.m, c->dpr, n->flattens);
+        glaypaint__matrix_device(t, n->matrix.m, n->flattens);
         glaypaint__matrix_multiply(out, out, t);
         break;
       case GLAY_PAINT_NODE_SCROLL:
       case GLAY_PAINT_NODE_STICKY:
       case GLAY_PAINT_NODE_ANCHOR:
-        glaypaint__matrix_translate(t, c->shift_x[path[k]] * c->dpr, c->shift_y[path[k]] * c->dpr);
+        glaypaint__matrix_translate(t, c->shift_x[path[k]], c->shift_y[path[k]]);
         glaypaint__matrix_multiply(out, out, t);
         break;
       default:
@@ -5554,8 +5554,8 @@ static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * plac
   g->v[1][0] = x1; g->v[1][1] = y0;
   g->v[2][0] = x1; g->v[2][1] = y1;
   g->v[3][0] = x0; g->v[3][1] = y1;
-  vw = glaypaint__snap(unit_px(c->env->viewport_width) * c->dpr);
-  vh = glaypaint__snap(unit_px(c->env->viewport_height) * c->dpr);
+  vw = glaypaint__snap(viewport_px(c->env->viewport_width, c->ratio));
+  vh = glaypaint__snap(viewport_px(c->env->viewport_height, c->ratio));
   /* In front of the viewer in the plane above, and where the viewport is: each a half plane of the plane's own coordinates. */
   {
     const double margin = 4;
@@ -5868,7 +5868,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
     {
       GLAYPAINT_Element * e = c->painter->element;
       if (e && !e->found && it->box == e->box && it->node < c->node_count) {
-        const Rect b = device_border_box(c, it);
+        const Rect b = device_border_box(it);
         const Aff m = c->map[it->node];
         e->found = true;
         e->x = b.x;
@@ -6011,7 +6011,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
   c.store = store;
   c.list = list;
   c.report = report;
-  c.dpr = environment->device_pixel_ratio > 0 && environment->device_pixel_ratio < 1.0e6 ? environment->device_pixel_ratio : 1.0;
+  c.ratio = glay_layout_result_device_pixel_ratio(result);
   {
     GLAY_Result g = glay_context_paint_list(context, result, &plist, &gerror);
     if (g != GLAY_OK) {
@@ -6062,7 +6062,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     host.context = context;
     host.store = store;
     host.list = list;
-    host.dpr = c.dpr;
+    host.ratio = c.ratio;
     host.user = &c;
     host.activate = &text_activate;
     host.node_map = &text_node_map;
@@ -6071,8 +6071,8 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     host.surface = &text_surface;
     host.box_rects = &text_box_rects;
     host.measure = &text_measure;
-    host.viewport_w = unit_px(c.env->viewport_width);
-    host.viewport_h = unit_px(c.env->viewport_height);
+    host.viewport_w = viewport_px(c.env->viewport_width, c.ratio);
+    host.viewport_h = viewport_px(c.env->viewport_height, c.ratio);
     r = glaypaint__text_begin(&host, &c.text);
   }
   if (r == GLAYPAINT_OK) {

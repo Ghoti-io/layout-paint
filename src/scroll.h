@@ -37,7 +37,7 @@
 #include <ghoti.io/shape-geometry/shapes.h>
 
 /**
- * A scroll container's scroll position and extents, in CSS px, held to what the scrolling area allows (Overflow 3, 2.2).
+ * A scroll container's scroll position and extents, in device px, held to what the scrolling area allows (Overflow 3, 2.2).
  * The logical members are along the fragment's own axes; `dx` and `dy` are how far the content has moved toward the
  * right and downward (so a content scrolled toward its end edges has them negative).
  */
@@ -65,11 +65,11 @@ bool glaypaint__scroll_geometry(GLAY_Context * context, const GLAY_Environment *
  * from the right or the bottom; it is what a `local` background is positioned in. False for a fragment that is not a scroll
  * container.
  */
-bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * env, const GLAY_Fragment * fragment, double dpr,
+bool glaypaint__scroll_rects(GLAY_Context * context, const GLAY_Environment * env, const GLAY_Fragment * fragment,
     const double pad[4], double port[4], double area[4]);
 
 /**
- * @brief What each node of `list` shifts what is under it by, in CSS px, physical (positive toward the right and downward).
+ * @brief What each node of `list` shifts what is under it by, in device px, physical (positive toward the right and downward).
  *
  * Arrays of node_count + 1 entries each. A scroll node shifts by the negative of its scroll position; a sticky node by what
  * layout resolves for it at its containers' positions; an anchor node by the move of its anchor's chain less its parent's,
@@ -97,21 +97,21 @@ typedef struct GLAYPAINT_ClipShape {
  *   border radii moved to that edge), 1 for a scroll container's scrollport, which is a rectangle inside the padding edge
  *   by the width of its scrollbars (a node with no scrollbar has only part 0).
  */
-GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const GLAY_PaintNode * node, double dpr, int part,
+GLAYPAINT_Result glaypaint__clip_shape(const GLAYPAINT_Painter * painter, const GLAY_PaintNode * node, int part,
     GLAYPAINT_ClipShape * out);
 
-/** @brief The scrollbar gutters of a scroll container's fragment, physical, in CSS px, in the order top, right, bottom, left. */
+/** @brief The scrollbar gutters of a scroll container's fragment, physical, in device px, in the order top, right, bottom, left. */
 void glaypaint__physical_gutters(const GLAY_Fragment * fragment, double out[4]);
 
 /**
  * @brief The border radii of a box whose border box is (x, y, w, h) in device px, with the scaling of CSS Backgrounds 3, 5.5
  *   (the lowering's own reading, shared with the clip shapes).
  */
-GLAYPAINT_Result glaypaint__style_radii(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
+GLAYPAINT_Result glaypaint__style_radii(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double x,
     double y, double w, double h, GSHGEOM_Corner out[4]);
 
 /** The same, and the shape of each corner: `k` (see glaypaint__read_corner_shape) and the corner of the border box it is cut from. */
-GLAYPAINT_Result glaypaint__style_corners(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double dpr, double x,
+GLAYPAINT_Result glaypaint__style_corners(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double x,
     double y, double w, double h, GSHGEOM_Corner out[4], double k[4], double ax[4], double ay[4], bool * shaped);
 
 /** One flat shape of a scrollbar, in device px: a rectangle, or a pill where `radius` is not zero, or a triangle. */
@@ -136,7 +136,7 @@ enum { GLAYPAINT_BAR_FILLS = 8 };
  *   `count` is 0.
  */
 GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_Environment * env,
-    const GMARK_CSS_Computed_Style * style, const GLAY_Fragment * fragment, double dpr, const double pad[4], GLAYPAINT_BarFill out[],
+    const GMARK_CSS_Computed_Style * style, const GLAY_Fragment * fragment, const double pad[4], GLAYPAINT_BarFill out[],
     size_t * count, const char ** refused);
 
 #endif // GHOTI_IO_GLAYPAINT_SCROLL_H

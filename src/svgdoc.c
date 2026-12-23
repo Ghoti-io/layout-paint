@@ -291,8 +291,8 @@ static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, G
     goto done;
   }
   /* The content is painted in device pixels of the page's ratio; the picture vector places is in the element's user units. */
-  if (s->dpr != 1) {
-    if (gshgeom_map_scale(2, 1.0 / s->dpr, 1.0 / s->dpr, 1, &scale) != GSHGEOM_OK) {
+  if (s->ratio != 1) {
+    if (gshgeom_map_scale(2, 1.0 / s->ratio, 1.0 / s->ratio, 1, &scale) != GSHGEOM_OK) {
       r = GLAYPAINT_ERR_INTERNAL;
     }
     else if (gshscene_list_create(NULL, NULL, s->store, &wrap) != GSHSCENE_OK) {
@@ -566,7 +566,7 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, GLAY_Node elemen
 GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element,
     const GLAYPAINT_RoundRect * box, double zoom) {
   const GMARK_Tree_Node * node = node_of(s, element);
-  double unit = s->dpr * zoom;
+  double unit = zoom;
   GVEC_Load_Options load;
   GVEC_Lower_Options lower;
   GVEC_Diagnostics diagnostics;

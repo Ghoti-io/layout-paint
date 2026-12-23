@@ -26,11 +26,11 @@
 #include <ghoti.io/layout-paint/macros.h>
 #include <ghoti.io/markup/css/css_computed.h>
 
-/* What a length of `style` (in CSS px, unscaled) is multiplied by before it is used, and what a used length is divided
-   by where it is answered in the style's px: the effective zoom of the element (CSS Viewport 1); 1 for NULL. The one
-   place in the library that asks for it (tools/check-scale.sh). */
+/* What a length of `style` (in CSS px, unscaled) is multiplied by before it is drawn, in device px: the effective zoom of
+   the element (CSS Viewport 1) times the device pixels in a CSS px; 1 for NULL. A length of a fragment is in device px
+   already (<ghoti.io/layout/unit.h>). The one place in the library that asks for either (tools/check-scale.sh). */
 static inline double glaypaint__used_zoom(const GMARK_CSS_Computed_Style * style) {
-  return gmark_css_computed_effective_zoom(style);
+  return gmark_css_computed_effective_zoom(style) * gmark_css_computed_device_pixel_ratio(style);
 }
 
 #endif /* GHOTI_IO_GLAYPAINT_SRC_SCALE_H */

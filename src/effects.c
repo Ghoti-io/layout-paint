@@ -394,7 +394,7 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GLAYPAINT_
   size_t length = 0;
   const char * hash;
   bool page;
-  double unit = s->dpr * zoom;
+  double unit = zoom;
   memset(out, 0, sizeof *out);
   *local = glaypaint__aff_compose(s->map, glaypaint__aff_compose(glaypaint__aff_translate(box->x, box->y), glaypaint__aff_scale(unit, unit)));
   if (!glaypaint__is_url(v)) {

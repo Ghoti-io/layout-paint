@@ -746,7 +746,7 @@ static bool has_outline_table(const GFNT_Face * face) {
 static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, const TextGlyphs * g, double scale, const GSHSCENE_Glyph * glyphs,
     size_t count, TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextPalette * pal, const GLAYPAINT_TextPaint * paints) {
   const double * tint = t->mask_on || t->shadow_on ? rgba : NULL;
-  double size = g->size * scale * t->h.dpr;
+  double size = g->size * scale;
   for (size_t k = 0; k < count; k++) {
     TAff at = map, shift = {1, 0, 0, 1, glyphs[k].x, glyphs[k].y};
     GSHGEOM_Map gm;
@@ -792,7 +792,6 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
   GSHSCENE_Glyph * out = NULL;
   size_t at = 0;
   TAff chain;
-  double dpr = t->h.dpr;
   TextPalette pal;
   bool has_color = false;
   /* Rq: the quarter turn a sideways run's glyphs are drawn at, about each glyph's origin; its inverse takes page offsets to glyph space. */
@@ -860,11 +859,11 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
       }
       end++;
     }
-    dx0 = (g->glyphs[first].x + g->x) * dpr;
-    dy0 = (g->glyphs[first].y + g->y) * dpr;
+    dx0 = (g->glyphs[first].x + g->x);
+    dy0 = (g->glyphs[first].y + g->y);
     if (g->snap_baseline) {
       /* The run's baseline (its pen's y) to a whole device pixel; the glyphs keep their offsets from it. */
-      double base = (g->glyphs[first].pen_y + g->y) * dpr;
+      double base = (g->glyphs[first].pen_y + g->y);
       /* Under a chain that only moves the text (no turn, scale or flip) the baseline is rounded where it lands on the device,
          as both pinned browsers do (PROBES.md, section 15): a box moved by half a pixel has its text a whole pixel lower. */
       double moved = chain.a == 1 && chain.b == 0 && chain.c == 0 && chain.d == 1 ? chain.f : 0.0;
@@ -877,8 +876,8 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
       if (left_out(g, i)) {
         continue;
       }
-      px = (g->glyphs[i].x + g->x) * dpr - dx0;
-      py = (g->glyphs[i].y + g->y) * dpr - dy0;
+      px = (g->glyphs[i].x + g->x) - dx0;
+      py = (g->glyphs[i].y + g->y) - dy0;
       lx = ia * px + ic * py;
       ly = ib * px + id * py;
       out[n].id = g->glyphs[i].glyph;
@@ -920,7 +919,7 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
       }
     }
     else if (n) {
-      r = emit_run(t, face, g->size * scale * dpr, out, n, m, local, chain, synth, rgba, g, paints);
+      r = emit_run(t, face, g->size * scale, out, n, m, local, chain, synth, rgba, g, paints);
       if (r != GLAYPAINT_OK) {
         mem_free(t, out);
         return r;
@@ -1316,13 +1315,13 @@ static GLAYPAINT_Result shadow_inner(GLAYPAINT_Text * t, const GLAY_PaintItem * 
   ShadowBlur blur;
   GLAYPAINT_Result r;
   /* A rectangle in the run's own space that holds the glyphs, the lines that decorate them and what the shadow reaches from them. */
-  double pad = 2 * g->size * t->h.dpr + sh->blur * 2 + sh->spread + (sh->dx < 0 ? -sh->dx : sh->dx) + (sh->dy < 0 ? -sh->dy : sh->dy);
+  double pad = 2 * g->size + sh->blur * 2 + sh->spread + (sh->dx < 0 ? -sh->dx : sh->dx) + (sh->dy < 0 ? -sh->dy : sh->dy);
   double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
   if (!g->count) {
     return GLAYPAINT_OK;
   }
   for (size_t i = 0; i < g->count; i++) {
-    double x = (g->glyphs[i].x + g->x) * t->h.dpr, y = (g->glyphs[i].y + g->y) * t->h.dpr;
+    double x = (g->glyphs[i].x + g->x), y = (g->glyphs[i].y + g->y);
     x0 = !i || x < x0 ? x : x0;
     y0 = !i || y < y0 ? y : y0;
     x1 = !i || x > x1 ? x : x1;
@@ -1376,7 +1375,7 @@ GLAYPAINT_Result glaypaint__text_shadows(GLAYPAINT_Text * t, const GLAY_PaintIte
   if (t->mask_on || t->measure_on || t->shadow_on) {
     return GLAYPAINT_OK; /* a shadow is not the geometry of the text */
   }
-  if ((r = glaypaint__shadows_read(t->h.painter, t->h.dpr, style, glaypaint__used_zoom(style), true, NULL, t->h.refuse, t->h.user,
+  if ((r = glaypaint__shadows_read(t->h.painter, style, glaypaint__used_zoom(style), true, NULL, t->h.refuse, t->h.user,
            &list, &n)) != GLAYPAINT_OK || !n) {
     return r;
   }

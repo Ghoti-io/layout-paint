@@ -95,7 +95,7 @@ typedef struct GLAYPAINT_RuleSpec {
 typedef struct GLAYPAINT_RuleInput {
   const GLAY_FragmentGaps * gaps;
   GLAYPAINT_RuleSpec spec[2];
-  double zoom, dpr;
+  double zoom;
 } GLAYPAINT_RuleInput;
 
 /** One stretch: from `start` to `end`, in device px along the gap from the border box's start edge, `end` the greater. */

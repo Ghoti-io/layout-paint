@@ -67,7 +67,7 @@ static double dabs(double a) {
 
 typedef struct Env {
   const GLAYPAINT_Painter * painter;
-  double zoom, dpr;
+  double zoom;
   GLAYPAINT_Rect ref;
   const GLAYPAINT_Tok * t;
   size_t n, at;
@@ -107,7 +107,7 @@ static bool read_lp(Env * e, double basis, double * out) {
   if (e->at >= e->n || !e->t[e->at].v || e->t[e->at].comma) {
     return false;
   }
-  if (!glaypaint__read_length(e->t[e->at].v, e->zoom, e->dpr, basis, out)) {
+  if (!glaypaint__read_length(e->t[e->at].v, e->zoom, basis, out)) {
     return false;
   }
   e->at++;
@@ -138,7 +138,7 @@ static bool read_pos(Env * e, double * x, double * y) {
   if (end - at > 4) {
     end = at + 4;
   }
-  if (!glaypaint__read_position(e->t, end, &at, e->zoom, e->dpr, basis, a)) {
+  if (!glaypaint__read_position(e->t, end, &at, e->zoom, basis, a)) {
     return false;
   }
   *x = e->ref.x + a[0].pct * e->ref.w + a[0].len;
@@ -204,11 +204,11 @@ static bool read_radii(Env * e, double w, double h, GSHGEOM_Corner c[4]) {
   expand_four(hv, hn, hx);
   expand_four(vn ? vv : hv, vn ? vn : hn, vx);
   for (int k = 0; k < 4; k++) {
-    if (!glaypaint__read_length(hx[k], e->zoom, e->dpr, w, &px)) {
+    if (!glaypaint__read_length(hx[k], e->zoom, w, &px)) {
       return false;
     }
     c[k].rx = dmax(0, px);
-    if (!glaypaint__read_length(vx[k], e->zoom, e->dpr, h, &px)) {
+    if (!glaypaint__read_length(vx[k], e->zoom, h, &px)) {
       return false;
     }
     c[k].ry = dmax(0, px);
@@ -233,7 +233,7 @@ static GLAYPAINT_Result shape_inset(Env * e, GSHGEOM_Path * path, bool * empty) 
     static const int pick[5][4] = {{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}};
     (void)sv;
     for (int k = 0; k < 4; k++) {
-      if (!glaypaint__read_length(iv[pick[n][k]], e->zoom, e->dpr, (k % 2 == 0) ? h : w, &px)) {
+      if (!glaypaint__read_length(iv[pick[n][k]], e->zoom, (k % 2 == 0) ? h : w, &px)) {
         e->bad = true;
         return GLAYPAINT_OK;
       }
@@ -790,7 +790,7 @@ static GLAYPAINT_Result shape_path(Env * e, GSHGEOM_Path * path, GSHGEOM_Fill_Ru
     e->bad = true;
     return GLAYPAINT_OK;
   }
-  if (!path_data(str->text.data, str->text.length, e->ref.x, e->ref.y, e->zoom * e->dpr, &b)) {
+  if (!path_data(str->text.data, str->text.length, e->ref.x, e->ref.y, e->zoom, &b)) {
     e->bad = true; /* not path data, or no segment: the whole function is invalid (CSS Shapes 1, path()) */
     return GLAYPAINT_OK;
   }
@@ -997,7 +997,7 @@ static GLAYPAINT_Result shape_shape(Env * e, GSHGEOM_Path * path, GSHGEOM_Fill_R
           const double diag = glaypaint__sqrt((e->ref.w * e->ref.w + e->ref.h * e->ref.h) / 2);
           const GMARK_CSS_Value * first = e->at < e->n ? e->t[e->at].v : NULL;
           size_t at = e->at;
-          if (!next_is_lp(e) || !glaypaint__read_length(first, e->zoom, e->dpr, diag, &rx)) {
+          if (!next_is_lp(e) || !glaypaint__read_length(first, e->zoom, diag, &rx)) {
             e->bad = true;
             break;
           }
@@ -1065,7 +1065,7 @@ static GLAYPAINT_Result shape_shape(Env * e, GSHGEOM_Path * path, GSHGEOM_Fill_R
 /* The shape of a value                                                                                               */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-GLAYPAINT_Result glaypaint__basic_shape_path(const GLAYPAINT_Painter * painter, double zoom, double dpr, const GMARK_CSS_Value * fn,
+GLAYPAINT_Result glaypaint__basic_shape_path(const GLAYPAINT_Painter * painter, double zoom, const GMARK_CSS_Value * fn,
     const GLAYPAINT_Rect * ref, GSHGEOM_Path ** out, GSHGEOM_Fill_Rule * rule, bool * valid, bool * empty) {
   Env e;
   GLAYPAINT_Tok * toks = NULL;
@@ -1092,7 +1092,6 @@ GLAYPAINT_Result glaypaint__basic_shape_path(const GLAYPAINT_Painter * painter, 
   memset(&e, 0, sizeof e);
   e.painter = painter;
   e.zoom = zoom;
-  e.dpr = dpr;
   e.ref = *ref;
   e.t = toks;
   e.n = count;
@@ -1283,7 +1282,7 @@ static GLAYPAINT_Result push_legacy(const GLAYPAINT_Surface * s, const GLAYPAINT
         k++;
       }
       else {
-        ok = glaypaint__read_length(toks[i].v, g->zoom, s->dpr, 0, &side[k]);
+        ok = glaypaint__read_length(toks[i].v, g->zoom, 0, &side[k]);
         k++;
       }
     }
@@ -1405,7 +1404,7 @@ GLAYPAINT_Result glaypaint__clip_path_push(const GLAYPAINT_Surface * s, const GL
   }
   {
     GLAYPAINT_Rect ref = edge.r;
-    if ((r = glaypaint__basic_shape_path(s->painter, g->zoom, s->dpr, fn, &ref, &path, &rule, &valid, &empty)) != GLAYPAINT_OK) {
+    if ((r = glaypaint__basic_shape_path(s->painter, g->zoom, fn, &ref, &path, &rule, &valid, &empty)) != GLAYPAINT_OK) {
       return r;
     }
   }

@@ -45,13 +45,13 @@ bool glaypaint__clip_path_active(const GLAYPAINT_Painter * painter, const GMARK_
  * @brief Read a basic shape function (`inset()`, `circle()`, `ellipse()`, `polygon()`, `path()`, `shape()`; `rect()` and `xywh()`
  *   arrive from markup as an `inset()`) into a path.
  *
- * Lengths are in device pixels (`zoom` and `dpr` applied), a percentage is of the reference box `ref` (also in device pixels, in
+ * Lengths are in device pixels (`zoom` applied), a percentage is of the reference box `ref` (also in device pixels, in
  * the space the path is made in), and the path is positioned from the reference box's top left corner.
  *
  * @param out A new path the caller destroys, or NULL when the shape is invalid (`*valid` false: a `path()` string that is not path
  *   data) or has no area, in which case `*empty` is true and nothing is clipped in.
  */
-GLAYPAINT_Result glaypaint__basic_shape_path(const GLAYPAINT_Painter * painter, double zoom, double dpr, const GMARK_CSS_Value * fn,
+GLAYPAINT_Result glaypaint__basic_shape_path(const GLAYPAINT_Painter * painter, double zoom, const GMARK_CSS_Value * fn,
     const GLAYPAINT_Rect * ref, GSHGEOM_Path ** out, GSHGEOM_Fill_Rule * rule, bool * valid, bool * empty);
 
 /** The edges of the reference box `name` (`border-box`, `padding-box`, `content-box`, `margin-box`, `half-border-box`, `fill-box`,

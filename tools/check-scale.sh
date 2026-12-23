@@ -5,7 +5,7 @@
 #
 # Both are questions with one answer each. What a computed length is multiplied by is
 # glaypaint__used_zoom() (src/scale.h), so nothing else calls
-# gmark_css_computed_effective_zoom(). Units per pixel is GLAY_UNIT_PER_PX, reached
+# gmark_css_computed_effective_zoom() or gmark_css_computed_device_pixel_ratio(). Units per pixel is GLAY_UNIT_PER_PX, reached
 # through the functions of <ghoti.io/layout/unit.h>, so nothing multiplies or divides
 # by a 64 it wrote itself, or by the 128 of half a unit. A place that passes either by keeps the old scale when the
 # answer changes, and at a scale of 1 nothing shows it.
@@ -21,13 +21,13 @@
 
 set -u
 
-PATTERNS='gmark_css_computed_effective_zoom[[:space:]]*\(
+PATTERNS='gmark_css_computed_(effective_zoom|device_pixel_ratio)[[:space:]]*\(
 [*/][[:space:]]*(64|128)(\.0*)?[fFlL]?([^0-9.xXA-Za-z_]|$)
 (^|[^0-9.xXA-Za-z_])(64|128)(\.0*)?[fFlL]?[[:space:]]*[*/]'
 
 # file<TAB>text of the line
 ALLOWED='highlight.c	128.0 / 255.0
-highlight.c	64.0 * t->h.dpr
+highlight.c	64.0 * t->h.ratio
 decor.c	(double)upm / 64.0
 bordershape.c	FAR_OFF / 64
 lower.c	k = floor(k * 64 + 0.5) / 64
@@ -118,7 +118,8 @@ ok.c${TAB}n / 64" "$fx/control" > /dev/null; rc=$?
   for plant in 'double f(const S * s) { return gmark_css_computed_effective_zoom(s); }' \
       'double f(GLAY_Unit u) { return glay_unit_to_raw(u) / 64.0; }' 'double f(double p) { return p*64; }' \
       'double f(double p) { return 64 * p; }' 'double f(void) { return 1.0 / 64; }' \
-      'float f(float p) { return p / 64.0f; }' 'double f(double p) { return p + 1.0 / 128; }' '  x = p * 64'; do
+      'float f(float p) { return p / 64.0f; }' 'double f(double p) { return p + 1.0 / 128; }' '  x = p * 64' \
+      'double f(const S * s) { return gmark_css_computed_device_pixel_ratio(s); }'; do
     n=$((n + 1))
     mkdir -p "$fx/p$n"
     printf '%s\n' "$plant" > "$fx/p$n/bad.c"

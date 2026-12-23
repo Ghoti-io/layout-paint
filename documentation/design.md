@@ -38,8 +38,9 @@ shared object to the manifest.
 ## 3. Units, snapping and the coordinate chain
 
 Layout speaks 1/64 px; the scene speaks doubles. A layout length becomes a double exactly (a multiple of 1/64). The list the
-painter writes is in **device pixels**: the painter multiplies layout's CSS px by the environment's device pixel ratio itself,
-because it must round edges to device pixels, so the target's map is the identity and the ratio is applied once, here.
+painter writes is in **device pixels**, as layout's lengths are, and the painter must round edges to whole ones, so the target's map is the
+identity. What a style says is in CSS px, and is multiplied by the element's zoom and the layout's device pixel ratio once, where it is
+read (`glaypaint__used_zoom()`, `src/scale.h`).
 
 What a browser snaps was measured in both pinned browsers (`tools/pixels/PROBES.md`), and the painter follows it, in
 one place: every box edge, border edge and image destination edge is rounded to the nearest device pixel, a half up; the

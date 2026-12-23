@@ -3,6 +3,7 @@
 # case	list	pixels
 alpha-rounding-sweep	f3aad9398590dfc4	f292688c242b1025
 anchor-scroll-shift	aea7133a1e0458f7	89ff233e4aa440a5
+anchor-scroll-shift-dpr2	58a36c811962b4bb	449d4f4c2e1264a5
 anchor-scroll-shift-inline	0442456d5fa46d25	5f574fcdd93533e5
 anchor-scroll-shift-into-view	9388852ff957862e	dc0caaa5ef6840a5
 appearance-none-draws-own	f6f63254064aa113	c90b5135a8a1a6b5
@@ -58,6 +59,7 @@ background-attachment-local-no-room-chromium	a4cd3503e88c78b3	1c6d7a254346c46b
 background-attachment-local-no-room-firefox	50f1b008c46f955d	9c7fe36761d122c5
 background-attachment-local-padding-origin	2beed226cc702aac	43dd50a12ae21827
 background-attachment-local-percent	afab666da663d4ac	cce89bea704410b7
+background-attachment-local-percent-dpr2	17802651930ce3f6	2898d69ffbbdb6ad
 background-attachment-local-radius	6bd75ed242d1fd49	ef0d891435405625
 background-attachment-local-rtl	5d20633f68ee44f6	d6666392233b2585
 background-attachment-local-scrollbar-chromium	b5c29006dbaf9075	f56d87af5f08c754
@@ -589,6 +591,7 @@ float-paint-order	cd94abede4f2d7d4	76cd93603da3ae8d
 font-face-broken-file	887e7b1a21f2cd6c	5b4fdb3c67e6ee55
 font-face-missing-file	887e7b1a21f2cd6c	5b4fdb3c67e6ee55
 font-face-unicode-range	a0eb4a43769b3fc3	c1ed247da833c9e6
+font-optical-sizing-dpr2	dcfe5effa123fbf0	d4595ef5ddee0d02
 font-palette-clip-text	e27ce0633d9f2110	e2eb04828e3da57d
 font-palette-dpr2	8f2e9bccffaf52e1	4b7d3777fd6ed325
 font-palette-inherit	2e1d4cca0a749725	7f1c74bca5b33925
@@ -1128,6 +1131,7 @@ scheme-light-forced-by-element	9d352320598169d6	91f750b8a0e7fda5
 scroll-abspos-contained	03fcdb4c278eb7c6	836212f836b6cdad
 scroll-block	50d7c18f0d9ddec3	3f1502664e8caa05
 scroll-both	a5b01a81478dc316	f2c94431c44ea8d7
+scroll-both-dpr15	fe280bd04eb7d472	f5ce425be368bc55
 scroll-clamped	30fd5002c737c409	c8822e5768ff5d9d
 scroll-fixed-in-scroller	61346455fac26bb2	74fc484276bfb3a5
 scroll-fixed-viewport-and-scroller	31e920c3ea599eea	5ed8095252d5c57d
@@ -1238,6 +1242,7 @@ sticky-contained	996c2d4eb8e28333	71673f04ef54faa5
 sticky-inline	c4c72bb64c4c1038	d6b04bdff23e32a5
 sticky-over-clip	2613dd42b09f3298	9f65630c1f8735df
 sticky-top	88294db11b90380b	8d1f8c53a2a25025
+sticky-top-dpr2	49b7d3de989fa708	71c5fa048b095725
 sticky-viewport	0dde6aded3d74680	57dc5efa64f58c25
 stroke-center	1fb18549cd4fcbce	bd131366473e7255
 stroke-center-ref	4efbec28b4065119	bd131366473e7255
@@ -1361,6 +1366,7 @@ text-decoration-skip-self-ref	b053652662ecd857	f5eccfd57700f785
 text-decoration-skip-spaces	548d24be61aaa58c	486dccfd43f232a5
 text-decoration-skip-spaces-ref	4d6f1ee71b2aadcd	486dccfd43f232a5
 text-decoration-spelling-error	e135f57a72cfc070	eb924c47b5d4071f
+text-decoration-spelling-error-dpr2	7662829c6425066c	dedc43554f848546
 text-decoration-styles	8bb6f833137903ad	f2d7ff09d1643aaa
 text-decoration-thickness	816e70864fd2aea4	3461d810b328ce55
 text-decoration-vertical-dotted	650eda8a59c5e019	da75cb7fc61ab08d
@@ -1463,7 +1469,7 @@ transform-box-reference	cef98e51e777c079	f9ddf413002cfaed
 transform-box-stroke	17ad02c8d110341e	1db997fd7b15d4e0
 transform-box-view	13ce671c4399460f	284c324cb9ed998c
 transform-context-identity	51cf3dee3d8c29f2	464925a1af3d23bd
-transform-dpr-125	532c61de6202cd30	7314b09f58e63b0b
+transform-dpr-125	bacb5dfcbef72b71	832198e862458e95
 transform-dpr2	1553d5039d5fd1a8	dedc405d9ec95d85
 transform-fixed-containing	1b0ddeb51cc55e18	20de85c2e9d2eafb
 transform-gradient	93f607e3273ff9f4	e76ae9a33f3e1844

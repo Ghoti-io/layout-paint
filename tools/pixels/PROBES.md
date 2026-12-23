@@ -899,6 +899,9 @@ The corpus was first recorded in Chromium 156.0.8078.47 and Firefox 158.0.1 and 
   (`bg-clip-border-area`, which both browsers now judge); dots, dashes, styled sides and shaped corners differ as those borders do.
 * **`text-decoration-spelling-error`**: Firefox draws the two error lines wavy where it dotted them. Its headless mode had a look of its
   own that dotted them and gave scrollbars that take space; that is gone, and `PINS` asks for such scrollbars by a preference.
+* **`text-decoration-spelling-error-dpr2`**: the two error lines are of CSS pixels in both browsers, so nothing of them is one device
+  pixel. Chromium's, read at ratios of 1.25, 1.5, 1.75, 2 and 2.5, is one CSS pixel thick at each and swings 1.4 to a side in a wave
+  of 6; at a ratio of 1 the same wave comes out lighter and lower.
 * **One level** in nine `colrv1-*` cases, at most 9 in `colrv1-clip-box` and 21 on 32 pixels of `colrv1-transforms`, and at most 4 in
   `filter-url-transform`: Firefox's rasterizer. Not reduced further.
 * `group-blend-color`, `colrv1-composite-blend` and `transform-3d-text` differ by one level between two hosts with the same browser.

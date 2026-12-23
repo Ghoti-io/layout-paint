@@ -445,7 +445,7 @@ GLAYPAINT_API const GLAYPAINT_Limits * glaypaint_painter_limits(const GLAYPAINT_
  * @param painter The painter.
  * @param context The layout context `result` came from.
  * @param result The layout to paint.
- * @param environment The environment the layout was run with (scroll state and device pixel ratio are read from it).
+ * @param environment The environment the layout was run with (the viewport and scroll state are read from it).
  * @param store The scene store the list's resources are interned in; the caller owns it and the list.
  * @param list Receives the closed list; free it with gshscene_list_destroy().
  * @param report Receives the report, or NULL for none; free it with ::glaypaint_report_destroy. Written on success and

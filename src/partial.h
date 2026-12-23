@@ -55,10 +55,10 @@ typedef struct GLAYPAINT_Partial {
 /**
  * Read `border-limit` and the four `border-*-clip` of `style`, for a border box of `w` by `h` whose corners reach `rx[corner]`
  * along the horizontal sides and `ry[corner]` along the vertical ones (the corner areas), corners in the order of
- * GLAYPAINT_TL.. . Lengths are device pixels at `zoom` and `dpr`. `out` is released by glaypaint__partial_free().
+ * GLAYPAINT_TL.. . Lengths are device pixels at `zoom`. `out` is released by glaypaint__partial_free().
  */
 GLAYPAINT_Result glaypaint__partial_read(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double zoom,
-    double dpr, double w, double h, const double rx[4], const double ry[4], GLAYPAINT_Partial * out);
+    double w, double h, const double rx[4], const double ry[4], GLAYPAINT_Partial * out);
 
 /** Release what glaypaint__partial_read() allocated; safe on a zeroed or already released one. */
 void glaypaint__partial_free(const GLAYPAINT_Painter * painter, GLAYPAINT_Partial * partial);

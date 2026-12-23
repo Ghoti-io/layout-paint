@@ -277,7 +277,7 @@ GLAYPAINT_ColorKind glaypaint__read_color(const GLAYPAINT_Painter * painter, con
   return glaypaint__color_finish(&value, glaypaint__gamut(painter), rgba) ? GLAYPAINT_COLOR_OK : GLAYPAINT_COLOR_UNRESOLVED;
 }
 
-bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double dpr, double basis, double * out) {
+bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double basis, double * out) {
   double px;
   v = single(v);
   if (!v) {
@@ -288,7 +288,7 @@ bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double dpr, 
     return true;
   }
   if (v->kind == GMARK_CSS_VAL_DIMENSION && v->unit == GMARK_CSS_UNIT_PX) {
-    *out = v->number * zoom * dpr;
+    *out = v->number * zoom;
     return true;
   }
   if (v->kind == GMARK_CSS_VAL_PERCENTAGE) {
@@ -303,11 +303,11 @@ bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double dpr, 
     GLAY_Unit b, got;
     GLAY_LengthKind kind;
     bool clamped = false;
-    if (!glay_unit_from_px(basis / dpr, &b, &clamped) ||
+    if (!glay_unit_from_px(basis, &b, &clamped) ||
         glay_length_resolve(v, &b, zoom, &got, &kind, &clamped, NULL) != GLAY_OK || kind != GLAY_LENGTH_RESOLVED) {
       return false;
     }
-    *out = glay_unit_to_px(got) * dpr;
+    *out = glay_unit_to_px(got);
     return true;
   }
 }

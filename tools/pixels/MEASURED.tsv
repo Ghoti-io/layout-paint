@@ -5,6 +5,7 @@
 # case	max	differ	total	textink_mass_permille
 alpha-rounding-sweep	0	0	20000	0
 anchor-scroll-shift	0	0	40000	0
+anchor-scroll-shift-dpr2	0	0	160000	0
 anchor-scroll-shift-inline	0	0	40000	0
 anchor-scroll-shift-into-view	0	0	40000	0
 appearance-none-draws-own-ref	0	0	30000	0
@@ -31,6 +32,7 @@ background-attachment-local-gradient-both	0	0	40000	0
 background-attachment-local-image-repeat	0	0	40000	0
 background-attachment-local-padding-origin	0	0	40000	0
 background-attachment-local-percent	0	0	40000	0
+background-attachment-local-percent-dpr2	0	0	160000	0
 background-attachment-local-radius	41	348	40000	1
 background-attachment-local-rtl	0	0	40000	0
 background-attachment-local-unscrolled	0	0	40000	0
@@ -435,6 +437,7 @@ float-paint-order	0	0	60000	0
 font-face-broken-file	0	0	12000	0
 font-face-missing-file	0	0	12000	0
 font-face-unicode-range	44	369	12000	14
+font-optical-sizing-dpr2	255	158	80000	20
 font-palette-clip-text	1	1869	10800	1
 font-palette-dpr2	0	0	79200	0
 font-palette-inherit	0	0	24000	0
@@ -861,6 +864,7 @@ scheme-light-forced-by-element	0	0	30000	0
 scroll-abspos-contained	0	0	40000	0
 scroll-block	0	0	40000	0
 scroll-both	80	395	40000	3
+scroll-both-dpr15	73	623	90000	1
 scroll-clamped	0	0	40000	0
 scroll-fixed-in-scroller	0	0	40000	0
 scroll-fixed-viewport-and-scroller	0	0	40000	0
@@ -913,6 +917,7 @@ sticky-contained	0	0	40000	0
 sticky-inline	0	0	40000	0
 sticky-over-clip	74	568	40000	2
 sticky-top	0	0	40000	0
+sticky-top-dpr2	0	0	160000	0
 sticky-viewport	0	0	40000	0
 stroke-center-ref	0	0	10000	0
 stroke-clip-text-ref	0	0	10000	0
@@ -1004,6 +1009,7 @@ text-decoration-skip-ink-thick-dpr2	255	20539	384000	-
 text-decoration-skip-self-ref	0	0	33800	0
 text-decoration-skip-spaces-ref	0	0	38400	0
 text-decoration-spelling-error	255	534	20000	-
+text-decoration-spelling-error-dpr2	255	1928	80000	-
 text-decoration-styles	255	5559	96000	-
 text-decoration-thickness	255	720	50000	-
 text-decoration-vertical-dotted	255	1929	44800	-

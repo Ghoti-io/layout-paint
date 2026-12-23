@@ -71,16 +71,16 @@ static bool point(const GMARK_CSS_Flow * flow, GLAY_Unit width, GLAY_Unit height
 }
 
 /** The length of a bar on device pixels: each end at the nearest. */
-static void bar_length(double from, double size, double dpr, double * at, double * length) {
-  *at = glaypaint__snap(from * dpr);
-  *length = glaypaint__snap((from + size) * dpr) - *at;
+static void bar_length(double from, double size, double * at, double * length) {
+  *at = glaypaint__snap(from);
+  *length = glaypaint__snap(from + size) - *at;
 }
 
 /** The thickness of a bar on device pixels, and never less than one of them. No text says how a bar whose edges fall between pixels is
  * drawn and the two browsers differ, so this is as Chromium draws it: as a line. Its middle goes to the nearest edge of a pixel, or to
  * the middle of the pixel after that where the thickness covers an odd number from there, and its two edges each to the nearest. */
-static void bar_thickness(double from, double size, double dpr, double * at, double * length) {
-  const double w = size * dpr, middle = (from + size / 2) * dpr, line = glaypaint__snap(middle);
+static void bar_thickness(double from, double size, double * at, double * length) {
+  const double w = size, middle = (from + size / 2), line = glaypaint__snap(middle);
   const double half = (glaypaint__snap(middle + w) - line) / 2;
   const double p = half != glaypaint__snap(half) ? line + 0.5 : line;
   *at = glaypaint__snap(p - w / 2);
@@ -140,7 +140,7 @@ static bool bar_empty(const Bar * b) {
 /** Where the end of a bar is drawn that is at `end` (raw) along it: with the edge of a bar across it that is there, or at the nearest
  * pixel. `own` is that pixel. */
 static GLAYPAINT_Result bar_end(const GLAY_FragmentMath * math, const Bar * bar, int64_t end, const GMARK_CSS_Flow * flow, GLAY_Unit width,
-    GLAY_Unit height, double origin, double dpr, double * own) {
+    GLAY_Unit height, double origin, double * own) {
   for (size_t i = 0; i < math->count; i++) {
     Bar other;
     GLAY_Unit from, size;
@@ -157,7 +157,7 @@ static GLAYPAINT_Result bar_end(const GLAY_FragmentMath * math, const Bar * bar,
     if (other.upright == bar->upright || bar_empty(&other) || (end != from.raw && end != from.raw + size.raw)) {
       continue;
     }
-    bar_thickness(origin + px(from), px(size), dpr, &edge, &thick);
+    bar_thickness(origin + px(from), px(size), &edge, &thick);
     *own = end == from.raw ? edge : edge + thick;
     return GLAYPAINT_OK;
   }
@@ -165,7 +165,7 @@ static GLAYPAINT_Result bar_end(const GLAY_FragmentMath * math, const Bar * bar,
 }
 
 static GLAYPAINT_Result bar_shape(const GLAY_FragmentMath * math, size_t index, const GMARK_CSS_Flow * flow, GLAY_Unit width, GLAY_Unit height,
-    double x, double y, double dpr, GSHGEOM_Path * path) {
+    double x, double y, GSHGEOM_Path * path) {
   Bar b;
   GLAY_Unit from, size;
   double at_along, length, at_across, thick, end, origin;
@@ -176,18 +176,18 @@ static GLAYPAINT_Result bar_shape(const GLAY_FragmentMath * math, size_t index, 
   origin = b.upright ? y : x;
   from = b.upright ? b.at.y : b.at.x;
   size = b.upright ? b.at.height : b.at.width;
-  bar_length(origin + px(from), px(size), dpr, &at_along, &length);
+  bar_length(origin + px(from), px(size), &at_along, &length);
   end = at_along + length;
-  if ((r = bar_end(math, &b, from.raw, flow, width, height, origin, dpr, &at_along)) != GLAYPAINT_OK ||
-      (r = bar_end(math, &b, from.raw + size.raw, flow, width, height, origin, dpr, &end)) != GLAYPAINT_OK) {
+  if ((r = bar_end(math, &b, from.raw, flow, width, height, origin, &at_along)) != GLAYPAINT_OK ||
+      (r = bar_end(math, &b, from.raw + size.raw, flow, width, height, origin, &end)) != GLAYPAINT_OK) {
     return r;
   }
   length = end - at_along;
   if (b.upright) {
-    bar_thickness(x + px(b.at.x), px(b.at.width), dpr, &at_across, &thick);
+    bar_thickness(x + px(b.at.x), px(b.at.width), &at_across, &thick);
   }
   else {
-    bar_thickness(y + px(b.at.y), px(b.at.height), dpr, &at_across, &thick);
+    bar_thickness(y + px(b.at.y), px(b.at.height), &at_across, &thick);
   }
   if (!(length > 0)) {
     return GLAYPAINT_OK;
@@ -199,10 +199,10 @@ static GLAYPAINT_Result bar_shape(const GLAY_FragmentMath * math, size_t index, 
 /** A round stroke. One with straight sides has each where the bar there would be, so that a box is as sharp as its four sides are; an
  * ellipse has none, and is where it is. */
 static GLAYPAINT_Result round_shape(const GLAY_MathItem * item, const GMARK_CSS_Flow * flow, GLAY_Unit width, GLAY_Unit height, double x,
-    double y, double dpr, GSHGEOM_Path * path) {
+    double y, GSHGEOM_Path * path) {
   const bool along = glay_flow_inline_is_horizontal(flow);
-  const double rx = px(along ? item->radius.inline_size : item->radius.block_size) * dpr;
-  const double ry = px(along ? item->radius.block_size : item->radius.inline_size) * dpr;
+  const double rx = px(along ? item->radius.inline_size : item->radius.block_size);
+  const double ry = px(along ? item->radius.block_size : item->radius.inline_size);
   const double t = px(item->thickness);
   GLAY_PhysicalRect p;
   bool clamped = false;
@@ -211,29 +211,29 @@ static GLAYPAINT_Result round_shape(const GLAY_MathItem * item, const GMARK_CSS_
   if (glay_logical_to_physical(flow, width, height, &item->rect, &p, &clamped) != GLAY_OK) {
     return GLAYPAINT_ERR_INTERNAL;
   }
-  if (rx * 2 < px(p.width) * dpr && ry * 2 < px(p.height) * dpr) {
-    bar_thickness(x + px(p.x), t, dpr, &left, &tl);
-    bar_thickness(y + px(p.y), t, dpr, &top, &tt);
-    bar_thickness(x + px(p.x) + px(p.width) - t, t, dpr, &right, &tr);
-    bar_thickness(y + px(p.y) + px(p.height) - t, t, dpr, &bottom, &tb);
+  if (rx * 2 < px(p.width) && ry * 2 < px(p.height)) {
+    bar_thickness(x + px(p.x), t, &left, &tl);
+    bar_thickness(y + px(p.y), t, &top, &tt);
+    bar_thickness(x + px(p.x) + px(p.width) - t, t, &right, &tr);
+    bar_thickness(y + px(p.y) + px(p.height) - t, t, &bottom, &tb);
     right += tr;
     bottom += tb;
   }
   else {
-    left = (x + px(p.x)) * dpr;
-    top = (y + px(p.y)) * dpr;
-    right = left + px(p.width) * dpr;
-    bottom = top + px(p.height) * dpr;
-    tl = tt = tr = tb = t * dpr;
+    left = (x + px(p.x));
+    top = (y + px(p.y));
+    right = left + px(p.width);
+    bottom = top + px(p.height);
+    tl = tt = tr = tb = t;
   }
   if ((r = round_rect(path, left, top, right - left, bottom - top, rx, ry)) != GLAYPAINT_OK) {
     return r;
   }
-  return round_rect(path, left + tl, top + tt, right - left - tl - tr, bottom - top - tt - tb, rx - t * dpr, ry - t * dpr);
+  return round_rect(path, left + tl, top + tt, right - left - tl - tr, bottom - top - tt - tb, rx - t, ry - t);
 }
 
 GLAYPAINT_Result glaypaint__math_shape(const GLAY_FragmentMath * math, size_t index, const GMARK_CSS_Flow * flow, GLAY_Unit width, GLAY_Unit height,
-    double x, double y, double dpr, GSHGEOM_Path * path) {
+    double x, double y, GSHGEOM_Path * path) {
   const GLAY_MathItem * item = &math->items[index];
   switch (item->kind) {
     case GLAY_MATH_ITEM_LINE: {
@@ -241,12 +241,12 @@ GLAYPAINT_Result glaypaint__math_shape(const GLAY_FragmentMath * math, size_t in
       if (!point(flow, width, height, item->from, &x0, &y0) || !point(flow, width, height, item->to, &x1, &y1)) {
         return GLAYPAINT_ERR_INTERNAL;
       }
-      return line_shape((x + x0) * dpr, (y + y0) * dpr, (x + x1) * dpr, (y + y1) * dpr, px(item->thickness) * dpr, path);
+      return line_shape(x + x0, y + y0, x + x1, y + y1, px(item->thickness), path);
     }
     case GLAY_MATH_ITEM_BAR:
-      return bar_shape(math, index, flow, width, height, x, y, dpr, path);
+      return bar_shape(math, index, flow, width, height, x, y, path);
     case GLAY_MATH_ITEM_ROUND:
-      return round_shape(item, flow, width, height, x, y, dpr, path);
+      return round_shape(item, flow, width, height, x, y, path);
     case GLAY_MATH_ITEM_GLYPHS:
       break;
   }
@@ -350,7 +350,7 @@ GLAYPAINT_Result glaypaint__text_math(GLAYPAINT_Text * t, const GLAY_PaintItem *
     if ((r = glaypaint__text_path_new(t, &path)) != GLAYPAINT_OK) {
       break;
     }
-    r = glaypaint__math_shape(math, i, flow, width, height, x, y, t->h.dpr, path);
+    r = glaypaint__math_shape(math, i, flow, width, height, x, y, path);
     if (r != GLAYPAINT_OK || !gshgeom_path_element_count(path)) {
       gshgeom_path_destroy(path);
       continue;

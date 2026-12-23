@@ -296,19 +296,18 @@ typedef enum Which { W_COVERED, W_UNCOVERED, W_OWNED } Which;
  * (x0, y0, x1, y1): the glyph cells along the line, the item's extent across it (grown by `grow` device pixels each way, for a clip that
  * must not cut a decoration). Returns how many; `rects` holds room for one per glyph.
  */
-static size_t cells(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, const HlPlan * plan,
+static size_t cells(const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g, const HlPlan * plan,
     size_t layer, Which which, bool snap, double grow, double * rects) {
-  const double dpr = t->h.dpr;
   const GLAYINLINE_PlacedGlyph * p = run->run->glyphs;
   const bool vertical = run->vertical || run->quarter_turns;
-  const double ay = (glay_unit_to_px(item->rect.y)) * dpr, ax = (glay_unit_to_px(item->rect.x)) * dpr;
-  const double aw = glay_unit_to_px(item->rect.width) * dpr, ah = glay_unit_to_px(item->rect.height) * dpr;
+  const double ay = glay_unit_to_px(item->rect.y), ax = glay_unit_to_px(item->rect.x);
+  const double aw = glay_unit_to_px(item->rect.width), ah = glay_unit_to_px(item->rect.height);
   double cx0 = ax, cx1 = ax + aw;
   size_t n = 0;
   bool open = false;
   double lo = 0, hi = 0;
   if (vertical && run->run->glyph_count) {
-    glaypaint__column_extent(t, run, g, &cx0, &cx1);
+    glaypaint__column_extent(run, g, &cx0, &cx1);
   }
   for (size_t i = 0; i <= run->run->glyph_count; i++) {
     bool in = false;
@@ -319,8 +318,8 @@ static size_t cells(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_
       in = !hidden && (which == W_COVERED ? cov : which == W_UNCOVERED ? plan->top[i] < 0 : plan->top[i] == (int)layer);
       if (in) {
         const double pen = vertical ? p[i].pen_y + g->y : p[i].pen_x + g->x;
-        a = pen * dpr;
-        z = (pen + (run->quarter_turns == 3 ? -p[i].advance : p[i].advance)) * dpr;
+        a = pen;
+        z = (pen + (run->quarter_turns == 3 ? -p[i].advance : p[i].advance));
         if (z < a) {
           const double s = a;
           a = z;
@@ -484,7 +483,7 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
   GLAYPAINT_Result r = GLAYPAINT_OK;
   double * rects = hcalloc(t, n + 1, 4 * sizeof *rects);
   bool * skip = hcalloc(t, n + 1, sizeof *skip);
-  const double grow = 64.0 * t->h.dpr;
+  const double grow = 64.0 * t->h.ratio;
   TextGlyphs gl = *g;
   size_t count;
   if (!rects || !skip) {
@@ -496,7 +495,7 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
   for (size_t li = 0; li < plan->count && r == GLAYPAINT_OK; li++) {
     const HlLayer * layer = &plan->layers[li];
     if (layer->has_bg) {
-      count = cells(t, item, run, g, plan, li, W_COVERED, true, 0, rects);
+      count = cells(item, run, g, plan, li, W_COVERED, true, 0, rects);
       r = fill_rects(t, g->node, rects, count, layer->bg);
     }
   }
@@ -506,7 +505,7 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
       skip[i] = (g->skip && g->skip[i]) || plan->top[i] >= 0;
     }
     gl.skip = skip;
-    count = cells(t, item, run, g, plan, 0, W_UNCOVERED, false, grow, rects);
+    count = cells(item, run, g, plan, 0, W_UNCOVERED, false, grow, rects);
     r = clipped_decor(t, item, run, g, false, NULL, NULL, rects, count);
     if (r == GLAYPAINT_OK) {
       r = glaypaint__text_draw_glyphs(t, &gl, synth, base);
@@ -527,11 +526,11 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
     if (r != GLAYPAINT_OK) {
       break;
     }
-    count = cells(t, item, run, g, plan, li, W_OWNED, false, grow, rects);
+    count = cells(item, run, g, plan, li, W_OWNED, false, grow, rects);
     r = clipped_decor(t, item, run, g, false, NULL, layer->color_explicit ? layer->color : NULL, rects, count);
     if (r == GLAYPAINT_OK) {
       own_decoration(run, layer->style, &own, &td);
-      count = cells(t, item, run, g, plan, li, W_COVERED, false, grow, rects);
+      count = cells(item, run, g, plan, li, W_COVERED, false, grow, rects);
       r = clipped_decor(t, item, &own, g, false, layer->style, NULL, rects, count);
     }
     /* The glyphs this layer is the top of, by the color they take. */
@@ -575,18 +574,18 @@ GLAYPAINT_Result glaypaint__hl_draw(GLAYPAINT_Text * t, const GLAY_PaintItem * i
     r = glaypaint__marks_emphasis(t, item, run, g);
   }
   if (r == GLAYPAINT_OK) {
-    count = cells(t, item, run, g, plan, 0, W_UNCOVERED, false, grow, rects);
+    count = cells(item, run, g, plan, 0, W_UNCOVERED, false, grow, rects);
     r = clipped_decor(t, item, run, g, true, NULL, NULL, rects, count);
   }
   for (size_t li = 0; li < plan->count && r == GLAYPAINT_OK; li++) {
     const HlLayer * layer = &plan->layers[li];
     GLAY_TextRun own;
     GLAY_TextDecoration td;
-    count = cells(t, item, run, g, plan, li, W_OWNED, false, grow, rects);
+    count = cells(item, run, g, plan, li, W_OWNED, false, grow, rects);
     r = clipped_decor(t, item, run, g, true, NULL, layer->color_explicit ? layer->color : NULL, rects, count);
     if (r == GLAYPAINT_OK) {
       own_decoration(run, layer->style, &own, &td);
-      count = cells(t, item, run, g, plan, li, W_COVERED, false, grow, rects);
+      count = cells(item, run, g, plan, li, W_COVERED, false, grow, rects);
       r = clipped_decor(t, item, &own, g, true, layer->style, NULL, rects, count);
     }
   }
@@ -609,7 +608,6 @@ GLAYPAINT_Result glaypaint__text_backplate(GLAYPAINT_Text * t, const GLAY_PaintI
   GMARK_CSS_Forced_Color plate;
   const GLAYINLINE_LineRun * lr = run->run;
   double rgba[4], raw[4], rect[4];
-  const double dpr = t->h.dpr;
   const GLAYINLINE_PlacedGlyph * p = lr->glyphs;
   double lo = 0, hi = 0;
   if (!t->h.painter->forced_backplate || t->mask_on || !lr->glyph_count || !gmark_css_computed_forced_colors(style)) {
@@ -621,18 +619,18 @@ GLAYPAINT_Result glaypaint__text_backplate(GLAYPAINT_Text * t, const GLAY_PaintI
   }
   for (size_t i = 0; i < lr->glyph_count; i++) {
     const double pen = run->vertical || run->quarter_turns ? p[i].pen_y + g->y : p[i].pen_x + g->x;
-    const double a = pen * dpr, z = (pen + (run->quarter_turns == 3 ? -p[i].advance : p[i].advance)) * dpr;
+    const double a = pen, z = (pen + (run->quarter_turns == 3 ? -p[i].advance : p[i].advance));
     lo = i == 0 || a < lo ? a : lo;
     lo = z < lo ? z : lo;
     hi = i == 0 || z > hi ? z : hi;
     hi = a > hi ? a : hi;
   }
   {
-    const double ay = glay_unit_to_px(item->rect.y) * dpr;
-    const double ah = glay_unit_to_px(item->rect.height) * dpr;
+    const double ay = glay_unit_to_px(item->rect.y);
+    const double ah = glay_unit_to_px(item->rect.height);
     if (run->vertical || run->quarter_turns) {
       double cx0, cx1;
-      glaypaint__column_extent(t, run, g, &cx0, &cx1);
+      glaypaint__column_extent(run, g, &cx0, &cx1);
       rect[0] = glaypaint__snap(cx0);
       rect[2] = glaypaint__snap(cx1);
       rect[1] = glaypaint__snap(lo);

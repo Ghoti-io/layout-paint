@@ -150,7 +150,7 @@ static void arrows(const Bar * b, const double rgba[4], GLAYPAINT_BarFill * out,
 }
 
 GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_Environment * env,
-    const GMARK_CSS_Computed_Style * style, const GLAY_Fragment * fragment, double dpr, const double pad[4], GLAYPAINT_BarFill out[],
+    const GMARK_CSS_Computed_Style * style, const GLAY_Fragment * fragment, const double pad[4], GLAYPAINT_BarFill out[],
     size_t * count, const char ** refused) {
   const GLAY_FragmentScroll * sc = fragment ? glay_fragment_scroll(fragment) : NULL;
   const GMARK_CSS_Flow * flow = fragment ? glay_fragment_flow(fragment) : NULL;
@@ -166,10 +166,10 @@ GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, G
     return GLAYPAINT_OK;
   }
   glaypaint__physical_gutters(fragment, gutter);
-  gx_left = glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * dpr);
-  gx_right = glaypaint__snap(gutter[GMARK_CSS_SIDE_RIGHT] * dpr);
-  gy_top = glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * dpr);
-  gy_bottom = glaypaint__snap(gutter[GMARK_CSS_SIDE_BOTTOM] * dpr);
+  gx_left = glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]);
+  gx_right = glaypaint__snap(gutter[GMARK_CSS_SIDE_RIGHT]);
+  gy_top = glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]);
+  gy_bottom = glaypaint__snap(gutter[GMARK_CSS_SIDE_BOTTOM]);
   horizontal_flow = g.horizontal;
 
   /* The colors: `auto`, or the thumb's and the track's. */
@@ -242,15 +242,15 @@ GLAYPAINT_Result glaypaint__scrollbar_fills(const GLAYPAINT_Painter * painter, G
   }
   /* The scrolling area and the offset along each axis, which logical axis each is. */
   {
-    double iport = g.inline_port * dpr, iarea = g.inline_area * dpr, ioff = g.inline_offset * dpr, imax = g.inline_max * dpr;
-    double bport = g.block_port * dpr, barea = g.block_area * dpr, boff = g.block_offset * dpr, bmax = g.block_max * dpr,
-           bmin = g.block_min * dpr;
+    double iport = g.inline_port, iarea = g.inline_area, ioff = g.inline_offset, imax = g.inline_max;
+    double bport = g.block_port, barea = g.block_area, boff = g.block_offset, bmax = g.block_max,
+           bmin = g.block_min;
     Bar * for_inline = horizontal_flow ? &h : &v, * for_block = horizontal_flow ? &v : &h;
     for_inline->port = iport;
     for_inline->area = iarea;
     for_inline->offset = ioff;
-    for_inline->min = g.inline_min * dpr;
-    for_inline->max = imax + g.inline_min * dpr;
+    for_inline->min = g.inline_min;
+    for_inline->max = imax + g.inline_min;
     for_inline->reversed = g.inline_reversed;
     for_block->port = bport;
     for_block->area = barea;

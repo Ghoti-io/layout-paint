@@ -54,16 +54,8 @@ void glaypaint__matrix_translate(double out[16], double x, double y) {
   out[13] = y;
 }
 
-void glaypaint__matrix_device(double out[16], const double m[16], double dpr, bool flattens) {
+void glaypaint__matrix_device(double out[16], const double m[16], bool flattens) {
   memcpy(out, m, 16 * sizeof *out);
-  /* S = diag(dpr, dpr, dpr, 1): a translation (the last column, above the w) grows by dpr, and the row of w (below the 3 by 3 part)
-     shrinks by it. */
-  out[12] *= dpr;
-  out[13] *= dpr;
-  out[14] *= dpr;
-  out[3] /= dpr;
-  out[7] /= dpr;
-  out[11] /= dpr;
   if (flattens) {
     out[2] = out[6] = out[10] = out[14] = 0;
   }

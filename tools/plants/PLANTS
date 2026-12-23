@@ -13,8 +13,10 @@ radius-clip-on-border-edge	clip-overflow-hidden-radius	src/clip.c	      out->c[k
 background-clip-ignored	bg-clip-padding-box	src/lower.c	            ins[k] = bw[k];	            ins[k] = 0;
 outline-in-borders-phase	outline-over-later-sibling	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);\n        break;	        r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);\n        if (r == GLAYPAINT_OK && c->outline_count > 0) {\n          r = draw_outline(c, &c->outlines[--c->outline_count]);\n        }\n        break;
 visibility-hides-descendants	visibility-hidden-child-visible	src/lower.c	  if (!is_visible(c, style)) {\n    return GLAYPAINT_OK;\n  }\n  const GLAY_FragmentTable * table	  {\n    static int hidden_seen;\n    if (!is_visible(c, style)) {\n      hidden_seen = 1;\n    }\n    if (hidden_seen) {\n      return GLAYPAINT_OK;\n    }\n  }\n  const GLAY_FragmentTable * table
-snapping-skipped	box-offset-half	src/lower.c	  x0 = glaypaint__snap(unit_px(it->rect.x) * c->dpr);\n  y0 = glaypaint__snap(unit_px(it->rect.y) * c->dpr);\n  x1 = glaypaint__snap((unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr);\n  y1 = glaypaint__snap((unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr);\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend	  x0 = unit_px(it->rect.x) * c->dpr;\n  y0 = unit_px(it->rect.y) * c->dpr;\n  x1 = (unit_px(it->rect.x) + unit_px(it->rect.width)) * c->dpr;\n  y1 = (unit_px(it->rect.y) + unit_px(it->rect.height)) * c->dpr;\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend
-dpr-applied-twice	box-dpr-2	src/lower.c	? environment->device_pixel_ratio : 1.0;	? environment->device_pixel_ratio * environment->device_pixel_ratio : 1.0;
+snapping-skipped	box-offset-half	src/lower.c	  x0 = glaypaint__snap(unit_px(it->rect.x));\n  y0 = glaypaint__snap(unit_px(it->rect.y));\n  x1 = glaypaint__snap(unit_px(it->rect.x) + unit_px(it->rect.width));\n  y1 = glaypaint__snap(unit_px(it->rect.y) + unit_px(it->rect.height));\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend	  x0 = unit_px(it->rect.x);\n  y0 = unit_px(it->rect.y);\n  x1 = (unit_px(it->rect.x) + unit_px(it->rect.width));\n  y1 = (unit_px(it->rect.y) + unit_px(it->rect.height));\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend
+dpr-applied-twice	box-dpr-2	src/lower.c	  x0 = glaypaint__snap(unit_px(it->rect.x));\n  y0 = glaypaint__snap(unit_px(it->rect.y));\n  x1 = glaypaint__snap(unit_px(it->rect.x) + unit_px(it->rect.width));\n  y1 = glaypaint__snap(unit_px(it->rect.y) + unit_px(it->rect.height));\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend	  x0 = glaypaint__snap(unit_px(it->rect.x));\n  y0 = glaypaint__snap(unit_px(it->rect.y));\n  x1 = glaypaint__snap(c->ratio * (unit_px(it->rect.x) + unit_px(it->rect.width)));\n  y1 = glaypaint__snap(unit_px(it->rect.y) + unit_px(it->rect.height));\n  border.x = x0;\n  border.y = y0;\n  border.w = dmax(0, x1 - x0);\n  border.h = dmax(0, y1 - y0);\n  /* A fieldset with a rendered legend
+style-length-in-css-pixels	box-shadow-dpr2	src/scale.h	return gmark_css_computed_effective_zoom(style) * gmark_css_computed_device_pixel_ratio(style);	return gmark_css_computed_effective_zoom(style);
+spelling-wave-in-device-pixels	text-decoration-spelling-error-dpr2	src/decor.c	d.thick_length = t->h.ratio;	d.thick_length = 1.0;
 alpha-not-quantized	bg-color-alpha	src/style.c	double a8 = gmath_trunc(raw[3] * 255.0 + 0.5);	double a8 = raw[3] * 255.0;
 canvas-not-painted	canvas-root-color	src/lower.c	  return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under */	  gshgeom_path_destroy(path);\n  return GLAYPAINT_OK;
 underline-without-gap	text-decoration-thickness	src/decor.c	      top_f = baseline + (d->offset_auto ? gap : offset);	      top_f = baseline + (d->offset_auto ? 0.0 : offset);
@@ -32,7 +34,7 @@ thin-dots-round	border-dotted-thin	src/dash.c	return dotted && width <= 3;	retur
 radius-border-not-one-line	border-dashed-radius	src/lower.c	  if (outer->shaped ? rrect_is_round(outer) : line_curved(sides, outer, first)) {	  if (0) {
 clip-from-previous-node	clip-sibling-containers	src/lower.c	    c->clip_parent[i] = c->is_clip[p] ? p : c->clip_parent[p];\n    c->clip_depth[i] = c->clip_depth[p];	    c->clip_parent[i] = c->is_clip[i - 1] ? i - 1 : c->clip_parent[i - 1];\n    c->clip_depth[i] = c->clip_depth[i - 1];
 sticky-at-the-start	sticky-top	src/scroll.c	if (glay_fragment_sticky_shifts(container, have ? &state : NULL, buf, count, &count, NULL) != GLAY_OK) {	if (glay_fragment_sticky_shifts(container, NULL, buf, count, &count, NULL) != GLAY_OK) {
-root-chain-moved-by-the-viewport-scroll	scroll-viewport	src/lower.c	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));\n      }	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr) - 70 * c->dpr);\n      }
+root-chain-moved-by-the-viewport-scroll	scroll-viewport	src/lower.c	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]));\n      }	        c->map[0] = aff_translate(glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]) - 70);\n      }
 scroll-offset-unclamped	scroll-clamped	src/scroll.c	  inline_offset = hold(unit_px(state.inline_offset), -inline_reach, inline_max - inline_reach);\n  block_offset = hold(unit_px(state.block_offset), -reach, block_max - reach);	  inline_offset = unit_px(state.inline_offset);\n  block_offset = unit_px(state.block_offset);\n  (void)hold;
 anchor-shift-dropped	anchor-scroll-shift	src/scroll.c	          dy[i] = k->clip_y ? ay : 0;	          dy[i] = 0; (void)ay;
 thumb-length-of-the-track	scrollbar-thumb-long	src/scrollbar.c	avail * b->port / b->area	avail * b->port / b->port
@@ -44,7 +46,7 @@ border-area-solid-whatever-the-style	bg-clip-border-area-styles	src/lower.c	    
 translucent-border-painted-per-side	bg-clip-border-area-dotted	src/lower.c	bool once = c->border_once || sides[first].rgba[3] < 1;	bool once = 0;
 round-and-space-swapped	background-repeat-round-both	src/layer.c	  if (rep_x == REPEAT_ROUND && tw > 0) {	  if (rep_x == REPEAT_SPACE && tw > 0) {
 cover-and-contain-swapped	background-size-cover	src/layer.c	bool fit_height = (aw > ah * pic->ratio) == contain;	bool fit_height = (aw > ah * pic->ratio) != contain;
-fixed-attachment-relative-to-the-box	background-attachment-fixed	src/layer.c	  if (attach == ATTACH_FIXED) {\n    fill_map = s->root_map;	  if (attach == ATTACH_FIXED && s->dpr < 0) {\n    fill_map = s->root_map;
+fixed-attachment-relative-to-the-box	background-attachment-fixed	src/layer.c	  if (attach == ATTACH_FIXED) {\n    fill_map = s->root_map;	  if (attach == ATTACH_FIXED && !s) {\n    fill_map = s->root_map;
 repeat-origin-half-a-tile-off	background-repeat-offset-position	src/layer.c	      out[n].a = glaypaint__snap(p + k * t);\n      out[n].b = glaypaint__snap(p + (k + 1.0) * t);	      out[n].a = glaypaint__snap(p + k * t + t / 2);\n      out[n].b = glaypaint__snap(p + (k + 1.0) * t + t / 2);
 image-orientation-applied-twice	background-image-turned	src/image.c	glaypaint__aff_scale(size_w / dw, size_h / dh), orient(pic->orientation, w, h)));	glaypaint__aff_scale(size_w / dw, size_h / dh), glaypaint__aff_compose(orient(pic->orientation, w, h), orient(pic->orientation, w, h))));
 gradient-straight-not-premultiplied	gradient-smooth-linear-alpha	src/gradient.c	  sg.premultiplied = 1;	  sg.premultiplied = 0;
@@ -59,7 +61,7 @@ corner-opposite-scale-dropped	corner-shape-opposite	src/contour.c	return a < b ?
 corner-clip-edge-ignores-the-shape	corner-shape-overflow-bevel	src/clip.c	      memcpy(out->c, base, sizeof out->c);	memset(out->c, 0, sizeof out->c);
 corner-notch-and-square-swapped	corner-shape-notch	src/style.c	return a->text.data[0] == '-' ? -1e308 : 1e308;	return a->text.data[0] == '-' ? 1e308 : -1e308;
 corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[0] = sN[0] * wx;      adjS[1] = er + sN[1] * wx;	adjS[0] = wx;              adjS[1] = er;
-padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	    exact[k] = unit_px(used[k]) * c->dpr;	    exact[k] = 0 * unit_px(used[k]) * c->dpr;
+padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	    exact[k] = unit_px(used[k]);	    exact[k] = 0 * unit_px(used[k]);
 slice-positioned-in-the-piece	bdb-slice-image	src/lower.c	whole->x = forward ? piece->x - offset	whole->x = forward ? piece->x - 0 * offset
 padding-percent-ignored-by-the-layers	background-origin-content-percent	src/layer.c	? g->pad[k] : 0);	? 0 * g->pad[k] : 0);
 local-layer-not-moved-by-the-offset	background-attachment-local-gradient-block	src/layer.c	glaypaint__aff_translate(g->scroll_dx, g->scroll_dy));	glaypaint__aff_translate(0 * g->scroll_dx, 0 * g->scroll_dy));
@@ -73,12 +75,12 @@ marks-on-whole-pixels	golden:marks-fraction	src/marks.c	g.x = x;	g.x = glaypaint
 hyphen-not-drawn	text-hyphen-marks	src/marks.c	    if (run.kind != GLAY_TEXT_RUN_HYPHEN && run.kind != GLAY_TEXT_RUN_TRUNCATION	    if (run.kind != GLAY_TEXT_RUN_TRUNCATION
 block-ellipsis-not-drawn	block-ellipsis-line-clamp	src/marks.c	 && run.kind != GLAY_TEXT_RUN_BLOCK_ELLIPSIS) {	 ) {
 inset-end-not-trimmed	text-decoration-inset	src/decor.c	    k1 = rtl ? hi - trim_s : hi - trim_e;	    k1 = hi;
-inset-percent-of-the-fragment	text-decoration-inset-forms	src/decor.c	  base = (d->clone ? ext : f.total * dpr);	  base = ext * 0.5;
+inset-percent-of-the-fragment	text-decoration-inset-forms	src/decor.c	  base = (d->clone ? ext : f.total);	  base = ext * 0.5;
 spacers-not-skipped	text-decoration-skip-spaces	src/decor.c	    if (r == GLAYPAINT_OK && span_count && spaces) {	    if (r == GLAYPAINT_OK && span_count && spaces && 0) {
 skip-self-ignored	text-decoration-skip-self	src/decor.c	    skipped = skipped_kinds(t, run, td);	    skipped = 0;
-spelling-wave-too-thin	text-decoration-spelling-error	src/decor.c	d->spelling || d->grammar ? 0.73 * t_f :	d->spelling || d->grammar ? 0.50 * t_f :
+spelling-wave-too-thin	text-decoration-spelling-error	src/decor.c	(px > 1 ? px : 0.73)	(px > 1 ? px : 0.50)
 viewport-scrollbars-not-drawn	scrollbar-root-both-track	src/lower.c	return c->painter->element ? GLAYPAINT_OK : draw_viewport_scrollbars(c);	  return GLAYPAINT_OK;
-viewport-start-gutter-ignored	scrollbar-root-gutter-both-edges	src/lower.c	glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT] * c->dpr), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP] * c->dpr));	0, 0);
+viewport-start-gutter-ignored	scrollbar-root-gutter-both-edges	src/lower.c	glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]));	0, 0);
 scrollbar-button-inside-the-track	scrollbar-buttons-both	src/scrollbar.c	avail = (b->hi - b->lo) - 2 * b->button - 2 * inset	avail = (b->hi - b->lo) - 2 * inset
 scrollbar-button-arrow-missing	scrollbar-buttons-block	src/scrollbar.c	    triangle(out, count, x, y, rgba);	    if (end == 0) triangle(out, count, x, y, rgba);
 group-blend-against-the-page	group-isolation-z-index	src/group.c	bool group = (flags[i] & F_OWN) || (!root && (flags[i] & F_CHILD));	bool group = (flags[i] & F_OWN) || ((!root && (flags[i] & F_CHILD)) && 0);
@@ -132,13 +134,13 @@ invert-table-swapped	filter-invert	src/filter.c	w[0] = a;\n      w[1] = 1.0 - a;
 backdrop-filter-on-own-picture	backdrop-filter-invert	src/shadow.c	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_BACKDROP : GSHSCENE_FILTER_MODE_OWN;	g.filter_mode = backdrop ? GSHSCENE_FILTER_MODE_OWN : GSHSCENE_FILTER_MODE_OWN;
 backdrop-opacity-dropped	backdrop-filter-opacity	src/lower.c	(c->list, res, mask, true, opacity, (unsigned)	(c->list, res, mask, true, opacity * 0 + 1.0, (unsigned)
 transform-composed-inside-out	transform-nested-scale	src/lower.c	    c->map[i] = aff_compose(c->map[p], t);	    c->map[i] = aff_compose(t, c->map[p]);
-transform-translation-in-css-pixels	transform-dpr2	src/transform.c	  out[12] *= dpr;\n  out[13] *= dpr;	  out[12] *= 1;\n  out[13] *= 1;
+transform-translation-scaled-twice	transform-dpr2	src/transform.c	  memcpy(out, m, 16 * sizeof *out);\n  if (flattens) {	  memcpy(out, m, 16 * sizeof *out);\n  out[12] *= 2;\n  out[13] *= 2;\n  if (flattens) {
 backface-read-from-the-front	backface-hidden-rotatey	src/lower.c	return glaypaint__matrix_back_faces(n->matrix.m);	return !glaypaint__matrix_back_faces(n->matrix.m);
 backface-subtree-drawn	backface-hidden-subtree	src/lower.c	it->kind == GLAY_PAINT_CONTAINER_BEGIN) && (back_hidden(c, it) || singular_transform(c, it))) {	it->kind == GLAY_PAINT_CONTAINER_BEGIN) && 0 && back_hidden(c, it)) {
 backface-mirror-is-a-back	backface-hidden-2d	src/transform.c	return cofactor * det < 0;	return cofactor * det < 0 || det < 0;
 canvas-turned-with-the-root	transform-root-canvas-image	src/lower.c	surface_make(c, canvas ? cmap : map, &surface);	surface_make(c, map, &surface);
 text-baseline-snapped-before-the-move	transform-text-fraction	src/text.c	chain.d == 1 ? chain.f : 0.0;	chain.d == 1 ? 0.0 : 0.0;
-flat-parent-keeps-its-depth	golden:transform-3d-flat-chain-places-context	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && dpr < 0) {\n    out[2]
+flat-parent-keeps-its-depth	golden:transform-3d-flat-chain-places-context	src/transform.c	  if (flattens) {\n    out[2]	  if (flattens && !m) {\n    out[2]
 fixed-background-kept-under-a-transform	transform-background-fixed	src/layer.c	if (attach == ATTACH_FIXED && g->transformed && !g->canvas) {	if (attach == ATTACH_FIXED && !g->transformed && !g->canvas) {
 marker-not-drawn	list-marker-types	src/text.c	  if (run->kind != GLAY_TEXT_RUN_TEXT && run->kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(	  if (run->kind == GLAY_TEXT_RUN_MARKER) {\n    return GLAYPAINT_OK;\n  }\n  if (run->kind != GLAY_TEXT_RUN_TEXT && run->kind != GLAY_TEXT_RUN_MARKER) {\n    return t->h.refuse(t->h.user, "text", "5.3.1");\n  }\n  if ((r = glaypaint__text_fill(
 clip-text-mask-skipped	background-clip-text	src/layer.c	      r = mask(s->ctx);\n	      r = GLAYPAINT_OK;\n
@@ -164,7 +166,7 @@ paint-cycle-draws-the-outline	colrv1-colrglyph	src/colorglyph.c	    *drawn = low
 color-glyph-uses-the-first-palette	font-palette-values-base	src/colorglyph.c	  chosen = palette_index(f->face, f->palettes, base, base_index);	  chosen = palette_index(f->face, f->palettes, base, base_index) * 0;
 column-underline-on-the-over-side	text-decoration-vertical-lines	src/decor.c	      top_f = d->side_right ? baseline - (floor(edge + 1.0) + off) - rows : baseline + floor(edge + 1.0) + off;	      top_f = baseline - (floor(edge + 1.0) + off) - rows;
 sideways-under-keeps-the-row-gap	text-decoration-vertical-lato	src/decor.c	      top_f = baseline + floor(f->typo_desc + 1.0) + offset;	      top_f = baseline + f->desc + gap + offset;
-upright-column-baseline-at-the-axis	text-decoration-vertical-lines	src/decor.c	    raw = (where->x + p->pen_x) * dpr - (double)fr->s * (own.asc - own.desc) / 2.0;	    raw = (where->x + p->pen_x) * dpr + 0.0 * ((double)fr->s * (own.asc - own.desc));
+upright-column-baseline-at-the-axis	text-decoration-vertical-lines	src/decor.c	    raw = (where->x + p->pen_x) - (double)fr->s * (own.asc - own.desc) / 2.0;	    raw = (where->x + p->pen_x) + 0.0 * ((double)fr->s * (own.asc - own.desc));
 sideways-orientation-takes-the-typographic-edge	text-decoration-vertical-lines	src/decor.c	      fr.typographic = !(ov && (glaypaint__is_keyword(ov, "sideways") || glaypaint__is_keyword(ov, "sideways-right")));	      fr.typographic = !(ov && 0);
 dash-stroke-about-a-fraction	text-decoration-vertical-dotted	src/decor.c	dashes_top = floor(kind == K_THROUGH ? baseline - f->text_asc / 3.0 : top_f + t_f / 2.0)	dashes_top = floor(0.5 + (kind == K_THROUGH ? baseline - f->text_asc / 3.0 : top_f + t_f / 2.0))
 column-ink-gaps-left-fractional	text-decoration-vertical-skip-ink	src/decor.c	gaps.a[k] = fr->vertical && fr->s > 0 ? floor(gaps.a[k] + 0.5) : ceil(gaps.a[k] - 0.5);	gaps.a[k] = gaps.a[k];
@@ -196,7 +198,7 @@ thickness-of-the-font-rounded	text-decoration-fractions-dashed-dpr2	src/decor.c	
 double-line-by-whole-rows	text-decoration-fractions	src/decor.c	floor(t_f + 1.0) : t_f + 1.0;	rows + 1.0 : rows + 1.0;
 wave-of-a-row-where-an-underline-is	text-decoration-wavy-lines	src/decor.c	      if (kind != K_UNDER) {	      if (kind != K_UNDER && fr->vertical) {
 bevel-drawn-as-miter	stroke-linejoin-bevel	src/fillstroke.c	round ? GSHSCENE_STROKE_JOIN_ROUND : GSHSCENE_STROKE_JOIN_BEVEL;	round ? GSHSCENE_STROKE_JOIN_ROUND : GSHSCENE_STROKE_JOIN_MITER;
-stroke-percent-of-the-width	stroke-percent	src/fillstroke.c	*out = v->number / 100.0 * viewport_basis(t) * t->h.dpr;	*out = v->number / 100.0 * t->h.viewport_w * 2 * t->h.dpr;
+stroke-percent-of-the-width	stroke-percent	src/fillstroke.c	*out = v->number / 100.0 * viewport_basis(t);	*out = v->number / 100.0 * t->h.viewport_w * 2;
 stroke-layers-reversed	stroke-layers	src/fillstroke.c	  for (size_t i = p->layers; i-- > 0 && r == GLAYPAINT_OK;) {\n    const double width	  for (size_t i = 0; i < p->layers && r == GLAYPAINT_OK; i++) {\n    const double width
 color-drawn-under-a-valid-image	fill-image-positioned	src/fillstroke.c	    color = !color;	    color = true;
 match-parent-takes-its-own-box	fill-image-match-parent	src/fillstroke.c	    if (!glaypaint__is_keyword(v, "match-parent")) {	    if (1) {
@@ -218,7 +220,7 @@ text-shadow-spread-ignored	text-shadow-spread	src/text.c	t->shadow_spread = sh->
 text-shadow-spread-alpha-twice	text-shadow-spread	src/text.c	const bool alpha = sh->spread > 0 && sh->rgba[3] < 1.0;	const bool alpha = false;
 inner-text-shadow-not-shrunk	text-shadow-inset	src/text.c	t->shadow_erode = sh->spread;	t->shadow_erode = 0;
 emphasis-marks-cast-nothing	text-shadow-emphasis	src/text.c	  if (r == GLAYPAINT_OK && decorations) {\n    r = glaypaint__marks_emphasis(	  if (r == GLAYPAINT_OK && !decorations) {\n    r = glaypaint__marks_emphasis(
-margin-box-without-used-margins	clip-path-margin-box-used	src/lower.c	geometry->margin[k] = unit_px(it->margin[k]) * c->dpr;	geometry->margin[k] = 0 * unit_px(it->margin[k]) * c->dpr;
+margin-box-without-used-margins	clip-path-margin-box-used	src/lower.c	geometry->margin[k] = unit_px(it->margin[k]);	geometry->margin[k] = 0 * unit_px(it->margin[k]);
 border-shape-shadow-from-the-center-line	border-shape-box-shadow	src/bordershape.c	return region(s, moved, path, rule, half + sh->spread, solid);	return region(s, moved, path, rule, sh->spread, solid);
 border-shape-overflow-to-the-center-line	border-shape-overflow-rect	src/bordershape.c	rules[0], -width / 2, white)	rules[0], 0 * width, white)
 shadow-offset-in-the-page-axes	box-shadow-rotated-parent	src/shadow.c	GLAYPAINT_RoundRect shape = outer_shape(&g->border, sh);	GLAYPAINT_Shadow turned = *sh;\n  turned.dx = s->map.a * sh->dx + s->map.b * sh->dy;\n  turned.dy = s->map.c * sh->dx + s->map.d * sh->dy;\n  GLAYPAINT_RoundRect shape = outer_shape(&g->border, &turned);
@@ -240,7 +242,7 @@ content-second-image-drawn-as-the-first	content-image-list	src/image.c	count == 
 composition-not-squeezed	text-combine-squeezed	src/text.c	cs = g->combine_scale > 0 ? g->combine_scale : 1.0;	cs = 1.0;
 column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c	center -= kind == K_OVER ? shift : shift / 2.0;	(void)shift;
 166-column-highlight-takes-the-runs-rectangle	highlight-vertical-rl	src/highlight.c	        r[0] = (snap ? glaypaint__snap(cx0) : cx0) - grow;	        r[0] = (snap ? glaypaint__snap(ax) : ax) - grow;
-167-upward-highlight-advances-downward	highlight-sideways-lr	src/highlight.c	run->quarter_turns == 3 ? -p[i].advance : p[i].advance)) * dpr;\n        if	p[i].advance)) * dpr;\n        if
+167-upward-highlight-advances-downward	highlight-sideways-lr	src/highlight.c	run->quarter_turns == 3 ? -p[i].advance : p[i].advance));\n        if	p[i].advance));\n        if
 168-svg-image-fragment-dropped	svg-image-fragment-view	src/svgdoc.c	  load.fragment = fragment;	  load.fragment = 0 ? fragment : NULL;
 169-highlight-own-paints-ignored	highlight-own-stroke	src/highlight.c	            layer->paints_own = true;	            layer->paints_own = false;
 170-replaced-wash-dropped	highlight-replaced-selection	src/highlight.c	      (*count)++;	      (void)0;
@@ -349,7 +351,7 @@ layer-of-an-area-with-no-height-dropped	background-size-no-area	src/layer.c	  if
 gama-of-srgb-converted	image-gama-srgb	src/image.c	info->gamma_value > 2.2 * 0.95 &&	info->gamma_value > 2.2 * 1.04 &&
 filter-region-of-the-first-piece	filter-url-broken-inline	src/lower.c	    Rect border = device_bounding_box(c, it);	    Rect border = device_bounding_box(c, it);\n    border = device_border_box(c, it);
 frameset-css-border-drawn	frameset-decorations	src/lower.c	sides[k].style = BS_NONE; /* a frameset has no border of CSS, as in both pinned browsers */	sides[k].style = sides[k].style;
-math-bar-as-a-box	math-fraction-bars	src/math.c	  *at = glaypaint__snap(p - w / 2);	  *at = glaypaint__snap(from * dpr);
+math-bar-as-a-box	math-fraction-bars	src/math.c	  *at = glaypaint__snap(p - w / 2);	  *at = glaypaint__snap(from);
 math-bar-may-vanish	math-fraction-bars	src/math.c	  *length = most(glaypaint__snap(p + w / 2) - *at, 1);	  *length = glaypaint__snap(p + w / 2) - *at;
 math-visibility-ignored	math-radical	src/math.c	if (item->index || !glaypaint__text_visible(t, style)) {	if (item->index) {
 math-clips-a-background	math-fraction-clip-text	src/lower.c	    if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_ANNOTATION &&	    if (it->kind == GLAY_PAINT_MODE && it->box && glaypaint__text_in_mask(c->text, it->box) && glaypaint__text_math(c->text, it) == GLAYPAINT_OK) {\n      continue;\n    }\n    if ((it->kind != GLAY_PAINT_TEXT && it->kind != GLAY_PAINT_ANNOTATION &&
@@ -358,11 +360,11 @@ math-sign-from-the-top	golden:math-radical	src/math.c	    p->y = p->pen_y = at.y
 math-sign-not-turned	math-radical-turned	src/math.c	  g.quarter_turns = walk.quarter_turns;	  g.quarter_turns = 0;
 menclose-upright-bar-lies	menclose-sides-thin	src/math.c	glay_flow_inline_is_horizontal(flow) == item->upright;	false && item->upright;
 menclose-sides-miss	menclose-sides-thin	src/math.c	(end != from.raw && end != from.raw + size.raw)	true
-menclose-box-between-pixels	menclose-sides-dpr	src/math.c	if (rx * 2 < px(p.width) * dpr && ry * 2 < px(p.height) * dpr) {	if (rx > 0 && rx * 2 < px(p.width) * dpr) {
+menclose-box-between-pixels	menclose-sides-dpr	src/math.c	if (rx * 2 < px(p.width) && ry * 2 < px(p.height)) {	if (rx > 0 && rx * 2 < px(p.width)) {
 menclose-circle-filled	menclose-round	src/math.c	r = glaypaint__text_fill_path(t, item->node, path, GSHGEOM_FILL_EVEN_ODD, rgba, 0, 0);	r = glaypaint__text_fill_path(t, item->node, path, GSHGEOM_FILL_NONZERO, rgba, 0, 0);
-menclose-inner-radius-is-outer	golden:menclose-round	src/math.c	rx - t * dpr, ry - t * dpr);	rx, ry);
+menclose-inner-radius-is-outer	golden:menclose-round	src/math.c	rx - t, ry - t);	rx, ry);
 menclose-line-half-as-thick	menclose-arrows	src/math.c	nx = -dy / length * (thickness / 2);\n  ny = dx / length * (thickness / 2);	nx = -dy / length * (thickness / 4);\n  ny = dx / length * (thickness / 4);
-menclose-line-ends-swapped	menclose-arrows	src/math.c	(x + x0) * dpr, (y + y0) * dpr, (x + x1) * dpr	(x + x1) * dpr, (y + y0) * dpr, (x + x0) * dpr
+menclose-line-ends-swapped	menclose-arrows	src/math.c	x + x0, y + y0, x + x1	x + x1, y + y0, x + x0
 menclose-sign-missing	menclose-longdiv	src/math.c	      r = draw_sign(t, item, i, style, x, y, rgba);\n	      r = i ? draw_sign(t, item, i, style, x, y, rgba) : GLAYPAINT_OK;\n
 menclose-crossing-darker	golden:menclose-alpha	src/math.c	group = math->count > 1 && rgba[3] < 1;	group = false;
 mstack-bars-from-the-left	mstack-bars	src/math.c	  return glay_logical_to_physical(flow, width, height, &item->rect, &out->at, &clamped)	  GMARK_CSS_Flow ltr = *flow;\n  ltr.direction = GMARK_CSS_DIRECTION_LTR;\n  return glay_logical_to_physical(&ltr, width, height, &item->rect, &out->at, &clamped)
@@ -384,7 +386,7 @@ collapsed-halves-not-taken	table-collapsed-layers	src/lower.c	  if (collapsed &&
 background-over-the-borders	table-collapsed-units	src/lower.c	  const bool over = collapsed && !table->collapsed && over_borders(c, box);	  const bool over = false;
 row-over-the-borders	table-collapsed-units	src/lower.c	  const bool over = over_borders(c, it->box);	  const bool over = false;
 shadow-over-the-borders	table-collapsed-over	src/lower.c	  if (!over && (r = draw_box_shadows(	  if ((r = draw_box_shadows(
-collapsed-width-rounded-alone	table-collapsed-dpr-1-5	src/lower.c	  r.w = dmax(0, glaypaint__snap((x + w) * c->dpr) - r.x);	  r.w = dmax(0, glaypaint__snap(w * c->dpr));
+collapsed-width-rounded-alone	table-collapsed-dpr-1-5	src/lower.c	  r.w = dmax(0, glaypaint__snap(x + w) - r.x);	  r.w = dmax(0, glaypaint__snap(w));
 frame-border-lines-at-two-pixels	frameset-borders-dpr-2	src/lower.c	(horizontal ? r.h : r.w) < 3) {	(horizontal ? r.h : r.w) < 2) {
 frame-border-where-no-frame-has-one	frameset-borders-none	src/lower.c	    if (shown[i]) {	    if (true) {
 dark-color-not-lightened	border-shaded-dark	src/lower.c	  if (glaypaint__luminance(in) <= 0.01444385) {	  if (false) {
@@ -393,7 +395,7 @@ border-dash-narrow-corner-uncut	border-dashed-radius-within-width	src/lower.c	(f
 border-dash-closed-line-ends-apart	border-dashed-radius-within-width	src/lower.c	if (k > 0 && plan.dash > 0 && !plan.square && (double)(k + 1) * period > line->total) {	if (false) {
 border-dash-cut-stroke-narrow	border-dashed-radius-within-width	src/lower.c	#define CUT_STROKE 2.2	#define CUT_STROKE 1.0
 border-dots-closed-line-square-beside-straight	border-dotted-radius-within-width	src/lower.c	      (!line_curved(p->sides, p->outer, s) ||	      (true ||
-radius-percent-of-snapped-box	border-dashed-percent-radius	src/lower.c	c->dpr, width, &rx) || !glaypaint__read_length(w, zoom, c->dpr, height, &ry)	c->dpr, width * 0 + border.w, &rx) || !glaypaint__read_length(w, zoom, c->dpr, height * 0 + border.h, &ry)
+radius-percent-of-snapped-box	border-dashed-percent-radius	src/lower.c	width, &rx) || !glaypaint__read_length(w, zoom, height, &ry)	width * 0 + border.w, &rx) || !glaypaint__read_length(w, zoom, height * 0 + border.h, &ry)
 border-dash-two-keep-their-length	border-dashed-short	src/dash.c	plan.dash = dash * length / (2 * dash + gap);\n    plan.gap = gap * length / (2 * dash + gap);	plan.dash = dash;\n    plan.gap = length - 2 * dash;
 border-square-dots-from-one-end	border-dotted-short	src/dash.c	(double)k == gaps ? length - *size : (double)k * period + first	(double)k * period + first * 0
 border-square-dots-end-no-longer	border-dotted-short	src/dash.c	if (width > 2 && over <= -width) {	if (false) {

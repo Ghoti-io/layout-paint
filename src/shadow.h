@@ -62,7 +62,7 @@ typedef GLAYPAINT_Result (*GLAYPAINT_ShadowRefuse)(void * user, const char * pro
  * @param report Where a refusal is reported, unless `refuse` is given: it is called with `user` instead.
  * @param out Written only on success: an array the caller releases with glaypaint__shadows_free, or NULL for none.
  */
-GLAYPAINT_Result glaypaint__shadows_read(const GLAYPAINT_Painter * painter, double dpr, const GMARK_CSS_Computed_Style * style, double zoom,
+GLAYPAINT_Result glaypaint__shadows_read(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double zoom,
     bool text, GLAYPAINT_Report * report, GLAYPAINT_ShadowRefuse refuse, void * user, GLAYPAINT_Shadow ** out, size_t * count);
 void glaypaint__shadows_free(const GLAYPAINT_Painter * painter, GLAYPAINT_Shadow * shadows);
 

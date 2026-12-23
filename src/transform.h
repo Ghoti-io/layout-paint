@@ -51,13 +51,12 @@ void glaypaint__matrix_multiply(double out[16], const double a[16], const double
 void glaypaint__matrix_translate(double out[16], double x, double y);
 
 /**
- * @brief A node's matrix, which is in CSS pixels, as it is in device pixels at the ratio `dpr`: `S * m * S^-1` for the scale `S`
- *   of the pixels' size, which scales a translation and a perspective term and leaves the rest.
+ * @brief A node's matrix, which is in device pixels as every length of a layout is, as the scene takes it.
  *
  * @param flattens The node drops the z of the points it maps (a parent that does not preserve 3D): the third row of the matrix is
  *   then zero.
  */
-void glaypaint__matrix_device(double out[16], const double m[16], double dpr, bool flattens);
+void glaypaint__matrix_device(double out[16], const double m[16], bool flattens);
 
 /**
  * @brief The map `m` gives the plane z = 0 when it is an affine one of that plane: `x' = a x + c y + e`, `y' = b x + d y + f`,

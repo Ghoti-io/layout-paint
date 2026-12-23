@@ -92,10 +92,9 @@ static bool is_length(const GMARK_CSS_Value * v) {
                   (v->kind != GMARK_CSS_VAL_COLOR && v->kind != GMARK_CSS_VAL_KEYWORD && v->kind != GMARK_CSS_VAL_LIST && v->math != NULL));
 }
 
-/** What a read needs of its caller: the painter, the ratio, and where a refusal goes (the report, or the function when given). */
+/** What a read needs of its caller: the painter, and where a refusal goes (the report, or the function when given). */
 typedef struct Reader {
   const GLAYPAINT_Painter * painter;
-  double dpr;
   GLAYPAINT_Report * report;
   GLAYPAINT_ShadowRefuse refuse;
   void * user;
@@ -111,8 +110,8 @@ static GLAYPAINT_Result take_color(const Reader * s, const GMARK_CSS_Computed_St
   return k == GLAYPAINT_COLOR_ERROR ? GLAYPAINT_ERR_INTERNAL : GLAYPAINT_OK;
 }
 
-static GLAYPAINT_Result read_one_length(const GMARK_CSS_Value * v, double zoom, double dpr, double * out) {
-  return glaypaint__read_length(v, zoom, dpr, 0, out) ? GLAYPAINT_OK : GLAYPAINT_ERR_INTERNAL;
+static GLAYPAINT_Result read_one_length(const GMARK_CSS_Value * v, double zoom, double * out) {
+  return glaypaint__read_length(v, zoom, 0, out) ? GLAYPAINT_OK : GLAYPAINT_ERR_INTERNAL;
 }
 
 static GLAYPAINT_Result read_box(const Reader * s, const GMARK_CSS_Computed_Style * style, double zoom, GLAYPAINT_Shadow * out,
@@ -145,10 +144,10 @@ static GLAYPAINT_Result read_box(const Reader * s, const GMARK_CSS_Computed_Styl
       continue; /* `none`: a layer with no offset casts no shadow */
     }
     memset(&sh, 0, sizeof sh);
-    if ((r = read_one_length(&o->children[0], zoom, s->dpr, &sh.dx)) != GLAYPAINT_OK ||
-        (r = read_one_length(&o->children[1], zoom, s->dpr, &sh.dy)) != GLAYPAINT_OK ||
-        (b && (r = read_one_length(b, zoom, s->dpr, &sh.blur)) != GLAYPAINT_OK) ||
-        (sp && (r = read_one_length(sp, zoom, s->dpr, &sh.spread)) != GLAYPAINT_OK)) {
+    if ((r = read_one_length(&o->children[0], zoom, &sh.dx)) != GLAYPAINT_OK ||
+        (r = read_one_length(&o->children[1], zoom, &sh.dy)) != GLAYPAINT_OK ||
+        (b && (r = read_one_length(b, zoom, &sh.blur)) != GLAYPAINT_OK) ||
+        (sp && (r = read_one_length(sp, zoom, &sh.spread)) != GLAYPAINT_OK)) {
       return r;
     }
     sh.blur = dmax(0, sh.blur);
@@ -198,7 +197,7 @@ static GLAYPAINT_Result read_text(const Reader * s, const GMARK_CSS_Computed_Sty
         sh.inset = true;
       }
       else if (is_length(f) && k < 4) {
-        if ((r = read_one_length(f, zoom, s->dpr, &len[k++])) != GLAYPAINT_OK) {
+        if ((r = read_one_length(f, zoom, &len[k++])) != GLAYPAINT_OK) {
           return r;
         }
       }
@@ -222,9 +221,9 @@ static GLAYPAINT_Result read_text(const Reader * s, const GMARK_CSS_Computed_Sty
   return GLAYPAINT_OK;
 }
 
-GLAYPAINT_Result glaypaint__shadows_read(const GLAYPAINT_Painter * painter, double dpr, const GMARK_CSS_Computed_Style * style, double zoom,
+GLAYPAINT_Result glaypaint__shadows_read(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double zoom,
     bool text, GLAYPAINT_Report * report, GLAYPAINT_ShadowRefuse refuse, void * user, GLAYPAINT_Shadow ** out, size_t * count) {
-  const Reader rd = {painter, dpr, report, refuse, user};
+  const Reader rd = {painter, report, refuse, user};
   const Reader * s = &rd;
   GMARK_CSS_Property_Id id = find(s->painter, text ? "text-shadow" : "box-shadow-offset");
   const GMARK_CSS_Value * v;
@@ -635,7 +634,7 @@ GLAYPAINT_Result glaypaint__box_shadows_draw(const GLAYPAINT_Surface * s, const 
   bool clipped = false;
   size_t n = 0;
   GLAYPAINT_Result r;
-  if ((r = glaypaint__shadows_read(s->painter, s->dpr, g->style, g->zoom, false, s->report, NULL, NULL, &list, &n)) != GLAYPAINT_OK || !n) {
+  if ((r = glaypaint__shadows_read(s->painter, g->style, g->zoom, false, s->report, NULL, NULL, &list, &n)) != GLAYPAINT_OK || !n) {
     return r;
   }
   if (g->sliced) {

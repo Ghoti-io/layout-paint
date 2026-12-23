@@ -76,7 +76,7 @@ typedef struct GLAYPAINT_Surface {
   GSHSCENE_Store * store;
   GSHSCENE_List * list;
   GLAYPAINT_Report * report;
-  double dpr;
+  double ratio; ///< Device pixels in a CSS px.
   GLAYPAINT_Aff map;      ///< The item's chain.
   GLAYPAINT_Aff root_map; ///< The viewport's chain (node 0), which a `fixed` background is drawn through.
   /** Counts one more scene item against the limit; not OK when it is past. */
@@ -287,13 +287,13 @@ bool glaypaint__read_mix_space(const GLAYPAINT_Tok * toks, size_t count, size_t 
 
 /**
  * Read a `<position>` (one to four tokens, CSS Values 4, 7.3) starting at `toks[*at]` into the two axes, advancing `*at`.
- * `zoom` and `dpr` scale lengths; `basis` gives each axis' percentage basis for calculations. False if the tokens are not one.
+ * `zoom` scales lengths; `basis` gives each axis' percentage basis for calculations. False if the tokens are not one.
  */
-bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t * at, double zoom, double dpr, const double basis[2],
+bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t * at, double zoom, const double basis[2],
     GLAYPAINT_Axis out[2]);
 
 /** One axis of a position from one or two tokens (`left`, `right 10px`, `25%`, `10px`): x when `vertical` is false. */
-bool glaypaint__read_axis(const GLAYPAINT_Tok * toks, size_t count, bool vertical, double zoom, double dpr, double basis, GLAYPAINT_Axis * out);
+bool glaypaint__read_axis(const GLAYPAINT_Tok * toks, size_t count, bool vertical, double zoom, double basis, GLAYPAINT_Axis * out);
 
 /** The angle in degrees of a dimension or `0`; false for anything else. */
 bool glaypaint__read_angle_degrees(const GMARK_CSS_Value * v, double * deg);

@@ -341,7 +341,7 @@ static bool is_lp(const GLAYPAINT_Tok * t) {
 }
 
 /** A length-percentage as an axis value measured from the start edge. */
-static bool lp_axis(const GLAYPAINT_Tok * t, double zoom, double dpr, double basis, GLAYPAINT_Axis * out) {
+static bool lp_axis(const GLAYPAINT_Tok * t, double zoom, double basis, GLAYPAINT_Axis * out) {
   double px;
   if (basis != basis && (t->v->flags & (GMARK_CSS_VFLAG_MATH_PERCENT | GMARK_CSS_VFLAG_MATH))) {
     return false; /* a calculation with a percentage needs the box, which the caller does not have yet */
@@ -351,7 +351,7 @@ static bool lp_axis(const GLAYPAINT_Tok * t, double zoom, double dpr, double bas
     out->len = 0;
     return true;
   }
-  if (!glaypaint__read_length(t->v, zoom, dpr, basis, &px)) {
+  if (!glaypaint__read_length(t->v, zoom, basis, &px)) {
     return false;
   }
   out->pct = 0;
@@ -360,9 +360,9 @@ static bool lp_axis(const GLAYPAINT_Tok * t, double zoom, double dpr, double bas
 }
 
 /** One axis from an edge word and an optional offset. `vertical` selects which words it may be. */
-static bool edge_axis(PosWord w, const GLAYPAINT_Tok * offset, double zoom, double dpr, double basis, GLAYPAINT_Axis * out) {
+static bool edge_axis(PosWord w, const GLAYPAINT_Tok * offset, double zoom, double basis, GLAYPAINT_Axis * out) {
   GLAYPAINT_Axis o = {0, 0};
-  if (offset && !lp_axis(offset, zoom, dpr, basis, &o)) {
+  if (offset && !lp_axis(offset, zoom, basis, &o)) {
     return false;
   }
   switch (w) {
@@ -385,7 +385,7 @@ static bool edge_axis(PosWord w, const GLAYPAINT_Tok * offset, double zoom, doub
   }
 }
 
-bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t * at, double zoom, double dpr, const double basis[2],
+bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t * at, double zoom, const double basis[2],
     GLAYPAINT_Axis out[2]) {
   size_t i = *at, n = 0;
   const GLAYPAINT_Tok * t[4];
@@ -400,15 +400,15 @@ bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t *
     PosWord w = pos_word(t[0]);
     GLAYPAINT_Axis center = {0.5, 0};
     if (w == PW_NONE) {
-      if (!lp_axis(t[0], zoom, dpr, basis[0], &out[0])) return false;
+      if (!lp_axis(t[0], zoom, basis[0], &out[0])) return false;
       out[1] = center;
     }
     else if (w == PW_TOP || w == PW_BOTTOM) {
       out[0] = center;
-      if (!edge_axis(w, NULL, zoom, dpr, basis[1], &out[1])) return false;
+      if (!edge_axis(w, NULL, zoom, basis[1], &out[1])) return false;
     }
     else {
-      if (!edge_axis(w, NULL, zoom, dpr, basis[0], &out[0])) return false;
+      if (!edge_axis(w, NULL, zoom, basis[0], &out[0])) return false;
       out[1] = center;
     }
   }
@@ -421,13 +421,13 @@ bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t *
       if ((wy == PW_NONE && !is_lp(y)) || (wx == PW_NONE && !is_lp(x)) || wx == PW_TOP || wx == PW_BOTTOM || wy == PW_LEFT || wy == PW_RIGHT) {
         return false;
       }
-      if (wx == PW_NONE ? !lp_axis(x, zoom, dpr, basis[0], &out[0]) : !edge_axis(wx, NULL, zoom, dpr, basis[0], &out[0])) return false;
-      if (wy == PW_NONE ? !lp_axis(y, zoom, dpr, basis[1], &out[1]) : !edge_axis(wy, NULL, zoom, dpr, basis[1], &out[1])) return false;
+      if (wx == PW_NONE ? !lp_axis(x, zoom, basis[0], &out[0]) : !edge_axis(wx, NULL, zoom, basis[0], &out[0])) return false;
+      if (wy == PW_NONE ? !lp_axis(y, zoom, basis[1], &out[1]) : !edge_axis(wy, NULL, zoom, basis[1], &out[1])) return false;
     }
     else {
       if (b == PW_LEFT || b == PW_RIGHT || a == PW_TOP || a == PW_BOTTOM) return false;
-      if (a == PW_NONE ? !lp_axis(t[0], zoom, dpr, basis[0], &out[0]) : !edge_axis(a, NULL, zoom, dpr, basis[0], &out[0])) return false;
-      if (b == PW_NONE ? !lp_axis(t[1], zoom, dpr, basis[1], &out[1]) : !edge_axis(b, NULL, zoom, dpr, basis[1], &out[1])) return false;
+      if (a == PW_NONE ? !lp_axis(t[0], zoom, basis[0], &out[0]) : !edge_axis(a, NULL, zoom, basis[0], &out[0])) return false;
+      if (b == PW_NONE ? !lp_axis(t[1], zoom, basis[1], &out[1]) : !edge_axis(b, NULL, zoom, basis[1], &out[1])) return false;
     }
   }
   else {
@@ -453,7 +453,7 @@ bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t *
       if ((w[xi] == PW_TOP || w[xi] == PW_BOTTOM) || (w[yi] == PW_LEFT || w[yi] == PW_RIGHT)) {
         return false;
       }
-      if (!edge_axis(w[xi], off[xi], zoom, dpr, basis[0], &out[0]) || !edge_axis(w[yi], off[yi], zoom, dpr, basis[1], &out[1])) {
+      if (!edge_axis(w[xi], off[xi], zoom, basis[0], &out[0]) || !edge_axis(w[yi], off[yi], zoom, basis[1], &out[1])) {
         return false;
       }
     }
@@ -462,12 +462,12 @@ bool glaypaint__read_position(const GLAYPAINT_Tok * toks, size_t count, size_t *
   return true;
 }
 
-bool glaypaint__read_axis(const GLAYPAINT_Tok * toks, size_t count, bool vertical, double zoom, double dpr, double basis, GLAYPAINT_Axis * out) {
+bool glaypaint__read_axis(const GLAYPAINT_Tok * toks, size_t count, bool vertical, double zoom, double basis, GLAYPAINT_Axis * out) {
   PosWord w;
   if (count == 1) {
     w = pos_word(&toks[0]);
     if (w == PW_NONE) {
-      return is_lp(&toks[0]) && lp_axis(&toks[0], zoom, dpr, basis, out);
+      return is_lp(&toks[0]) && lp_axis(&toks[0], zoom, basis, out);
     }
   }
   else if (count == 2) {
@@ -482,7 +482,7 @@ bool glaypaint__read_axis(const GLAYPAINT_Tok * toks, size_t count, bool vertica
   if (vertical ? (w == PW_LEFT || w == PW_RIGHT) : (w == PW_TOP || w == PW_BOTTOM)) {
     return false;
   }
-  return edge_axis(w, count == 2 ? &toks[1] : NULL, zoom, dpr, basis, out);
+  return edge_axis(w, count == 2 ? &toks[1] : NULL, zoom, basis, out);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -811,7 +811,7 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
     out->natural_w = content->natural_width;
     out->natural_h = content->natural_height;
     out->kind = GLAYPAINT_PIC_SVG;
-    out->unit = s->dpr * zoom;
+    out->unit = zoom;
     out->style = style;
     out->has_w = content->natural_width > 0;
     out->has_h = content->natural_height > 0;
@@ -900,8 +900,8 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
       h = t;
     }
     out->has_w = out->has_h = out->has_ratio = true;
-    out->w = w / res * zoom * s->dpr;
-    out->h = h / res * zoom * s->dpr;
+    out->w = w / res * zoom;
+    out->h = h / res * zoom;
     out->ratio = h > 0 ? w / h : 0;
   }
   gimg_raster_destroy(converted);
@@ -1117,7 +1117,7 @@ static GLAYPAINT_Result resolve_image_set(const GLAYPAINT_Surface * s, const GMA
       i++; /* the comma */
     }
     if (src && res > 0 && !typed_out) {
-      bool better = !best || (best_res < s->dpr ? res > best_res : (res >= s->dpr && res < best_res));
+      bool better = !best || (best_res < s->ratio ? res > best_res : (res >= s->ratio && res < best_res));
       if (better) {
         best = src;
         best_res = res;
