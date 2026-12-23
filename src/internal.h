@@ -221,9 +221,10 @@ bool glaypaint__page_alone(const GLAY_LayoutResult * result);
 size_t glaypaint__pages_find(const GLAYPAINT_Pages * pages, const GLAY_LayoutResult * result);
 /** The index of the divided boxes over all pages. */
 const GLAY_FragmentIndex * glaypaint__pages_index(const GLAYPAINT_Pages * pages);
-/** For a box, by its glaypaint__piece_key(), with a piece on `page`: how many pieces come before its first one there and how many are on all, and their inline extents. Otherwise nothing is set. */
+/** For a box, by its glaypaint__piece_key(), with a piece on `page`: how many pieces come before its first one there and how many are on all, and their inline extents; `ends`, or NULL: the fragments of its first piece
+    and of its last. Otherwise nothing is set. */
 void glaypaint__pages_pieces(const GLAYPAINT_Pages * pages, size_t page, const void * of, GLAY_Pseudo pseudo, size_t * seen, size_t * count,
-    double * before, double * total);
+    double * before, double * total, const GLAY_Fragment * ends[2]);
 /** What tells the pieces of one box from those of another, with `*pseudo`: see lower.c. */
 const void * glaypaint__piece_key(const GLAYPAINT_Painter * painter, const GLAY_Box * box, GLAY_Pseudo * pseudo);
 /** The inline extent of the piece of a box that `it` is, in device pixels, snapped by its edges like the border box. `forward` may be NULL:

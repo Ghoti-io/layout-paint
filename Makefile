@@ -228,7 +228,7 @@ TESTFLAGS := `PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs --cfla
 #
 # coverage clears this: --coverage links the gcov runtime, whose mangle_path
 # check-symbols is right to reject in a shipping library.
-TEST_GATES ?= check-symbols check-aliasing check-stamps check-arch-flags check-fp-contract check-scale check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-wpt-runner check-refusals pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
+TEST_GATES ?= check-symbols check-aliasing check-stamps check-arch-flags check-fp-contract check-scale check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-wpt-runner check-refusals check-printed pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
 
 VALGRIND_FLAGS := --leak-check=full --show-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=1
 
@@ -344,7 +344,7 @@ $(APP_DIR)/examples/%$(EXE_EXTENSION): examples/%.c $(APP_DIR)/$(STATIC_TARGET) 
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(INCLUDE) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(DEP_LIBS)
 
-.PHONY: clean cloc docs docs-pdf examples coverage check-symbols check-stamps check-aliasing check-edges check-fp-contract check-scale check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels pixel-score check-refusals check-plant-anchors
+.PHONY: clean cloc docs docs-pdf examples coverage check-symbols check-stamps check-aliasing check-edges check-fp-contract check-scale check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels pixel-score check-refusals check-printed check-plant-anchors
 .PHONY: libver-gen
 .PHONY: all install test test-quiet test-asan test-valgrind test-valgrind-quiet test-watch uninstall watch check-sanitizer-build
 .PHONY: all-debug install-debug test-debug test-valgrind-debug test-watch-debug uninstall-debug watch-debug
@@ -498,6 +498,9 @@ check-plant-anchors: ## Check that every planted defect's edit still applies exa
 
 check-refusals: $(PIXEL_RENDER) check-fonts ## Check that what the painter does not draw is refused with the slice that will
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py refusals --render $(PIXEL_RENDER) --fonts $(FONTS_DIR)
+
+check-printed: $(PIXEL_RENDER) check-fonts ## Check that a box that pages divide is printed as whole boxes that each page cuts
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py printed --render $(PIXEL_RENDER) --fonts $(FONTS_DIR)
 
 pixel-score: $(PIXEL_COMPARE) $(PIXEL_RENDER) check-fonts ## Render every case and score it against the recordings (fails on a refused or wrong case)
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pixels/check.py score --goldens --compare $(PIXEL_COMPARE) --render $(PIXEL_RENDER) --fonts $(FONTS_DIR)

@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-header-repeated-mask-ref</title>
+<meta name="spec" content="css-tables-3 §repeated-headers">
+<meta name="assert" content="The headers of table-header-repeated-mask, each by itself.">
+<meta name="oracle" content="chromium its corners and dashes are those followed">
+<meta name="pixel-viewport" content="700 190">
+<style>
+html, body { margin: 0; background: #fff; }
+html { overflow: hidden; }
+.h { position: absolute; width: 80px; height: 66px; background: linear-gradient(#c33 16px, #eee 0); }
+i { display: block; height: 14px; background: #36c; }
+.h i { width: 80px; }
+.h .e0 { mask: linear-gradient(#000, #0002); }
+.h .e1 { position: absolute; width: 40px; clip: rect(4px, 30px, 10px, 6px); }
+.h .e2 { position: absolute; z-index: 1; width: 40px; clip: rect(4px, 30px, 10px, 6px); }
+.h .e3 { position: relative; mask: url(#m); }
+</style>
+<div class="h" style="left: 20px; top: 10px"><i class="e0"></i></div>
+<div class="h" style="left: 130px; top: 10px"><i class="e0"></i></div>
+<div class="h" style="left: 360px; top: 10px"><i class="e1"></i></div>
+<div class="h" style="left: 470px; top: 10px"><i class="e1"></i></div>
+<div class="h" style="left: 20px; top: 100px"><i class="e2"></i></div>
+<div class="h" style="left: 130px; top: 100px"><i class="e2"></i></div>
+<div class="h" style="left: 360px; top: 100px"><i class="e3"></i></div>
+<div class="h" style="left: 470px; top: 100px"><i class="e3"></i></div>
+<svg width="0" height="0" style="position: absolute"><mask id="m" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="#777"/><circle cx=".5" cy=".5" r=".4" fill="#fff"/></mask><clipPath id="k" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath></svg>

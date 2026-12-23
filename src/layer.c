@@ -679,7 +679,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       c0y -= g->scroll_dy;
       c1y -= g->scroll_dy;
     }
-    if (g->cut_to_piece && attach != ATTACH_FIXED) {
+    if (g->cut_to_piece && attach != ATTACH_FIXED && clip_kind != AREA_NOCLIP) {
       c0x = c0x > g->piece.x ? c0x : g->piece.x;
       c1x = c1x < g->piece.x + g->piece.w ? c1x : g->piece.x + g->piece.w;
       c0y = c0y > g->piece.y ? c0y : g->piece.y;

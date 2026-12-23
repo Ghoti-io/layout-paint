@@ -235,6 +235,9 @@ box-border-1px	0	0	40000	0
 box-dpr-2	0	0	40000	0
 box-fragments-border-image	255	11084	204000	-
 box-fragments-ended	47	520	68000	1
+box-fragments-ended-effects-ref	2	2864	136000	4
+box-fragments-filter-url-ref	0	0	74800	0
+box-fragments-mask-unclipped-ref	2	31756	136000	-
 box-offset-half	0	0	40000	0
 box-shadow-blur	10	2704	12000	18
 box-shadow-blur-large	0	0	19200	0

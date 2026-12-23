@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-fragments-backdrop-ref</title>
+<meta name="spec" content="filter-effects-2 §backdrop-filter-operation">
+<meta name="assert" content="The boxes of box-fragments-backdrop, each piece by itself.">
+<meta name="oracle" content="chromium its corners and dashes are those followed">
+<meta name="pixel-viewport" content="680 210">
+<style>
+html, body { margin: 0; background: #fff; }
+html { height: 100%; overflow: hidden; }
+body { height: 100%; background: repeating-linear-gradient(90deg, #fff 0 10px, #fc8 0 20px); }
+.w { position: absolute; width: 80px; overflow: hidden; }
+.w > div { box-sizing: border-box; }
+.square { border: 4px solid #2468; padding: 3px; backdrop-filter: invert(1); }
+.round { border: 4px solid #2468; padding: 3px; border-radius: 40px; backdrop-filter: invert(1); }
+</style>
+<div class="w" style="left: 20px; top: 20px; height: 60px"><div class="square" style="height: 144px; margin-top: 0px"></div></div>
+<div class="w" style="left: 360px; top: 20px"><div class="square" style="height: 60px"></div></div>
+<div class="w" style="left: 130px; top: 20px; height: 60px"><div class="square" style="height: 144px; margin-top: -60px"></div></div>
+<div class="w" style="left: 470px; top: 20px"><div class="square" style="height: 60px"></div></div>
+<div class="w" style="left: 240px; top: 20px; height: 24px"><div class="square" style="height: 144px; margin-top: -120px"></div></div>
+<div class="w" style="left: 580px; top: 20px"><div class="square" style="height: 52px"></div></div>
+<div class="w" style="left: 20px; top: 110px; height: 60px"><div class="round" style="height: 144px; margin-top: 0px"></div></div>
+<div class="w" style="left: 360px; top: 110px"><div class="round" style="height: 60px"></div></div>
+<div class="w" style="left: 130px; top: 110px; height: 60px"><div class="round" style="height: 144px; margin-top: -60px"></div></div>
+<div class="w" style="left: 470px; top: 110px"><div class="round" style="height: 60px"></div></div>
+<div class="w" style="left: 240px; top: 110px; height: 24px"><div class="round" style="height: 144px; margin-top: -120px"></div></div>
+<div class="w" style="left: 580px; top: 110px"><div class="round" style="height: 52px"></div></div>

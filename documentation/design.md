@@ -335,8 +335,7 @@ reorders: stacking is layout's, tested there.
   pieces are found by its element (`piece_key()`).
 * **What is shown over again.** A table header or footer that a later column or page repeats is the same fragments in another place,
   so the paint list has items of one box and one line for each place, and `GLAY_PaintItem::copy` says which. Items of another copy
-  are not more pieces of a box that was cut, nor more runs of a line: each copy is drawn whole. A `clip-path`, a `mask` or a filter on
-  a box in several copies would have to be made for each, and is refused (7.PT3).
+  are not more pieces of a box that was cut, nor more runs of a line: each copy is drawn whole.
 * **A box that a column or a page divides** (CSS Fragmentation 3, 5.4). `glay_fragment_index_*` says of each fragment how much of its box
   is before it and how long the whole is. Under `slice` the decorations are those of the undivided box - its corners, its dashes, its
   layers, its border image, its shadows - and a clip open at the sides that are not cut leaves this fragment's part of them. The widths
@@ -344,10 +343,22 @@ reorders: stacking is layout's, tested there.
   made. Under `clone` each fragment is a box of its own. The corners an `overflow: clip` box cuts its contents to go the same way: the
   undivided box's edge, cut again to the fragment. A row or a row group has the same, and shows its background in the pieces of its cells.
   Of a box that has ended, whose later fragments are there only for what overflows it, only the outline is drawn,
-  which goes round each fragment. A `mask`, a `clip-path` and a `backdrop-filter` of a divided box are refused.
+  which goes round each fragment.
   Each page is a layout of its own, which does not say how long a box is that goes on. So a caller lays out all pages and names them
   (`glaypaint_painter_set_pages()`) before it paints the first; of an inline box the pieces on the pages before are counted there too. A
   page that goes on to others and was not named is an error of the caller, and not drawn as if its boxes ended there.
+* **Masks, clips and filters of a box in fragments.** The paint list has a group for each fragment of a box that has one of these, and for
+  each copy of it, since "graphical effects ... are applied per fragment" (CSS Fragmentation 3, 5.5). Under `slice` a `mask`, a `clip-path`,
+  a `clip` and the edge of a `backdrop-filter` are those of the undivided box, of which the fragment shows its part, and under `clone` the
+  fragment's own; a `filter` is measured by the fragment. In a fragment after the end of the box, where only what overflows it is, they
+  are those of an empty box where the fragment begins, as 5.5 has the origin of a transform there.
+  An inline box is the exception: its pieces on the lines are in one group, with the blocks in its flow that broke it, so what the mask and
+  the clip leave of each piece is joined to one alpha mask of the group, and of its filtered backdrop, and a filter is measured by the
+  pieces together. One mask cannot tell two pieces on one pixel apart: where the border boxes of two lines overlap, each shows there what
+  the clip or the mask of either leaves, which is wrong, and `mask-clip: no-clip`, whose mask reaches past the piece, is refused by name.
+  Both wait for a group for each line in the paint list.
+  Of a box that pages divide the undivided one is that of all pages (`glaypaint_painter_set_pages()`), an inline box's pieces included;
+  `check-printed` holds the pages of `tools/pixels/print` to whole boxes that each page cuts.
 * **A picture moved by a part of a pixel.** An edge that cuts an SVG image, and that of a scrollport whose background scrolls in it, are
   moved to whole pixels, and the image's own edge leaves out a pixel that it covers less than half (`tools/pixels/PROBES.md`, section 40).
 * **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
@@ -745,8 +756,7 @@ recordings are bit-identical (the class `FILTER` does the same for resampling, s
 is the pin: `tools/pixels/MEASURED-RENDER.tsv` shows the largest difference of every case of the family, and none is above one.
 A case that is exact stays exact. The measurement, its formula and the candidates it rejected are `PROBES.md` 13.
 
-**Not built.** `backdrop-filter` on a context that is also a group is refused by name (section 16). `filter` (5.9), `mask` and
-`clip-path` (section 18) are drawn: the context they make is a group here, and its effects are applied in the order the text gives. A transform makes a context and a group
+**The other effects.** `filter` (5.9), `backdrop-filter` (section 16), `mask` and `clip-path` (section 18) are drawn: the context they make is a group here, and its effects are applied in the order the text gives. A transform makes a context and a group
 (section 17). The painter groups exactly the contexts that layout's paint list has. `container-type` and `offset-path` are
 stacking contexts in the text of their drafts and in neither pinned browser, whose blending children blend with the page past
 them; no case asserts either, and the difference is a question for the text.

@@ -1190,6 +1190,27 @@ a clip for each column (`slice`), or each fragment is a box of its own (`clone`)
 * **Outlines**: both close the outline round each fragment. The text does not say.
 * **A box that has ended** (`box-fragments-ended`): in the columns that only what overflows it reaches both draw its outline, round a fragment without height, and
   nothing else of it.
+* **Masks** (`box-fragments-mask`, `line-fragments-mask`): Firefox masks each fragment by its part of the undivided box's mask, or by one of its own under `clone`, as the
+  text has it. Chromium masks no fragment. For a mask element Firefox takes the box round all fragments, and it has no border mask, so
+  `box-fragments-mask-element` is held to its copy. A mask of an inline box applies to the blocks in it (`inline-block-within-mask`), in Firefox.
+* **`clip-path`** (`box-fragments-clip-path`, `line-fragments-clip-path`): neither. In columns Chromium begins the shape of the whole box again in each fragment, and
+  Firefox clips all fragments by that of the first, or by the box round all for a clip element. On lines Chromium clips all of them by the shape of the first, and
+  Firefox each by one of its own, or by the box round all. Neither reads `box-decoration-break`. CSS Masking 1, 5.1, has it
+  control whether the reference box is each fragment's or the undivided box's (csswg-drafts 6383), so each case is held to its copy. The web-platform-tests `clip-path-inline-001` to
+  `-003` and `clip-path-reference-box-004` ask for the shape of the first line on all, and fail here for that.
+* **`clip`** (`box-fragments-clip`): neither under `slice`. Chromium has the rectangle in each fragment by itself, and Firefox moves it up from the second fragment on by
+  less than what came before. Under `clone` both have it in each. The case is held to its copy.
+* **`mask-clip: no-clip`** (`box-fragments-mask-unclipped`): Firefox as with other masks, but for the shadow round a sliced box, which it leaves out. Held to its copy.
+* **`filter: url()`** (`box-fragments-filter-url`): neither. For lengths that are fractions of the box Chromium takes one as high as all fragments together and puts it at each, and
+  Firefox filters once, over the box round all of them. css-break-3 has effects "applied per fragment", with the origin of each its own, so each is measured by itself here.
+* **After the end of the box** (`box-fragments-ended-effects`): css-break-3 has the origin there that of an empty box at the start of the fragmentainer, and the shapes are that box's here.
+  Chromium has a clip path of the box's own height in each later fragment, and Firefox shows nothing there.
+* **`backdrop-filter`** (`box-fragments-backdrop`): neither. Chromium filters another place, as high as the undivided box; Firefox filters nothing. In the copy the
+  pieces are cut by `overflow`, since a clip path would be the root of the backdrop.
+  With a clip path (`box-fragments-backdrop-clip-path`) neither is right in the same way. On lines (`line-fragments-backdrop-clip-path`) both cut all the pieces by
+  the shape of the first, and Firefox filters nothing.
+* **A header shown over again** (`table-header-repeated-clip-filter`): Chromium has a clip path, a filter and a backdrop filter about each copy, and it is the one that repeats a header
+  in columns. It masks nothing there, as in any fragment, and leaves an absolutely positioned box out of the later copies, so `table-header-repeated-mask` is held to boxes made by hand.
 
 **An inline box that a block breaks** (`inline-block-within-decorations`, `inline-block-within-round`) is one box in two parts, as one that a line's end breaks. Under
 `slice` both browsers leave out its border, its padding, its corners and the side of its shadow where it is broken; under `clone` both parts have them all. A gradient

@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-header-repeated-clip-filter</title>
+<meta name="spec" content="css-tables-3 §repeated-headers">
+<meta name="assert" content="A clip, a filter and a backdrop filter in a header that the next columns show over again are each about the place they are in.">
+<meta name="oracle" content="chromium the one pinned browser that repeats a header in columns">
+<meta name="pixel-viewport" content="700 370">
+<style>
+html, body { margin: 0; background: #fff; }
+.c { position: absolute; width: 300px; height: 80px; columns: 3; column-gap: 30px; column-fill: auto; }
+table { border-spacing: 0; }
+td { padding: 0; width: 80px; height: 25px; background: #eee; }
+thead { break-inside: avoid; }
+thead td { height: 16px; background: #c33; }
+i { display: block; height: 14px; background: #36c; }
+.e0 { clip-path: circle(8px); }
+.e1 { clip-path: inset(4px 10px round 4px); }
+.e2 { filter: blur(2px); }
+.e3 { filter: drop-shadow(3px 3px 0 #080); }
+.e4 { backdrop-filter: invert(1); background: #0000; }
+.e5 { opacity: .5; }
+.e6 { position: relative; left: 3px; clip-path: inset(4px); opacity: .5; }
+.e7 { transform: rotate(10deg); clip-path: inset(4px); }
+</style>
+<div class="c" style="left: 20px; top: 10px"><table><thead><tr><td><i class="e0"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 360px; top: 10px"><table><thead><tr><td><i class="e1"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 20px; top: 100px"><table><thead><tr><td><i class="e2"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 360px; top: 100px"><table><thead><tr><td><i class="e3"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 20px; top: 190px"><table><thead><tr><td><i class="e4"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 360px; top: 190px"><table><thead><tr><td><i class="e5"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 20px; top: 280px"><table><thead><tr><td><i class="e6"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 360px; top: 280px"><table><thead><tr><td><i class="e7"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td><tr><td></tbody></table></div>

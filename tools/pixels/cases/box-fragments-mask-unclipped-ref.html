@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-fragments-mask-unclipped-ref</title>
+<meta name="spec" content="css-masking-1 §the-mask-clip">
+<meta name="assert" content="The picture of box-fragments-mask-unclipped, made of whole boxes behind clips.">
+<meta name="pixel-viewport" content="680 200">
+<style>
+html, body { margin: 0; background: #fff; }
+.w { position: absolute; width: 108px; overflow: hidden; }
+.w > div { position: absolute; left: 14px; width: 80px; box-sizing: border-box; }
+.linear { border: 4px solid #246; padding: 3px; background: #fc8; box-shadow: 0 0 0 4px #0a0; mask: linear-gradient(#000, #0002) no-clip; }
+.radial { border: 4px solid #246; padding: 3px; background: #fc8; box-shadow: 0 0 0 4px #0a0; mask: radial-gradient(closest-side, #000 80%, #0004 0) no-clip; }
+</style>
+<div class="w" style="left: 6px; top: 6px; height: 74px"><div class="linear" style="top: 14px; height: 144px"></div></div>
+<div class="w" style="left: 116px; top: 20px; height: 60px"><div class="linear" style="top: -60px; height: 144px"></div></div>
+<div class="w" style="left: 226px; top: 20px; height: 38px"><div class="linear" style="top: -120px; height: 144px"></div></div>
+<div class="w" style="left: 346px; top: 6px; height: 88px"><div class="linear" style="top: 14px; height: 60px"></div></div>
+<div class="w" style="left: 456px; top: 6px; height: 88px"><div class="linear" style="top: 14px; height: 60px"></div></div>
+<div class="w" style="left: 566px; top: 6px; height: 88px"><div class="linear" style="top: 14px; height: 52px"></div></div>
+<div class="w" style="left: 6px; top: 96px; height: 74px"><div class="radial" style="top: 14px; height: 144px"></div></div>
+<div class="w" style="left: 116px; top: 110px; height: 60px"><div class="radial" style="top: -60px; height: 144px"></div></div>
+<div class="w" style="left: 226px; top: 110px; height: 38px"><div class="radial" style="top: -120px; height: 144px"></div></div>
+<div class="w" style="left: 346px; top: 96px; height: 88px"><div class="radial" style="top: 14px; height: 60px"></div></div>
+<div class="w" style="left: 456px; top: 96px; height: 88px"><div class="radial" style="top: 14px; height: 60px"></div></div>
+<div class="w" style="left: 566px; top: 96px; height: 88px"><div class="radial" style="top: 14px; height: 52px"></div></div>

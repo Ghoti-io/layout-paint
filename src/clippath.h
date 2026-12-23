@@ -41,6 +41,9 @@ extern "C" {
 /** Whether `style` has a `clip-path` other than `none`, or (`legacy`) a `clip` other than `auto`. */
 bool glaypaint__clip_path_active(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, bool legacy);
 
+/** How far the top left corner of the rectangle of the `clip` of `style` is from that of the border box; 0 for `auto`. */
+GLAYPAINT_Result glaypaint__clip_corner(GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double zoom, double * left, double * top);
+
 /**
  * @brief Read a basic shape function (`inset()`, `circle()`, `ellipse()`, `polygon()`, `path()`, `shape()`; `rect()` and `xywh()`
  *   arrive from markup as an `inset()`) into a path.

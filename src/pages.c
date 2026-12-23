@@ -45,6 +45,7 @@ typedef struct Entry {
   size_t page;
   size_t count; ///< The pieces before the first one on the page; for #ALL, all of them.
   double extent; ///< The inline extents of those, in device pixels.
+  const GLAY_Fragment * first, * last; ///< For #ALL: of its first piece and of its last.
 } Entry;
 
 #define ALL SIZE_MAX
@@ -149,6 +150,8 @@ static GLAYPAINT_Result count_pieces(const GLAYPAINT_Painter * painter, GLAYPAIN
       r = GLAYPAINT_ERR_OOM;
       break;
     }
+    e->first = e->first ? e->first : it->fragment;
+    e->last = it->fragment;
     e->count++;
     e->extent += glaypaint__piece_extent(it, style, NULL);
   }
@@ -183,7 +186,7 @@ const GLAY_FragmentIndex * glaypaint__pages_index(const GLAYPAINT_Pages * pages)
 }
 
 void glaypaint__pages_pieces(const GLAYPAINT_Pages * pages, size_t page, const void * of, GLAY_Pseudo pseudo, size_t * seen, size_t * count,
-    double * before, double * total) {
+    double * before, double * total, const GLAY_Fragment * ends[2]) {
   const Entry * here = pages->entry_cap ? entry_at(pages->entries, pages->entry_cap, of, pseudo, page) : NULL;
   const Entry * all = pages->entry_cap ? entry_at(pages->entries, pages->entry_cap, of, pseudo, ALL) : NULL;
   if (here && here->of && all->of) {
@@ -191,6 +194,10 @@ void glaypaint__pages_pieces(const GLAYPAINT_Pages * pages, size_t page, const v
     *before = here->extent;
     *count = all->count;
     *total = all->extent;
+    if (ends) {
+      ends[0] = all->first;
+      ends[1] = all->last;
+    }
   }
 }
 

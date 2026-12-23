@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>table-header-repeated-mask</title>
+<meta name="spec" content="css-tables-3 §repeated-headers">
+<meta name="assert" content="A mask, and the clip of an absolutely positioned box, in a header that the next columns show over again are each about the place they are in.">
+<meta name="oracle" content="analytic Chromium masks nothing in columns and leaves an absolutely positioned box out of the second header, Firefox repeats no header there: boxes made by hand">
+<meta name="reference" content="table-header-repeated-mask-ref">
+<meta name="pixel-viewport" content="700 190">
+<style>
+html, body { margin: 0; background: #fff; }
+html { overflow: hidden; }
+.c { position: absolute; width: 300px; height: 80px; columns: 3; column-gap: 30px; column-fill: auto; }
+table { border-spacing: 0; }
+tr { break-inside: avoid; }
+td { position: relative; vertical-align: top; padding: 0; width: 80px; height: 25px; background: #eee; }
+thead { break-inside: avoid; }
+thead td { height: 16px; background: #c33; }
+i { display: block; height: 14px; background: #36c; }
+.e0 { mask: linear-gradient(#000, #0002); }
+.e1 { position: absolute; width: 40px; clip: rect(4px, 30px, 10px, 6px); }
+.e2 { position: absolute; z-index: 1; width: 40px; clip: rect(4px, 30px, 10px, 6px); }
+.e3 { position: relative; mask: url(#m); }
+</style>
+<div class="c" style="left: 20px; top: 10px"><table><thead><tr><td><i class="e0"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 360px; top: 10px"><table><thead><tr><td><i class="e1"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 20px; top: 100px"><table><thead><tr><td><i class="e2"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<div class="c" style="left: 360px; top: 100px"><table><thead><tr><td><i class="e3"></i></td></tr></thead><tbody><tr><td><tr><td><tr><td><tr><td></tbody></table></div>
+<svg width="0" height="0" style="position: absolute"><mask id="m" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="#777"/><circle cx=".5" cy=".5" r=".4" fill="#fff"/></mask><clipPath id="k" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath></svg>

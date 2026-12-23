@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>line-mask-ref</title>
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@page { size: 200px 100px; margin: 0; }
+html, body { margin: 0; background: #fff; }
+.l { width: 180px; font: 20px/100px Ahem; color: #0808; }
+.p { height: 100px; overflow: hidden; white-space: nowrap; }
+.k { border: 4px solid #246; padding: 3px; background: #fc8; mask: linear-gradient(90deg, #000 160px, #0000 0); }
+</style>
+<div class="l p" style="width: 127px"><span class="k">xxxxxxxxx</span></div>
+<div class="l p" style="width: 67px"><div style="margin-left: -127px"><span class="k">xxxxxxxxx</span></div></div>

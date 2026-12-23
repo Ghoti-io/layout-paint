@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-fragments-filter-url</title>
+<meta name="spec" content="css-break-3 §transforms">
+<meta name="assert" content="A filter element is applied to each fragment of a box in three columns, and its regions are of that fragment.">
+<meta name="oracle" content="analytic Chromium measures by the height of all fragments and Firefox filters all at once: made by hand">
+<meta name="reference" content="box-fragments-filter-url-ref">
+<meta name="pixel-viewport" content="680 110">
+<style>
+html, body { margin: 0; background: #fff; }
+.c { position: absolute; width: 300px; height: 60px; columns: 3; column-gap: 30px; column-fill: auto; }
+.i { height: 130px; }
+.plain { border: 4px solid #246; padding: 3px; background: #fc8; filter: url(#f); }
+</style>
+<div class="c" style="left: 20px; top: 20px"><div class="plain" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 20px"><div class="plain" style="box-decoration-break: clone"><div class="i"></div></div></div>
+<svg width="0" height="0" style="position: absolute">
+<filter id="f" primitiveUnits="objectBoundingBox" x="0" y="0" width="1" height="1"><feFlood flood-color="#0a0" x="0" y="0" width=".5" height=".5" result="a"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="a"/></feMerge></filter>
+</svg>

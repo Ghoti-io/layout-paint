@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-fragments-backdrop-clip-path</title>
+<meta name="spec" content="filter-effects-2 §backdrop-filter-operation">
+<meta name="assert" content="A clip path cuts the filtered backdrop of a box in three columns as it cuts the box.">
+<meta name="oracle" content="analytic Chromium has it elsewhere and Firefox draws none: the undivided box behind a clip">
+<meta name="reference" content="box-fragments-backdrop-clip-path-ref">
+<meta name="pixel-viewport" content="680 200">
+<style>
+html, body { margin: 0; background: #fff; }
+html { height: 100%; overflow: hidden; }
+body { height: 100%; background: repeating-linear-gradient(90deg, #fff 0 10px, #fc8 0 20px); }
+.c { position: absolute; width: 300px; height: 60px; columns: 3; column-gap: 30px; column-fill: auto; }
+.i { height: 130px; }
+.inset { border: 4px solid #2468; padding: 3px; backdrop-filter: invert(1); clip-path: inset(10px); }
+.circle { border: 4px solid #2468; padding: 3px; backdrop-filter: invert(1); clip-path: circle(closest-side); }
+</style>
+<div class="c" style="left: 20px; top: 20px"><div class="inset" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 20px"><div class="inset" style="box-decoration-break: clone"><div class="i"></div></div></div>
+<div class="c" style="left: 20px; top: 110px"><div class="circle" style="box-decoration-break: slice"><div class="i"></div></div></div>
+<div class="c" style="left: 360px; top: 110px"><div class="circle" style="box-decoration-break: clone"><div class="i"></div></div></div>

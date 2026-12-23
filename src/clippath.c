@@ -1254,42 +1254,57 @@ static GLAYPAINT_Result push_nothing(const GLAYPAINT_Surface * s) {
   return glaypaint__clip_push_path(s, s->map, path, GSHGEOM_FILL_NONZERO);
 }
 
+/** The offsets of `clip: rect(top, right, bottom, left)`, an `auto` as one of `autos`. `*ok` is false for a value of another form. */
+static GLAYPAINT_Result clip_sides(GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v, double zoom, const double autos[4], double side[4], bool * ok) {
+  GLAYPAINT_Tok * toks = NULL;
+  size_t n = 0, k = 0;
+  GLAYPAINT_Result r;
+  *ok = v->kind == GMARK_CSS_VAL_FUNCTION && v->child_count == 1;
+  if (!*ok || (r = glaypaint__toks_make(painter, &v->children[0], &toks, &n)) != GLAYPAINT_OK) {
+    return *ok ? r : GLAYPAINT_OK;
+  }
+  for (size_t i = 0; i < n && *ok; i++) {
+    if (toks[i].comma) {
+      continue;
+    }
+    if (k >= 4) {
+      *ok = false;
+    }
+    else if (glaypaint__tok_is(&toks[i], "auto")) {
+      side[k] = autos[k];
+      k++;
+    }
+    else {
+      *ok = glaypaint__read_length(toks[i].v, zoom, 0, &side[k]);
+      k++;
+    }
+  }
+  glaypaint__toks_free(painter, toks);
+  *ok = *ok && k == 4;
+  return GLAYPAINT_OK;
+}
+
+GLAYPAINT_Result glaypaint__clip_corner(GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, double zoom, double * left, double * top) {
+  static const double autos[4] = {0, 0, 0, 0};
+  const GMARK_CSS_Value * v = clip_value(painter, style, true);
+  double side[4];
+  bool ok = false;
+  GLAYPAINT_Result r = v ? clip_sides(painter, v, zoom, autos, side, &ok) : GLAYPAINT_OK;
+  *left = ok ? side[3] : 0;
+  *top = ok ? side[0] : 0;
+  return r;
+}
+
 /** `clip: rect(top, right, bottom, left)`, offsets from the border box's top left corner; `auto` is the border box's own edge. */
 static GLAYPAINT_Result push_legacy(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GMARK_CSS_Value * v, unsigned * pushed) {
-  GLAYPAINT_Tok * toks = NULL;
-  size_t n = 0;
+  const double autos[4] = {0, g->border.r.w, g->border.r.h, 0}; /* top, right, bottom, left */
   double side[4], x0, y0, x1, y1;
-  GLAYPAINT_Result r;
+  bool ok;
   GSHGEOM_Path * path = NULL;
   GSHGEOM_Result gg;
-  if (v->kind != GMARK_CSS_VAL_FUNCTION || v->child_count != 1 ||
-      (r = glaypaint__toks_make(s->painter, &v->children[0], &toks, &n)) != GLAYPAINT_OK) {
-    return v->kind != GMARK_CSS_VAL_FUNCTION ? GLAYPAINT_OK : r;
-  }
-  {
-    size_t k = 0;
-    bool ok = true;
-    const double autos[4] = {0, g->border.r.w, g->border.r.h, 0}; /* top, right, bottom, left */
-    for (size_t i = 0; i < n && ok; i++) {
-      if (toks[i].comma) {
-        continue;
-      }
-      if (k >= 4) {
-        ok = false;
-      }
-      else if (glaypaint__tok_is(&toks[i], "auto")) {
-        side[k] = autos[k];
-        k++;
-      }
-      else {
-        ok = glaypaint__read_length(toks[i].v, g->zoom, 0, &side[k]);
-        k++;
-      }
-    }
-    glaypaint__toks_free(s->painter, toks);
-    if (!ok || k != 4) {
-      return GLAYPAINT_OK;
-    }
+  GLAYPAINT_Result r = clip_sides(s->painter, v, g->zoom, autos, side, &ok);
+  if (r != GLAYPAINT_OK || !ok) {
+    return r;
   }
   /* auto: the top and left edges are the border box's (0); the right and bottom edges are its far edges. */
   x0 = g->border.r.x + side[3];

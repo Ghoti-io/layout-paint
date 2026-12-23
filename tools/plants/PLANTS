@@ -225,7 +225,7 @@ border-shape-shadow-from-the-center-line	border-shape-box-shadow	src/bordershape
 border-shape-overflow-to-the-center-line	border-shape-overflow-rect	src/bordershape.c	rules[0], -width / 2, white)	rules[0], 0 * width, white)
 shadow-offset-in-the-page-axes	box-shadow-rotated-parent	src/shadow.c	GLAYPAINT_RoundRect shape = outer_shape(&g->border, sh);	GLAYPAINT_Shadow turned = *sh;\n  turned.dx = s->map.a * sh->dx + s->map.b * sh->dy;\n  turned.dy = s->map.c * sh->dx + s->map.d * sh->dy;\n  GLAYPAINT_RoundRect shape = outer_shape(&g->border, &turned);
 foreign-object-origin-as-the-roots	foreign-object-boxes	src/svgdoc.c	if (clamped[1]) result->y = values[1];	result->x = 0;\n  result->y = 0;\n  if (clamped[1]) result->y = values[1];
-foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (!grouped || outside(c, it->box) || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {	if (!grouped || outside(c, it->box)) {
+foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (!(grouped || c->cut_mask) || outside(c, it->box) || (c->painter->embedded_root && it->box == c->painter->embedded_root)) {	if (!(grouped || c->cut_mask) || outside(c, it->box)) {
 inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_specified	clip = false && !(gmark_css_computed_specified
 inline-svg-of-the-numbers-that-are-shown	inline-svg-digits-of-a-number	src/svgdoc.c	  options.numbers = GMARK_CSS_NUMBERS_EXACT;	  options.numbers = GMARK_CSS_NUMBERS_CSSOM;
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
@@ -261,7 +261,7 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 184-fill-area-moves-with-the-text	fill-image-transformed-text	src/fillstroke.c	  if ((r = t->h.surface(t->h.user, at, &surface)) != GLAYPAINT_OK) {	  (void)at;\n  if ((r = t->h.surface(t->h.user, run->glyphs->node, &surface)) != GLAYPAINT_OK) {
 185-slice-area-is-the-fragment	fill-image-break-slice	src/fillstroke.c	      memcpy(rects.rect, rects.whole, sizeof rects.rect);	      (void)0;
 186-backdrop-outside-the-ancestor-clip	backdrop-filter-overflow-clip	src/lower.c	(r = activate(c, node)) != GLAYPAINT_OK	(r = activate(c, c->clip_parent[node])) != GLAYPAINT_OK
-187-turned-backdrop-blur-unmasked	backdrop-filter-blur-turned	src/lower.c	mask = outline;	gshscene_resource_release(outline);
+187-turned-backdrop-blur-unmasked	backdrop-filter-blur-turned	src/lower.c	r = mask_with(c, &mask, outline);\n    }\n    if (r == GLAYPAINT_OK && slice) {	gshscene_resource_release(outline);\n    }\n    if (r == GLAYPAINT_OK && slice) {
 188-corner-dash-of-no-length	stroke-dash-corner	src/fillstroke.c	p->dash_corner = c > 0 ? c : 0;	p->dash_corner = 0;
 189-justify-gaps-unscaled	stroke-dash-justify	src/fillstroke.c	fg = larger(0, (each - dashes) / gaps);	fg = 1;
 190-miter-round-left-beveled	stroke-linejoin-miter-round	src/fillstroke.c	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK : !arcs ? GLAYPAINT_CORNER_NONE
@@ -435,7 +435,18 @@ moved-image-past-its-edge	background-svg-lone-translate	src/image.c	const double
 one-image-covered-twice-at-corners	background-svg-lone-translate-round	src/layer.c	(vector && xs[0].a <= c0x	(0 && vector && xs[0].a <= c0x
 scrolled-background-past-the-scrollport	background-local-translate	src/layer.c	port_moved = glaypaint__whole_port(s->map, g->scrollport, port);	port_moved = false; (void)port;
 scrolled-color-past-the-scrollport	background-local-translate	src/lower.c	if (color_scrolls(c, style)) {	if (0 && color_scrolls(c, style)) {
+mask-of-each-fragment	box-fragments-mask	src/lower.c	if (!is_inline(c->painter, it->box) && slice_effects(c, it, style, &slice)) {\n    c->slice	if (0 && !is_inline(c->painter, it->box) && slice_effects(c, it, style, &slice)) {\n    c->slice
+mask-of-each-stretch	line-fragments-mask	src/lower.c	if (!s->sliced && !s->within) {	if (0 && !s->sliced && !s->within) {
+clip-path-of-each-fragment	box-fragments-clip-path	src/lower.c	if (!is_inline(c->painter, it->box) && slice_effects(c, it, style, &slice)) {\n    c->slice	if (0 && !is_inline(c->painter, it->box) && slice_effects(c, it, style, &slice)) {\n    c->slice
+backdrop-of-each-fragment	box-fragments-backdrop	src/lower.c	: sliced ? &slice : NULL, style, e.opacity	: sliced && 0 ? &slice : NULL, style, e.opacity
+line-backdrop-past-the-clip-path	line-fragments-backdrop-clip-path	src/lower.c	style, e.opacity, c->cut_mask);	style, e.opacity, NULL);
+mask-not-on-the-block-within	inline-block-within-mask	src/lower.c	if (!own && !(depth &&	if (!own && !(0 && depth &&
+mask-of-each-part-of-a-broken-inline	inline-block-within-mask	src/lower.c	return a == b || (a && b &&	return a == b || (0 && a && b &&
+shape-over-the-next-line	line-fragments-clip-path	src/lower.c	!none && count > 1 && by != CUT_BY_MASK	!none && count > 1000000 && by != CUT_BY_MASK
 colors-of-both-ends-at-an-edge	background-gradient-lone-translate	src/layer.c	!(one && !on_pixels(fill_map) && (	!(0 && one && !on_pixels(fill_map) && (
 colors-of-both-ends-of-one-svg-image	background-svg-lone-translate-edge	src/image.c	if (pic->lone && pic->outline &&	if (0 && pic->lone && pic->outline &&
 border-where-a-block-breaks-an-inline	inline-block-within-decorations	src/lower.c	glay_box_anonymous(box) || !is_inline(painter, box) ? NULL	1 || glay_box_anonymous(box) || !is_inline(painter, box) ? NULL
 border-where-a-block-breaks-a-list-item	inline-block-within-list-item	src/style.c	 && !glaypaint__is_keyword(part, "list-item")	 && 1
+clip-of-each-fragment	box-fragments-clip	src/lower.c	if (!slice_effects(c, &it, style, &slice)) {	if (1 || !slice_effects(c, &it, style, &slice)) {
+filter-of-the-joined-fragments	box-fragments-filter-url	src/lower.c	pieces->count < 2 || !is_inline(c->painter, it->box)) {	pieces->count < 2) {
+block-of-several-words-in-a-masked-inline	inline-block-within-mask-list-item	src/lower.c	if (glaypaint__is_keyword(&v->children[i], "block")) {	if (0 && glaypaint__is_keyword(&v->children[i], "block")) {

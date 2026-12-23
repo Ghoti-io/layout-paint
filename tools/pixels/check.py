@@ -966,6 +966,51 @@ def command_refusals(args):
     return 0
 
 
+PRINT = os.path.join(HERE, "print")
+
+
+def command_printed(args):
+    """Each page in tools/pixels/print that is no NAME-ref.html is printed as its NAME-ref.html is, page by page and pixel by pixel, on
+    two pages at the least. No browser is asked: a reference is made of whole boxes that each page cuts. The comparison is itself
+    seen to fail on another page's reference and on a page left out."""
+    names = sorted(f[:-5] for f in os.listdir(PRINT) if f.endswith(".html") and not f.endswith("-ref.html"))
+    failures = []
+    made = {}
+    if len(names) < 2:
+        raise Failure("%s holds no two pages to compare" % PRINT)
+
+    def differs(ours, wanted):
+        for i in range(max(len(ours), len(wanted))):
+            if ours[i:i + 1] != wanted[i:i + 1]:
+                return i + 1
+        return 0
+
+    with tempfile.TemporaryDirectory() as tmp:
+        for which in [n + s for n in names for s in ("", "-ref")]:
+            out = os.path.join(tmp, which + ".pam")
+            done = subprocess.run([args.render, FONTS_TABLE, args.fonts, os.path.join(PRINT, which + ".html"), "200", "100", "1", out,
+                                   "none", "none", "print"], capture_output=True, text=True, timeout=300)
+            if done.returncode:
+                failures.append("%s: exit %d: %s" % (which, done.returncode, done.stderr.strip()[-200:]))
+                continue
+            with open(out, "rb") as handle:
+                made[which] = handle.read().split(b"P7\n")[1:]
+    if not failures:
+        for name in names:
+            ours, wanted = made[name], made[name + "-ref"]
+            if len(wanted) < 2 or len(set(wanted)) != len(wanted):
+                failures.append("%s-ref: two pages or more, no two alike, were expected; there are %d" % (name, len(wanted)))
+            elif differs(ours, wanted):
+                failures.append("%s: page %d is not the reference's (%d pages, %d there)" % (name, differs(ours, wanted), len(ours), len(wanted)))
+        first = made[names[0] + "-ref"]
+        if not differs(first[:-1], first) or not differs(made[names[-1] + "-ref"], first):
+            failures.append("the comparison accepted a page left out, or another page")
+    if failures:
+        raise Failure("; ".join(failures))
+    print("check-printed: %d pages are printed as their references are; the comparison refused another page and a page left out" % len(names))
+    return 0
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -982,13 +1027,16 @@ def main(argv):
             p.add_argument("--write-goldens", action="store_true", help="write GOLDENS.tsv from this run")
         if name == "measure":
             p.add_argument("--write", action="store_true")
-    refusals = sub.add_parser("refusals")
-    refusals.add_argument("--render", required=True)
-    refusals.add_argument("--fonts", required=True)
+    for name in ("refusals", "printed"):
+        p = sub.add_parser(name)
+        p.add_argument("--render", required=True)
+        p.add_argument("--fonts", required=True)
     args = parser.parse_args(argv[1:])
     try:
         if args.command == "refusals":
             return command_refusals(args)
+        if args.command == "printed":
+            return command_printed(args)
         if args.command == "check":
             return command_check(args)
         if args.command == "selftest":
