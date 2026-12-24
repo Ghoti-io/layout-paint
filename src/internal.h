@@ -221,6 +221,8 @@ bool glaypaint__page_alone(const GLAY_LayoutResult * result);
 size_t glaypaint__pages_find(const GLAYPAINT_Pages * pages, const GLAY_LayoutResult * result);
 /** The index of the divided boxes over all pages. */
 const GLAY_FragmentIndex * glaypaint__pages_index(const GLAYPAINT_Pages * pages);
+/** The paint list of one of the pages, with what others move onto it. */
+GLAY_Result glaypaint__pages_list(const GLAYPAINT_Pages * pages, size_t page, const GLAY_Context * context, GLAY_PaintList ** out, GLAY_Error * error);
 /** For a box, by its glaypaint__piece_key(), with a piece on `page`: how many pieces come before its first one there and how many are on all, and their inline extents; `ends`, or NULL: the fragments of its first piece
     and of its last. Otherwise nothing is set. */
 void glaypaint__pages_pieces(const GLAYPAINT_Pages * pages, size_t page, const void * of, GLAY_Pseudo pseudo, size_t * seen, size_t * count,

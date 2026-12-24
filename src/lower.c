@@ -2566,7 +2566,8 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
   for (size_t i = 0; c->page_at != SIZE_MAX && i < want; i++) {
     Piece * p = &c->pieces[i];
     if (p->of && p->count && !p->copy) {
-      glaypaint__pages_pieces(c->painter->pages, c->page_at, p->of, p->pseudo, &p->seen, &p->count, &p->start, &p->total, NULL);
+      /* (Its first piece here may be of an earlier page, which moved it onto this one.) */
+      glaypaint__pages_pieces(c->painter->pages, glay_paint_list_item(c->plist, p->first - 1)->page, p->of, p->pseudo, &p->seen, &p->count, &p->start, &p->total, NULL);
       p->offset = p->start;
     }
   }
@@ -5470,7 +5471,12 @@ static GLAYPAINT_Result shown_find(Ctx * c, const GLAY_PaintItem * it, const GMA
     /* Its other pieces may be on other pages. */
     GLAY_Pseudo pseudo;
     const void * of = glaypaint__piece_key(c->painter, it->box, &pseudo);
-    glaypaint__pages_pieces(c->painter->pages, c->page_at, of, pseudo, &paged_seen, &paged, &paged_before, &paged_total, paged_ends);
+    size_t own = 0;
+    while (own + 1 < *count && list[own].within) {
+      own++;
+    }
+    /* (The first of them here may be of an earlier page, which moved it onto this one.) */
+    glaypaint__pages_pieces(c->painter->pages, list[own].it->page, of, pseudo, &paged_seen, &paged, &paged_before, &paged_total, paged_ends);
   }
   if (*count < 2 && (cloned || paged < 2)) {
     c->painter->allocator.free_fn(c->painter->allocator.ctx, list);
@@ -7021,7 +7027,8 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
   c.canvas.w = glaypaint__snap(c.view_w);
   c.canvas.h = glaypaint__snap(c.view_h);
   {
-    GLAY_Result g = glay_context_paint_list(context, result, &plist, &gerror);
+    const size_t page = glaypaint__pages_find(painter->pages, result);
+    GLAY_Result g = page != SIZE_MAX ? glaypaint__pages_list(painter->pages, page, context, &plist, &gerror) : glay_context_paint_list(context, result, &plist, &gerror);
     if (g != GLAY_OK) {
       if (error) {
         error->result = g == GLAY_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : g == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;

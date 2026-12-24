@@ -203,6 +203,10 @@ void glaypaint__pages_pieces(const GLAYPAINT_Pages * pages, size_t page, const v
   }
 }
 
+GLAY_Result glaypaint__pages_list(const GLAYPAINT_Pages * pages, size_t page, const GLAY_Context * context, GLAY_PaintList ** out, GLAY_Error * error) {
+  return glay_context_paint_list_page(context, (const GLAY_LayoutResult * const *)pages->results, pages->count, page, out, error);
+}
+
 static GLAYPAINT_Result fail(GLAYPAINT_Error * error, GLAYPAINT_Result result, const char * field, const char * message) {
   if (error) {
     error->result = result;
