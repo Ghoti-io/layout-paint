@@ -625,7 +625,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   memset(&pg->hr, 0, sizeof pg->hr);
   if (g_wpt_root && !plain && rx_is_xhtml(case_path)) {
     pg->markup = rx_parse(pg->html, pg->html_length, case_path);
-    g_rs_encoding = GMARK_ENCODING_UTF_8;
+    g_rs_encoding = rx_sheet_encoding(pg->markup);
   }
   else {
     const GMARK_HTML_Status status = gmark_html_parse(pg->html, pg->html_length, NULL, &pg->markup, &pg->hr);

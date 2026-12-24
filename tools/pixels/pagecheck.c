@@ -688,6 +688,7 @@ static void the_files_of_a_test(void) {
   } tests[] = {
       {"tools/pixels/tree/xml.xht", "tools/pixels/tree/green.html"},
       {"tools/pixels/tree/entity.xht", "tools/pixels/tree/green.html"},
+      {"tools/pixels/tree/meta-charset.xht", "tools/pixels/tree/green.html"},
       {"tools/pixels/tree/language.xht", "tools/pixels/tree/green.html"},
       {"tools/pixels/tree/charset.html", "tools/pixels/tree/green.html"},
       {"tools/pixels/tree/base.html", "tools/pixels/tree/base-ref.html"},

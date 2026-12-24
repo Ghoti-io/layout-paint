@@ -146,6 +146,27 @@ static GMARK_Tree_Document * rx_parse(const char * text, size_t length, const ch
 }
 
 /**
+ * The encoding a sheet of an XHTML page has where it states none: the one a `meta` of the page states for `Content-Type`, else UTF-8. The
+ * page's own text is not read in it (both pinned browsers).
+ */
+static GMARK_Encoding rx_sheet_encoding(GMARK_Tree_Document * markup) {
+  char type[64], charset[64];
+  for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
+    GMARK_Tree_Attribute at, content;
+    const char * local = gmark_tree_node_kind(n) == GMARK_TREE_KIND_ELEMENT ? gmark_tree_element_local_name(n) : NULL;
+    if (local && strcmp(local, "meta") == 0 && gmark_tree_element_get_attribute(n, NULL, "http-equiv", &at) && at.value_length == 12 &&
+        strncasecmp(at.value, "content-type", 12) == 0 && gmark_tree_element_get_attribute(n, NULL, "content", &content)) {
+      rs_content_type(content.value, content.value_length, type, sizeof type, charset, sizeof charset);
+      const GMARK_Encoding encoding = charset[0] ? gmark_encoding_for_label(charset, strlen(charset)) : GMARK_ENCODING_NONE;
+      if (encoding != GMARK_ENCODING_NONE) {
+        return encoding;
+      }
+    }
+  }
+  return GMARK_ENCODING_UTF_8;
+}
+
+/**
  * The language the page's `Content-Language` states, or "" (HTML, "language": it is the page's where no element states one): the `meta`'s,
  * which sets the pragma-set default language, else the header's.
  */
