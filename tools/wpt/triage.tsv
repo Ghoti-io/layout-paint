@@ -703,7 +703,6 @@ css/CSS2/css1/c5507-ipadn-r-004.xht	default-font	set in the font of this harness
 css/CSS2/css1/c5509-ipadn-l-002.xht	default-font	with Ahem as the default font the pair is identical
 css/CSS2/css1/c5509-ipadn-l-004.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (270 and 540 pixels)
 css/CSS2/css1/c5510-ipadn-000.xht	default-font	set in the font of this harness, Chromium fails the pair too (4785 pixels)
-css/CSS2/css1/c5525-fltmult-000.xht	default-font	set in the font of this harness, Firefox fails the pair too (356 pixels)
 css/CSS2/generated-content/content-177.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (4096 and 4381 pixels)
 css/CSS2/linebox/inline-formatting-context-011.xht	default-font	with Ahem as the default font the pair is identical
 css/CSS2/margin-padding-clear/margin-em-inherit-001.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (392 and 392 pixels)

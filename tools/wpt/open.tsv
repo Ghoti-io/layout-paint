@@ -860,10 +860,6 @@ css/filter-effects/backdrop-filter-plus-filter.html	fail	unsorted
 css/filter-effects/backdrop-filter-reference-filter.html	fail	svg in the page
 css/filter-effects/backdrop-filter-svg-displacement.html	fail	svg in the page
 css/filter-effects/backdrop-filter-svg-foreignObject.html	fail	svg in the page
-css/filter-effects/drop-shadow-outsets-sample-composited-child-preserve-3d.html	fail	unsorted
-css/filter-effects/drop-shadow-outsets-sample-composited-child.html	fail	unsorted
-css/filter-effects/drop-shadow-scale.html	fail	unsorted
-css/filter-effects/drop-shadow-with-3d-transform.html	fail	unsorted
 css/filter-effects/effect-reference-feimage-001.html	fail	svg in the page
 css/filter-effects/effect-reference-feimage-002.html	fail	svg in the page
 css/filter-effects/effect-reference-feimage-004.html	fail	svg in the page
@@ -873,14 +869,9 @@ css/filter-effects/feconvolve-region-001.html	fail	svg in the page
 css/filter-effects/feconvolve-region-002.html	fail	svg in the page
 css/filter-effects/feimage-svg-root-preserveaspectratio.html	fail	svg in the page
 css/filter-effects/filter-in-3d-transformed-ancestor-child-near-eye-plane.html	fail	unsorted
-css/filter-effects/filter-outsets-clipped-by-document-edge.html	fail	unsorted
 css/filter-effects/filter-region-calc-001.html	fail	svg in the page
 css/filter-effects/filter-region-transformed-child-001.html	fail	svg in the page
 css/filter-effects/filter-region-transformed-composited-child-001.html	fail	svg in the page
-css/filter-effects/filters-drop-shadow-003.html	fail	unsorted
-css/filter-effects/fixed-pos-filter-clip-001.html	fail	unsorted
-css/filter-effects/fixed-pos-filter-clip-002.html	fail	unsorted
-css/filter-effects/will-change-blur-filter-under-clip.html	fail	unsorted
 css/mediaqueries/aspect-ratio-004.html	fail	@media
 css/mediaqueries/at-custom-media-basic.html	fail	@media
 css/mediaqueries/device-aspect-ratio-002.html	fail	@media
