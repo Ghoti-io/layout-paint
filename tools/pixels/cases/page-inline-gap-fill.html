@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-inline-gap-fill</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="The third page has a box that the first moves onto it and nothing of the second; the text of the last piece of an inline box on all three has its own part of what it is filled with.">
+<meta name="pixel-viewport" content="320 240">
+<meta name="oracle" content="analytic a page is printed, and the recordings are of a viewport: its reference draws the same in boxes">
+<meta name="reference" content="page-inline-gap-fill-ref">
+<meta name="pixel-print" content="0 3">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@page { size: 320px 240px; margin: 0 }
+body { margin: 0; font: 20px/80px Ahem; orphans: 1; widows: 1 }
+div { position: relative; left: 200px; top: 500px; width: 20px; height: 20px; margin-bottom: -20px; background: #00f }
+span { fill-break: slice; fill-origin: border-box; fill-image: linear-gradient(90deg, #f00 650px, #0f0 0) }
+</style>
+<div></div><span>XXXXX<br>XXXXX<br>XXXXX<br>XXXXX<br>XXXXX<br>XXXXX<br>XXXXX</span>

@@ -901,6 +901,9 @@ page-box-background-ref	0	0	76800	0
 page-box-corners-ref	74	987	76800	2
 page-canvas-effects-ref	0	0	76800	0
 page-canvas-layers-ref	0	0	76800	0
+page-inline-gap-fill-ref	0	0	76800	0
+page-inline-gap-mask-ref	0	0	76800	0
+page-inline-gap-ref	0	0	76800	0
 page-marks-ref	0	0	76800	0
 percentage-padding-content-edge	0	0	88000	0
 position-fixed-relative	0	0	40000	0

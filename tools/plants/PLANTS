@@ -477,3 +477,6 @@ page-marks-not-drawn	page-marks	src/lower.c	last->kind == GLAY_PAINT_PAGE_MARKS 
 page-marks-from-the-page	page-marks	src/lower.c	dmax(0, unit_px(sheet->bleed[k])) + gap	0 * unit_px(sheet->bleed[k]) + gap
 page-not-clipped-to-its-bleed	page-bleed-negative	src/lower.c	cut = cut || glay_unit_cmp(sheet->bleed[k], sheet->room[k]) != 0;	cut = cut && glay_unit_cmp(sheet->bleed[k], sheet->room[k]) != 0;
 page-canvas-layers-in-the-page-area	page-canvas-layers	src/lower.c	        cnode = c->page ? 0 : canvas_node(c, it);	        cnode = 0 && c->page ? 0 : canvas_node(c, it);
+pieces-counted-over-a-missing-page	page-inline-gap	src/lower.c	    if (it->page != piece->page) {	    if (0 && it->page != piece->page) {
+text-pieces-over-a-missing-page	page-inline-gap-fill	src/lower.c	    if (pieces && it->page != page) {	    if (pieces && page == SIZE_MAX) {
+masked-pieces-over-a-missing-page	page-inline-gap-mask	src/lower.c	&& (!pages || list[j].it->page == s->it->page)) {	&& (!pages || list[j].it->page == s->it->page || 1)) {

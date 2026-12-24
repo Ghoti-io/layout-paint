@@ -59,7 +59,7 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
   color-scheme-pref  "dark": the user prefers a dark color scheme (prefers-color-scheme)
   print-economy   "yes": the output is a print without background graphics (an option of the painter); analytic cases only
   pixel-print     the case is printed: its one page, on a sheet of the size of the viewport that goes so many px past the page on each side
-                  (0: the sheet is the page); analytic cases only
+                  (0: the sheet is the page), or after a space which of its pages; analytic cases only
   forced-backplate  "yes": the render's painter draws the forced colors backplate under text (an option); analytic cases only
   widget-painter  "yes": the render installs a test widget painter, which draws a button (a filled rectangle in the accent color) for
                   `appearance: button`; analytic cases only
@@ -105,7 +105,7 @@ DECLARATIONS = {
     "forced-colors": re.compile(r"^(light|dark)$"),
     "color-scheme-pref": re.compile(r"^dark$"),
     "print-economy": re.compile(r"^yes$"),
-    "pixel-print": re.compile(r"^[0-9]{1,3}$"),
+    "pixel-print": re.compile(r"^[0-9]{1,3}( [1-9][0-9]?)?$"),
     "forced-backplate": re.compile(r"^yes$"),
     "widget-painter": re.compile(r"^yes$"),
     "user-agent-sheet": re.compile(r"^none$"),

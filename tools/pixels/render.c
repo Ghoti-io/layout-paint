@@ -221,6 +221,8 @@ static GLAY_Unit safe_inset(GMARK_Tree_Document * markup, const char * file) {
   return inset;
 }
 
+static uint32_t g_shown; /**< The page of a printed case that is written; 0 for one that has a single page. */
+
 /** Prints the document that page_open() opened with `g_print` set: each of its pages, at its own size. */
 static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store * store, const char * case_path, const char * out) {
   static GLAY_Page pages[2000];
@@ -272,13 +274,13 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
       more = true;
     }
   } while (!status && more);
-  if (!status && !g_wpt_root && count > 1) {
-    die(case_path, "a printed case is one page");
+  if (!status && !g_wpt_root && (g_shown ? g_shown > count : count > 1)) {
+    die(case_path, "a printed case is one page, or says which it is of");
   }
   if (!status && glaypaint_painter_set_pages(painter, page->context, results, count, &perror) != GLAYPAINT_OK) {
     die("the painter", perror.message);
   }
-  for (uint32_t i = 0; !status && i < count; i++) {
+  for (uint32_t i = g_shown ? g_shown - 1 : 0; !status && i < (g_shown ? g_shown : count); i++) {
     const GLAY_Page made = pages[i];
     GLAYPAINT_Report * report = NULL;
     GSHSCENE_List * list = NULL;
@@ -290,7 +292,7 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
     }
     if (!(status = refusals(report)) && !(status = page_raster(page, list, &raster))) {
       on_white(raster);
-      write_pam(out, raster, i > 0, made.rotation); /* the page is displayed turned (CSS Paged Media 3, `page-orientation`) */
+      write_pam(out, raster, !g_shown && i > 0, made.rotation); /* the page is displayed turned (CSS Paged Media 3, `page-orientation`) */
     }
     gimg_raster_destroy(raster);
     gshscene_list_destroy(list);
@@ -376,7 +378,9 @@ int main(int argc, char ** argv) {
     static const char said[] = "<meta name=\"pixel-print\" content=\"";
     const char * at = strstr(html, said);
     if (at) {
-      sheet = atoi(at + sizeof said - 1);
+      char * rest = NULL;
+      sheet = (int)strtol(at + sizeof said - 1, &rest, 10);
+      g_shown = (uint32_t)strtoul(rest, NULL, 10); /* which of its pages is the picture; 0: it has one */
       g_print = true;
       g_sheet_room = (uint32_t)(sheet * dpr + 0.5);
     }

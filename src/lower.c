@@ -149,6 +149,7 @@ typedef struct Piece {
   bool bordered;        ///< It is a table's grid whose collapsed borders the walk has drawn.
   size_t first, last;   ///< The first and the last of its DECORATIONS items, plus 1; Ctx::item_next has those between them.
   bool divided;         ///< A fragmentainer ends in it: its pieces are cut across the block axis.
+  size_t page;          ///< GLAY_PaintItem::page of the piece the walk passed last.
 } Piece;
 
 typedef struct Rect {
@@ -2521,6 +2522,18 @@ double glaypaint__piece_extent(const GLAY_PaintItem * it, const GMARK_CSS_Comput
   return dmax(0, glaypaint__snap(a + l) - glaypaint__snap(a));
 }
 
+/**
+ * What of the box `p` is before its first piece on `page`. A page's list may have pieces of pages 1 and 3 and none of page 2, where only
+ * something else on page 1 comes as far as page 3, so the pieces are counted from the start of each page.
+ */
+static void piece_page(const Ctx * c, const Piece * p, size_t page, size_t * seen, double * before) {
+  size_t count;
+  double total;
+  if (c->page_at != SIZE_MAX && !p->copy) {
+    glaypaint__pages_pieces(c->painter->pages, page, p->of, p->pseudo, seen, &count, before, &total, NULL);
+  }
+}
+
 static GLAYPAINT_Result pieces_make(Ctx * c) {
   size_t n = glay_paint_list_count(c->plist), want = 16;
   size_t decorations = 0;
@@ -2570,6 +2583,7 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
       /* (Its first piece here may be of an earlier page, which moved it onto this one.) */
       glaypaint__pages_pieces(c->painter->pages, glay_paint_list_item(c->plist, p->first - 1)->page, p->of, p->pseudo, &p->seen, &p->count, &p->start, &p->total, NULL);
       p->offset = p->start;
+      p->page = glay_paint_list_item(c->plist, p->first - 1)->page;
     }
   }
   return GLAYPAINT_OK;
@@ -3734,6 +3748,10 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     piece = NULL;
   }
   if (piece) {
+    if (it->page != piece->page) {
+      piece->page = it->page;
+      piece_page(c, piece, it->page, &piece->seen, &piece->offset);
+    }
     first = piece->seen == 0;
     last = piece->seen + 1 == piece->count;
     piece->seen++;
@@ -5592,6 +5610,8 @@ static GLAYPAINT_Result shown_find(Ctx * c, const GLAY_PaintItem * it, const GMA
   size_t cap = 0, depth = 0, paged = 0, paged_seen = 0;
   double paged_before = 0, paged_total = 0;
   const GLAY_Fragment * paged_ends[2] = {NULL, NULL};
+  GLAY_Pseudo pseudo;
+  const void * of = glaypaint__piece_key(c->painter, it->box, &pseudo);
   *out = NULL;
   *count = 0;
   if (!is_inline(c->painter, it->box)) {
@@ -5626,8 +5646,6 @@ static GLAYPAINT_Result shown_find(Ctx * c, const GLAY_PaintItem * it, const GMA
   }
   if (*count && !it->copy && c->page_at != SIZE_MAX) {
     /* Its other pieces may be on other pages. */
-    GLAY_Pseudo pseudo;
-    const void * of = glaypaint__piece_key(c->painter, it->box, &pseudo);
     size_t own = 0;
     while (own + 1 < *count && list[own].within) {
       own++;
@@ -5653,8 +5671,12 @@ static GLAYPAINT_Result shown_find(Ctx * c, const GLAY_PaintItem * it, const GMA
       double before = 0, total = 0;
       bool forward = true;
       size_t first = i, last = i, rank = 0;
+      const bool pages = paged && !s->it->copy; /* its pieces on all pages are the box */
+      if (pages) {
+        glaypaint__pages_pieces(c->painter->pages, s->it->page, of, pseudo, &paged_seen, &paged, &paged_before, &paged_total, paged_ends); /* (piece_page()) */
+      }
       for (size_t j = 0; j < *count; j++) {
-        if (!list[j].within && list[j].it->copy == s->it->copy) {
+        if (!list[j].within && list[j].it->copy == s->it->copy && (!pages || list[j].it->page == s->it->page)) {
           before += j < i ? glaypaint__piece_extent(list[j].it, style, NULL) : 0;
           total += glaypaint__piece_extent(list[j].it, style, NULL);
           first = j < first ? j : first;
@@ -5662,7 +5684,6 @@ static GLAYPAINT_Result shown_find(Ctx * c, const GLAY_PaintItem * it, const GMA
           rank += j < i;
         }
       }
-      const bool pages = paged && !s->it->copy; /* its pieces on all pages are the box */
       if (pages) {
         before += paged_before;
         total = paged_total;
@@ -6130,6 +6151,7 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
   const GMARK_CSS_Side start = own ? gmark_css_flow_inline_side(&flow, false) : GMARK_CSS_SIDE_LEFT;
   const bool across = start == GMARK_CSS_SIDE_LEFT || start == GMARK_CSS_SIDE_RIGHT; /* lines are rows */
   double before = pieces ? pieces->start : 0, mid = 0;
+  size_t page = SIZE_MAX, seen = 0;
   memset(out, 0, sizeof *out);
   if (line) {
     /* `clone`: the fragment on this line, which is the one whose rows the line's text stands in. */
@@ -6155,6 +6177,10 @@ static bool text_box_rects(void * user, const GLAY_Box * box, const void * line,
     r[3] = glaypaint__snap(unit_px(it->rect.y) + unit_px(it->rect.height));
     double extent = 0;
     bool forward = true;
+    if (pieces && it->page != page) {
+      page = it->page;
+      piece_page(c, pieces, page, &seen, &before);
+    }
     if (line && own) {
       extent = glaypaint__piece_extent(it, own, &forward);
       if (r[across ? 1 : 0] > mid || r[across ? 3 : 2] < mid) {
