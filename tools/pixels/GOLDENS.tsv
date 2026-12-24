@@ -664,7 +664,7 @@ float-paint-group	d4f467bfb907cd3d	899e0cd14fc93fb5
 float-paint-order	cd94abede4f2d7d4	76cd93603da3ae8d
 font-face-broken-file	887e7b1a21f2cd6c	5b4fdb3c67e6ee55
 font-face-missing-file	887e7b1a21f2cd6c	5b4fdb3c67e6ee55
-font-face-unicode-range	a0eb4a43769b3fc3	c1ed247da833c9e6
+font-face-unicode-range	4ceda1a9764c5360	c1ed247da833c9e6
 font-optical-sizing-dpr2	dcfe5effa123fbf0	d4595ef5ddee0d02
 font-palette-clip-text	e27ce0633d9f2110	e2eb04828e3da57d
 font-palette-dpr2	8f2e9bccffaf52e1	4b7d3777fd6ed325
@@ -998,7 +998,7 @@ image-srgb-chunk	78b2b0f48367acd3	3529aa770b79d4a5
 image-svg-fractional-size	eb9b1df7b01c8e18	a84817a8da61c4a1
 initial-letter-decorations	5ed012b206c0a86d	016775aa8dc71faf
 initial-letter-first-line	2dad2bd980f7ec79	4e424bc84d0a30b5
-initial-letter-lato	2ac8403dcfb46d84	ce2dfb8c25823de7
+initial-letter-lato	7d431564c1330d2d	fa7a2bd4617ea213
 initial-letter-lato-ref	3183d03726c730ee	c7a976c8e63fee8c
 initial-letter-sink	77cc392efb5ef843	915096f91e6f8f28
 initial-letter-text	f8755d4028bb6ab7	2622f01fc467cfa5
@@ -1060,11 +1060,11 @@ list-style-image-inside-reference	f428cb3d378758be	07b52d2556acc013
 list-style-image-url	f2a51c97ce159ce7	0ea0cf93ae989241
 list-style-image-url-reference	c7548cc6971dcbaa	0ea0cf93ae989241
 longhands-of-outline-and-repeat	bb945a9a0eb6d2c2	1d1530e9c7617a55
-marks-baseline	0cae1c8a9b30a2dd	a7e693283cbc1fcf
-marks-fraction	8323589c3097b3ad	8bf5d07b30feba48
-marks-fraction-recorded	9898b6da2d5981e1	01031ab69a97aaa2
+marks-baseline	6f1b295fb4c1ee52	21f1a50cab53dfc3
+marks-fraction	0fd9ec6686896ea2	8bf5d07b30feba48
+marks-fraction-recorded	7c699ef83dad8e21	01031ab69a97aaa2
 marks-fraction-recorded-vertical	9e7686bcfea61c65	1d11f32a2050063d
-marks-fraction-ref	54abd43e291b8ac1	8bf5d07b30feba48
+marks-fraction-ref	c08b5d3647ee2c10	8bf5d07b30feba48
 marks-fraction-vertical	74476058dbfb8d6f	576b61f354b4cd8d
 marks-fraction-vertical-ref	8b1fc1dc5b6210d6	726a4755ddbb97fd
 mask-border	abce7176ee929e62	aac3ccf712882f89
