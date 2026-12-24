@@ -38,7 +38,7 @@ GLAYPAINT_Options options(const Registry & registry) {
 
 // Layout's kinds of paint items: each is drawn, or refused by the slice that draws it.
 TEST(Painter, EveryKindOfItemIsDrawn) {
-  EXPECT_EQ(GLAY_PAINT_LAST, 19) << "a kind was added: draw it in the walk of the list";
+  EXPECT_EQ(GLAY_PAINT_LAST, 20) << "a kind was added: draw it in the walk of the list";
 }
 
 TEST(Painter, DefaultOptionsNameTheirOwnSize) {

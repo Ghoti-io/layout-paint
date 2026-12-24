@@ -883,6 +883,7 @@ outline-over-later-sibling	0	0	40000	0
 outline-radius	50	471	40000	5
 outline-ridge	136	2664	40000	33
 outline-solid	0	0	40000	0
+outline-table-caption	0	0	78000	0
 overflow-block-inline	0	0	40000	0
 overflow-clip-computes-hidden	47	164	40000	1
 overflow-clip-margin-border-box	57	232	40000	1

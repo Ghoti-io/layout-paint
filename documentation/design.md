@@ -344,6 +344,7 @@ reorders: stacking is layout's, tested there.
 * **Outlines.** An outline is queued when its box's decorations are drawn and painted when the group's outlines item
   comes, after the group's content, as one uniform border around the border edge grown by the offset and the width, its
   radii grown with it.
+  That of a table with captions goes round these too, which layout has an item for (`GLAY_PAINT_TABLE_OUTLINE`).
   A large negative offset leaves its outside at twice the width, in each dimension on its own.
   `outline-style: auto` is Chromium's focus ring (`tools/pixels/PROBES.md`, section 11): two CSS pixels wide whatever
   `outline-width` says, straddling the border edge (pulled inside by a border, by 1 pixel or the thinnest border), with a

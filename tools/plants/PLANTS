@@ -492,3 +492,4 @@ inline-svg-without-the-page-fonts	inline-svg-page-fonts	src/svgdoc.c	    if (hos
 dots-restart-after-ink	text-decoration-dotted-skip-ink	src/decor.c	            s = add_dashes(path, fr, lo, hi, &win,	            s = add_dashes(path, fr, x0, x1, &win,
 dots-not-cut-at-ink	text-decoration-dotted-skip-ink	src/decor.c	from ? -HUGE_VAL : x0, to ? HUGE_VAL : x1};	-HUGE_VAL, HUGE_VAL};
 decoration-in-the-font-of-the-block-that-has-it	text-decoration-of-a-block-round-it	src/decor.c	td->font_box ? glay_box_style(td->font_box) : td->style	td->style
+table-outline-round-the-grid	outline-table-caption	src/lower.c	|| !c->frame_count || it->captioned) {	|| !c->frame_count || it->kind == GLAY_PAINT_TABLE_OUTLINE) {

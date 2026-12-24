@@ -3179,7 +3179,7 @@ static bool color_scrolls(const Ctx * c, const GMARK_CSS_Computed_Style * style)
 static GLAYPAINT_Result outline_keep(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style,
     const GLAYPAINT_BoxGeometry * shaped, double shape_width) {
   Outline * o;
-  if (glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.outline_style), "none") || !c->frame_count) {
+  if (glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.outline_style), "none") || !c->frame_count || it->captioned) {
     return GLAYPAINT_OK;
   }
   if (!(c->outlines = grow(c, c->outlines, &c->outline_cap, c->outline_count + 1, sizeof *c->outlines))) {
@@ -7178,7 +7178,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
       plane_enter(c, id);
       if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT ||
            it->kind == GLAY_PAINT_ANNOTATION || it->kind == GLAY_PAINT_TABLE_PART || it->kind == GLAY_PAINT_TABLE_BORDERS || it->kind == GLAY_PAINT_FRAME_BORDERS ||
-           it->kind == GLAY_PAINT_FIRST_LINE) &&
+           it->kind == GLAY_PAINT_TABLE_OUTLINE || it->kind == GLAY_PAINT_FIRST_LINE) &&
           (r = plane_extent(c, it)) != GLAYPAINT_OK) {
         return r;
       }
@@ -7287,6 +7287,9 @@ static GLAYPAINT_Result walk(Ctx * c) {
         break;
       case GLAY_PAINT_TABLE_BORDERS:
         r = unseen(c, it->box) ? GLAYPAINT_OK : draw_table_borders(c, it);
+        break;
+      case GLAY_PAINT_TABLE_OUTLINE:
+        r = outside(c, it->box) || glay_box_force_hidden(it->box) ? GLAYPAINT_OK : outline_keep(c, it, item_style(c, it), NULL, 0);
         break;
       case GLAY_PAINT_FRAME_BORDERS:
         r = unseen(c, it->box) ? GLAYPAINT_OK : draw_frame_borders(c, it);
