@@ -839,7 +839,6 @@ css/css-multicol/baseline-003.html	fail	a letter keeps its kerning with a space 
 css/css-multicol/baseline-004.html	fail	a letter keeps its kerning with a space that is then removed
 css/css-multicol/baseline-005.html	fail	a letter keeps its kerning with a space that is then removed
 css/css-multicol/baseline-006.html	fail	a letter keeps its kerning with a space that is then removed
-css/css-multicol/moz-multicol3-column-balancing-break-inside-avoid-1.html	fail	balanced columns with breaks to avoid
 css/css-multicol/multicol-nested-014.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
 css/css-multicol/multicol-nested-016.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
 css/css-overflow/display-flex-svg-overflow-default.html	fail	svg in the page
