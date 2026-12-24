@@ -570,6 +570,23 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
   return GLAY_OK;
 }
 
+/** layout's `html_rendering`: an `img` whose picture there is not represents its `alt` text (HTML, "Images" in the rendering). */
+static GLAY_Result ri_html_rendering(void * user, const GMARK_Tree_Node * element, GLAY_HtmlRendering * out, GLAY_Error * error) {
+  const char * local = gmark_tree_element_local_name(element);
+  size_t length = 0, alt_length = 0;
+  double density = 1;
+  const char * src, * alt;
+  (void)user;
+  (void)error;
+  if (local && strcmp(local, "img") == 0 && (alt = ri_attribute(element, "alt", &alt_length)) && alt_length &&
+      (src = ri_img_source(element, &length, &density)) && !ri_find(src, length)) {
+    out->represents_text = true;
+    out->text = alt;
+    out->text_length = alt_length;
+  }
+  return GLAY_OK;
+}
+
 static bool ri_value_url(const GMARK_CSS_Value * v, const char ** url, size_t * length) {
   if (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count == 1) {
     v = &v->children[0];

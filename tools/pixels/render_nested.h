@@ -138,6 +138,7 @@ static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * 
   to.tree = g_rf[i].markup;
   to.root = root;
   to.replaced = &ri_replaced;
+  to.html_rendering = &ri_html_rendering;
   to.image = &ri_image;
   to.image_alpha = &ra_image_alpha;
   to.image_alpha_user = &g_rf[i].adapter;

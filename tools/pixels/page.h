@@ -743,6 +743,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->to.registry = pg->registry;
   ri_set_directory(case_path);
   pg->to.replaced = &ri_replaced;
+  pg->to.html_rendering = &ri_html_rendering;
   pg->to.image = &ri_image;
   pg->to.image_alpha = &ra_image_alpha;
   pg->to.image_alpha_user = &pg->adapter;
