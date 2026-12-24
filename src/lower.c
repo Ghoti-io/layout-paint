@@ -4838,6 +4838,33 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
 
 static GLAYPAINT_Result highlight_wash(Ctx * c, const GLAYPAINT_Surface * surface, const GLAYPAINT_BoxGeometry * geometry, GLAY_Node node, Aff map);
 
+/**
+ * Cuts what a replaced element shows to its `border-shape`, where its `overflow` is another than `visible`: the inner shape clips it (CSS Borders 4,
+ * "Interaction with Overflow and Clipping"), as it does the boxes inside a box (`clip_node_push`). `*clips` clips and, with `*grouped`, one group are the caller's to pop.
+ */
+static GLAYPAINT_Result shape_begin(Ctx * c, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_Surface * surface, const GLAYPAINT_BoxGeometry * geometry,
+    unsigned * clips, bool * grouped) {
+  const GSHSCENE_Resource * mask = NULL;
+  GLAYPAINT_GroupEffect e;
+  GLAYPAINT_Result r;
+  *clips = 0;
+  *grouped = false;
+  if (!glaypaint__border_shape_active(c->painter, style) || (glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.overflow_x), "visible") &&
+          glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.overflow_y), "visible"))) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = glaypaint__border_shape_overflow(surface, geometry, clips, &mask)) != GLAYPAINT_OK || !mask) {
+    return r;
+  }
+  memset(&e, 0, sizeof e);
+  e.opacity = 1.0;
+  e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
+  r = glaypaint__group_push_full(c->list, &e, NULL, mask);
+  gshscene_resource_release(mask);
+  *grouped = r == GLAYPAINT_OK;
+  return r;
+}
+
 /** A replaced element's content: its picture in the content box, by `object-fit` and `object-position`. */
 static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   const GLAY_Box * box = it->box;
@@ -4851,6 +4878,8 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   Rect border;
   RRect outer;
   double zoom, bw[4];
+  unsigned clips;
+  bool grouped;
   if (!box || !style || glay_box_force_hidden(box)) {
     return GLAYPAINT_OK;
   }
@@ -4886,9 +4915,18 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   }
   surface_make(c, map, &surface);
   geometry_make(c, it, style, &outer, bw, zoom, &geometry);
-  if ((r = glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box), glay_box_content_image(box),
-           (const GMARK_CSS_Computed_Style *)glay_box_content_style(box))) != GLAYPAINT_OK ||
-      glay_box_pseudo(box) != 0) {
+  if ((r = shape_begin(c, style, &surface, &geometry, &clips, &grouped)) != GLAYPAINT_OK) {
+    return r;
+  }
+  r = glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box), glay_box_content_image(box),
+      (const GMARK_CSS_Computed_Style *)glay_box_content_style(box));
+  if (r == GLAYPAINT_OK && clips) {
+    r = glaypaint__clip_pop(&surface);
+  }
+  if (r == GLAYPAINT_OK && grouped) {
+    r = glaypaint__group_pop(c->list);
+  }
+  if (r != GLAYPAINT_OK || glay_box_pseudo(box) != 0) {
     return r;
   }
   return highlight_wash(c, &surface, &geometry, node, map);

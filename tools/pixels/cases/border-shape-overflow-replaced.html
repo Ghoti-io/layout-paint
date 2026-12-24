@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-shape-overflow-replaced</title>
+<meta name="spec" content="css-borders-4 §border-shape-overflow-interaction">
+<meta name="assert" content="The inner shape clips the picture of a replaced element whose overflow is not visible.">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<meta name="pixel-viewport" content="260 100">
+<meta name="oracle" content="chromium Firefox has no border-shape">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+img { position: absolute; top: 15px; width: 60px; height: 50px; border: 8px solid #d04020; image-rendering: pixelated; overflow: hidden; }
+</style>
+<img src="/images/quad-8x6.png" style="left:20px;border-shape:circle(50%)">
+<img src="/images/quad-8x6.png" style="left:150px;border-shape:inset(0 10px) inset(12px 24px)">
