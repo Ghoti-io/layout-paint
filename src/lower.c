@@ -1031,7 +1031,8 @@ static bool has_corners(const GSHGEOM_Corner corner[4]) {
 
 /** The clip edge of the undivided box, where the clip node `n` is of a fragment of a box that is drawn as one that was cut. */
 static bool clip_whole(const Ctx * c, const GLAY_PaintNode * n, GLAYPAINT_ClipWhole * out) {
-  const GLAY_Box * box = n->fragment && n->kind == GLAY_PAINT_NODE_CLIP ? glay_fragment_box(n->fragment) : NULL;
+  /* (A scroll container that pages divide, as `overflow: hidden` makes one, is cut and has its corners as a clipping box has.) */
+  const GLAY_Box * box = n->fragment && (n->kind == GLAY_PAINT_NODE_CLIP || n->kind == GLAY_PAINT_NODE_SCROLL) ? glay_fragment_box(n->fragment) : NULL;
   const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
   const GMARK_CSS_Flow * flow = box ? glay_fragment_flow(n->fragment) : NULL;
   GLAY_FragmentIndexEntry at;

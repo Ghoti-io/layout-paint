@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>divided-scroll-corners</title>
+<style>
+@page { size: 200px 100px; margin: 0; }
+html, body { margin: 0; background: #fff; }
+/* A scroll container that pages divide has its corners at its own two ends, not at each page's: what is at the top of the second page is whole. */
+.k { overflow: hidden; border-radius: 40px; width: 160px; padding: 20px 0 40px; }
+.k div { height: 40px; background: #246; break-inside: avoid; }
+.k div + div { background: #c60; }
+.k div:first-child { margin: 0 40px; }
+</style>
+<div class="k"><div></div><div></div><div></div></div>
