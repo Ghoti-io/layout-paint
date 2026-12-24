@@ -568,8 +568,6 @@ css/css-pseudo/slider/slider-thumb-001.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-001.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-002.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-003.html	fail	harness: form controls
-css/css-ruby/break-within-bases/no-break-opportunity-at-end.html	fail	ruby
-css/css-ruby/break-within-bases/nowrap.html	fail	ruby
 css/css-ruby/collapse-trailing-whitespace.html	fail	ruby
 css/css-ruby/nested-ruby-pairing-001.html	fail	ruby
 css/css-ruby/rt-text-indent-001.html	fail	ruby
