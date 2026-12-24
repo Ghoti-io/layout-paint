@@ -253,6 +253,28 @@ static bool ri_data_file(const char * url, size_t length, char * name, size_t na
   return fclose(f) == 0 && rename(part, path) == 0;
 }
 
+/* Whether the Exif data of a PNG file stands after its first image data: "User agents should ignore any layout-impacting metadata (such as orientation or
+   resolution) that occurs after the image data begins" (CSS Images 3, "Image Metadata"). The decoder reads it wherever it is. */
+static bool ri_late_exif(const char * data, size_t bytes) {
+  const unsigned char * p = (const unsigned char *)data;
+  bool began = false;
+  if (bytes < 8 || memcmp(data, "\x89PNG\r\n\x1a\n", 8) != 0) {
+    return false;
+  }
+  for (size_t at = 8; at + 12 <= bytes;) {
+    const size_t length = (size_t)p[at] << 24 | (size_t)p[at + 1] << 16 | (size_t)p[at + 2] << 8 | p[at + 3];
+    began = began || memcmp(data + at + 4, "IDAT", 4) == 0;
+    if (memcmp(data + at + 4, "eXIf", 4) == 0) {
+      return began;
+    }
+    if (length > bytes - at - 12) {
+      return false;
+    }
+    at += 12 + length;
+  }
+  return false;
+}
+
 /** The picture `/images/NAME` names, decoded once; NULL when it is not one of the corpus's files or fails to decode. */
 static RiImage * ri_find_file(const char * url, size_t length) {
   char name[512], path[4800];
@@ -296,6 +318,7 @@ static RiImage * ri_find_file(const char * url, size_t length) {
     RiImage * ri = &g_ri[g_ri_count++];
     size_t bytes = 0;
     char * data;
+    bool late = false;
     FILE * f;
     GIMG_Stream * stream = NULL;
     GIMG_Diagnostics diag = GIMG_DIAGNOSTICS_INIT;
@@ -322,12 +345,16 @@ static RiImage * ri_find_file(const char * url, size_t length) {
         meta = gimg_doc_meta_common(ri->doc);
       }
       ri->orientation = meta ? (int)gimg_meta_common_orientation(meta) : 0;
+      late = ri_late_exif(data, bytes);
       /* The decoder turns a PNG's samples by its eXIf datum; the painter is given the samples as stored, with the datum. */
       if (ri->orientation >= 2 && ri->orientation <= 8) {
         int inverse = ri->orientation == 6 ? 8 : ri->orientation == 8 ? 6 : ri->orientation;
         if (gimg_ops_apply_orientation(ri->raster, (GIMG_Orientation)inverse) != GIMG_OK) {
           ri->orientation = 0;
         }
+      }
+      if (late) {
+        ri->orientation = 0; /* (the samples are as stored, and the datum is not to be seen) */
       }
       if (meta && gimg_meta_common_dpi(meta, &dx, &dy) == GIMG_OK && dx > 0 && dx == dy) {
         ri->resolution = (double)dx / 96.0;
