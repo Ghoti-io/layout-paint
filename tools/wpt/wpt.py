@@ -91,6 +91,14 @@ def references(text):
     return out
 
 
+def classic(path, text):
+    """Whether a test is drawn with scrollbars that take room, and its references with it. The screenshots the other pages are compared in
+    show none. The pages of css-scrollbars are about the look of a scrollbar, which has to take room to have any, and a page whose `help` is
+    the definition of classic scrollbars is about that room."""
+    return "css/css-scrollbars/" in path or any(
+        a.get("rel") == "help" and a.get("href", "").endswith("#classic-scrollbars") for a in map(attributes, LINK.findall(text)))
+
+
 def fuzzy(text):
     """The largest channel difference and count of differing pixels the test allows."""
     for tag in META.findall(text):
@@ -194,12 +202,11 @@ def pictures(data):
     return out
 
 
-def render(args, path, out, printed):
-    """(None, [picture]) or (cause, detail)."""
+def render(args, path, out, printed, bars):
+    """(None, [picture]) or (cause, detail); `bars`: with scrollbars that take room."""
     env = dict(os.environ, GLAYPAINT_WPT_ROOT=args.root)
     command = [args.render, "tools/fonts/FONTS", args.fonts, path]
-    # The screenshots the other pages are compared in show no scrollbar; these are about the look of one, which has to take room to have any.
-    bars = "chromium" if "/css/css-scrollbars/" in path else "none"
+    bars = "chromium" if bars else "none"
     command += ["480", "288", "1", out, bars, "none", "print"] if printed else ["800", "600", "1", out, bars]
     try:
         done = subprocess.run(command, env=env, capture_output=True, timeout=60)
@@ -417,7 +424,7 @@ def is_crash_test(path):
 def run_crash_test(args, path, tmp):
     """(path, `drawn` or the cause there is no picture, detail)."""
     out = os.path.join(tmp, re.sub(r"\W", "_", path)[-200:] + ".pam")
-    cause, detail = render(args, os.path.join(args.root, path), out, False)
+    cause, detail = render(args, os.path.join(args.root, path), out, False, classic(path, read(os.path.join(args.root, path))))
     if os.path.exists(out):
         os.unlink(out)
     return path, cause or "drawn", detail if cause else ""
@@ -445,8 +452,8 @@ def run_test(args, path, tmp):
     if cause:
         return path, cause, ""
     stem = os.path.join(tmp, re.sub(r"\W", "_", path)[-200:])
-    printed = is_print(path)
-    cause, test = render(args, os.path.join(args.root, path), stem + ".test.pam", printed)
+    printed, bars = is_print(path), classic(path, text)
+    cause, test = render(args, os.path.join(args.root, path), stem + ".test.pam", printed, bars)
     if cause:
         return path, cause, test
     if printed:
@@ -463,7 +470,7 @@ def run_test(args, path, tmp):
         cause = not_runnable(ref, read(ref))
         if cause:
             return path, cause, "reference"
-        cause, picture = render(args, ref, "%s.%d.pam" % (stem, n), printed)
+        cause, picture = render(args, ref, "%s.%d.pam" % (stem, n), printed, bars)
         if cause:
             return path, cause, "reference: %s" % picture
         if printed:
@@ -498,7 +505,7 @@ if end and end.group(1) == "crash":
 if end:
     sys.stderr.write(end.group(1) + "\n")
     sys.exit(2)
-how = "print" if sys.argv[10:] == ["print"] and sys.argv[4:6] == ["480", "288"] else "screen"
+how = "print" if sys.argv[10:] == ["print"] and sys.argv[4:6] == ["480", "288"] else "bars" if sys.argv[8] == "chromium" else "screen"
 draw = re.search("<!-- draw " + how + ": (.*?) -->", text)
 if not draw:
     sys.stderr.write("the page draws no " + how + "\n")
@@ -517,6 +524,8 @@ TWO = "48x28:ffffff+1,1:0000ff 48x28:ffffff+2,2:0000ff"
 # (page, what it draws, its reference's drawing, more markup, the verdict)
 SELFTEST = [
     ("same.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", "", "pass"),
+    ("scrollbars.html", "bars: 80x60:ffffff+3,3:ff0000", "bars: 80x60:ffffff+3,3:ff0000",
+     '<link rel="help" href="https://www.w3.org/TR/css-overflow-4/#classic-scrollbars">', "pass"),
     ("blank.html", "screen: 80x60:ffffff", "screen: 80x60:ffffff", "", "pass-blank"),
     ("onload.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000", '<body onload="a()">', "script"),
     ("feature-checked.html", "screen: 80x60:ffffff+3,3:ff0000", "screen: 80x60:ffffff+3,3:ff0000",

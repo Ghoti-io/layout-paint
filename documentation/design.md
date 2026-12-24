@@ -1162,6 +1162,9 @@ Measured 2026-12-22 at commit `a3eba6b15a620643949764bbf404896b3cd5f2ce`, which 
 
 A Japanese face of the fetched checkout stands after whatever a page names, so that CJK text is not one missing glyph.
 
+The pages are drawn without scrollbars, as in the screenshots a browser's own run compares. A test of `css-scrollbars`, and one whose `help`
+is the definition of classic scrollbars, is drawn with scrollbars that take room, and its references with it.
+
 A page with a script is not run (`script`), since there is no script engine here. The pages of `mathml` whose scripts only ask whether the
 browser has a feature are drawn as they are: that check draws a red square where the feature is missing and nothing where it is not. The
 features it may ask for are listed in `wpt.py`, and a page that asks for another is not run. So is a page whose script only waits
