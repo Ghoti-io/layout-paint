@@ -127,6 +127,7 @@ typedef struct GLAYPAINT_BoxGeometry {
   bool part;                        ///< The layers are a row's, a column's or a group's of them: painted over `cell` whatever `background-clip` says.
   GLAYPAINT_RoundRect cell;         ///< The cell they are shown in.
   bool inside_borders;              ///< The background is over the collapsed borders of its table, and is clipped inside them.
+  double hidden[4];                 ///< How far under the border, from each side, a layer clipped to the border box ends: an opaque border covers what is left out.
   bool cut_to_piece;                ///< `border` is an undivided box's, of which only `piece` is drawn: what is outside it is clipped, and need not be made.
   GLAYPAINT_Rect piece;
   GLAYPAINT_Rect unsnapped;         ///< The border box in device pixels, before its edges are put on them; of no size: `border`.

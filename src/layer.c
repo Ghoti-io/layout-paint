@@ -598,6 +598,9 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       shown = visible.r;
     }
   }
+  if (clip_kind == AREA_BORDER && !local) {
+    clip_area = inset(&clip_area, g->hidden);
+  }
   if (g->part) {
     clip_area = g->cell;
   }

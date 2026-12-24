@@ -377,6 +377,9 @@ reorders: stacking is layout's, tested there.
   `check-printed` holds the pages of `tools/pixels/print` to whole boxes that each page cuts.
 * **A picture moved by a part of a pixel.** An edge that cuts an SVG image, and that of a scrollport whose background scrolls in it, are
   moved to whole pixels, and the image's own edge leaves out a pixel that it covers less than half (`tools/pixels/PROBES.md`, section 40).
+* **A background under a rounded border.** Where an opaque border goes all the way round a rounded box (solid, groove, ridge, inset or outset,
+  and no border image), its background, clipped to the border box, ends halfway under the border. A pixel that the border's outer curve covers in part
+  has the border's color over what is behind the box, with none of the background's in it, as in both browsers.
 * **Percentage padding.** The painter never resolves a percentage padding itself; the content box, for `background-clip`,
   `background-origin` and a replaced element's picture, is made from the padding layout used for the fragment. A fragment with none
   recorded is of a box padding does not apply to (a table's row or column), and its padding is zero whatever its style says.

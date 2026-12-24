@@ -2993,6 +2993,30 @@ static bool border_area_and_text(const GMARK_CSS_Value * v) {
              (glaypaint__is_keyword(&v->children[0], "text") && glaypaint__is_keyword(&v->children[1], "border-area")));
 }
 
+/**
+ * How far under its border the background of a rounded box ends, for each side: halfway, where an opaque border covers it all the
+ * way round, so that the pixels a curve covers in part have the border's color and none of the background's. Zero elsewhere.
+ */
+static void under_border(const Ctx * c, const GMARK_CSS_Computed_Style * style, const RRect * outer, const Side sides[4], double ins[4]) {
+  const GLAYPAINT_ImageProps * images = glaypaint__image_props(c->painter, NULL);
+  bool round = false;
+  memset(ins, 0, 4 * sizeof *ins);
+  for (int k = 0; k < 4; k++) {
+    const int s = sides[k].style;
+    if (!(s == BS_SOLID || s == BS_GROOVE || s == BS_RIDGE || s == BS_INSET || s == BS_OUTSET) || !(sides[k].w >= 1) || !(sides[k].rgba[3] >= 1)) {
+      return;
+    }
+    round = round || (outer->c[k].rx > 0 && outer->c[k].ry > 0);
+  }
+  if (!round || c->partial || c->slice.fragment || !images ||
+      !glaypaint__is_keyword(gmark_css_computed_root(style, images->border_image_source), "none")) {
+    return;
+  }
+  for (int k = 0; k < 4; k++) {
+    ins[k] = sides[k].w >= 2 ? gmath_floor(sides[k].w / 2) : sides[k].w / 2;
+  }
+}
+
 /** What fills the border box in the `background-color` of a box whose `background-clip` is `text`. */
 typedef struct TextColor {
   Ctx * c;
@@ -3955,6 +3979,10 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   c->area_sides = sides;
   c->area_outer = &outer;
   c->area_map = map;
+  double hidden[4] = {0, 0, 0, 0};
+  if (!over && !legend_gap && !(box != c->root_box && glaypaint__border_shape_active(c->painter, style))) {
+    under_border(c, style, &outer, sides, hidden);
+  }
 
   /* The outer shadows are drawn immediately below the background (CSS Borders 4, "Layering, Layout, and Other Details"). */
   if (!over && !c->canvas_only && (r = draw_box_shadows(c, it, style, &outer, bw, bw_full, zoom, map, first, last, cloned, false)) != GLAYPAINT_OK) {
@@ -4031,7 +4059,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         }
       }
       else {
-        double ins[4] = {0, 0, 0, 0};
+        double ins[4] = {hidden[0], hidden[1], hidden[2], hidden[3]};
         GSHGEOM_Path * path = NULL;
         RRect area;
         bool ported = false;
@@ -4151,6 +4179,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       }
       geometry.is_root = box_or_grid(box, c->root_box);
       geometry.inside_borders = over;
+      memcpy(geometry.hidden, hidden, sizeof hidden);
       if (canvas) {
         /* The canvas is the viewport, in the box's own space. What is above the root is a scroll, which is a shift, and a zoom of
            the viewport as a whole; a chain that turns, or that is flat, cannot be here (its transform nodes are the root's own,

@@ -114,6 +114,7 @@ background-svg-small-dpr15	0	0	29250	0
 background-svg-small-repeat	255	2760	7000	-
 background-svg-small-repeat-dpr15	255	6210	15750	-
 background-svg-tiles-translate-dpr15	157	7281	90000	1
+background-under-border-radius	59	681	26000	3
 background-webkit-origin-size	0	0	40000	0
 bdb-clone	0	0	40000	0
 bdb-clone-image	1	2235	40000	0
@@ -264,8 +265,8 @@ box-shadow-inset-offset	0	0	40000	0
 box-shadow-inset-radius	40	173	40000	3
 box-shadow-inset-spread	0	0	40000	0
 box-shadow-inset-spread-covers	0	0	40000	0
-box-shadow-inset-transparent-bg	0	0	40000	0
 box-shadow-inset-spread-negative-square	0	0	40000	0
+box-shadow-inset-transparent-bg	0	0	40000	0
 box-shadow-inset-under-content	0	0	40000	0
 box-shadow-longhands-reference	0	0	40000	0
 box-shadow-multiple	0	0	40000	0

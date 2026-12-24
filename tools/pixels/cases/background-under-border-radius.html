@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-under-border-radius</title>
+<meta name="spec" content="css-backgrounds-3 §background-clip">
+<meta name="pixel-viewport" content="260 100">
+<meta name="assert" content="The background of a rounded box does not show along the outer edge of an opaque border over it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; top: 20px; width: 60px; height: 60px; box-sizing: border-box; border: 5px solid #fff; border-radius: 30px; background: #000; }
+</style>
+<div style="left:20px"></div>
+<div style="left:100px;border-width:12px 6px;background:linear-gradient(#000, #000)"></div>
+<div style="left:180px;border-color:#080;background:#d00"></div>
