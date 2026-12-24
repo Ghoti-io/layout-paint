@@ -1197,7 +1197,8 @@ and shape-cpu smooth small text so differently that the limit had to be wide eno
 lining figures of ours passed for the old-style ones of Chromium. At two, the pages that are right are off by no pixel or a few, and each of those numbers by 13 or more.
 
 A page is right when it equals one browser. If it equals neither, each part on a screen, and each page of a print, is compared by itself, since the browsers may
-part in one place one way and in another the other way. What a browser does not have (`parts.LACKS`, checked against `CSS.supports()` in the
+part in one place one way and in another the other way. The browsers draw a page that has a formula without hinting (`unhinted.conf`): they make a token as tall as its ink as it is drawn, and here that
+is the outline's. What a browser does not have (`parts.LACKS`, checked against `CSS.supports()` in the
 run) is cut from the page for it, and ours is drawn again with the same cut.
 
 Two things about Chromium's prints are not differences of a page. It shrinks a print whose content is wider than the page by however

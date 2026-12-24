@@ -346,8 +346,9 @@ def body_of(p, name, sheet, inside=None):
     elif kind == "columns":
         inner = "<p>%s</p><h2>%s</h2>%s<p>%s</p>" % (words(at, 16 * n), words(at + 2, 3), "".join(held(p, name, sheet, [])), words(at + 4, 12 * n))
     elif kind == "formula":
-        inner = ('%s <math id="%s-m"><mfrac><mrow><mi>a</mi><mo>+</mo><msqrt><mi>b</mi></msqrt></mrow><msup><mi>c</mi><mn>%d</mn></msup></mfrac>'
-                 '<mo>=</mo><munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>x</mi><mi>i</mi></msub></math> %s'
+        # No root, and no letter such as x, i or n: Chromium alone makes a root wider than its sign and its bar, and measures those letters upright.
+        inner = ('%s <math id="%s-m"><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><msup><mi>c</mi><mn>%d</mn></msup></mfrac>'
+                 '<mo>=</mo><munderover><mo>&#x2211;</mo><mrow><mi>a</mi><mo>=</mo><mn>1</mn></mrow><mi>b</mi></munderover><msub><mi>c</mi><mi>a</mi></msub></math> %s'
                  % (words(at, 4), name, n + 1, words(at + 1, 8)))
     elif kind == "svg":
         inner = ('%s <svg id="%s-v" width="160" height="90" viewBox="0 0 160 90"><rect x="10" y="10" width="140" height="70" rx="12" fill="#9bd"/>'

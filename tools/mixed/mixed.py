@@ -62,6 +62,7 @@ import record  # noqa: E402
 
 FONTS_TABLE = os.path.join(HERE, "..", "fonts", "FONTS")
 BOX = (0.1, 0.0003)  # px, and of the length: Firefox rounds each advance of a glyph to 1/60 px
+MATH = re.compile(r"-m$")  # formulas: Chromium spaces an operator in a script to less than its font size gives, up to 0.1 px each side
 INLINE = re.compile(r"-[oe]$")  # inline boxes, by their ids: where their pieces end, and their height, are each browser's own
 SVG = re.compile(r'<svg( id="[^"]*")? width="(\d+)" height="(\d+)".*?</svg>', re.S)
 PRINTED = 2  # pixels of a printed picture to a CSS px (render.c, `print2`): the page is laid out at the ratio 1, as browsers do
@@ -185,11 +186,17 @@ class Browsers:
             with open(os.path.join(directory, name + ".html"), "w", encoding="utf-8") as handle:
                 handle.write(item["html"])
         pictures = os.path.join(HERE, "..", "pixels", "images")
-        for ratio in sorted({item["dpr"] if item["mode"] == "screen" else 1 for item in items.values()}):
-            names = [n for n, i in items.items() if (i["dpr"] if i["mode"] == "screen" else 1) == ratio]
+        with open(os.path.join(HERE, "unhinted.conf"), "rb") as conf, open(os.path.join(directory, "unhinted.conf"), "wb") as handle:
+            handle.write(conf.read())
+        sessions = collections.defaultdict(list)
+        for name, item in items.items():
+            sessions[item["dpr"] if item["mode"] == "screen" else 1, "<math" in item["html"]].append(name)
+        for (ratio, unhinted), names in sorted(sessions.items()):
+            # A token of a formula is as tall as its ink as it is drawn, hinted or not; here it is drawn unhinted (design.md section 23).
+            pins = dict(self.pins, env={e: dict(v, FONTCONFIG_FILE="/pages/unhinted.conf") for e, v in self.pins["env"].items()}) if unhinted else self.pins
             wanted = [{"case": n, "viewport": items[n]["view"], "dpr": ratio, "print": items[n]["mode"] == "print",
                        "boxes": items[n]["mode"] == "screen", "supports": items[n].get("supports")} for n in names]
-            for a in record.ask(engine, self.image, self.pins, self.fonts, os.path.abspath(pictures), wanted, 1, ratio,
+            for a in record.ask(engine, self.image, pins, self.fonts, os.path.abspath(pictures), wanted, 1, ratio,
                                 directory=directory, families=parts.JOINED):
                 out[a["case"]] = a
         remove(directory)
@@ -296,6 +303,8 @@ def boxes_off(ours, theirs, ids, tables, relative=None):
             a, b = [around(a)], [around(b)]  # with a caption: the wrapper, or the caption and the grid, or both
         if INLINE.search(ident) and a and b:
             a, b, slack = [around(a)], [around(b)], 1
+        if MATH.search(ident):
+            slack = 0.5
         if len(a) != len(b) or any(abs(x - y) > slack + BOX[0] + BOX[1] * abs(y) for r, s in zip(a, b) for x, y in zip(r, s)):
             out.append([ident, [[round(v, 3) for v in r] for r in a], [[round(v, 3) for v in r] for r in b]])
     return out
@@ -623,7 +632,9 @@ def read_documents(names, path=None):
 
 
 # Chromium shrinks a print for a justified line that is 1/64 px too long (`shrunk`): nothing of a paragraph counts as sticking out.
-CLIPPED = "<style>p{overflow-x:clip;overflow-clip-margin:400px}</style>"
+# With both axes clipped it shrinks the page again. This cuts what does stick out: a document that has such a thing in a paragraph
+# gives the paragraph padding and a negative margin of the same width.
+CLIPPED = "<style>p{overflow-x:clip}</style>"
 FACE = re.compile(r'@font-face \{ font-family: "([^"]+)";[^}]*\}\n')
 LINK = re.compile(r'<link rel="stylesheet" href="([^"]+)">')
 
