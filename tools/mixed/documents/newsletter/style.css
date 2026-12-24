@@ -1,0 +1,52 @@
+/* The newsletter of a street, one sheet of A4 printed on both sides: a front page with a lead over three columns and a rail, and a back with spans,
+   text around a moon, a puzzle and small notices. */
+html { font-family: 'STIX Two Text'; color: #26221c; background: #fffdf7 }
+body { margin: 0; font-size: 16px; line-height: 22px }
+h1, h2, h3, p, dl, dd, blockquote { margin: 0 }
+.mast { display: grid; grid-template-columns: 90px 1fr 90px; align-items: center; text-align: center; border-top: 6px solid #26221c }
+.mast h1 { font-size: 54px; line-height: 76px; font-weight: 400; letter-spacing: -.01em }
+.ear { font: 12px/16px 'Lato Text'; border: 1px solid #26221c; padding: 7px 4px }
+.line { grid-column: 1 / -1; display: flex; justify-content: space-between; border: solid #26221c; border-width: 1px 0 3px; border-bottom-style: double; padding: 4px 2px; font: 12px/16px 'Lato Text' }
+h2 { font-size: 34px; line-height: 38px; font-weight: 700; letter-spacing: -.01em; text-wrap: balance }
+h3 { font: 700 14px/19px 'Lato Text'; color: #9c3d1e }
+.front { display: grid; grid-template-columns: 1fr 168px; gap: 24px; margin-top: 18px }
+.lead h2 { font-size: 46px; line-height: 50px }
+.deck { font-size: 19px; line-height: 25px; font-style: italic; color: #5a5146; margin: 6px 0 14px; text-wrap: balance }
+.cols { columns: 2; column-gap: 22px; column-rule: 1px solid #cfc6b4; text-align: justify; orphans: 2; widows: 2 }
+.cols p + p { text-indent: 1.3em }
+.first::first-letter { initial-letter: 3; -webkit-initial-letter: 3; color: #9c3d1e; font-weight: 700; margin-right: 6px }
+.cols h3 { margin-top: 22px; break-after: avoid; text-align: left }
+.pull { break-inside: avoid; margin: 22px 0; border: solid #9c3d1e; border-width: 3px 0 1px; padding: 9px 0 9px; font-size: 25px; line-height: 30px; font-style: italic; text-align: left; color: #9c3d1e }
+.rail { font: 14px/19px 'Lato Text'; border-left: 1px solid #cfc6b4; padding-left: 16px; display: flex; flex-direction: column; gap: 20px }
+.dates dl { display: grid; grid-template-columns: 34px 1fr; gap: 9px 10px; margin-top: 8px }
+.dates dt { text-align: center; background: #9c3d1e; color: #fff; font-size: 10px; line-height: 13px; padding: 3px 0; border-radius: 3px; align-self: start }
+.dates dt b { display: block; font-size: 17px; line-height: 18px }
+.tip { background: #eef0dc; border-radius: 10px; padding: 12px; margin-right: 6px; transform: rotate(-1.5deg) }
+.tip h3 { color: #59691f }
+.three { columns: 3; margin-top: 8px }
+.span { column-span: all; font-size: 18px; line-height: 24px; text-align: center; border: solid #cfc6b4; border-width: 1px 0; padding: 5px 0; margin: 12px 0 !important }
+.span + p { text-indent: 0 !important }
+.moon { background: #1c2440 radial-gradient(circle at 12% 20%, #fff 0 1px, transparent 1.5px) 0 0 / 97px 71px; color: #e9ebf5; padding: 20px 24px; margin: 22px 0; break-inside: avoid; display: flow-root; border-radius: 4px }
+.moon p { margin-top: 8px; text-align: justify }
+.moon h2 { color: #f7edc4 }
+.disc { float: right; width: 190px; height: 190px; margin: -6px 0 0 18px; border-radius: 50%; shape-outside: circle(50%); shape-margin: 14px; background: radial-gradient(circle at 38% 36%, #fffbe6, #f0dfa2 62%, #c9b069); box-shadow: 0 0 34px #f7edc466 }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px }
+.grid { float: left; display: grid; grid-template-columns: repeat(6, 26px); grid-auto-rows: 26px; gap: 1px; padding: 1px; background: #26221c; margin: 8px 16px 0 0 }
+.grid i { background: #fffdf7; font: 8px/9px 'Lato Text'; padding: 1px 2px }
+.grid .x { background: #26221c }
+.puzzle p { padding-top: 8px }
+.small { border: 1px solid #26221c; outline: 1px solid #26221c; outline-offset: 2px; margin: 3px; padding: 12px 14px; font-size: 14.5px; line-height: 19px }
+.small p { padding: 5px 0; border-top: 1px dotted #26221c }
+.small h3 + p { border: 0 }
+footer { margin-top: 18px; border-top: 3px double #26221c; padding-top: 6px; font: 11px/15px 'Lato Text'; text-align: center }
+
+@media screen {
+  html { background: #8f9a86 }
+  body { box-sizing: border-box; width: 880px; margin: 0 auto; padding: 40px 48px; background: #fffdf7 }
+  .back { margin-top: 32px; border-top: 6px solid #26221c; padding-top: 20px }
+}
+@media print {
+  @page { size: 794px 1123px; margin: 44px 48px }
+  html { background: #fff }
+  .back { break-before: page; border-top: 6px solid #26221c; padding-top: 16px }
+}
