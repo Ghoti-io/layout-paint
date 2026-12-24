@@ -30,3 +30,7 @@ first and the last name of each page in the header, and notices of two columns' 
 **menu.** One sheet folded twice, with three panels on each side and nothing outside the page area: dots that lead to the prices; headings between
 rules that take what room the words leave; a frame of three lines with its corners cut in; text that goes round the outline of a pear; ornaments
 drawn as SVG; panels whose parts are spread over their height; old-style figures and small capitals.
+
+**textbook.** A chapter of mathematics: formulas in the text and by themselves, those with a number centered as if it were not there; theorems in boxes
+that stay whole and proofs that go on over the page; an initial three lines high; notes in the margin beside their line; figures with captions;
+exercises in two columns; a contents and an index. Waiting: the numbers of pages, in the contents, in the index and in "on page".

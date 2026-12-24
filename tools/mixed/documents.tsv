@@ -7,3 +7,5 @@ directory	screen	1000	14000	1	-	-
 directory	print	768	1056	1	firefox:margin-boxes	string-set
 menu	screen	1120	1712	1	-	-
 menu	print	1056	816	1	-	-
+textbook	screen	860	5200	1	firefox:initial-letter	target-counter
+textbook	print	672	912	1	firefox:margin-boxes,firefox:initial-letter	target-counter
