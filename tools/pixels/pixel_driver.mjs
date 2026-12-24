@@ -78,6 +78,7 @@ export function engines(config) {
           binary: '/opt/chrome/chrome',
           args: ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run',
             '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--disable-sync',
+            '--enable-blink-features=CSSGridLanesLayout',
             '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--mute-audio']
             .concat([`--force-device-scale-factor=${ratio}`], windowFlags(ratio), config.flags),
         },
@@ -104,6 +105,7 @@ export function engines(config) {
             'network.proxy.ssl_port': 9,
             'remote.log.level': 'Fatal',
             'layout.css.devPixelsPerPx': String(ratio),
+            'layout.css.display-grid-lanes.enabled': true,
           }, config.prefs),
         },
       },
