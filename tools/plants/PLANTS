@@ -405,7 +405,7 @@ one-axis-clip-in-both	float-line-clamp	src/clip.c	    if (!n->clip_x) {\n      o
 marks-of-a-line-without-text	block-ellipsis-alone	src/text.c	    if (want || !line.run_count ||	    if (item->fragment || want || !line.run_count ||
 boundary-over-its-own-border	border-boundary-parent	src/lower.c	const RRect own = rrect_inset(outer, bw);	const RRect own = *outer;\n  (void)bw;
 boundary-not-scrolled	border-boundary-scrolled	src/lower.c	padding_edge(c, at, to[0] - from[0], to[1] - from[1], &edge)	padding_edge(c, at, 0, 0, &edge)
-boundary-of-one-piece	border-boundary-inline	src/lower.c	i = c->item_next[i - 1]) {	i = 0) {
+boundary-of-one-piece	border-boundary-inline	src/lower.c	i = c->places[i - 1].next) {	i = 0) {
 boundary-at-the-border-edge	border-boundary-parent	src/lower.c	    *out = rrect_inset(out, bw);	    (void)bw;
 foreign-object-mathml-not-claimed	foreign-object-required-extensions	src/svgdoc.c	sizeof extensions / sizeof extensions[0]	1
 foreign-object-zoomed-twice	foreign-object-zoom	src/svgdoc.c	  zoom = glaypaint__used_zoom(style) / s->ratio;	  zoom = 1;
@@ -477,6 +477,8 @@ page-marks-not-drawn	page-marks	src/lower.c	last->kind == GLAY_PAINT_PAGE_MARKS 
 page-marks-from-the-page	page-marks	src/lower.c	dmax(0, unit_px(sheet->bleed[k])) + gap	0 * unit_px(sheet->bleed[k]) + gap
 page-not-clipped-to-its-bleed	page-bleed-negative	src/lower.c	cut = cut || glay_unit_cmp(sheet->bleed[k], sheet->room[k]) != 0;	cut = cut && glay_unit_cmp(sheet->bleed[k], sheet->room[k]) != 0;
 page-canvas-layers-in-the-page-area	page-canvas-layers	src/lower.c	        cnode = c->page ? 0 : canvas_node(c, it);	        cnode = 0 && c->page ? 0 : canvas_node(c, it);
-pieces-counted-over-a-missing-page	page-inline-gap	src/lower.c	    if (it->page != piece->page) {	    if (0 && it->page != piece->page) {
+pieces-counted-over-a-missing-page	page-inline-gap	src/lower.c	      if (it->page != page) {	      if (0 && it->page != page) {
 text-pieces-over-a-missing-page	page-inline-gap-fill	src/lower.c	    if (pieces && it->page != page) {	    if (pieces && page == SIZE_MAX) {
 masked-pieces-over-a-missing-page	page-inline-gap-mask	src/lower.c	&& (!pages || list[j].it->page == s->it->page)) {	&& (!pages || list[j].it->page == s->it->page || 1)) {
+opacity-of-a-first-line	first-line-opacity	src/group.c	it->first_line ? glay_box_first_line_style(it->box) : glay_box_style(it->box)	glay_box_style(it->box)
+first-line-piece-in-painted-order	first-line-opacity	src/lower.c	if (p->last && line > p->line) {	if (false && line > p->line) {

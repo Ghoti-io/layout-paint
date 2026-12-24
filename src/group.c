@@ -133,6 +133,18 @@ GLAYPAINT_Result glaypaint__group_effect(const GLAYPAINT_Painter * painter, cons
   return GLAYPAINT_OK;
 }
 
+GLAYPAINT_Result glaypaint__item_effect(const GLAYPAINT_Painter * painter, const GLAY_PaintItem * it, GLAYPAINT_GroupEffect * out) {
+  const void * style = !it->box ? NULL : it->first_line ? glay_box_first_line_style(it->box) : glay_box_style(it->box);
+  const GLAYPAINT_Result r = glaypaint__group_effect(painter, (const GMARK_CSS_Computed_Style *)style, out);
+  if (r == GLAYPAINT_OK && it->first_line) {
+    const double opacity = out->opacity;
+    memset(out, 0, sizeof *out);
+    out->opacity = opacity;
+    out->blend = GSHSCENE_COMPOSITE_SRC_OVER;
+  }
+  return r;
+}
+
 bool glaypaint__group_effect_visible(const GLAYPAINT_GroupEffect * e) {
   return e->opacity < 1.0 || e->blends || e->filtered || e->backdrop || e->masked;
 }
@@ -166,7 +178,7 @@ GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const 
     const GLAY_PaintItem * it = glay_paint_list_item(list, i);
     if (it->kind == GLAY_PAINT_CONTEXT_BEGIN) {
       GLAYPAINT_GroupEffect e;
-      if ((r = glaypaint__group_effect(painter, it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL, &e)) != GLAYPAINT_OK) {
+      if ((r = glaypaint__item_effect(painter, it, &e)) != GLAYPAINT_OK) {
         goto done;
       }
       flags[i] = (unsigned char)((glaypaint__group_effect_visible(&e) ? F_OWN : 0) | (e.blends ? F_BLENDS : 0));

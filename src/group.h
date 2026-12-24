@@ -58,6 +58,9 @@ typedef struct GLAYPAINT_GroupEffect {
 /** The effects `style` asks for. `GLAYPAINT_ERR_INTERNAL` when the registry lacks a property the painter reads. */
 GLAYPAINT_Result glaypaint__group_effect(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, GLAYPAINT_GroupEffect * out);
 
+/** That of the stacking context `it` begins: its box's, or of a `::first-line` the `opacity` alone, the one such property that applies to it. */
+GLAYPAINT_Result glaypaint__item_effect(const GLAYPAINT_Painter * painter, const GLAY_PaintItem * it, GLAYPAINT_GroupEffect * out);
+
 /** Whether the group `e` is more than the identity: opacity below one, a blend mode, a filter or a backdrop filter. */
 bool glaypaint__group_effect_visible(const GLAYPAINT_GroupEffect * e);
 

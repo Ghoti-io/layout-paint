@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>first-line-opacity</title>
+<meta name="spec" content="css-pseudo-4 §first-line-styling">
+<meta name="assert" content="A ::first-line with an opacity is a stacking context round all that is on its line, a part of an inline box, a float and a positioned box too, and nothing of the other lines.">
+<meta name="oracle" content="firefox Chromium does not apply opacity to a ::first-line">
+<meta name="pixel-viewport" content="620 420">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+p { position: absolute; margin: 0; width: 120px; font: 20px/30px Ahem; color: #a00; }
+p::first-line { opacity: 0.5; background: #fc8; }
+span { background: #08c; border: 2px solid #000; }
+.r { position: relative; top: 5px; }
+.z { position: relative; top: 5px; z-index: 1; background: #0a0; }
+.n { position: relative; z-index: -1; top: 5px; background: #0a0; }
+.f { float: left; width: 20px; height: 40px; background: #a0a; }
+.i { display: inline-block; width: 20px; height: 24px; background: #a0a; }
+.o { mix-blend-mode: darken; background: #8cf; }
+</style>
+<p style="left: 10px; top: 10px">xx xx xxx</p>
+<p style="left: 160px; top: 10px">x<span>x x xx</span> x</p>
+<p style="left: 310px; top: 10px">x<span class="r">x x xx</span> x</p>
+<p style="left: 460px; top: 10px">x<span class="z">x x xx</span> x</p>
+<p style="left: 10px; top: 110px"><i class="f"></i>xx x xxx</p>
+<p style="left: 160px; top: 110px">x<i class="i"></i>x xxx</p>
+<p style="left: 310px; top: 110px">x<span class="n">x x xx</span> x</p>
+<p style="left: 460px; top: 110px">x<span class="o">x x xx</span> x</p>
+<p style="left: 10px; top: 210px; box-shadow: 0 0 0 2px #0a0; background: #ddf">xx x<br>xx</p>
+<p style="left: 160px; top: 210px; text-decoration: underline 4px #00f; text-underline-offset: 3px">xx xx xx</p>
+<p style="left: 310px; top: 210px"><b style="position: absolute; left: 10px; top: 5px; width: 30px; height: 30px; background: #0a0"></b>xx x xxx</p>
+<p style="left: 460px; top: 210px"><span style="outline: 3px solid #0a0">xx x xxx</span></p>
+<p style="left: 10px; top: 310px; opacity: 0.8; mix-blend-mode: multiply">xx x xxx</p>
+<p style="left: 160px; top: 310px">xx<br><span class="r">xx</span></p>

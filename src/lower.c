@@ -141,16 +141,24 @@ typedef struct Piece {
   GLAY_Pseudo pseudo;   ///< Of an inline box, whose `of` is its element: which of its boxes.
   size_t copy;          ///< GLAY_PaintItem::copy: what is shown over again in a repeated table header is no more pieces of one box.
   size_t count;         ///< Its DECORATIONS items in that copy, on all pages.
-  size_t seen;          ///< How many the walk has passed, those on the pages before with them.
+  size_t seen;          ///< How many of those are on the pages before.
   double total;         ///< The inline extents of all its pieces, in device pixels: the unbroken box's inline size.
-  double offset;        ///< The inline extents of the pieces the walk has passed.
-  double start;         ///< `offset` before the walk: those of the pieces on the pages before.
-  double before;        ///< `offset` before the piece being drawn.
+  double start;         ///< The inline extents of the pieces on the pages before.
+  double before;        ///< Those of the pieces before the one being drawn.
   bool bordered;        ///< It is a table's grid whose collapsed borders the walk has drawn.
-  size_t first, last;   ///< The first and the last of its DECORATIONS items, plus 1; Ctx::item_next has those between them.
+  size_t first, last;   ///< The first and the last of its DECORATIONS items, plus 1; Ctx::places has those between them.
+  size_t line_last;     ///< The last of those that are in the group of a first line the others are not on, plus 1; 0 where all are alike.
+  size_t line;          ///< How many groups of first lines `last` is in.
   bool divided;         ///< A fragmentainer ends in it: its pieces are cut across the block axis.
-  size_t page;          ///< GLAY_PaintItem::page of the piece the walk passed last.
 } Piece;
+
+/** Where a DECORATIONS item is among the pieces of its box, in the order the box has them: the list has the group of a first line where
+ * that is painted, which may be after the lines that follow it. */
+typedef struct Place {
+  size_t next;   ///< The next one of its box, plus 1; 0 for the last.
+  size_t seen;   ///< How many there are before it, those on the pages before with them.
+  double before; ///< The inline extents of those.
+} Place;
 
 typedef struct Rect {
   double x, y, w, h;
@@ -266,7 +274,8 @@ typedef struct Ctx {
   GLAY_FragmentIndex * own_index;   ///< That of this layout alone.
   size_t page_at;                   ///< Which of the painter's pages this layout is; SIZE_MAX for none.
   Slice slice;              ///< The one the box being drawn is of.
-  size_t * item_next;       ///< Per DECORATIONS item, the next one of its box, plus 1; 0 for the last.
+  Place * places;           ///< Per item; of the DECORATIONS items alone.
+  size_t at;                ///< The item the walk is at.
 
   /* The canvas. */
   const GLAY_Box * body;         ///< The box whose background the canvas took, or NULL.
@@ -824,7 +833,7 @@ static GLAYPAINT_Result chain_make(Ctx * c) {
   /* The transform node of an element that begins a 3D rendering context is a plane: the box's own paint takes part in the depth sort. */
   for (size_t k = 0, items = glay_paint_list_count(c->plist); k < items; k++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, k);
-    if (it->kind == GLAY_PAINT_CONTEXT_BEGIN && it->box && it->rendering_context == it->box && it->node < c->node_count) {
+    if (it->kind == GLAY_PAINT_CONTEXT_BEGIN && !it->first_line && it->box && it->rendering_context == it->box && it->node < c->node_count) {
       const GLAY_PaintNode * rn = glay_paint_list_node(c->plist, it->node);
       if (rn && rn->kind == GLAY_PAINT_NODE_TRANSFORM && rn->fragment && glay_fragment_box(rn->fragment) == it->box) {
         c->root_node[it->node] = 1;
@@ -2536,7 +2545,7 @@ static void piece_page(const Ctx * c, const Piece * p, size_t page, size_t * see
 
 static GLAYPAINT_Result pieces_make(Ctx * c) {
   size_t n = glay_paint_list_count(c->plist), want = 16;
-  size_t decorations = 0;
+  size_t decorations = 0, line = 0;
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintKind kind = glay_paint_list_item(c->plist, i)->kind;
     decorations += kind == GLAY_PAINT_DECORATIONS || kind == GLAY_PAINT_TABLE_BORDERS;
@@ -2546,12 +2555,14 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
   }
   c->piece_cap = want;
   c->pieces = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, want, sizeof *c->pieces);
-  c->item_next = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, n + 1, sizeof *c->item_next);
-  if (!c->pieces || !c->item_next) {
+  c->places = c->painter->allocator.calloc_fn(c->painter->allocator.ctx, n + 1, sizeof *c->places);
+  if (!c->pieces || !c->places) {
     return GLAYPAINT_ERR_OOM;
   }
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    line += it->first_line && it->kind == GLAY_PAINT_CONTEXT_BEGIN;
+    line -= it->first_line && it->kind == GLAY_PAINT_CONTEXT_END;
     if (it->kind == GLAY_PAINT_TABLE_BORDERS && it->box) {
       (void)piece_find(c, it->box, 0, true); /* (whether they are drawn is asked of the box alone) */
     }
@@ -2561,13 +2572,20 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
         return GLAYPAINT_ERR_INTERNAL;
       }
       p->count++;
-      if (p->last) {
-        c->item_next[p->last - 1] = i + 1;
+      if (p->last && line > p->line) {
+        /* On the first line, whose group is painted after the lines below it. */
+        size_t * link = p->line_last ? &c->places[p->line_last - 1].next : &p->first;
+        c->places[i].next = *link;
+        *link = p->line_last = i + 1;
       }
       else {
-        p->first = i + 1;
+        if (p->last && line < p->line) {
+          p->line_last = p->last;
+        }
+        *(p->last ? &c->places[p->last - 1].next : &p->first) = i + 1;
+        p->last = i + 1;
+        p->line = line;
       }
-      p->last = i + 1;
       p->divided = p->divided || (it->fragment && (glay_fragment_part(it->fragment) == GLAY_FRAGMENT_CONTINUED || glay_fragment_break_token(it->fragment)));
       {
         const GMARK_CSS_Computed_Style * st = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
@@ -2582,8 +2600,21 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
     if (p->of && p->count && !p->copy) {
       /* (Its first piece here may be of an earlier page, which moved it onto this one.) */
       glaypaint__pages_pieces(c->painter->pages, glay_paint_list_item(c->plist, p->first - 1)->page, p->of, p->pseudo, &p->seen, &p->count, &p->start, &p->total, NULL);
-      p->offset = p->start;
-      p->page = glay_paint_list_item(c->plist, p->first - 1)->page;
+    }
+  }
+  for (size_t i = 0; i < want; i++) {
+    double before = c->pieces[i].start;
+    size_t seen = c->pieces[i].seen, page = c->pieces[i].first ? glay_paint_list_item(c->plist, c->pieces[i].first - 1)->page : 0;
+    for (size_t at = c->pieces[i].first; at; at = c->places[at - 1].next) {
+      const GLAY_PaintItem * it = glay_paint_list_item(c->plist, at - 1);
+      const GMARK_CSS_Computed_Style * st = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
+      if (it->page != page) {
+        page = it->page;
+        piece_page(c, &c->pieces[i], page, &seen, &before);
+      }
+      c->places[at - 1].seen = seen++;
+      c->places[at - 1].before = before;
+      before += st ? glaypaint__piece_extent(it, st, NULL) : 0;
     }
   }
   return GLAYPAINT_OK;
@@ -3347,7 +3378,7 @@ static GLAYPAINT_Result draw_part(Ctx * c, const GLAY_PaintItem * it) {
 }
 
 /* The background of a `::first-line`, in the fictional inline box round its line's content. Of what else its style says of a box nothing
-   is drawn: of those CSS Pseudo-Elements 4, 2.1.1 has only the backgrounds and `opacity` apply, which is refused. */
+   is drawn: of those CSS Pseudo-Elements 4, 2.1.1 has only the backgrounds and `opacity` apply, which is that of the group round the line. */
 static GLAYPAINT_Result draw_first_line(Ctx * c, const GLAY_PaintItem * it) {
   static const double none[4] = {0, 0, 0, 0};
   const GLAYPAINT_Props * P = &c->painter->props;
@@ -3355,7 +3386,6 @@ static GLAYPAINT_Result draw_first_line(Ctx * c, const GLAY_PaintItem * it) {
   const Aff map = c->map[it->node];
   GLAYPAINT_Surface surface;
   GLAYPAINT_BoxGeometry geometry;
-  GLAYPAINT_GroupEffect effect;
   const GMARK_CSS_Value * clip;
   RRect box;
   double rgba[4];
@@ -3363,13 +3393,6 @@ static GLAYPAINT_Result draw_first_line(Ctx * c, const GLAY_PaintItem * it) {
   GLAYPAINT_Result r;
   if (!style || glay_box_force_hidden(it->box) || !is_visible(c, style) || economy_drops(c, style)) {
     return GLAYPAINT_OK;
-  }
-  /* It applies too (2.1.1), to all that is on the line, for which the paint list has no group. */
-  if ((r = glaypaint__group_effect(c->painter, style, &effect)) != GLAYPAINT_OK) {
-    return r;
-  }
-  if (effect.opacity < 1.0) {
-    return refuse(c, "opacity", "7.J20");
   }
   const bool images = !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none");
   if ((r = take_forced(c, it->box, style, P->background_color, gmark_css_computed_root(style, P->background_color), rgba, &colored)) != GLAYPAINT_OK) {
@@ -3672,7 +3695,7 @@ static GLAYPAINT_Result draw_boundary(Ctx * c, const GLAY_PaintItem * it, const 
   if ((r = clip_push_path(c, path, map)) != GLAYPAINT_OK) {
     return r;
   }
-  for (size_t i = piece->first; i && r == GLAYPAINT_OK; i = c->item_next[i - 1]) {
+  for (size_t i = piece->first; i && r == GLAYPAINT_OK; i = c->places[i - 1].next) {
     const GLAY_PaintItem * at = glay_paint_list_item(c->plist, i - 1);
     RRect edge;
     if (++c->rule_work > c->painter->limits.max_items) {
@@ -3748,15 +3771,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     piece = NULL;
   }
   if (piece) {
-    if (it->page != piece->page) {
-      piece->page = it->page;
-      piece_page(c, piece, it->page, &piece->seen, &piece->offset);
-    }
-    first = piece->seen == 0;
-    last = piece->seen + 1 == piece->count;
-    piece->seen++;
-    piece->before = piece->offset; /* what the pieces before this one take */
-    piece->offset += glaypaint__piece_extent(it, style, NULL);
+    first = c->places[c->at].seen == 0;
+    last = c->places[c->at].seen + 1 == piece->count;
+    piece->before = c->places[c->at].before;
   }
   if (!is_visible(c, style)) {
     return GLAYPAINT_OK;
@@ -5844,8 +5861,8 @@ static GLAYPAINT_Result shown_mask(Ctx * c, const Shown * list, size_t count, co
 static GLAYPAINT_Result clip_frame_begin(Ctx * c, const GLAY_PaintItem * it) {
   const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
   static const bool kinds[2] = {false, true};
-  if (!style || it->node >= c->node_count || outside(c, it->box)) {
-    return GLAYPAINT_OK;
+  if (!style || it->first_line || it->node >= c->node_count || outside(c, it->box)) {
+    return GLAYPAINT_OK; /* (what clips the box is round its own group, which a first line's is in) */
   }
   for (int k = 0; k < 2; k++) {
     GLAYPAINT_Surface surface;
@@ -5945,7 +5962,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
     g->pops = 1;
     return GLAYPAINT_OK;
   }
-  if ((r = glaypaint__group_effect(c->painter, style, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {
+  if ((r = glaypaint__item_effect(c->painter, it, &e)) != GLAYPAINT_OK || (r = clips_close(c)) != GLAYPAINT_OK) {
     return r;
   }
   if ((e.backdrop || e.masked) && (r = shown_find(c, it, style, &shown, &count)) != GLAYPAINT_OK) {
@@ -6993,6 +7010,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
   }
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    c->at = i;
     if ((r = glaypaint__text_settle_before(c->text, it)) != GLAYPAINT_OK) {
       return r;
     }
@@ -7009,7 +7027,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
       hidden = 1;
       continue;
     }
-    if (it->kind == GLAY_PAINT_CONTEXT_BEGIN && it->box && it->rendering_context == it->box && it->node < c->node_count &&
+    if (it->kind == GLAY_PAINT_CONTEXT_BEGIN && !it->first_line && it->box && it->rendering_context == it->box && it->node < c->node_count &&
         !c->root_node[it->node]) {
       /* The root of a rendering context with no transform node of its own: what its content holds is drawn in a plane that is its own. */
       if (!(c->virtuals = grow(c, c->virtuals, &c->virtual_cap, c->virtual_count + 1, sizeof *c->virtuals))) {
@@ -7075,7 +7093,7 @@ static GLAYPAINT_Result walk(Ctx * c) {
         if (r == GLAYPAINT_OK) {
           r = clip_frame_end(c, c->fflags[c->frame_count]);
         }
-        if (r == GLAYPAINT_OK && it->kind == GLAY_PAINT_CONTEXT_END) {
+        if (r == GLAYPAINT_OK && it->kind == GLAY_PAINT_CONTEXT_END && !it->first_line) {
           if (c->virtual_count && c->virtuals[c->virtual_count - 1].box == it->box) {
             c->virtual_count--;
           }
@@ -7397,7 +7415,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     a->free_fn(a->ctx, c.frames);
     a->free_fn(a->ctx, c.fflags);
     a->free_fn(a->ctx, c.pieces);
-    a->free_fn(a->ctx, c.item_next);
+    a->free_fn(a->ctx, c.places);
     glaypaint__partial_free(painter, &c.partial_data);
     a->free_fn(a->ctx, c.checked);
     a->free_fn(a->ctx, c.groups);

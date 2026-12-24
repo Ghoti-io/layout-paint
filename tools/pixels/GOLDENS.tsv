@@ -650,6 +650,9 @@ first-line-background-spaces	ab7b62d4825b9698	19d75aa5b9531895
 first-line-background-vertical	0c883c770ade6c28	8385c696ad9bbc85
 first-line-box	ac8c892c4703a569	c2f0844761fe88e5
 first-line-box-ref	ac8c892c4703a569	c2f0844761fe88e5
+first-line-opacity	471de01d1f6f4911	b006df4f60df25bd
+first-line-opacity-nested	69e5d74dc69793e3	95c7e16176066865
+first-line-opacity-nested-ref	cf37c71d24eaa369	95c7e16176066865
 flex-collapsed-items	e0ab3e7daa56a567	78a358d8e9f4b205
 flex-item-paint-order	39e1dc31b7c8fb8d	f27b43c2c1b2aba9
 float-line-clamp	d9fe165865d891a3	9d300d0a05958e07

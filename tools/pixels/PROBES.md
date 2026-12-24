@@ -1179,7 +1179,12 @@ it, over floats and boxes of a negative `z-index` and under everything on the li
 * `first-line-background-spaces`: spaces that hang at the end of the line (`white-space: pre-wrap`) are outside the box in Chromium and in it in Firefox. The text
   does not say; Chromium is followed. Preserved spaces that do not hang are in it in both.
 * `box-shadow` on a `::first-line`: Chromium draws it, Firefox does not. It is not among the properties that apply, and is not drawn. `opacity` is among them;
-  Firefox applies it and Chromium does not. It is refused until the paint list has a group for a line.
+  Firefox applies it and Chromium does not.
+* `first-line-opacity`: Firefox has the `opacity` make a stacking context of all that is on the line, as that of an inline box does: of an inline box that goes on
+  in the next line the part on this one, whether it is positioned or below the lines by its `z-index`, and a float and an absolutely positioned box that
+  stand in the line's text. The text has a `::first-line` behave as an inline-level box, whose tags its fictional sequence closes and opens again where a line ends.
+* `first-line-opacity-nested`: neither browser applies it where the line is in a block inside the element, Firefox since it gives such a line nothing of the
+  `::first-line`. The reference is a copy with inline boxes made by hand.
 
 ## 43. A box in columns
 

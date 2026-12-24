@@ -1164,4 +1164,6 @@ A `::first-line`'s background is drawn in the box layout gives for it (`GLAY_PAI
 the content area of its font, over floats and under what is on the line. Its images are placed in that box, so in the part on the first line
 (CSS Pseudo-Elements 4 ends the box with the line; Chromium does so, and Firefox places them in a box that goes on over the later lines).
 It has no border, padding or shadow, whatever its style says: the properties that apply to it are listed, and those are not among them.
-Its `opacity`, which is, applies to all that is on the line, for which the paint list has no group: it is refused (`opacity`).
+Its `opacity`, which is, applies to all that is on the line: the paint list has a group for that (`GLAY_PaintItem::first_line`), whose effect is
+the one property alone (`glaypaint__item_effect()`). That group is painted where a stacking context is, so after the lines below it, and the parts of an
+inline box that goes on in those are in the list in another order than the box has them: `pieces_make()` puts the ones on the first line first.

@@ -46,6 +46,7 @@ typedef struct Entry {
   size_t count; ///< The pieces before the first one on the page; for #ALL, all of them.
   double extent; ///< The inline extents of those, in device pixels.
   const GLAY_Fragment * first, * last; ///< For #ALL: of its first piece and of its last.
+  size_t first_line, last_line; ///< How many groups of first lines those are in: the first line's may be painted after the lines below it.
 } Entry;
 
 #define ALL SIZE_MAX
@@ -116,7 +117,7 @@ static GLAYPAINT_Result count_pieces(const GLAYPAINT_Painter * painter, GLAYPAIN
   GLAY_PaintList * list = NULL;
   const GLAY_Result g = glay_context_paint_list(context, p->results[at], &list, NULL);
   GLAYPAINT_Result r = g == GLAY_OK ? GLAYPAINT_OK : g == GLAY_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : g == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
-  for (size_t i = 0, n = r == GLAYPAINT_OK ? glay_paint_list_count(list) : 0; i < n; i++) {
+  for (size_t i = 0, line = 0, n = r == GLAYPAINT_OK ? glay_paint_list_count(list) : 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(list, i);
     const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
     const Entry * known;
@@ -125,6 +126,8 @@ static GLAYPAINT_Result count_pieces(const GLAYPAINT_Painter * painter, GLAYPAIN
     Entry * e;
     size_t before;
     double extent;
+    line += it->first_line && it->kind == GLAY_PAINT_CONTEXT_BEGIN;
+    line -= it->first_line && it->kind == GLAY_PAINT_CONTEXT_END;
     if (it->kind != GLAY_PAINT_DECORATIONS || !style || it->copy) { /* (a copy is on one page) */
       continue;
     }
@@ -152,8 +155,14 @@ static GLAYPAINT_Result count_pieces(const GLAYPAINT_Painter * painter, GLAYPAIN
       r = GLAYPAINT_ERR_OOM;
       break;
     }
-    e->first = e->first ? e->first : it->fragment;
-    e->last = it->fragment;
+    if (!e->first || line > e->first_line) {
+      e->first = it->fragment;
+      e->first_line = line;
+    }
+    if (!e->last || line <= e->last_line) {
+      e->last = it->fragment;
+      e->last_line = line;
+    }
     e->count++;
     e->extent += glaypaint__piece_extent(it, style, NULL);
   }

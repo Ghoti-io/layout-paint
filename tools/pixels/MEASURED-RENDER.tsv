@@ -90,6 +90,8 @@ filter-sepia	ENVELOPE	0	0	12800
 filter-sepia-half	ENVELOPE	0	0	12800
 filter-url-broken-inline	ENVELOPE	1	2000	20000
 filter-webkit-prefix	ENVELOPE	0	0	12800
+first-line-opacity	ENVELOPE	1	22108	260400
+first-line-opacity-nested-ref	ENVELOPE	1	3200	33000
 font-palette-clip-text	ENVELOPE	1	120	10800
 font-palette-opacity	ENVELOPE	1	6480	19800
 foreign-object-equals-html-reference	ENVELOPE	0	0	40000
