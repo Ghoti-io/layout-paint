@@ -1258,7 +1258,7 @@ static GLAYPAINT_Result push_nothing(const GLAYPAINT_Surface * s) {
 static GLAYPAINT_Result clip_sides(GLAYPAINT_Painter * painter, const GMARK_CSS_Value * v, double zoom, const double autos[4], double side[4], bool * ok) {
   GLAYPAINT_Tok * toks = NULL;
   size_t n = 0, k = 0;
-  GLAYPAINT_Result r;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
   *ok = v->kind == GMARK_CSS_VAL_FUNCTION && v->child_count == 1;
   if (!*ok || (r = glaypaint__toks_make(painter, &v->children[0], &toks, &n)) != GLAYPAINT_OK) {
     return *ok ? r : GLAYPAINT_OK;
