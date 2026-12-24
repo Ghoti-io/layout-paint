@@ -572,9 +572,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
     clip_area = g->cell;
   }
   if (g->canvas) {
-    /* The painting area of the canvas is all of it, square. */
-    memset(&clip_area, 0, sizeof clip_area);
-    clip_area.r = g->canvas_rect;
+    clip_area = g->canvas_area; /* the painting area of the canvas is all of it */
   }
 
   /* The positioning area: the viewport for `fixed`, else the origin area. */

@@ -51,6 +51,8 @@
 #                     as much or more in both pinned browsers
 #   css-animation     the page draws an animation of its own style sheets, whose clock is the caller's: the harness paints the cascade of a
 #                     document that no time has passed in
+#   white-not-painted  one of the two pages paints its background white and the other leaves the white to the sink, so an edge pixel is
+#                     blended on white in one and on nothing, and then put on white, in the other: they differ by 1 level
 css/CSS2/floats-clear/float-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/inline-block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
@@ -448,7 +450,9 @@ css/css-page/margin-boxes/dimensions-007-print.html	browsers-split	the widths be
 css/css-page/margin-boxes/dimensions-010-print.html	browsers-split	three margin boxes with nothing in them: "both flex factors are assumed to be 1" (css-page-3), the middle one's and that of both sides together, so half the width is the middle one's; the page has Chromium's, a third each; Firefox draws no margin box on this page
 css/css-page/margin-boxes/dimensions-013-print.html	browsers-split	"It always performs alignment in the vertical dimension, regardless of writing mode" (css-page-3, of `vertical-align` on margin boxes), so the vertical lines go down; the page has Chromium's, where they go across; Firefox draws no margin box on this page
 css/css-page/margin-boxes/dimensions-014-print.html	browsers-split	as dimensions-013-print; Firefox draws no margin box on this page
+css/css-page/page-box-005-print.html	white-not-painted	the first page says `background: white` and that of its reference says nothing: 19 edge pixels of the dotted border differ by 1 level there, and none on the yellow and the cyan page, which both files paint
 css/css-page/tentative/safe-printable-inset-001-print.html	wpt-wrong	the margins are as the reference has them; its text has the body's margin of 8px on three sides (86px, 48+8px) and not on the right (78px), so that its lines break elsewhere
+css/css-page/tentative/safe-printable-inset-003-print.html	browsers-split	as dimensions-010-print: three margin boxes with nothing in them, of which "both flex factors are assumed to be 1" (css-page-3) gives the middle one half the width; the page has Chromium's, a third each; Firefox draws no margin box
 css/printing/huge-font-crash-print.html	browsers-split	each box, the root element's too, scales what is in it by 50, and what is moved past a page is on the pages after (css-break-4 5.4), so the document has more pages than the harness prints; Chromium prints one, since it counts nothing that the root element moves, and Firefox does not end
 css/css-gaps/grid/fragmentation/grid-gap-decorations-fragmentation-041.html	browsers-split	Chromium divides a start padding only in a grid; a break before the grid is allowed and none after its padding (css-break-3 4.1; Firefox, and Chromium in other containers) (UQ 204 row 29)
 css/CSS2/normal-flow/replaced-intrinsic-001.xht	wpt-wrong	an svg document whose size is 100% has no intrinsic width, height or ratio (SVG 2 8.2; css-images-3 5.1), so the object is 300px by 150px (CSS 2.2 10.3.2), as in both pinned browsers, which show its red beside the square too; the test is of 2005 and wants an intrinsic width of 100% of the containing block

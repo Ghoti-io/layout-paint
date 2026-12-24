@@ -155,6 +155,14 @@ typedef struct Rect {
   double x, y, w, h;
 } Rect;
 
+typedef struct RRect {
+  Rect r;
+  GSHGEOM_Corner c[4];
+  double k[4];  ///< The `K` of each corner's superellipse (corner-shape); only read when `shaped`.
+  double ax[4], ay[4]; ///< The corner point of the box a concave corner (K < 0) was cut from: its curve is centered there whatever the box.
+  bool shaped;  ///< Some corner is not round: the outline is made by glaypaint__path_add_shaped.
+} RRect;
+
 /** A fragment of a box that a fragmentainer's end divided, and the box it is a part of (CSS Fragmentation 3, 5.4, `slice`). */
 typedef struct Slice {
   const GLAY_Fragment * fragment; ///< The fragment; NULL for no slice.
@@ -200,7 +208,7 @@ typedef struct Ctx {
   const GLAY_LayoutResult * result;
   const GLAY_Environment * env;
   double view_w, view_h; /* what is drawn on, device px: the viewport, or the whole page */
-  Rect canvas;           /* what the canvas covers, device px: all of that, or the border box of the page */
+  RRect canvas;          /* what the canvas covers, device px: all of that, or the border box of the page with its corners */
   bool page;             /* a page is drawn, and no viewport */
   GSHSCENE_Store * store;
   GSHSCENE_List * list;
@@ -264,6 +272,7 @@ typedef struct Ctx {
   bool root_propagates;          ///< The root's own background went to the canvas.
   const GMARK_CSS_Computed_Style * canvas_style; ///< The style whose background images the canvas shows (the root's or the body's), or NULL.
   const GLAY_Box * root_box;
+  bool canvas_only;             ///< Of the root element only the canvas's layers are being drawn, on a page.
 
   GLAYPAINT_Text * text; ///< The text lowering's state for this paint (text.c).
   const GLAY_Box * mask_box; ///< The box whose `background-clip: text` is being drawn: its text is the mask.
@@ -351,14 +360,6 @@ static GLAYPAINT_Result count_item(Ctx * c) {
 static GLAYPAINT_Result count_item_cb(void * ctx) {
   return count_item((Ctx *)ctx);
 }
-
-typedef struct RRect {
-  Rect r;
-  GSHGEOM_Corner c[4];
-  double k[4];  ///< The `K` of each corner's superellipse (corner-shape); only read when `shaped`.
-  double ax[4], ay[4]; ///< The corner point of the box a concave corner (K < 0) was cut from: its curve is centered there whatever the box.
-  bool shaped;  ///< Some corner is not round: the outline is made by glaypaint__path_add_shaped.
-} RRect;
 
 static double dmax(double a, double b) {
   return a > b ? a : b;
@@ -3905,7 +3906,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   c->area_map = map;
 
   /* The outer shadows are drawn immediately below the background (CSS Borders 4, "Layering, Layout, and Other Details"). */
-  if (!over && (r = draw_box_shadows(c, it, style, &outer, bw, bw_full, zoom, map, first, last, cloned, false)) != GLAYPAINT_OK) {
+  if (!over && !c->canvas_only && (r = draw_box_shadows(c, it, style, &outer, bw, bw_full, zoom, map, first, last, cloned, false)) != GLAYPAINT_OK) {
     return r;
   }
 
@@ -4046,7 +4047,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         /* The canvas is the viewport's, whatever the root is drawn under (CSS Transforms 1, "transform-property": the canvas
            background of a transformed root is not transformed): its layers are positioned against the root's box where it is
            with no transform of its own, in the chain without the root's own transform nodes. */
-        cnode = canvas_node(c, it);
+        cnode = c->page ? 0 : canvas_node(c, it); /* (what is on a page is under a clip at the page area, which the canvas goes past) */
         cmap = c->map[cnode];
         if (c->slice.fragment && (r = clip_pop(c)) != GLAYPAINT_OK) {
           return r; /* (no group is open in it: the root's own background is on the canvas) */
@@ -4057,6 +4058,18 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
       }
       surface_make(c, canvas ? cmap : map, &surface);
       surface.animation_style = canvas ? style : NULL; /* only the root's image-animation reaches the canvas */
+      if (canvas && c->page) {
+        /* "It remains, however, positioned with respect to the root element or page area as usual" (CSS Paged Media 3), which for
+           `background-attachment: fixed` is the page area. */
+        const GLAY_Fragment * whole = glay_layout_result_fragment(c->result);
+        const GLAY_LogicalOffset from = glay_fragment_child_offset(whole, 0); /* (the root element is on the page, so the page area is there) */
+        const GLAY_LogicalSize size = glay_fragment_size(glay_fragment_child(whole, 0));
+        const bool lines = glay_fragment_flow(glay_fragment_child(whole, 0))->writing_mode == GMARK_CSS_WRITING_MODE_HORIZONTAL_TB;
+        const Aff at = {1, 0, 0, 1, unit_px(from.inline_offset), unit_px(from.block_offset)};
+        memcpy(&surface.root_map, &at, sizeof surface.root_map);
+        surface.viewport_w = unit_px(lines ? size.inline_size : size.block_size);
+        surface.viewport_h = unit_px(lines ? size.block_size : size.inline_size);
+      }
       if (canvas && divided && !box_cloned(c, style)) {
         /* They lie against the undivided root, on every page, and cover the page beyond this piece of it. */
         const Slice was = c->slice;
@@ -4095,12 +4108,19 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           r = GLAYPAINT_ERR_INTERNAL;
         }
         else {
-          double x0c = (c->canvas.x - cmap.e) / cmap.a, y0c = (c->canvas.y - cmap.f) / cmap.d;
+          double x0c = (c->canvas.r.x - cmap.e) / cmap.a, y0c = (c->canvas.r.y - cmap.f) / cmap.d;
           geometry.canvas = true;
-          geometry.canvas_rect.x = x0c;
-          geometry.canvas_rect.y = y0c;
-          geometry.canvas_rect.w = c->canvas.w / cmap.a;
-          geometry.canvas_rect.h = c->canvas.h / cmap.d;
+          round_rect_of(&c->canvas, &geometry.canvas_area);
+          geometry.canvas_area.r.x = x0c;
+          geometry.canvas_area.r.y = y0c;
+          geometry.canvas_area.r.w = c->canvas.r.w / cmap.a;
+          geometry.canvas_area.r.h = c->canvas.r.h / cmap.d;
+          for (int k = 0; k < 4; k++) {
+            geometry.canvas_area.c[k].rx /= cmap.a;
+            geometry.canvas_area.c[k].ry /= cmap.d;
+            geometry.canvas_area.ax[k] = (geometry.canvas_area.ax[k] - cmap.e) / cmap.a;
+            geometry.canvas_area.ay[k] = (geometry.canvas_area.ay[k] - cmap.f) / cmap.d;
+          }
           r = glaypaint__draw_layers(&surface, &geometry);
         }
         if (r == GLAYPAINT_OK) {
@@ -4134,6 +4154,12 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     if ((r = canvas_group_end(c)) != GLAYPAINT_OK || (r = activate(c, it->node)) != GLAYPAINT_OK) {
       return r;
     }
+  }
+
+  if (c->canvas_only) {
+    const bool sliced = c->slice.fragment != NULL;
+    memset(&c->slice, 0, sizeof c->slice);
+    return sliced ? clip_pop(c) : GLAYPAINT_OK;
   }
 
   /* The inner shadows are drawn immediately above the background, under the border and its image. */
@@ -4509,21 +4535,152 @@ static Rect rect_device(const GLAY_PhysicalRect * rect) {
   return snapped(unit_px(rect->x), unit_px(rect->y), unit_px(rect->width), unit_px(rect->height));
 }
 
-/** Whether a page box has nothing to draw for its item: no color and no image, or no borders and no outline. */
-static bool page_plain(const Ctx * c, const GLAY_PaintItem * it) {
-  const GLAYPAINT_Props * P = &c->painter->props;
-  const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
-  if (it->kind == GLAY_PAINT_PAGE_BACKGROUND) {
-    double rgba[4];
-    return glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") &&
-        glaypaint__read_color(c->painter, style, gmark_css_computed_root(style, P->background_color), rgba) == GLAYPAINT_COLOR_OK && !(rgba[3] > 0);
-  }
-  for (int k = 0; k < 4; k++) {
-    if (style_has_width(read_border_style(gmark_css_computed_root(style, P->border_style[k])))) {
-      return false;
+static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it);
+
+/** The canvas of a page, all at once: what the root element's style does to its group does nothing to the page's background, which it is. */
+static GLAYPAINT_Result draw_page_canvas(Ctx * c, const GLAY_PaintItem * it) {
+  const size_t own = c->page_at == SIZE_MAX ? 0 : c->page_at;
+  GLAYPAINT_Result r = draw_canvas(c, it);
+  for (size_t i = 0, n = glay_paint_list_count(c->plist); r == GLAYPAINT_OK && c->canvas_style && i < n; i++) {
+    const GLAY_PaintItem * at = glay_paint_list_item(c->plist, i);
+    if (at->kind == GLAY_PAINT_DECORATIONS && at->box == c->root_box && at->page == own) {
+      c->canvas_only = true;
+      r = draw_decorations(c, at);
+      c->canvas_only = false;
+      break;
     }
   }
-  return glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_style), "none");
+  c->canvas_style = NULL;
+  return r == GLAYPAINT_OK && c->canvas_group ? canvas_group_end(c) : r;
+}
+
+/** A page box: `rect` is its border box, `outer` that on device pixels with its corners, and `sides` and `bw` its borders. */
+static GLAYPAINT_Result page_box(Ctx * c, const GLAY_Box * box, const GLAY_PhysicalRect * rect, RRect * outer, Side sides[4], double bw[4]) {
+  const GLAYPAINT_Props * P = &c->painter->props;
+  const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(box);
+  const double zoom = glaypaint__used_zoom(style);
+  GLAYPAINT_Result r;
+  for (int k = 0; k < 4; k++) {
+    bool ok = false;
+    memset(&sides[k], 0, sizeof sides[k]);
+    sides[k].style = read_border_style(gmark_css_computed_root(style, P->border_style[k]));
+    if (!glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, 0, &bw[k])) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if (!style_has_width(sides[k].style)) {
+      bw[k] = 0;
+    }
+    if (bw[k] > 0 &&
+        (r = take_forced(c, box, style, P->border_color[k], gmark_css_computed_root(style, P->border_color[k]), sides[k].rgba, &ok)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (!ok) {
+      sides[k].style = BS_NONE;
+    }
+    sides[k].w = bw[k];
+  }
+  return style_radii(c, style, rect_device(rect), unit_px(rect->width), unit_px(rect->height), outer);
+}
+
+/**
+ * The background of a page (CSS Paged Media 3, "Page Backgrounds and Painting Order"): its color and its layers cover "the entire page
+ * box, including its margins (regardless of `background-clip`)". A layer lies in the page box's padding area, or in the area that
+ * `background-origin` names, and one with `background-attachment: fixed` "relative to the page box including its margins".
+ */
+static GLAYPAINT_Result draw_page_background(Ctx * c, const GLAY_PaintItem * it) {
+  const GLAYPAINT_Props * P = &c->painter->props;
+  const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
+  const bool images = !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none");
+  const bool blended = images && glaypaint__bbm_active(c->painter, style);
+  const Rect page = rect_device(&it->rect); /* its bleed area */
+  GLAYPAINT_Result r;
+  double rgba[4];
+  bool ok;
+  if (!is_visible(c, style) || economy_drops(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = take_forced(c, it->box, style, P->background_color, gmark_css_computed_root(style, P->background_color), rgba, &ok)) != GLAYPAINT_OK ||
+      (r = activate(c, 0)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (blended) {
+    GLAYPAINT_GroupEffect plain;
+    memset(&plain, 0, sizeof plain);
+    plain.opacity = 1.0;
+    if ((r = count_item(c)) != GLAYPAINT_OK || (r = glaypaint__group_push(c->list, &plain)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  if (ok && rgba[3] > 0) {
+    GSHGEOM_Path * path = NULL;
+    if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (gshgeom_path_add_rect(path, page.x, page.y, page.w, page.h, 0, 0) != GSHGEOM_OK) {
+      gshgeom_path_destroy(path);
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity())) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  if (images) {
+    GLAYPAINT_Surface surface;
+    GLAYPAINT_BoxGeometry geometry;
+    GLAY_PaintItem own = *it;
+    RRect outer;
+    Side sides[4];
+    double bw[4];
+    /* The border box is with the item of the borders, which every page has. */
+    for (size_t i = 0, n = glay_paint_list_count(c->plist); i < n; i++) {
+      const GLAY_PaintItem * at = glay_paint_list_item(c->plist, i);
+      if (at->kind == GLAY_PAINT_PAGE_BORDERS) {
+        own.rect = at->rect;
+        break;
+      }
+    }
+    if ((r = page_box(c, it->box, &own.rect, &outer, sides, bw)) != GLAYPAINT_OK) {
+      return r;
+    }
+    surface_make(c, aff_identity(), &surface);
+    geometry_make(c, &own, style, &outer, bw, glaypaint__used_zoom(style), &geometry);
+    geometry.canvas = true;
+    geometry.canvas_area.r.x = page.x;
+    geometry.canvas_area.r.y = page.y;
+    geometry.canvas_area.r.w = page.w;
+    geometry.canvas_area.r.h = page.h;
+    if ((r = glaypaint__draw_layers(&surface, &geometry)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return blended ? glaypaint__group_pop(c->list) : GLAYPAINT_OK;
+}
+
+/**
+ * The borders of a page and its outline, which lies under the document's contents as they do. CSS Paged Media 3 leaves properties that are
+ * not in CSS 2 undefined on a page: of those Chromium, the one browser that draws the box of a page, has its corners round, and draws no
+ * `box-shadow` and no `border-image`.
+ */
+static GLAYPAINT_Result draw_page_borders(Ctx * c, const GLAY_PaintItem * it) {
+  const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
+  GLAYPAINT_Result r;
+  Outline outline;
+  RRect outer;
+  Side sides[4];
+  double bw[4];
+  if (!is_visible(c, style)) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = page_box(c, it->box, &it->rect, &outer, sides, bw)) != GLAYPAINT_OK || (r = activate(c, 0)) != GLAYPAINT_OK ||
+      (r = draw_border(c, aff_identity(), &outer, sides)) != GLAYPAINT_OK ||
+      glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.outline_style), "none")) {
+    return r;
+  }
+  memset(&outline, 0, sizeof outline);
+  outline.box = it->box;
+  outline.rect = it->rect;
+  outline.style = style;
+  return draw_outline(c, &outline);
 }
 
 static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
@@ -4544,9 +4701,9 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
     if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
       return r;
     }
-    if (gshgeom_path_add_rect(path, c->canvas.x, c->canvas.y, c->canvas.w, c->canvas.h, 0, 0) != GSHGEOM_OK) {
+    if ((r = path_add_rrect(path, &c->canvas)) != GLAYPAINT_OK) {
       gshgeom_path_destroy(path);
-      return GLAYPAINT_ERR_INTERNAL;
+      return r;
     }
     if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity())) != GLAYPAINT_OK) {
       return r;
@@ -4571,9 +4728,9 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
   if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
     return r;
   }
-  if (gshgeom_path_add_rect(path, c->canvas.x, c->canvas.y, c->canvas.w, c->canvas.h, 0, 0) != GSHGEOM_OK) {
+  if ((r = path_add_rrect(path, &c->canvas)) != GLAYPAINT_OK) {
     gshgeom_path_destroy(path);
-    return GLAYPAINT_ERR_INTERNAL;
+    return r;
   }
   return fill_path(c, path, GSHGEOM_FILL_NONZERO, rgba, aff_identity()); /* the canvas is the whole viewport, the gutters under, or a page's border box */
 }
@@ -6901,18 +7058,20 @@ static GLAYPAINT_Result walk(Ctx * c) {
         break;
       case GLAY_PAINT_CANVAS:
         if (c->page) {
-          c->canvas = rect_device(&it->rect); /* its border box; a viewport's canvas is all of it, the gutters too */
+          /* Its border box with its corners; a viewport's canvas is all of it, the gutters too. */
+          const GMARK_CSS_Computed_Style * page = (const GMARK_CSS_Computed_Style *)glay_box_style(glay_fragment_box(glay_layout_result_fragment(c->result)));
+          if ((r = style_radii(c, page, rect_device(&it->rect), unit_px(it->rect.width), unit_px(it->rect.height), &c->canvas)) != GLAYPAINT_OK) {
+            return r;
+          }
         }
-        r = c->painter->element ? GLAYPAINT_OK : draw_canvas(c, it);
+        r = c->painter->element ? GLAYPAINT_OK : c->page ? draw_page_canvas(c, it) : draw_canvas(c, it);
         break;
       case GLAY_PAINT_PAGE_BACKGROUND:
-      case GLAY_PAINT_PAGE_BORDERS: {
-        const char * feature = NULL, * owner = NULL;
-        r = !glaypaint__later_item(it->kind, &feature, &owner) ? GLAYPAINT_ERR_INTERNAL
-            : page_plain(c, it)                                ? GLAYPAINT_OK
-                                                               : refuse(c, feature, owner);
+        r = c->painter->element ? GLAYPAINT_OK : draw_page_background(c, it);
         break;
-      }
+      case GLAY_PAINT_PAGE_BORDERS:
+        r = c->painter->element ? GLAYPAINT_OK : draw_page_borders(c, it);
+        break;
       case GLAY_PAINT_DECORATIONS:
         r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);
         break;
@@ -6959,13 +7118,9 @@ static GLAYPAINT_Result walk(Ctx * c) {
       case GLAY_PAINT_FIRST_LINE:
         r = unseen(c, it->box) ? GLAYPAINT_OK : draw_first_line(c, it);
         break;
-      case GLAY_PAINT_PAGE_MARKS: {
-        const char * feature = NULL, * owner = NULL;
-        r = !glaypaint__later_item(it->kind, &feature, &owner) ? GLAYPAINT_ERR_INTERNAL
-            : outside(c, it->box)                              ? GLAYPAINT_OK
-                                                               : refuse(c, feature, owner);
+      case GLAY_PAINT_PAGE_MARKS:
+        r = GLAYPAINT_OK; /* drawn after the walk, outside the page's clip: draw_page() */
         break;
-      }
       default:
         r = GLAYPAINT_ERR_INTERNAL;
         break;
@@ -6992,6 +7147,81 @@ static GLAYPAINT_Result walk(Ctx * c) {
     c->open_count--;
   }
   return c->painter->element ? GLAYPAINT_OK : draw_viewport_scrollbars(c);
+}
+
+static GLAYPAINT_Result mark_line(GSHGEOM_Path * path, double x0, double y0, double x1, double y1) {
+  return x1 > x0 && y1 > y0 && gshgeom_path_add_rect(path, x0, y0, x1 - x0, y1 - y0, 0, 0) != GSHGEOM_OK ? GLAYPAINT_ERR_OOM : GLAYPAINT_OK;
+}
+
+/**
+ * The marks of a page, outside its box and its bleed area (CSS Paged Media 3, `marks`). Crop marks are "effectively extensions of the page
+ * box's four edges ... without placing any ink near or within the page box itself", each line outside the edge it extends. Registration
+ * marks are "cross-shaped marks outside each edge", here in its middle. What does not fit on the sheet is left out.
+ */
+static GLAYPAINT_Result draw_page_marks(Ctx * c, const GLAY_PageSheet * sheet) {
+  const double scale = c->ratio, line = dmax(1, glaypaint__snap(scale / 3)), gap = glaypaint__snap(4 * scale), length = glaypaint__snap(24 * scale);
+  const double w = glaypaint__snap(c->view_w), h = glaypaint__snap(c->view_h), black[4] = {0, 0, 0, 1};
+  const double edge[4] = {0, w, h, 0}; /* of the page box */
+  GSHGEOM_Path * path = NULL;
+  GLAYPAINT_Result r = path_new(c, &path);
+  for (int k = 0; r == GLAYPAINT_OK && k < 4; k++) {
+    const bool low = k == GMARK_CSS_SIDE_TOP || k == GMARK_CSS_SIDE_LEFT, across = k == GMARK_CSS_SIDE_LEFT || k == GMARK_CSS_SIDE_RIGHT;
+    const double from = dmax(0, unit_px(sheet->bleed[k])) + gap, room = unit_px(sheet->room[k]);
+    const double size = room - from < length ? glaypaint__snap(room - from - 0.5) : length;
+    /* Its range outward from the side, and the ranges along the side of the two crop lines and of the cross. */
+    const double a = low ? edge[k] - from - size : edge[k] + from, b = a + size, along = across ? h : w, middle = glaypaint__snap(along / 2);
+    if (!(size > 0)) {
+      continue;
+    }
+    for (int m = 0; r == GLAYPAINT_OK && sheet->crop && m < 2; m++) {
+      const double at = m ? along : -line;
+      r = across ? mark_line(path, a, at, b, at + line) : mark_line(path, at, a, at + line, b);
+    }
+    if (r == GLAYPAINT_OK && sheet->cross) {
+      const double half = glaypaint__snap(size / 2), mid = a + half;
+      /* Out from the side, and along it in two parts, so that nothing is covered twice. */
+      r = across ? mark_line(path, a, middle, b, middle + line) : mark_line(path, middle, a, middle + line, b);
+      if (r == GLAYPAINT_OK) {
+        r = across ? mark_line(path, mid, middle - half, mid + line, middle) : mark_line(path, middle - half, mid, middle, mid + line);
+      }
+      if (r == GLAYPAINT_OK) {
+        r = across ? mark_line(path, mid, middle + line, mid + line, middle + line + half) : mark_line(path, middle + line, mid, middle + line + half, mid + line);
+      }
+    }
+  }
+  if (r != GLAYPAINT_OK) {
+    gshgeom_path_destroy(path);
+    return r;
+  }
+  return fill_path(c, path, GSHGEOM_FILL_NONZERO, black, aff_identity());
+}
+
+/** A page: "bleed ... the extent beyond the page box at which the page rendering is clipped" (CSS Paged Media 3), and its marks. */
+static GLAYPAINT_Result draw_page(Ctx * c) {
+  const GLAY_PageSheet * sheet = &glay_layout_result_outputs(c->result)->page_sheet;
+  const GLAY_PaintItem * last = glay_paint_list_count(c->plist) ? glay_paint_list_item(c->plist, glay_paint_list_count(c->plist) - 1) : NULL;
+  const GLAY_PaintItem * first = glay_paint_list_count(c->plist) ? glay_paint_list_item(c->plist, 0) : NULL;
+  GLAYPAINT_Result r;
+  bool cut = false;
+  for (int k = 0; k < 4; k++) {
+    cut = cut || glay_unit_cmp(sheet->bleed[k], sheet->room[k]) != 0;
+  }
+  if (!cut || c->painter->element || !first || first->kind != GLAY_PAINT_PAGE_BACKGROUND) {
+    return walk(c); /* it ends where the sheet does */
+  }
+  GSHGEOM_Path * path = NULL;
+  const Rect area = rect_device(&first->rect);
+  if ((r = path_new(c, &path)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (area.w > 0 && area.h > 0 && gshgeom_path_add_rect(path, area.x, area.y, area.w, area.h, 0, 0) != GSHGEOM_OK) {
+    gshgeom_path_destroy(path);
+    return GLAYPAINT_ERR_OOM;
+  }
+  if ((r = clip_push_path(c, path, aff_identity())) != GLAYPAINT_OK || (r = walk(c)) != GLAYPAINT_OK || (r = clip_pop(c)) != GLAYPAINT_OK) {
+    return r;
+  }
+  return last->kind == GLAY_PAINT_PAGE_MARKS ? draw_page_marks(c, sheet) : GLAYPAINT_OK;
 }
 
 GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_LayoutResult * result,
@@ -7024,8 +7254,8 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
   c.store = store;
   c.list = list;
   c.report = report;
-  c.canvas.w = glaypaint__snap(c.view_w);
-  c.canvas.h = glaypaint__snap(c.view_h);
+  c.canvas.r.w = glaypaint__snap(c.view_w);
+  c.canvas.r.h = glaypaint__snap(c.view_h);
   {
     const size_t page = glaypaint__pages_find(painter->pages, result);
     GLAY_Result g = page != SIZE_MAX ? glaypaint__pages_list(painter->pages, page, context, &plist, &gerror) : glay_context_paint_list(context, result, &plist, &gerror);
@@ -7099,7 +7329,7 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     r = glaypaint__text_begin(&host, &c.text);
   }
   if (r == GLAYPAINT_OK) {
-    r = walk(&c);
+    r = draw_page(&c);
   }
   {
     const GLAYPAINT_Allocator * a = &painter->allocator;

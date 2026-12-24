@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-marks</title>
+<meta name="spec" content="css-page-3 §marks">
+<meta name="assert" content="Crop marks extend the edges of the page and registration marks are crosses beside them, on the sheet outside the bleed area, which is 6pt with crop marks, has the background of the page and clips what is on it, here an outline.">
+<meta name="pixel-viewport" content="320 240">
+<meta name="oracle" content="analytic a page is printed, and the recordings are of a viewport: its reference draws the same in boxes">
+<meta name="reference" content="page-marks-ref">
+<meta name="pixel-print" content="40">
+<style>
+@page { size: 240px 160px; margin: 20px; background: #8cf; outline: 20px solid #f80; outline-offset: 20px; marks: crop cross }
+body { margin: 0 }
+div { width: 500px; height: 20px; background: #f80 }
+</style>
+<div></div>

@@ -387,7 +387,7 @@ cell-draws-its-own-collapsed-border	table-collapsed-joins	src/lower.c	    if (co
 collapsed-halves-not-taken	table-collapsed-layers	src/lower.c	  if (collapsed && table->has_border) {	  if (false) {
 background-over-the-borders	table-collapsed-units	src/lower.c	  const bool over = collapsed && !table->collapsed && over_borders(c, box);	  const bool over = false;
 row-over-the-borders	table-collapsed-units	src/lower.c	  const bool over = over_borders(c, it->box);	  const bool over = false;
-shadow-over-the-borders	table-collapsed-over	src/lower.c	  if (!over && (r = draw_box_shadows(	  if ((r = draw_box_shadows(
+shadow-over-the-borders	table-collapsed-over	src/lower.c	  if (!over && !c->canvas_only && (r = draw_box_shadows(	  if ((r = draw_box_shadows(
 collapsed-width-rounded-alone	table-collapsed-dpr-1-5	src/lower.c	  r.w = dmax(0, glaypaint__snap(x + w) - r.x);	  r.w = dmax(0, glaypaint__snap(w));
 frame-border-lines-at-two-pixels	frameset-borders-dpr-2	src/lower.c	(horizontal ? r.h : r.w) < 3) {	(horizontal ? r.h : r.w) < 2) {
 frame-border-where-no-frame-has-one	frameset-borders-none	src/lower.c	    if (shown[i]) {	    if (true) {
@@ -469,3 +469,11 @@ clip-of-each-fragment	box-fragments-clip	src/lower.c	if (!slice_effects(c, &it, 
 filter-of-the-joined-fragments	box-fragments-filter-url	src/lower.c	pieces->count < 2 || !is_inline(c->painter, it->box)) {	pieces->count < 2) {
 block-of-several-words-in-a-masked-inline	inline-block-within-mask-list-item	src/lower.c	if (glaypaint__is_keyword(&v->children[i], "block")) {	if (0 && glaypaint__is_keyword(&v->children[i], "block")) {
 mark-in-the-style-of-an-inline-list-item	text-overflow-in-list-item	src/marks.c	if (glaypaint__inline_flow(v)) {	if (glaypaint__inline_flow(v) && v->child_count < 3) {
+page-background-in-the-border-box	page-box-background	src/lower.c	    geometry.canvas_area.r.x = page.x;\n    geometry.canvas_area.r.y = page.y;\n    geometry.canvas_area.r.w = page.w;\n    geometry.canvas_area.r.h = page.h;	    (void)page;
+page-canvas-square	page-box-corners	src/lower.c	          round_rect_of(&c->canvas, &geometry.canvas_area);	          round_rect_of(&c->canvas, &geometry.canvas_area);\n          memset(geometry.canvas_area.c, 0, sizeof geometry.canvas_area.c);
+page-canvas-in-the-root-group	page-canvas-effects	src/lower.c	c->page ? draw_page_canvas(c, it) : draw_canvas(c, it);	draw_canvas(c, it);
+page-fixed-against-the-page	page-canvas-effects	src/lower.c	      if (canvas && c->page) {	      if (0 && canvas && c->page) {
+page-marks-not-drawn	page-marks	src/lower.c	last->kind == GLAY_PAINT_PAGE_MARKS ? draw_page_marks(c, sheet) : GLAYPAINT_OK	last->kind == GLAY_PAINT_PAGE_MARKS && 0 ? draw_page_marks(c, sheet) : GLAYPAINT_OK
+page-marks-from-the-page	page-marks	src/lower.c	dmax(0, unit_px(sheet->bleed[k])) + gap	0 * unit_px(sheet->bleed[k]) + gap
+page-not-clipped-to-its-bleed	page-bleed-negative	src/lower.c	cut = cut || glay_unit_cmp(sheet->bleed[k], sheet->room[k]) != 0;	cut = cut && glay_unit_cmp(sheet->bleed[k], sheet->room[k]) != 0;
+page-canvas-layers-in-the-page-area	page-canvas-layers	src/lower.c	        cnode = c->page ? 0 : canvas_node(c, it);	        cnode = 0 && c->page ? 0 : canvas_node(c, it);

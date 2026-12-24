@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-canvas-layers</title>
+<meta name="spec" content="css-page-3 §painting">
+<meta name="assert" content="The canvas covers the border box of the page, its color and its layers, not only the page area, and the background of the page is outside.">
+<meta name="pixel-viewport" content="320 240">
+<meta name="oracle" content="analytic a page is printed, and the recordings are of a viewport: its reference draws the same in boxes">
+<meta name="reference" content="page-canvas-layers-ref">
+<meta name="pixel-print" content="0">
+<style>
+@page { size: 320px 240px; margin: 30px; border: 10px solid transparent; background: #ff0 }
+html { background: linear-gradient(#0c0, #0c0) no-repeat -20px -20px / 300px 60px #fcc }
+body { margin: 0 }
+</style>
+<p style="margin:0;height:20px"></p>

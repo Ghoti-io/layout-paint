@@ -58,6 +58,8 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
                   emulation, Firefox's document colors preference); `dark` has no Firefox recording
   color-scheme-pref  "dark": the user prefers a dark color scheme (prefers-color-scheme)
   print-economy   "yes": the output is a print without background graphics (an option of the painter); analytic cases only
+  pixel-print     the case is printed: its one page, on a sheet of the size of the viewport that goes so many px past the page on each side
+                  (0: the sheet is the page); analytic cases only
   forced-backplate  "yes": the render's painter draws the forced colors backplate under text (an option); analytic cases only
   widget-painter  "yes": the render installs a test widget painter, which draws a button (a filled rectangle in the accent color) for
                   `appearance: button`; analytic cases only
@@ -103,12 +105,13 @@ DECLARATIONS = {
     "forced-colors": re.compile(r"^(light|dark)$"),
     "color-scheme-pref": re.compile(r"^dark$"),
     "print-economy": re.compile(r"^yes$"),
+    "pixel-print": re.compile(r"^[0-9]{1,3}$"),
     "forced-backplate": re.compile(r"^yes$"),
     "widget-painter": re.compile(r"^yes$"),
     "user-agent-sheet": re.compile(r"^none$"),
     "math-extensions": re.compile(r"^(menclose|elementary|linebreak)$"),
 }
-SINGLE = ("math-extensions", "forced-colors", "color-scheme-pref", "print-economy", "forced-backplate", "widget-painter", "user-agent-sheet", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
+SINGLE = ("math-extensions", "forced-colors", "color-scheme-pref", "print-economy", "pixel-print", "forced-backplate", "widget-painter", "user-agent-sheet", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
 
 
 class PixCaseError(Exception):
@@ -193,7 +196,7 @@ def read_case(path):
     for key in ("scrollbar-thickness", "scrollbar-buttons"):
         if key in found and oracle != "analytic":
             raise PixCaseError("%s: %s is for an analytic case, whose scrollbars are the painter's own" % (path, key))
-    for key in ("print-economy", "forced-backplate", "widget-painter", "user-agent-sheet", "pixel-target"):
+    for key in ("print-economy", "pixel-print", "forced-backplate", "widget-painter", "user-agent-sheet", "pixel-target"):
         if key in found and oracle != "analytic":
             raise PixCaseError("%s: %s is for an analytic case, a browser has no such setting or draws its own" % (path, key))
     for content in found.get("highlight", []):

@@ -117,8 +117,8 @@ typedef struct GLAYPAINT_BoxGeometry {
   bool local_ok;               ///< `scrollport` and `scroll_area` are set (the box is a scroll container, drawn at its position).
   double scrollport[4];        ///< The scrollport (x, y, width, height) in device px, in the box's own unscrolled space.
   double scroll_area[4];       ///< The scrolling area in the same space and units: what a `local` background is positioned in.
-  bool canvas;                 ///< The layers are the canvas's: painted over `canvas_rect` whatever `background-clip` says.
-  GLAYPAINT_Rect canvas_rect;  ///< The viewport in the box's own space.
+  bool canvas;                 ///< The layers are the canvas's: painted over `canvas_area` whatever `background-clip` says.
+  GLAYPAINT_RoundRect canvas_area; ///< The viewport, or a page's border box with its corners, in the box's own space.
   double zoom;
   GLAYPAINT_RoundRect whole_border; ///< When `sliced`: the unbroken box's border box with its own radii.
   bool cut[4];                      ///< When `sliced`: the sides of `border` that are a cut, physical.

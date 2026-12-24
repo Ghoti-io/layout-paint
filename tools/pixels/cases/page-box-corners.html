@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-box-corners</title>
+<meta name="spec" content="css-page-3 §painting">
+<meta name="assert" content="The layers of the canvas end with the border box of the page, round corners too, and its outline follows them.">
+<meta name="pixel-viewport" content="320 240">
+<meta name="oracle" content="analytic a page is printed, and the recordings are of a viewport: its reference draws the same in boxes">
+<meta name="reference" content="page-box-corners-ref">
+<meta name="pixel-print" content="0">
+<style>
+@page { size: 320px 240px; margin: 30px; border: 10px solid transparent; border-radius: 40px; outline: 4px solid #00f; outline-offset: 6px }
+html { background: linear-gradient(#000, #000) no-repeat -20px -20px / 300px 220px }
+body { margin: 0 }
+</style>
+<p style="margin:0;height:20px"></p>

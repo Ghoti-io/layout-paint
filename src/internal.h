@@ -123,9 +123,6 @@ size_t glaypaint__refused_table_count(void);
 /** Row `index` of refused.inc: its property and owner (static); false past the end. */
 bool glaypaint__refused_table_at(size_t index, const char ** property, const char ** owner);
 
-/** Whether an item of `kind` is one the painter does not draw yet: what it is refused as, and the slice that draws it. */
-bool glaypaint__later_item(GLAY_PaintKind kind, const char ** feature, const char ** owner);
-
 /** Whether `v` is the keyword `word` (ASCII case-insensitive), looking through a list of one. */
 bool glaypaint__is_keyword(const GMARK_CSS_Value * v, const char * word);
 /** Whether a computed `display` is that of an inline box: outside `inline` and inside `flow`, a list item or not. */

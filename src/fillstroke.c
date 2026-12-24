@@ -1170,10 +1170,10 @@ static GLAYPAINT_Result image_layer(GLAYPAINT_Text * t, const GLAYPAINT_TextPain
   g.border.r.h = area[3] - area[1];
   g.first = g.last = true;
   g.canvas = true; /* "the fill painting area is infinite": what the run can show of it */
-  g.canvas_rect.x = page[0] - 1;
-  g.canvas_rect.y = page[1] - 1;
-  g.canvas_rect.w = page[2] - page[0] + 2;
-  g.canvas_rect.h = page[3] - page[1] + 2;
+  g.canvas_area.r.x = page[0] - 1;
+  g.canvas_area.r.y = page[1] - 1;
+  g.canvas_area.r.w = page[2] - page[0] + 2;
+  g.canvas_area.r.h = page[3] - page[1] + 2;
   g.zoom = glaypaint__used_zoom(run->glyphs->paint_style);
   if ((r = t->h.surface(t->h.user, at, &surface)) != GLAYPAINT_OK) {
     return r;

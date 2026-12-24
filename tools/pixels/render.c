@@ -84,16 +84,21 @@ static void on_white(GIMG_Raster * raster) {
 }
 
 /** Writes the raster to `path`, or after what is in it: the pages of a printed document are pictures one after the other. */
-static void write_pam(const char * path, const GIMG_Raster * raster, bool after) {
+/** Writes `raster`, turned by a quarter to the right (`turn` above 0) or to the left (below 0). */
+static void write_pam(const char * path, const GIMG_Raster * raster, bool after, int turn) {
   FILE * f = fopen(path, after ? "ab" : "wb");
-  uint32_t w = gimg_raster_width(raster), h = gimg_raster_height(raster);
+  const uint32_t rw = gimg_raster_width(raster), rh = gimg_raster_height(raster), w = turn ? rh : rw, h = turn ? rw : rh;
+  const uint8_t * pixels = (const uint8_t *)gimg_raster_pixels_const(raster);
   if (!f) {
     die(path, strerror(errno));
   }
   fprintf(f, "P7\nWIDTH %u\nHEIGHT %u\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n", w, h);
   for (uint32_t y = 0; y < h; y++) {
-    if (fwrite((const uint8_t *)gimg_raster_pixels_const(raster) + (size_t)y * gimg_raster_stride_bytes(raster), 4, w, f) != w) {
-      die(path, "write error");
+    for (uint32_t x = 0; x < w; x++) {
+      const uint32_t from_x = !turn ? x : turn > 0 ? y : rw - 1 - y, from_y = !turn ? y : turn > 0 ? rh - 1 - x : x;
+      if (fwrite(pixels + (size_t)from_y * gimg_raster_stride_bytes(raster) + (size_t)from_x * 4, 4, 1, f) != 1) {
+        die(path, "write error");
+      }
     }
   }
   if (fclose(f) != 0) {
@@ -169,7 +174,7 @@ static int render_svg(const char * path, int width, int height, double dpr, cons
   page.dpr = dpr;
   if (!status && !(status = page_raster(&page, list, &raster))) {
     on_white(raster);
-    write_pam(out, raster, false);
+    write_pam(out, raster, false, 0);
   }
   gimg_raster_destroy(raster);
   gshscene_list_destroy(list);
@@ -242,6 +247,9 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
     for (int i = 0; i < 4; i++) {
       in.safe_inset[i] = inset;
     }
+    for (int i = 0; i < 4; i++) {
+      in.sheet_room[i] = glay_unit_from_css_px(g_sheet_room / page->dpr, 1.0, NULL);
+    }
     in.after = count ? pages[count - 1].next : NULL;
     if (count == sizeof pages / sizeof pages[0]) {
       die(case_path, "more than 2000 pages");
@@ -255,10 +263,6 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
     if (g_layout_refusals) {
       die(case_path, "layout refused part of a page, which is not the painter's to paint around");
     }
-    if (made.rotation) {
-      fprintf(stderr, "refused: page-orientation (owner 7.PT4)\n");
-      status = EXIT_REFUSED;
-    }
     more = pages[count - 1].next != NULL;
     if (!status && !more && !glay_context_pages_settled(page->context) && ++passes < 8) {
       /* A page lacks what a later one found to be on it. */
@@ -268,6 +272,9 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
       more = true;
     }
   } while (!status && more);
+  if (!status && !g_wpt_root && count > 1) {
+    die(case_path, "a printed case is one page");
+  }
   if (!status && glaypaint_painter_set_pages(painter, page->context, results, count, &perror) != GLAYPAINT_OK) {
     die("the painter", perror.message);
   }
@@ -283,7 +290,7 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
     }
     if (!(status = refusals(report)) && !(status = page_raster(page, list, &raster))) {
       on_white(raster);
-      write_pam(out, raster, i > 0);
+      write_pam(out, raster, i > 0, made.rotation); /* the page is displayed turned (CSS Paged Media 3, `page-orientation`) */
     }
     gimg_raster_destroy(raster);
     gshscene_list_destroy(list);
@@ -319,7 +326,7 @@ int main(int argc, char ** argv) {
   GSHSCENE_List * list = NULL;
   GIMG_Raster * raster = NULL;
   GLAYPAINT_Result pr;
-  int status = 0;
+  int status = 0, sheet = 0;
   if (argc > 9 && strcmp(argv[9], "none") != 0) {
     if (strcmp(argv[9], "display-p3") == 0) {
       g_target = GLAYPAINT_TARGET_DISPLAY_P3;
@@ -364,9 +371,19 @@ int main(int argc, char ** argv) {
     }
     html_length = (size_t)snprintf(html, size, frame, case_path + root);
   }
+  if (!g_wpt_root) {
+    /* A printed case: its viewport is the sheet, which goes so many px past the page on each side. */
+    static const char said[] = "<meta name=\"pixel-print\" content=\"";
+    const char * at = strstr(html, said);
+    if (at) {
+      sheet = atoi(at + sizeof said - 1);
+      g_print = true;
+      g_sheet_room = (uint32_t)(sheet * dpr + 0.5);
+    }
+  }
   {
     /* page_close() puts the target back to sRGB, so the arguments' is read above it. */
-    page_open(&page, html, html_length, case_path, atoi(argv[4]), atoi(argv[5]), dpr, argc >= 9 ? argv[8] : "none", false);
+    page_open(&page, html, html_length, case_path, atoi(argv[4]) - 2 * sheet, atoi(argv[5]) - 2 * sheet, dpr, argc >= 9 ? argv[8] : "none", false);
   }
   if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK) {
     die("the scene store", NULL);
@@ -395,7 +412,7 @@ int main(int argc, char ** argv) {
     if (g_wpt_root) {
       on_white(raster);
     }
-    write_pam(argv[7], raster, false);
+    write_pam(argv[7], raster, false, 0);
   }
 
 done:

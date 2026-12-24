@@ -138,8 +138,19 @@ with a painting share, each `drawn` or `refused (slice)`. A gate fails when the 
 row says `drawn` and no pixel case or test names it, and (at exit) when a row is `refused`. The painter reports a property
 it does not draw, by name, from the same table.
 
-A kind of paint item it does not draw yet is refused by name in the same way (`glaypaint__later_item()`): the marks of a page, and its
-background and borders where it has any (7.PT4). A test holds every kind layout has to one or the other, so that a new one cannot be passed over.
+A kind of paint item that the walk of the list does not know is an internal error, and a test fails when layout has a new one, so that none can be passed over.
+
+**The box of a page** (`draw_page_background()`, `draw_page_borders()`). The background covers the page and what of its bleed the sheet has room for, whatever
+`background-clip` says. Its layers lie in the page's padding area or the one `background-origin` names, and those with `background-attachment: fixed` against the
+whole page (CSS Paged Media 3, "Page Backgrounds and Painting Order"). The canvas comes over it and ends with the border box, whose round corners it
+has (`draw_page_canvas()`): all of it at once, before the root element's group, and its layers with `background-attachment: fixed` lie against the page area. The page's borders and its outline are over the canvas, under all the contents. Properties that CSS 2 does not have are undefined on a page: those that
+Chromium applies are drawn (`border-radius`, `corner-shape`, the newer background properties, `outline-offset`), and `box-shadow` and `border-image`, which it
+does not apply, are not. Firefox draws nothing of a page's box.
+
+What a page is on may be larger than the page (`GLAY_PageSheet`). Then all of the page is clipped to its bleed area, and the marks are drawn outside it
+(`draw_page_marks()`): crop marks are 24px long lines that extend the edges of the page box, a cross is as large and is in the middle of each side. The text says what they
+are for and not how they look; the sizes are this library's. They begin 4px past the bleed area and the page box, and are cut or made smaller where the sheet ends.
+`page-orientation` turns a page "after the page has been laid out", for display: that is for who shows it (`GLAY_Page::rotation`).
 
 What a formula draws besides its text (`src/math.c`) takes the `color` and the `visibility` of its element and nothing else that text
 takes: MathML Core paints a fraction bar, a radical and a stretched operator "with the color" of the element. A bar is snapped to

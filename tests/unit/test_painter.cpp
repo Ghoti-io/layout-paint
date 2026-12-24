@@ -37,21 +37,8 @@ GLAYPAINT_Options options(const Registry & registry) {
 } // namespace
 
 // Layout's kinds of paint items: each is drawn, or refused by the slice that draws it.
-TEST(Painter, EveryKindOfItemIsDrawnOrRefusedByItsSlice) {
-  std::map<int, std::string> later;
-  for (int k = GLAY_PAINT_CONTEXT_BEGIN; k <= GLAY_PAINT_LAST; k++) {
-    const char * feature = nullptr, * owner = nullptr;
-    if (glaypaint__later_item(static_cast<GLAY_PaintKind>(k), &feature, &owner)) {
-      later[k] = std::string(feature) + " (" + owner + ")";
-    }
-  }
-  const std::map<int, std::string> want = {
-      {GLAY_PAINT_PAGE_MARKS, "marks (7.PT4)"},
-      {GLAY_PAINT_PAGE_BACKGROUND, "the background of a page (7.PT4)"},
-      {GLAY_PAINT_PAGE_BORDERS, "the borders of a page (7.PT4)"},
-  };
-  EXPECT_EQ(later, want);
-  EXPECT_EQ(GLAY_PAINT_LAST, 19) << "a kind was added: draw it in the walk of the list, or refuse it by its slice";
+TEST(Painter, EveryKindOfItemIsDrawn) {
+  EXPECT_EQ(GLAY_PAINT_LAST, 19) << "a kind was added: draw it in the walk of the list";
 }
 
 TEST(Painter, DefaultOptionsNameTheirOwnSize) {

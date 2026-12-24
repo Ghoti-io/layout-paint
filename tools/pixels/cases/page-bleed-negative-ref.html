@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-bleed-negative-ref</title>
+<meta name="spec" content="css-page-3 §bleed">
+<meta name="assert" content="What page-bleed-negative is to look like.">
+<meta name="pixel-viewport" content="320 240">
+<style>
+html, body { margin: 0; background: #fff }
+div { position: absolute; box-sizing: border-box }
+</style>
+<div style="left:20px;top:20px;width:280px;height:200px;background:#8cf"></div>
+<div style="left:30px;top:30px;width:260px;height:5px;background:#000"></div>
+<div style="left:30px;top:205px;width:260px;height:5px;background:#000"></div>
+<div style="left:30px;top:30px;width:5px;height:180px;background:#000"></div>
+<div style="left:285px;top:30px;width:5px;height:180px;background:#000"></div>

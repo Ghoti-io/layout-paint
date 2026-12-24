@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-canvas-effects</title>
+<meta name="spec" content="css-page-3 §painting">
+<meta name="assert" content="The canvas is drawn as the background of the page box, so the opacity of the root element does nothing to it nor to the borders of the page; its layers lie against the root element, or with background-attachment: fixed against the page area.">
+<meta name="pixel-viewport" content="320 240">
+<meta name="oracle" content="analytic a page is printed, and the recordings are of a viewport: its reference draws the same in boxes">
+<meta name="reference" content="page-canvas-effects-ref">
+<meta name="pixel-print" content="0">
+<style>
+@page { size: 320px 240px; margin: 30px; border: 10px solid #000; padding: 10px }
+html { opacity: 0.2; background: linear-gradient(#00f, #00f) fixed no-repeat 100% 100% / 30px 20px, linear-gradient(#f0f, #f0f) no-repeat 0 0 / 30px 20px #ff0; height: 60px; margin: 10px }
+body { margin: 0; padding: 30px 0 0 50px }
+div { width: 40px; height: 20px; background: #0ff }
+</style>
+<div></div>

@@ -49,6 +49,7 @@ border-limit-right	chromium	TEXTINK	PROBES.md §10	css-borders-4 §border-limit:
 border-limit-top	chromium	TEXTINK	PROBES.md §10	css-borders-4 §border-limit: as border-limit-corners, the reference holds rounded corners
 border-limit-bottom	chromium	TEXTINK	PROBES.md §10	css-borders-4 §border-limit: as border-limit-corners, the reference holds rounded corners
 border-boundary-round	chromium	TEXTINK	PROBES.md §10	css-round-display-1 §border-boundary-property: as border-limit-corners, the reference holds rounded corners
+page-box-corners	chromium	TEXTINK	PROBES.md §10	css-page-3 §painting: as border-limit-corners, the reference holds rounded corners
 background-repeat-round-*	firefox	EXACT	PROBES.md §8	css-backgrounds-3 §background-repeat: `round` does not say how a fractional tile is sampled or where its edges fall; Firefox samples the continuous pattern and covers the pixels the edges round to
 object-fit-cover	chromium	EXACT	PROBES.md §8	css-images-3 §the-object-fit: the text does not say how an object cut at fractional edges is sampled; the painter follows Chromium
 border-image-repeat*	chromium	EXACT	PROBES.md §8	css-backgrounds-3 §border-image-repeat: `repeat` leaves the phase of the tiles on a side to the user agent; the painter centers them as Chromium does

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-bleed-negative</title>
+<meta name="spec" content="css-page-3 §bleed">
+<meta name="assert" content="A negative bleed shows less than the page box, none of this outline, and without marks nothing is on the sheet outside.">
+<meta name="pixel-viewport" content="320 240">
+<meta name="oracle" content="analytic a page is printed, and the recordings are of a viewport: its reference draws the same in boxes">
+<meta name="reference" content="page-bleed-negative-ref">
+<meta name="pixel-print" content="10">
+<style>
+@page { size: 300px 220px; margin: 20px; border: 5px solid #000; background: #8cf; bleed: -10px; outline: 10px solid #f00; outline-offset: 15px }
+body { margin: 0 }
+</style>
+<p style="margin:0;height:20px"></p>
