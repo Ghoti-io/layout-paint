@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>scroll-marker-columns</title>
+<meta name="spec" content="css-overflow-5 §scroll-marker-pseudo; css-break-3 §break-decoration">
+<meta name="assert" content="The scroll marker of each column is a box of its own, with all its sides, though all three are of one element.">
+<meta name="pixel-viewport" content="240 120">
+<meta name="oracle" content="chromium Firefox 162 has no ::column::scroll-marker">
+<style>
+html, body { margin: 0; background: #fff }
+div { width: 200px; height: 40px; columns: 1; gap: 0; overflow: hidden; scroll-marker-group: after; background: #cff }
+div::scroll-marker-group { display: flex; width: 200px; height: 60px }
+div::column::scroll-marker { content: ""; width: 30px; height: 40px; border: 5px solid #000; border-width: 5px 10px 5px 15px; background: #fcc }
+p { margin: 0; height: 40px }
+</style>
+<div><p></p><p></p><p></p></div>

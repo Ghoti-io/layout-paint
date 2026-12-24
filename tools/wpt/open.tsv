@@ -513,7 +513,6 @@ css/css-overflow/overflow-img-svg.html	fail	svg in the page
 css/css-overflow/overflow-img.html	fail	unsorted
 css/css-overflow/paint-containment-svg.html	fail	svg in the page
 css/css-overflow/scroll-markers/column-scroll-marker-001.html	fail	scroll markers
-css/css-overflow/scroll-markers/column-scroll-marker-004.html	fail	scroll markers
 css/css-overflow/scroll-markers/column-scroll-marker-006.html	fail	scroll markers
 css/css-overflow/scroll-markers/column-scroll-marker-008.html	fail	scroll markers
 css/css-overflow/scroll-markers/column-scroll-marker-counters.html	fail	scroll markers

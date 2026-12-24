@@ -1291,6 +1291,7 @@ scroll-fixed-in-scroller	61346455fac26bb2	74fc484276bfb3a5
 scroll-fixed-viewport-and-scroller	31e920c3ea599eea	5ed8095252d5c57d
 scroll-half-pixel-dpr15	d57032cb8575b54a	731643ed1ecbb029
 scroll-inline	290ade414cf82b56	25568aad872ccc65
+scroll-marker-columns	13093224535f9a91	af513720d6f64745
 scroll-nested	d91eb5a8d2ea7250	5a32df89a7850f8d
 scroll-nowrap-overflow-hidden	6c6213366f18630a	317bbe0ae78c940d
 scroll-padding-box	7613e8a3e0dc97b3	824b78dd6fe6857d

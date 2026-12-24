@@ -467,7 +467,7 @@ backdrop-of-each-fragment	box-fragments-backdrop	src/lower.c	sliced ? &slice : N
 mask-of-each-part-of-a-broken-inline	inline-block-within-mask	src/lower.c	return node ? node : box;	return box;
 colors-of-both-ends-at-an-edge	background-gradient-lone-translate	src/layer.c	!(one && !on_pixels(fill_map) && (	!(0 && one && !on_pixels(fill_map) && (
 colors-of-both-ends-of-one-svg-image	background-svg-lone-translate-edge	src/image.c	if (pic->lone && pic->outline &&	if (0 && pic->lone && pic->outline &&
-border-where-a-block-breaks-an-inline	inline-block-within-decorations	src/lower.c	glay_box_anonymous(box) || !is_inline(painter, box) ? NULL	1 || glay_box_anonymous(box) || !is_inline(painter, box) ? NULL
+border-where-a-block-breaks-an-inline	inline-block-within-decorations	src/lower.c	alone || !is_inline(painter, box) ? NULL	1 || alone || !is_inline(painter, box) ? NULL
 border-where-a-block-breaks-a-list-item	inline-block-within-list-item	src/style.c	 && !glaypaint__is_keyword(part, "list-item")	 && 1
 clip-of-each-fragment	box-fragments-clip	src/lower.c	if (!slice_effects(c, &it, style, &slice)) {	if (1 || !slice_effects(c, &it, style, &slice)) {
 filter-of-the-joined-fragments	box-fragments-filter-url	src/lower.c	pieces->count < 2 || !is_inline(c->painter, it->box)) {	pieces->count < 2) {
@@ -487,3 +487,4 @@ opacity-of-a-first-line	first-line-opacity	src/group.c	it->first_line ? glay_box
 first-line-piece-in-painted-order	first-line-opacity	src/lower.c	if (p->last && line > p->line) {	if (false && line > p->line) {
 page-boxes-counted-as-one	page-boxes-each-page	src/lower.c	style = box && glay_box_parent(box) ?	style = box ?
 page-margin-corners-of-one-box	page-margin-box-corners	src/lower.c	style = box && glay_box_parent(box) ?	style = box ?
+column-markers-as-one	scroll-marker-columns	src/lower.c	alone = glay_box_anonymous(box) || of == GLAY_PSEUDO_COLUMN_SCROLL_MARKER ||	alone = glay_box_anonymous(box) ||

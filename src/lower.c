@@ -2481,10 +2481,13 @@ static bool is_inline(const GLAYPAINT_Painter * painter, const GLAY_Box * box) {
 }
 
 /** What tells the pieces of one box from those of another: the box, or for an inline box its element, since the parts of one that a block broke
-    (CSS 2, 9.2.1.1) are boxes of their own and yet pieces of one box, with no border and no padding where it was broken. */
+    (CSS 2, 9.2.1.1) are boxes of their own and yet pieces of one box, with no border and no padding where it was broken. Each column's scroll
+    marker is a box, though all of a container's are of one element (CSS Multi-column 2). */
 const void * glaypaint__piece_key(const GLAYPAINT_Painter * painter, const GLAY_Box * box, GLAY_Pseudo * pseudo) {
-  const void * node = glay_box_anonymous(box) || !is_inline(painter, box) ? NULL : glay_box_node(box);
-  *pseudo = node ? glay_box_pseudo(box) : GLAY_PSEUDO_NONE;
+  const GLAY_Pseudo of = glay_box_pseudo(box);
+  const bool alone = glay_box_anonymous(box) || of == GLAY_PSEUDO_COLUMN_SCROLL_MARKER || of == GLAY_PSEUDO_DETAILS_CONTENT_COLUMN_SCROLL_MARKER;
+  const void * node = alone || !is_inline(painter, box) ? NULL : glay_box_node(box);
+  *pseudo = node ? of : GLAY_PSEUDO_NONE;
   return node ? node : box;
 }
 
