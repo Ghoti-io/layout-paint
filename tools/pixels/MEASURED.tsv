@@ -1125,6 +1125,7 @@ text-emphasis-vertical-side	0	0	60000	0
 text-fill-color	0	0	40000	0
 text-hyphen-color	0	0	66000	0
 text-hyphen-marks	0	0	60000	0
+text-hyphen-string-letter-spacing	0	0	60000	0
 text-lato	44	608	40000	22
 text-overflow-hidden-block	0	0	14400	0
 text-overflow-in-list-item	0	0	14400	0

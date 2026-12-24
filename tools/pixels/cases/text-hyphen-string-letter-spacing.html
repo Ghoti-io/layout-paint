@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-hyphen-string-letter-spacing</title>
+<meta name="spec" content="css-text-4 §hyphenate-character">
+<meta name="spec" content="css-text-4 §letter-spacing-property">
+<meta name="assert" content="The characters of a hyphenate-character string stand side by side whatever letter-spacing is; the spacing is between the text's last letter and the string.">
+<meta name="pixel-viewport" content="300 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; width: 62px; font: 20px/30px Ahem; color: #222; hyphens: manual; letter-spacing: 10px; hyphenate-character: 'ppp'; }
+</style>
+<div style="top: 0">XX&shy;XX</div>
+<div style="top: 100px; letter-spacing: 4px; hyphenate-character: 'pXp'">XX&shy;XX</div>
