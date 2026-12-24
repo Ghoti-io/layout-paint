@@ -26,6 +26,7 @@ background-attachment-fixed	255	1836	40000	-
 background-attachment-fixed-repeat	0	0	40000	0
 background-attachment-local-clip-border	1	8942	40000	1
 background-attachment-local-clip-content	1	7872	40000	1
+background-attachment-local-color-border	0	0	30000	0
 background-attachment-local-content-origin	0	0	40000	0
 background-attachment-local-gradient-block	0	0	40000	0
 background-attachment-local-gradient-both	0	0	40000	0
@@ -1223,6 +1224,8 @@ transform-overflow-radius	58	527	40000	1
 transform-perspective-flat-order	1	317	40000	1
 transform-perspective-function	8	947	40000	1
 transform-perspective-nested	44	533	40000	1
+transform-perspective-nested-filter-ref	152	519	90000	2
+transform-perspective-nested-overflow	81	1735	180000	1
 transform-perspective-origin	2	551	40000	1
 transform-perspective-rotatey	1	240	40000	1
 transform-perspective-translatez	0	0	40000	0

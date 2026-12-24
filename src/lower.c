@@ -4084,8 +4084,15 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
           GLAYPAINT_Surface surface;
           double port[4];
           surface_make(c, map, &surface);
+          if (scrolled.scroll_container) {
+            /* A border is not in the scrollport: one that hides the color is over it, and what would show it has none under it. */
+            for (int k = 0; k < 4; k++) {
+              ins[k] = hidden[k] > 0 ? ins[k] : dmax(ins[k], bw[k]);
+            }
+            area = rrect_inset(&outer, ins);
+          }
           if (scrolled.scroll_container && scrolled.local_ok && glaypaint__whole_port(surface.map, scrolled.scrollport, port)) {
-            /* It scrolls with the box, so that the scrollport cuts it, at whole pixels. A border is not in the scrollport, and is over the color. */
+            /* It scrolls with the box, so that the scrollport cuts it, at whole pixels. */
             Slice cut;
             memset(&cut, 0, sizeof cut);
             for (int k = 0; k < 4; k++) {

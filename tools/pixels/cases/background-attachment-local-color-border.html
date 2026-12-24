@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>background-attachment-local-color-border</title>
+<meta name="spec" content="css-backgrounds-3 §background-attachment">
+<meta name="assert" content="The color of a box whose background scrolls with its contents is not under its border, where the border would show it; a box that is no scroll container has it there.">
+<meta name="pixel-viewport" content="300 100">
+<style>
+html { scrollbar-width: none; }
+body { margin: 0; background: #fff; }
+div { position: absolute; top: 10px; width: 50px; height: 50px; border: 10px solid rgb(255 0 0 / 50%); background-color: lightblue; background-attachment: local; }
+</style>
+<div style="left: 10px; overflow: hidden"></div>
+<div style="left: 100px; overflow: auto; border-color: transparent; border-top: 10px solid blue"></div>
+<div style="left: 200px"></div>
+</html>
