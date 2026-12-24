@@ -8,6 +8,8 @@ between marks with the feature's name, and is cut out before the document is dra
     /*[footnotes*/ ... /*footnotes]*/          in a style sheet
     <!--[footnotes--> ... <!--footnotes]-->    in a page
 
+A directory with a `make.py` has no page of its own: the script writes `index.html` beside itself, the same one each time.
+
 What each is there to show:
 
 **bible.** Two columns over many pages, balanced where a book ends; a chapter's number as high as two lines; raised numbers that do not move their
@@ -19,3 +21,8 @@ the last verse in the header.
 share, the second beginning where the first ends; speakers in small capitals who are never left alone at the foot of a page; every fifth verse
 numbered by a counter; directions at the right edge; persons joined by a brace; margins that change sides. On the screen the glosses stand beside
 their verse. Waiting: the glosses at the foot of the page, the act and the scene in the header.
+
+**directory.** A telephone book of 3600 entries in four narrow columns with rules between them; dots that lead from the end of an entry's last line to
+the number, for entries of one line and of two; firms with several numbers, and boxed notices, that stay whole; notices as wide as the page, above
+which the columns are balanced. It is the long document: `make.py ENTRIES` writes one of any length, for measures of time and memory. Waiting: the
+first and the last name of each page in the header, and notices of two columns' width at the foot of a page.

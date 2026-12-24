@@ -3,3 +3,5 @@ bible	screen	1000	5200	1	-	-
 bible	print	576	864	1	firefox:margin-boxes	footnotes,string-set
 hamlet	screen	900	14000	1	-	-
 hamlet	print	504	768	1	firefox:margin-boxes	footnotes,string-set
+directory	screen	1000	14000	1	-	-
+directory	print	768	1056	1	firefox:margin-boxes	string-set
