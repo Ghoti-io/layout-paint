@@ -75,6 +75,14 @@ typedef struct GLAYPAINT_RefusedRow {
   GMARK_CSS_Property_Id id;
 } GLAYPAINT_RefusedRow;
 
+/** A property the page's sheets may set on an element of an inline `svg` (svgdoc.c). */
+typedef struct GLAYPAINT_SvgProp {
+  const char * name; ///< The registry's.
+  size_t length;
+  GMARK_CSS_Property_Id id;
+  bool inherited;
+} GLAYPAINT_SvgProp;
+
 struct GLAYPAINT_Painter {
   GLAYPAINT_Allocator allocator;
   GLAYPAINT_Limits limits;
@@ -84,6 +92,8 @@ struct GLAYPAINT_Painter {
   GLAYPAINT_Props props;
   GLAYPAINT_RefusedRow * refused; ///< The rows of refused.inc, resolved.
   size_t refused_count;
+  GLAYPAINT_SvgProp * svg_props; ///< Every property the vector library reads that the registry has, longhands only.
+  size_t svg_prop_count;
   const GLAYPAINT_Content * content;       ///< The caller's decoded pictures, or NULL (painter.h).
   bool scrollbar_buttons;                  ///< Arrow buttons at the ends of a scrollbar's track (painter.h).
   const GLAYPAINT_Platform * platform;     ///< The platform's answers, or NULL (painter.h).
@@ -114,6 +124,9 @@ typedef struct GLAYPAINT_Element {
 
 /** Free what image.c keeps in the painter (a no-op for a painter that never drew an image). */
 void glaypaint__images_free(GLAYPAINT_Painter * painter);
+
+/** Find every property the vector library reads in the registry; false when out of memory. */
+bool glaypaint__svg_props_init(GLAYPAINT_Painter * painter);
 
 /** Find every property the painter reads and every row of refused.inc in the registry. */
 GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Error * error);

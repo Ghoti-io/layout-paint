@@ -1899,4 +1899,3 @@ svg/styling/css-linked-parameters/link-parameters-content-checkmark.html	pass-bl
 svg/styling/css-var-on-length-attributes-02.svg	pass-blank
 svg/styling/css-var-on-length-attributes-04.svg	pass-blank
 svg/styling/css-var-on-length-attributes-05.svg	pass-blank
-svg/text/reftests/tspan-opacity-mixed-direction.svg	refused

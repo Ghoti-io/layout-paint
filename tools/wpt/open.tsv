@@ -1110,9 +1110,6 @@ css/css-text-decor/text-emphasis-position-auto-001.html	fail	unsorted
 css/css-text-decor/text-emphasis-position-auto-002.html	fail	unsorted
 css/css-text-decor/text-emphasis-punctuation-3.html	fail	text at a fraction of a pixel
 css/css-text-decor/text-shadow/decorations-multiple-zorder.html	fail	unsorted
-css/css-text-decor/text-shadow/svg-fill-none.html	fail	text-shadow of SVG text with a stroke
-css/css-text-decor/text-shadow/svg-stroke-dasharray.html	fail	text-shadow of SVG text with a stroke
-css/css-text-decor/text-shadow/svg-stroke.html	fail	text-shadow of SVG text with a stroke
 css/css-text-decor/text-underline-offset-calc.html	fail	unsorted
 css/css-text/hanging-punctuation/hanging-punctuation-allow-end-inlines.html	fail	unsorted
 css/css-text/hanging-punctuation/hanging-punctuation-first-whitespace.html	fail	unsorted

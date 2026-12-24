@@ -230,6 +230,8 @@ foreign-object-clipped-twice	foreign-object-clip-path-offset	src/lower.c	if (c->
 inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_specified	clip = false && !(gmark_css_computed_specified
 inline-svg-of-the-numbers-that-are-shown	inline-svg-digits-of-a-number	src/svgdoc.c	  options.numbers = GMARK_CSS_NUMBERS_EXACT;	  options.numbers = GMARK_CSS_NUMBERS_CSSOM;
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
+inline-svg-text-shadow-not-inherited	inline-svg-page-text-style	src/svgdoc.c	if (!(inherits && p->inherited) && !specified) {	if ((!(inherits && p->inherited) && !specified) || strcmp(p->name, "text-shadow") == 0) {
+inline-svg-text-properties-dropped	inline-svg-page-text-style	src/svgdoc.c	if (!(inherits && p->inherited) && !specified) {	if ((!(inherits && p->inherited) && !specified) || strcmp(p->name, "text-transform") == 0 || strcmp(p->name, "font-size-adjust") == 0) {
 svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	load.image = shown == SHOWN_IMAGE;	load.image = false;
 svg-border-image-sliced-at-the-area	svg-image-border-image	src/borderimage.c	source->kind != GLAYPAINT_PIC_RASTER && source->kind != GLAYPAINT_PIC_SVG	source->kind != GLAYPAINT_PIC_RASTER
 shaped-dash-starts-with-a-dash	corner-shape-dashed-bevel	src/lower.c	      plan.offset = plan.dash;\n	      plan.offset = 0;\n
@@ -295,8 +297,8 @@ inset-clamped-to-the-box	text-decoration-inset-box	src/decor.c	  trim_s = s >= 0
 resources-never-resolved	svg-external-resources	src/svgdoc.c	    lower->resolver = resolve_resource;	    lower->resolver = NULL;
 transform-unsnapped-box	transform-snapped-box	src/lower.c	if (!reaches_the_eye(	if (false && !reaches_the_eye(
 inset-radii-of-reference-box	clip-path-inset-round-zero-box	src/clippath.c	scale_corners(x1 - x0, y1 - y0, c);\n    if (c[0].rx	scale_corners(w, h, c);\n    if (c[0].rx
-svg-mask-geometry-dropped	svg-page-mask-and-translate	src/svgdoc.c	"mask-type", "mask-repeat", "mask-position", "mask-size",	"mask-type",
-svg-translate-dropped	svg-page-mask-and-translate	src/svgdoc.c	"translate", "rotate", "scale", "will-change"	"rotate", "scale", "will-change"
+svg-mask-geometry-dropped	svg-page-mask-and-translate	src/svgdoc.c	    const bool specified = gmark_css_computed_specified(style, p->id, &won);	    const bool specified = gmark_css_computed_specified(style, p->id, &won) && strncmp(p->name, "mask-", 5) != 0;
+svg-translate-dropped	svg-page-mask-and-translate	src/svgdoc.c	    const bool specified = gmark_css_computed_specified(style, p->id, &won);	    const bool specified = gmark_css_computed_specified(style, p->id, &won) && strcmp(p->name, "translate") != 0;
 filter-reads-through-the-clip	filter-source-outside-clip	src/lower.c	if (r == GLAYPAINT_OK && chain.count && !capture	if (r == GLAYPAINT_OK && 0 && chain.count && !capture
 turned-untransformed-child-shown	transform-3d-hidden-and-singular	src/lower.c	return turned_with_its_context(c, it);	return false;
 singular-transform-shown	transform-3d-hidden-and-singular	src/lower.c	return det > -1e-12 && det < 1e-12;	return false && det < 1e-12;

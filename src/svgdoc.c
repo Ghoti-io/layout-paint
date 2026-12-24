@@ -66,20 +66,53 @@ static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
 /* The page's styles for an inline svg                                                                               */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-/* The properties of SVG's rendering a page's sheets may set on an element of an inline `svg`: the first INHERITED are inherited, and
-   the outermost element takes their computed values whether or not it declares them. */
-static const char * const svg_properties[] = {
-    "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
-    "stroke-dasharray", "stroke-dashoffset", "stroke-opacity", "paint-order", "color", "visibility", "clip-rule", "shape-rendering",
-    "text-rendering", "image-rendering", "color-interpolation", "color-interpolation-filters", "marker-start", "marker-mid",
-    "marker-end", "font-family", "font-size", "font-weight", "font-style", "font-width", "font-variant-caps", "letter-spacing",
-    "word-spacing", "text-anchor", "writing-mode", "direction", "white-space-collapse", "text-wrap-mode",
-#define INHERITED 36
-    "opacity", "display", "transform", "transform-origin", "transform-box", "clip-path", "mask-image", "mask-mode", "filter",
-    "flood-color", "flood-opacity", "lighting-color", "stop-color", "stop-opacity", "vector-effect", "dominant-baseline",
-    "alignment-baseline", "baseline-shift", "text-decoration-line", "unicode-bidi", "overflow-x", "overflow-y", "mix-blend-mode",
-    "isolation", "x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "mask-type", "mask-repeat", "mask-position", "mask-size",
-    "mask-clip", "mask-origin", "mask-composite", "translate", "rotate", "scale", "will-change", "link-parameters"};
+/** Add the property `id`, or the longhands of a shorthand, to the painter's table; one that is there already is not added again. */
+static bool svg_prop_add(GLAYPAINT_Painter * painter, size_t * capacity, GMARK_CSS_Property_Id id) {
+  GMARK_CSS_Property_Info info;
+  if (!gmark_css_registry_property_info(painter->registry, id, &info)) {
+    return true; /* the registry has no such property */
+  }
+  if (info.flags & GMARK_CSS_PROP_ALIAS) {
+    return svg_prop_add(painter, capacity, info.alias_of);
+  }
+  if (info.flags & GMARK_CSS_PROP_SHORTHAND) {
+    for (size_t i = 0; i < info.longhand_count; i++) {
+      if (!svg_prop_add(painter, capacity, gmark_css_registry_longhand(painter->registry, id, i))) {
+        return false;
+      }
+    }
+    return true;
+  }
+  for (size_t i = 0; i < painter->svg_prop_count; i++) {
+    if (painter->svg_props[i].id == id) {
+      return true;
+    }
+  }
+  if (painter->svg_prop_count == *capacity) {
+    const size_t more = *capacity ? *capacity * 2 : 128;
+    GLAYPAINT_SvgProp * grown = painter->allocator.realloc_fn(painter->allocator.ctx, painter->svg_props, more * sizeof *grown);
+    if (!grown) {
+      return false;
+    }
+    painter->svg_props = grown;
+    *capacity = more;
+  }
+  painter->svg_props[painter->svg_prop_count++] =
+      (GLAYPAINT_SvgProp){info.name, info.name_length, id, info.inherited == GMARK_CSS_INHERIT_YES};
+  return true;
+}
+
+/* The table is made from the vector library's own list, so that no property it draws by is one a page's sheet sets in vain. */
+bool glaypaint__svg_props_init(GLAYPAINT_Painter * painter) {
+  static const char links[] = "link-parameters"; /* read by the caller of the vector library, not by it */
+  size_t capacity = 0;
+  bool ok = svg_prop_add(painter, &capacity, gmark_css_registry_find_property(painter->registry, links, sizeof links - 1));
+  for (int p = 0; ok && p < GVEC_SVG_PROP_COUNT; p++) {
+    const char * name = gvec_svg_property_name((GVEC_Svg_Property)p);
+    ok = !name || svg_prop_add(painter, &capacity, gmark_css_registry_find_property(painter->registry, name, strlen(name)));
+  }
+  return ok;
+}
 
 static bool text_add(GLAYPAINT_SvgHost * h, const char * bytes, size_t length) {
   const GLAYPAINT_Allocator * a = &h->surface.painter->allocator;
@@ -164,17 +197,16 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
   if (!tree || !tree->style || tree->style(tree->user, (GLAY_Node)element, of, &style, &version, &error) != GLAY_OK || !style) {
     return NULL;
   }
-  for (size_t i = 0; i < sizeof svg_properties / sizeof *svg_properties; i++) {
-    const char * name = svg_properties[i];
-    GMARK_CSS_Property_Id id = gmark_css_registry_find_property(painter->registry, name, strlen(name));
+  for (size_t i = 0; i < painter->svg_prop_count; i++) {
+    const GLAYPAINT_SvgProp * p = &painter->svg_props[i];
     size_t mark = h->text_length;
     GMARK_CSS_Cascade_Entry won;
-    const bool specified = id && gmark_css_computed_specified(style, id, &won);
-    if (!id || (!(inherits && i < INHERITED) && !specified)) {
+    const bool specified = gmark_css_computed_specified(style, p->id, &won);
+    if (!(inherits && p->inherited) && !specified) {
       continue;
     }
-    if (!text_add(h, name, strlen(name)) || !text_add(h, ":", 1) ||
-        gmark_css_computed_serialize(style, id, &options, &sink) != GMARK_CSS_OK ||
+    if (!text_add(h, p->name, p->length) || !text_add(h, ":", 1) ||
+        gmark_css_computed_serialize(style, p->id, &options, &sink) != GMARK_CSS_OK ||
         !(specified && won.important ? text_add(h, "!important;", 11) : text_add(h, ";", 1))) { /* an animation of SVG's is below an important one */
       h->text_length = mark;
     }
@@ -183,6 +215,7 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
   if (outer) {
     static const char neutral[] = "opacity:1!important;transform:none!important;translate:none!important;rotate:none!important;"
                                   "scale:none!important;filter:none!important;clip-path:none!important;mask-image:none!important;"
+                                  "mask-border-source:none!important;"
                                   "mix-blend-mode:normal!important;will-change:auto!important;display:inline!important;"
                                   "background-color:transparent!important;background-image:none!important;";
     char size[128];

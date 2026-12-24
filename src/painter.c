@@ -125,6 +125,7 @@ void glaypaint_painter_destroy(GLAYPAINT_Painter * painter) {
     glaypaint__images_free(painter);
     glaypaint__pages_free(painter->pages);
     painter->allocator.free_fn(painter->allocator.ctx, painter->refused);
+    painter->allocator.free_fn(painter->allocator.ctx, painter->svg_props);
     painter->allocator.free_fn(painter->allocator.ctx, painter);
   }
 }

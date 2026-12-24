@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-page-text-style</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="The page's sheets give an svg's text every property that draws it: a shadow inherited from the svg, of a filled text and of a stroked one that is not filled, a case mapping and a size adjustment.">
+<meta name="pixel-viewport" content="200 120">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; left: 0; top: 0; font: 20px/1 Ahem; text-shadow: #888 6px 5px; }
+text { fill: #00c; }
+.s { fill: none; stroke: #c00; stroke-width: 4px; }
+.u { text-transform: uppercase; }
+.a { font-size-adjust: 0.4; text-shadow: none; }
+</style>
+<svg width="200" height="120"><text x="10" y="36">AB</text><text class="s" x="100" y="36">A</text><text class="u" x="10" y="80">pp</text><text class="a" x="100" y="80">ABCD</text></svg>

@@ -139,7 +139,7 @@ GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Er
   }
 
   painter->refused = painter->allocator.calloc_fn(painter->allocator.ctx, glaypaint__refused_table_count() + 1, sizeof *painter->refused);
-  if (!painter->refused) {
+  if (!painter->refused || !glaypaint__svg_props_init(painter)) {
     if (error) {
       error->result = GLAYPAINT_ERR_OOM;
       error->field = NULL;
