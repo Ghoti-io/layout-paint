@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>footnotes-ref</title>
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@page { size: 200px 200px; margin: 0; }
+html { font: 10px/20px Ahem; }
+html, body { margin: 0; background: #fff; }
+.s { position: relative; height: 200px; overflow: hidden; }
+.s > * { position: absolute; }
+.t { left: 20px; color: #00a; }
+.t b { font: 10px/20px Ahem; color: #a00; }
+.d { left: 20px; top: 20px; width: 160px; height: 40px; background: #ccf; }
+.f { box-sizing: border-box; left: 20px; width: 160px; bottom: 20px; border-top: 4px solid #246; padding: 6px 10px 0; background: #fc8; color: #080; }
+.a { box-sizing: border-box; height: 40px; border: 2px solid #080; background: linear-gradient(90deg, #0a0, #00a); }
+.u { margin-left: 20px; width: 20px; height: 10px; background: #fff; }
+</style>
+<div class="s"><div class="d"></div><div class="t" style="top: 60px">xx<b>X</b></div><div class="t" style="top: 80px">xxx<b>XX</b></div><div class="f"><div class="a"><div class="u"></div></div>xx</div></div>
+<div class="s"><div class="t" style="top: 20px">xxxxx</div><div class="f">xxxx<br>x</div></div>

@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>footnotes</title>
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@page { size: 200px 200px; margin: 20px; @footnote { border-top: 4px solid #246; padding: 6px 10px 0; background: #fc8; } }
+@counter-style bars { system: symbolic; symbols: 'X'; suffix: ''; }
+html { font: 10px/20px Ahem; orphans: 1; widows: 1; }
+html, body { margin: 0; background: #fff; }
+div { height: 40px; background: #ccf; }
+p { margin: 0; color: #00a; }
+i { float: footnote; font-style: normal; color: #080; }
+i::footnote-call { content: counter(footnote, bars); font-variant-position: normal; color: #a00; }
+i::footnote-marker { content: none; }
+#a { box-sizing: border-box; height: 40px; border: 2px solid #080; background: linear-gradient(90deg, #0a0, #00a); }
+u { position: relative; left: 20px; display: block; width: 20px; height: 10px; background: #fff; }
+</style>
+<div></div><p>xx<i id="a"><u></u></i></p><p>xxx<i>xx<br>xxxx<br>x</i></p><p>xxxxx</p>
