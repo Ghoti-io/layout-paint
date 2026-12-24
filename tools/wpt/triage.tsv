@@ -795,3 +795,4 @@ css/css-writing-modes/text-combine-upright-value-digits2-001.html	text-fraction	
 css/css-writing-modes/text-combine-upright-value-all-002.html	text-fraction	letters scaled to share one square have advances that are no multiple of 1/64 px: two columns of pixels at up to 11 levels
 css/css-writing-modes/text-combine-upright-value-digits3-002.html	text-fraction	letters scaled to share one square have advances that are no multiple of 1/64 px: two columns of pixels at up to 11 levels
 css/css-writing-modes/text-combine-upright-value-digits4-001.html	text-fraction	letters scaled to share one square have advances that are no multiple of 1/64 px: two columns of pixels at up to 11 levels
+css/css-conditional/at-supports-selector-webkit-slider-thumb.tentative.html	browsers-split	the page asks for a pseudo-element that layout does not have, as Firefox, which fails the page; Chromium has it and passes

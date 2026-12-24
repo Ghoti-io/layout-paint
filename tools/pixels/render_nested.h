@@ -52,6 +52,7 @@ static GMARK_CSS_Conditions * rn_conditions(const GMARK_CSS_Registry * registry,
   GMARK_CSS_Conditions_Options options = gmark_css_conditions_options_default();
   GMARK_CSS_Conditions * conditions = NULL;
   options.media = &media;
+  options.policy = &g_wf_policy;
   if (gmark_css_conditions_new(registry, &options, &conditions) != GMARK_CSS_OK) {
     die("the media environment", NULL);
   }

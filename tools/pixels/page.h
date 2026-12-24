@@ -592,6 +592,7 @@ static GMARK_CSS_Conditions * print_conditions(const GMARK_CSS_Registry * regist
   media.device.width = width;
   media.device.height = height;
   options.media = &media;
+  options.policy = &g_wf_policy;
   if (gmark_css_conditions_new(registry, &options, &conditions) != GMARK_CSS_OK) {
     die("the media environment of a page", NULL);
   }

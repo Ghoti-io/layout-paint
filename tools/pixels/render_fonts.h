@@ -35,6 +35,9 @@
     GMARK_CSS_FONT_TECH_COLOR_COLRV1 | GMARK_CSS_FONT_TECH_COLOR_SVG | GMARK_CSS_FONT_TECH_COLOR_SBIX | \
     GMARK_CSS_FONT_TECH_COLOR_CBDT | GMARK_CSS_FONT_TECH_VARIATIONS | GMARK_CSS_FONT_TECH_PALETTES)
 
+/** The same, for `font-format()` and `font-tech()` of `@supports`. */
+static const GMARK_CSS_Support_Policy g_wf_policy = {.font_tech = WF_TECHS, .font_format = WF_FORMATS};
+
 /** One rule: its family, folded as rules and references are compared, and its face, NULL when no source gave one. */
 typedef struct WebFace {
   char * family;
