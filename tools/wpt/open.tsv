@@ -110,7 +110,6 @@ css/compositing/mix-blend-mode/mix-blend-mode-iframe-sibling.html	fail	harness: 
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html	fail	text at a fraction of a pixel
 css/compositing/mix-blend-mode/mix-blend-mode-rotated-clip.html	fail	unsorted
 css/css-anchor-position/anchor-abspos-to-fixedpos-001.html	fail	anchor positioning
-css/css-anchor-position/anchor-name-multicol-003.html	fail	a target outside the columns does not find an anchor in them that is itself positioned (7.B4m)
 css/css-anchor-position/anchor-position-inline-008.html	fail	anchor positioning
 css/css-anchor-position/position-anchor-match-parent-rendering.html	fail	anchor positioning
 css/css-anchor-position/position-anchor-match-parent-shadow.html	fail	shadow tree
@@ -163,15 +162,9 @@ css/css-borders/corner-shape/corner-shape-svg-border.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-video-border.html	fail	unsorted
 css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-001.html	fail	unsorted
 css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-002.html	fail	unsorted
-css/css-break/box-decoration-break-clone-005.tentative.html	fail	a positioned box is beside the repeated edges of a container with box-decoration-break: clone, not over them (7.B4m)
-css/css-break/fieldset-009.html	fail	positioned boxes in a legend that breaks (Firefox fails it too) (7.B4m)
 css/css-break/flexbox/multi-line-row-flex-fragmentation-039.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
-css/css-break/flexbox/multi-line-row-flex-fragmentation-040.html	fail	`break-after: avoid` on an item between two lines of a flex container moves the line in nested columns in Chromium, and not here
 css/css-break/flexbox/multi-line-row-flex-fragmentation-059.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
-css/css-break/out-of-flow-in-multicolumn-024.html	fail	a positioned box above the positioned box that contains it, in nested columns
 css/css-break/out-of-flow-in-multicolumn-057.html	fail	an inline box begins at the end of the line before a wrap, not on the next line (line layout, not breaks; the same without columns) (7.B4m)
-css/css-break/out-of-flow-in-multicolumn-089.html	fail	the pieces of an inline box are not kept while only positioned boxes go on, so a fixed box in one of them is placed by its static position (7.B4m)
-css/css-break/overflow-clip-022.html	fail	a table that clips and contains a positioned box does not clip it (7.B4m)
 css/css-break/table/break-avoidance-007.html	fail	a table that columns divide
 css/css-break/table/caption-margin-005.html	fail	a table that columns divide
 css/css-break/table/inside-flex-001.html	fail	a table that columns divide
@@ -222,7 +215,6 @@ css/css-contain/contain-layout-baseline-006.html	fail	text at a fraction of a pi
 css/css-contain/contain-layout-button-001.tentative.html	fail	harness: form controls
 css/css-contain/contain-paint-008.html	fail	unsorted
 css/css-contain/contain-paint-021.html	fail	unsorted
-css/css-contain/contain-paint-table-002.html	fail	contain: paint on a table does not clip its caption
 css/css-contain/contain-size-fieldset-002.html	fail	harness: form controls
 css/css-contain/contain-size-flexbox-002.html	fail	unsorted
 css/css-contain/content-visibility/content-visibility-auto-in-iframe.html	fail	harness: a page or an image in a frame or object
@@ -676,8 +668,6 @@ css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a pag
 css/css-position/position-absolute-in-inline-004.html	fail	unsorted
 css/css-position/position-absolute-in-inline-005.html	fail	unsorted
 css/css-position/position-absolute-in-inline-006.html	fail	unsorted
-css/css-position/position-absolute-in-inline-007b.html	fail	orphans and widows count the lines on both sides of a block in an inline box apart, both browsers together (7.B4l)
-css/css-position/position-absolute-in-inline-008b.html	fail	orphans and widows count the lines on both sides of a block in an inline box apart, both browsers together (7.B4l)
 css/css-position/sticky/position-sticky-table-pixel-rounding.html	fail	a sticky cell at a fraction of a pixel
 css/css-pseudo/file-selector-button-001.html	fail	harness: form controls
 css/css-pseudo/file-selector-button-float.html	fail	harness: form controls
