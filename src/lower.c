@@ -6496,11 +6496,33 @@ typedef struct Placed {
   int32_t window[4];
   const GSHSCENE_Resource * picture;
   GLAYPAINT_Poly region;        ///< What of the plane can be seen, in its own coordinates.
+  bool deep;                    ///< One picture cannot hold it at a scale to look at: it is drawn in bands of depth (deep_draw()), and `k` is 1.
+  double device[9];             ///< The plane's homography to the device.
 } Placed;
+
+/** The picture `inner` under the scale `k`. */
+static GLAYPAINT_Result picture_scaled(Ctx * c, const GSHSCENE_Resource * inner, double k, const GSHSCENE_Resource ** out) {
+  GSHSCENE_List * wrap = NULL;
+  GSHGEOM_Map map = aff_to_map((Aff){k, 0, 0, k, 0, 0});
+  GSHSCENE_Result s = gshscene_list_create(NULL, NULL, c->store, &wrap);
+  *out = NULL;
+  if (s == GSHSCENE_OK) {
+    s = gshscene_list_instance(wrap, inner, &map, 0, 0.0);
+    if (s == GSHSCENE_OK) {
+      s = gshscene_list_close(wrap);
+    }
+    if (s == GSHSCENE_OK) {
+      s = gshscene_store_intern_picture(c->store, wrap, out);
+    }
+    gshscene_list_destroy(wrap);
+  }
+  return from_scene(s);
+}
 
 /** The picture of the plane `p` at the scale `k`: its list, closed, or an instance of that under the scale. */
 static GLAYPAINT_Result plane_picture(Ctx * c, Plane * p, double k, const GSHSCENE_Resource ** out) {
   const GSHSCENE_Resource * inner = NULL;
+  GLAYPAINT_Result r;
   GSHSCENE_Result s = gshscene_list_close(p->list);
   *out = NULL;
   if (s == GSHSCENE_OK) {
@@ -6515,22 +6537,9 @@ static GLAYPAINT_Result plane_picture(Ctx * c, Plane * p, double k, const GSHSCE
     *out = inner;
     return GLAYPAINT_OK;
   }
-  {
-    GSHSCENE_List * wrap = NULL;
-    GSHGEOM_Map map = aff_to_map((Aff){k, 0, 0, k, 0, 0});
-    if ((s = gshscene_list_create(NULL, NULL, c->store, &wrap)) == GSHSCENE_OK) {
-      s = gshscene_list_instance(wrap, inner, &map, 0, 0.0);
-      if (s == GSHSCENE_OK) {
-        s = gshscene_list_close(wrap);
-      }
-      if (s == GSHSCENE_OK) {
-        s = gshscene_store_intern_picture(c->store, wrap, out);
-      }
-      gshscene_list_destroy(wrap);
-    }
-    gshscene_resource_release(inner);
-  }
-  return from_scene(s);
+  r = picture_scaled(c, inner, k, out);
+  gshscene_resource_release(inner);
+  return r;
 }
 
 /** Whether anything is drawn in the plane's list: a list of nothing but clips and groups, which a box with no paint of its own makes, is not. */
@@ -6651,6 +6660,20 @@ static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * plac
   k = floor(k * 64 + 0.5) / 64;
   {
     double fit = dmin((vw - 2) / (bx1 - bx0), (vh - 2) / (by1 - by0));
+    double near = INFINITY, far = 0;
+    for (size_t i = 0; i < g->n; i++) {
+      const double depth = h[6] * g->v[i][0] + h[7] * g->v[i][1] + h[8];
+      near = dmin(near, depth);
+      far = dmax(far, depth);
+    }
+    if (fit < dmin(k, 1) && near > 0 && far > 2 * near) {
+      /* It goes away from the viewer, to the horizon perhaps: no one scale is right for the near of it and the far. */
+      memcpy(pl->device, h, sizeof h);
+      pl->deep = true;
+      pl->k = 1;
+      *placed = true;
+      return GLAYPAINT_OK;
+    }
     if (fit < k) {
       k = dmax(floor(fit * 64) / 64, 1.0 / 64);
     }
@@ -6679,6 +6702,87 @@ static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * plac
     pl->window[3] = pl->window[1] + 1;
   }
   *placed = true;
+  return GLAYPAINT_OK;
+}
+
+/**
+ * Draw the piece `piece` of the plane `q`, which goes far away from the viewer, in bands: each is twice as deep at its far edge as at its near one,
+ * so that a picture at one scale holds what is seen of it. They are drawn from the far one on, and each goes a pixel under the next, for the
+ * edge between two that only meet would let what is behind the plane through. (The reciprocal of the depth is affine on the screen.)
+ */
+static GLAYPAINT_Result deep_draw(Ctx * c, const Placed * q, const GLAYPAINT_Poly * piece) {
+  const double * h = q->device;
+  const double vw = glaypaint__snap(c->view_w), vh = glaypaint__snap(c->view_h);
+  const double det = h[0] * (h[4] * h[8] - h[5] * h[7]) - h[1] * (h[3] * h[8] - h[5] * h[6]) + h[2] * (h[3] * h[7] - h[4] * h[6]);
+  double near = INFINITY, far = 0, slope, hom[9];
+  int bands = 1;
+  if (det == 0) {
+    return GLAYPAINT_OK; /* (edge-on) */
+  }
+  slope = hypot(h[3] * h[7] - h[4] * h[6], h[1] * h[6] - h[0] * h[7]) / fabs(det);
+  glaypaint__homography(q->up, hom);
+  for (size_t i = 0; i < piece->n; i++) {
+    const double depth = h[6] * piece->v[i][0] + h[7] * piece->v[i][1] + h[8];
+    near = dmin(near, depth);
+    far = dmax(far, depth);
+  }
+  if (!(near > 0)) {
+    return GLAYPAINT_OK;
+  }
+  while (bands < 64 && ldexp(near, bands) < far) {
+    bands++;
+  }
+  for (int b = bands - 1; b >= 0; b--) {
+    GLAYPAINT_Poly g = *piece;
+    const GSHSCENE_Resource * picture = NULL;
+    const double from = b ? 1 / (1 / ldexp(near, b) + slope) : 0, to = ldexp(near, b + 1);
+    double k = 0, at[4] = {INFINITY, INFINITY, -INFINITY, -INFINITY}, scaled[9], poly[2 * GLAYPAINT_POLY_MAX];
+    int32_t window[4] = {0, 0, 0, 0};
+    GSHSCENE_Result s;
+    GLAYPAINT_Result r;
+    if ((b && !glaypaint__poly_clip(&g, h[6], h[7], h[8] - from)) || (b < bands - 1 && !glaypaint__poly_clip(&g, -h[6], -h[7], to - h[8])) || g.n < 3) {
+      continue;
+    }
+    for (size_t i = 0; i < g.n; i++) {
+      k = dmax(k, glaypaint__homography_stretch(h, g.v[i][0], g.v[i][1]));
+      for (int axis = 0; axis < 2; axis++) {
+        at[axis] = dmin(at[axis], g.v[i][axis]);
+        at[2 + axis] = dmax(at[2 + axis], g.v[i][axis]);
+      }
+    }
+    if (!(k > 0) || !(at[2] > at[0]) || !(at[3] > at[1])) {
+      continue;
+    }
+    k = dmin(dmin(2 * k, 8), dmin((vw - 2) / (at[2] - at[0]), (vh - 2) / (at[3] - at[1])));
+    for (int side = 0; side < 4; side++) {
+      const double edge = k * at[side];
+      if (!(fabs(edge) < 16777216.0)) {
+        window[0] = window[2] = 0;
+        break;
+      }
+      window[side] = (int32_t)(side < 2 ? floor(edge) : ceil(edge));
+    }
+    if (window[2] <= window[0] || window[3] <= window[1]) {
+      continue; /* past the numbers of a window */
+    }
+    for (int row = 0; row < 3; row++) {
+      scaled[3 * row] = hom[3 * row] / k;
+      scaled[3 * row + 1] = hom[3 * row + 1] / k;
+      scaled[3 * row + 2] = hom[3 * row + 2];
+    }
+    for (size_t v = 0; v < g.n; v++) {
+      poly[2 * v] = dmin(dmax(g.v[v][0] * k, window[0]), window[2]);
+      poly[2 * v + 1] = dmin(dmax(g.v[v][1] * k, window[1]), window[3]);
+    }
+    if ((r = count_item(c)) != GLAYPAINT_OK || (r = picture_scaled(c, q->picture, k, &picture)) != GLAYPAINT_OK) {
+      return r;
+    }
+    s = gshscene_list_projective(c->list, picture, window, scaled, poly, g.n, GSHSCENE_IMAGE_FILTER_LINEAR, GSHSCENE_IMAGE_FILTER_AREA, 0, 0.0);
+    gshscene_resource_release(picture);
+    if (s != GSHSCENE_OK && s != GSHSCENE_ERR_INVALID) { /* (a sliver, as in flush_planes()) */
+      return from_scene(s);
+    }
+  }
   return GLAYPAINT_OK;
 }
 
@@ -6769,6 +6873,25 @@ static GLAYPAINT_Result flush_planes(Ctx * c, const GLAY_Box * owner) {
       }
       if ((r = count_item(c)) != GLAYPAINT_OK) {
         break;
+      }
+      if (host) {
+        /* The plane the context is in holds what the context draws, which may go past the ink of its own (and is in front of its viewer). */
+        const double reach = 2 + (c->group_count ? c->groups[c->group_count - 1].reach : 0);
+        double at[4] = {INFINITY, INFINITY, -INFINITY, -INFINITY}, up[9];
+        glaypaint__homography(q->up, up);
+        for (size_t v = 0; v < out[i].poly.n; v++) {
+          const double x = out[i].poly.v[v][0], y = out[i].poly.v[v][1], w = up[6] * x + up[7] * y + up[8];
+          const double px = (up[0] * x + up[1] * y + up[2]) / w, py = (up[3] * x + up[4] * y + up[5]) / w;
+          at[0] = dmin(at[0], px - reach);
+          at[1] = dmin(at[1], py - reach);
+          at[2] = dmax(at[2], px + reach);
+          at[3] = dmax(at[3], py + reach);
+        }
+        plane_join(&c->planes[host], at);
+      }
+      if (q->deep) {
+        r = deep_draw(c, q, &out[i].poly);
+        continue;
       }
       {
         /* A whole plane that no perspective bends is drawn as what a 2D transform would make of it, not from a sampled picture. */

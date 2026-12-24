@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>transform-perspective-nested-overflow</title>
+<meta name="spec" content="css-transforms-2 §perspective-property">
+<meta name="assert" content="What a perspective nested in a plane draws may go past the ink of that plane, as far as its horizon, and is drawn with it.">
+<meta name="pixel-viewport" content="600 300">
+<style>
+html { scrollbar-width: none; }
+body { margin: 0; background: #fff; }
+.w { position: absolute; top: 0; width: 300px; height: 300px; overflow: hidden; perspective: 600px; }
+.o { position: absolute; top: 80px; left: 60px; transform: rotateY(50deg); }
+.f { width: 120px; height: 120px; background: #080; perspective: 100px; }
+.i { position: absolute; top: 40px; left: 80px; width: 60px; height: 60px; background: orange; }
+</style>
+<!-- The child goes past the plane of its parent; and one that reaches the eye goes on to the horizon of that plane. -->
+<div class="w"><div class="o"><div class="f"><div class="i" style="transform: translateZ(40px)"></div></div></div></div>
+<div class="w" style="left: 300px"><div class="o"><div class="f"><div class="i" style="transform: translateZ(60px) rotateY(80deg)"></div></div></div></div>
+</html>
