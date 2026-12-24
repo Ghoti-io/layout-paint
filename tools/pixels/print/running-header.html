@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>running-header</title>
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@page { size: 200px 200px; margin: 60px 20px 20px; @top-center { width: 160px; content: element(h); } @bottom-left { font: 10px/20px Ahem; color: #0808; content: string(n) string(n, last); } }
+html { font: 10px/20px Ahem; }
+html, body { margin: 0; background: #fff; }
+h1 { position: running(h); margin: 0; border: 2px solid #246; background: #fc8; font: 10px/20px Ahem; color: #246; }
+h1::after { content: ' ' counter(page, bars); }
+h1 div { height: 10px; width: 50%; background: linear-gradient(90deg, #0a0, #00a); }
+@counter-style bars { system: symbolic; symbols: 'X'; suffix: ''; }
+p { margin: 0; height: 120px; background: #ccf; string-set: n content(); font: 10px/20px Ahem; color: #0000; }
+</style>
+<h1>xxx<div></div></h1><p>x</p><p>xxxx</p><p>xx</p>
