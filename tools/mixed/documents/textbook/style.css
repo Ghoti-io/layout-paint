@@ -64,6 +64,8 @@ nav a > i { flex: 1; margin: 0 8px; border-bottom: 1.5px dotted #888 }
   @page { size: 672px 912px; margin: 60px 36px 60px 56px }
   /* The page area holds the notes too. */
   body { padding-right: 156px }
+  /* A paragraph reaches under them, so that one that clips what sticks out keeps its notes. */
+  p { padding-right: 156px; margin-right: -156px }
   main, .index { break-before: page }
   /*[margin-boxes*/
   @page {
