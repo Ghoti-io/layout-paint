@@ -482,6 +482,10 @@ static GLAYPAINT_RoundRect inner_shape(const GLAYPAINT_RoundRect * pad, const GL
     return o;
   }
   for (int k = 0; k < 4; k++) {
+    if (pad->c[k].rx <= 0 || pad->c[k].ry <= 0) {
+      o.c[k].rx = o.c[k].ry = 0; /* a square corner stays square under a negative spread too, as in both browsers */
+      continue;
+    }
     o.c[k].rx = dmax(0, pad->c[k].rx - sp);
     o.c[k].ry = dmax(0, pad->c[k].ry - sp);
     if (o.c[k].rx <= 0 || o.c[k].ry <= 0) {

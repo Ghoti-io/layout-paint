@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>box-shadow-inset-spread-negative-square</title>
+<meta name="spec" content="css-backgrounds-3 §shadow-shape">
+<meta name="assert" content="A square corner of an inset shadow stays square under a negative spread.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.b { position: absolute; left: 30px; top: 30px; width: 60px; height: 40px; background: #cde; box-shadow: inset 18px 14px 0 -8px #d04020; }
+</style>
+<div class=b></div>

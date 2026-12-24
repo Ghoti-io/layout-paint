@@ -265,6 +265,7 @@ box-shadow-inset-radius	40	173	40000	3
 box-shadow-inset-spread	0	0	40000	0
 box-shadow-inset-spread-covers	0	0	40000	0
 box-shadow-inset-transparent-bg	0	0	40000	0
+box-shadow-inset-spread-negative-square	0	0	40000	0
 box-shadow-inset-under-content	0	0	40000	0
 box-shadow-longhands-reference	0	0	40000	0
 box-shadow-multiple	0	0	40000	0

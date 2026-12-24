@@ -809,7 +809,8 @@ function `overflow` clips use, `clipmath.h`), so that a radius smaller than the 
 stays square. An inner shadow is drawn after the layers and before the border: clipped to the padding edge (the border edge taken
 in by the border widths, its radii by the same), it fills what lies outside the shape the padding edge makes when it is taken in
 by the spread, moved by the offset and its radii reduced by the spread (a hole with no area leaves the whole padding box
-shadowed). A shaped box (`corner-shape`) keeps its corner parameters, and the corner points they are cut from move with the
+shadowed). A square corner stays square there as well: a negative spread taken from a radius of zero gives one as large as the spread, which
+neither browser draws. A corner with a radius has it, however small, as in Firefox; Chromium applies the outer shadow's adjustment. A shaped box (`corner-shape`) keeps its corner parameters, and the corner points they are cut from move with the
 offset. The measures are device pixels, the zoom and the ratio applied; the blur's deviation is multiplied by the scale of the
 box's map to the device, and an offset turns with the box because the shape is filled through the box's map. A box broken over
 lines under `box-decoration-break: slice` casts the shadows of the unbroken box, cut where the box is cut.
