@@ -882,6 +882,35 @@ static GLAYPAINT_Result decorated_extent(const GLAY_PaintItem * item, const GLAY
   return GLAYPAINT_OK;
 }
 
+/** What two places along a line may be apart and be one. */
+#define NEAR (1.0 / 32.0)
+
+/**
+ * `at`, an end of the line under `run` (`end`: its greater one), on a whole device pixel where the line goes on there under another run of the decorating box. The
+ * two are one line, and each would cover a part of the pixel between them, one over the other, which leaves some of what is behind.
+ */
+static double joined(const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td, const GLAY_TextRun * run, const TextGlyphs * g,
+    const Frame * fr, double at, bool end) {
+  for (size_t i = 0; i < line->run_count; i++) {
+    GLAY_TextRun r;
+    bool decorated = false;
+    if (!glay_text_run(item->fragment, i, &r) || r.run == run->run || !r.run->glyph_count) {
+      continue;
+    }
+    for (size_t k = 0; k < r.decoration_count; k++) {
+      decorated = decorated || (r.decorations[k].box == td->box && r.decorations[k].first_line == td->first_line);
+    }
+    for (size_t k = 0; decorated && k < r.run->glyph_count; k++) {
+      double a, z;
+      glyph_u(fr, g, &r.run->glyphs[k], &a, &z);
+      if (z - a >= NEAR && fabs((end ? a : z) - at) < NEAR) {
+        return rnd(at);
+      }
+    }
+  }
+  return at;
+}
+
 static double clamp_to(double v, double lo, double hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
@@ -897,7 +926,7 @@ static double dmax_(double a, double b) {
  * What `auto` is the text leaves to the user agent: half of `thickness`, from one device pixel to two, as in Chromium.
  */
 static GLAYPAINT_Result apply_inset(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td, const GLAY_TextRun * run,
-    const TextGlyphs * g, const Frame * fr, const Decor * d, double thickness, double * spans, size_t * count) {
+    const TextGlyphs * g, const Frame * fr, const Decor * d, double thickness, double * spans, size_t * count, double kept[2]) {
   const double run_zoom = run->zoom;
   double lo, hi, ext, base, s, e, trim_s, trim_e, before, after, k0, k1;
   GLAY_TextBoxFragments f;
@@ -945,6 +974,8 @@ static GLAYPAINT_Result apply_inset(GLAYPAINT_Text * t, const GLAY_PaintItem * i
     const bool rtl = td->style && glaypaint__is_keyword(gmark_css_computed_root((const GMARK_CSS_Computed_Style *)td->style, t->p.direction), "rtl");
     k0 = rtl ? lo + trim_e : lo + trim_s;
     k1 = rtl ? hi - trim_s : hi - trim_e;
+    kept[0] = k0;
+    kept[1] = k1;
   }
   {
     size_t n = 0;
@@ -979,7 +1010,8 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
   GLAY_Result gr;
   GSHGEOM_Path * path = NULL;
   GLAYPAINT_Result r;
-  double wave_x0 = 0, run_lo = 0, run_hi = 0;
+  double wave_x0 = 0, run_lo = 0, run_hi = 0, line_lo = 0, line_hi = 0;
+  double kept[2] = {-HUGE_VAL, HUGE_VAL}; /* where `text-decoration-inset` ends the line */
   GLAYINLINE_DecorationLine layout_kind =
       kind == K_UNDER ? GLAYINLINE_DECORATION_UNDERLINE : kind == K_OVER ? GLAYINLINE_DECORATION_OVERLINE : GLAYINLINE_DECORATION_LINE_THROUGH;
   (void)item;
@@ -1086,6 +1118,8 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
       ext0 = i == 0 || a < ext0 ? a : ext0;
       ext1 = i == 0 || z > ext1 ? z : ext1;
     }
+    line_lo = ext0;
+    line_hi = ext1;
     for (size_t i = 0; i < lay.segment_count; i++) {
       double a, z;
       seg_u(fr, g, &lay.segments[i].box, &a, &z);
@@ -1137,7 +1171,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     glayinline_decoration_layout_free(&lay);
     r = GLAYPAINT_OK;
     if (span_count && trims(d)) {
-      r = apply_inset(t, item, line, td, run, g, fr, d, t_f, spans, &span_count);
+      r = apply_inset(t, item, line, td, run, g, fr, d, t_f, spans, &span_count, kept);
     }
     if (r == GLAYPAINT_OK && span_count && spaces) {
       Gaps cells;
@@ -1203,6 +1237,10 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
       for (size_t i = 0; i < span_count && r == GLAYPAINT_OK; i++) {
         double x0 = spans[i * 2], x1 = spans[i * 2 + 1];
         GSHGEOM_Result s = GSHGEOM_OK;
+        if (d->style == DECOR_SOLID || d->style == DECOR_DOUBLE) {
+          x0 = fabs(x0 - line_lo) < NEAR && !(fabs(x0 - kept[0]) < NEAR) ? joined(item, line, td, run, g, fr, x0, false) : x0;
+          x1 = fabs(x1 - line_hi) < NEAR && !(fabs(x1 - kept[1]) < NEAR) ? joined(item, line, td, run, g, fr, x1, true) : x1;
+        }
         if (x1 <= x0) {
           continue;
         }

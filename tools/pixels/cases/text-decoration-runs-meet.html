@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-runs-meet</title>
+<meta name="spec" content="css-text-decor-4 §line-decoration">
+<meta name="assert" content="One line under several runs is whole where the runs meet at a fraction of a pixel.">
+<meta name="oracle" content="analytic the line has one end and no seams: Firefox draws it so; Chromium shows a seam where two runs meet">
+<meta name="reference" content="text-decoration-runs-meet-ref">
+<meta name="pixel-viewport" content="140 80">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 20px; font: 20.5px/30px Ahem; color: transparent; text-decoration: underline #000 6px; text-decoration-skip-ink: none; }
+i { font-style: normal; }
+</style>
+<div style="top: 0">X<i>XX</i>X</div>
+<div style="top: 40px; text-decoration-color: #0006">X<i>X</i><i>X</i>X</div>
