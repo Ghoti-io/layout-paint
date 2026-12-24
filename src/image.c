@@ -669,49 +669,12 @@ static int read_rendering(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_
   return 0;
 }
 
-static int read_orientation(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_ContentImage * c,
-    bool * oom) {
-  const GMARK_CSS_Value * v = gmark_css_computed_root(style, s->painter->images->image_orientation);
-  int o = c->orientation >= 1 && c->orientation <= 8 ? c->orientation : 1;
-  if (glaypaint__is_keyword(v, "none")) {
+/* `from-image` or `none`: markup takes no other value, as no browser has the angles and the `flip` that CSS Images still lists. */
+static int read_orientation(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const GLAYPAINT_ContentImage * c) {
+  if (glaypaint__is_keyword(gmark_css_computed_root(style, s->painter->images->image_orientation), "none")) {
     return 1;
   }
-  if (glaypaint__is_keyword(v, "from-image")) {
-    return o;
-  }
-  /* The forms of CSS Images 4, `<angle> || flip`, ignore the image's own datum. */
-  {
-    GLAYPAINT_Tok * toks = NULL;
-    size_t n = 0;
-    double deg = 0;
-    bool flip = false;
-    if (glaypaint__toks_make(s->painter, v, &toks, &n) != GLAYPAINT_OK) {
-      *oom = true;
-      return o;
-    }
-    for (size_t i = 0; i < n; i++) {
-      double d;
-      if (glaypaint__tok_is(&toks[i], "flip")) {
-        flip = true;
-      }
-      else if (toks[i].v && glaypaint__read_turn_degrees(toks[i].v, &d)) {
-        deg = d;
-      }
-    }
-    glaypaint__toks_free(s->painter, toks);
-    {
-      /* Round to the nearest quarter turn, as the specification does, then: 0 -> 1, 90 -> 6, 180 -> 3, 270 -> 8; flip is a
-         horizontal mirror after the turn. */
-      double q = deg / 90.0;
-      long k = (long)(q + (q < 0 ? -0.5 : 0.5));
-      k = ((k % 4) + 4) % 4;
-      {
-        static const int turned[4] = {1, 6, 3, 8};
-        static const int turned_flipped[4] = {2, 5, 4, 7};
-        return flip ? turned_flipped[k] : turned[k];
-      }
-    }
-  }
+  return c->orientation >= 1 && c->orientation <= 8 ? c->orientation : 1;
 }
 
 /* Whether the raster says its samples are something other than sRGB. */
@@ -943,7 +906,7 @@ GLAYPAINT_Result glaypaint__picture_from_content(const GLAYPAINT_Surface * s, co
   out->ih = gimg_raster_height(raster);
   {
     bool oom = false;
-    out->orientation = read_orientation(s, style, content, &oom);
+    out->orientation = read_orientation(s, style, content);
     res = read_resolution(s, style, content, &oom);
     if (oom) {
       return GLAYPAINT_ERR_OOM;

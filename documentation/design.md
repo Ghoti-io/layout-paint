@@ -403,8 +403,8 @@ reorders: stacking is layout's, tested there.
 * **Pictures.** A raster is interned in the scene store as the caller decoded it (an orientation datum, a resolution and the
   color space come with it) and sampled with the scene's bilinear filter when enlarged and its area filter when reduced, or
   nearest-neighbor under `image-rendering: pixelated` and `crisp-edges`. A device pixel whose center is on the edge between
-  two texels takes the earlier, which is what both browsers do. `image-orientation` (`from-image`, `none`, angles and
-  `flip`) turns the picture before it is sized, so that a turned image has the shape its sizing uses.
+  two texels takes the earlier, which is what both browsers do. `image-orientation` (`from-image` or
+  `none`) turns the picture before it is sized, so that a turned image has the shape its sizing uses.
 * **Gradients.** Linear, radial and conic, and their repeating forms, are scene gradients drawn at the size of their tile
   (a conic one is a sweep repeated over one turn). Stops are fixed up as CSS Images 3, 3.4.3 says; a color hint is
   subdivided into stops that follow the curve the text gives (packed near the start when the curve is steep there) and
