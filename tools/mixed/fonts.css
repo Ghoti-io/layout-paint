@@ -1,0 +1,45 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* The pinned fonts, for a document of tools/mixed/documents. mixed.py puts this sheet into the page, with the addresses its fonts are served at. */
+@font-face { font-family: "Ahem"; src: url(../../third_party/fonts/Ahem.ttf) }
+@font-face { font-family: "Lato"; src: url(../../third_party/fonts/Lato-Medium.ttf) }
+@font-face { font-family: "RobotoExtremo"; src: url(../../third_party/fonts/RobotoExtremo-VF.subset.ttf) }
+@font-face { font-family: "ColrPalettes"; src: url(../../third_party/fonts/COLR-palettes-test-font.ttf) }
+@font-face { font-family: "EmojiCbdt"; src: url(../../third_party/fonts/NotoColorEmoji-subset.ttf) }
+@font-face { font-family: "ColrV1Test"; src: url(../../third_party/fonts/test_glyphs-glyf_colr_1.ttf) }
+@font-face { font-family: "ColrV1Var"; src: url(../../third_party/fonts/test_glyphs-glyf_colr_1_variable.ttf) }
+@font-face { font-family: "SamplesColr"; src: url(../../third_party/fonts/samples-glyf_colr_1.ttf) }
+@font-face { font-family: "SamplesSbix"; src: url(../../third_party/fonts/samples-sbix.ttf) }
+@font-face { font-family: "SamplesSvg"; src: url(../../third_party/fonts/samples-untouchedsvg.ttf) }
+@font-face { font-family: "CanvasTestAscent256"; src: url(../../third_party/fonts/CanvasTest-ascent256.ttf) }
+@font-face { font-family: "STIXTwoMath"; src: url(../../third_party/fonts/STIXTwoMath-Regular.otf) }
+@font-face { font-family: "STIXTwoText"; src: url(../../third_party/fonts/STIXTwoText-Regular.otf) }
+@font-face { font-family: "STIXTwoTextItalic"; src: url(../../third_party/fonts/STIXTwoText-Italic.otf) }
+@font-face { font-family: "STIXTwoTextBold"; src: url(../../third_party/fonts/STIXTwoText-Bold.otf) }
+@font-face { font-family: "STIXTwoTextBoldItalic"; src: url(../../third_party/fonts/STIXTwoText-BoldItalic.otf) }
+@font-face { font-family: "NotoSerif"; src: url(../../third_party/fonts/NotoSerif-Regular.ttf) }
+@font-face { font-family: "NotoSerifHebrew"; src: url(../../third_party/fonts/NotoSerifHebrew-Regular.ttf) }
+
+/* The four faces of a book as one family (parts.JOINED). */
+@font-face { font-family: "STIX Two Text"; font-weight: 400; font-style: normal; src: url(../../third_party/fonts/STIXTwoText-Regular.otf) }
+@font-face { font-family: "STIX Two Text"; font-weight: 400; font-style: italic; src: url(../../third_party/fonts/STIXTwoText-Italic.otf) }
+@font-face { font-family: "STIX Two Text"; font-weight: 700; font-style: normal; src: url(../../third_party/fonts/STIXTwoText-Bold.otf) }
+@font-face { font-family: "STIX Two Text"; font-weight: 700; font-style: italic; src: url(../../third_party/fonts/STIXTwoText-BoldItalic.otf) }

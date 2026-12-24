@@ -1,0 +1,4 @@
+# What draws a printed page of the browsers (mixed.py): the PDF that each of them writes, drawn by one renderer. Tab-separated.
+# image: a container image with Python and pypdfium2, by reference and by image ID; pdfium: the version it has to report.
+image	localhost/ghoti-pdf-oracle-peers:p0	sha256:97e8ba26f8bf6ac8130cbfcbf77f702bb5a96f7c332c966fdd9980f2c3b27141
+pdfium	161.0.8216.0

@@ -1174,3 +1174,35 @@ It has no border, padding or shadow, whatever its style says: the properties tha
 Its `opacity`, which is, applies to all that is on the line: the paint list has a group for that (`GLAY_PaintItem::first_line`), whose effect is
 the one property alone (`glaypaint__item_effect()`). That group is painted where a stacking context is, so after the lines below it, and the parts of an
 inline box that goes on in those are in the list in another order than the box has them: `pieces_make()` puts the ones on the first line first.
+
+## 23. Pages that mix features
+
+The pixel cases and the reftests take one feature at a time. `tools/mixed` makes pages that mix them, and compares them with both pinned
+browsers.
+
+`parts.py` makes a page from a seed: headers, paragraphs with a first letter, floats with a shape, grids, flex rows, tables, columns,
+formulas, SVG, positioned boxes, sideways text, lists, inline boxes, some inside others, and in print the page and its margin boxes. Each has
+drawn values of its own properties and of those that every box takes. A page is a tree of parts, and its HTML is written from that. `mixed.py
+pairs` lists every pair of features that the declarations allow (two properties on a part, a part in a part, a part after a part) and that no
+page of the first 3000 seeds has. There is none.
+
+`mixed.py run` draws pages here and in the browsers. On the screen it compares the client rectangles of every element that has an id, where
+it is given layout's corpus program, and the pictures. In print it compares the pictures of the pages; the browsers' are their PDFs, drawn by
+one pinned PDFium. The comparator's `near` holds every pixel to the range of the other picture's pixels within one pixel of it, both ways round,
+widened by 64 levels, but for 30 pixels in a million on a screen and 160 in print, and the ink of each square of 32 pixels to 25 or 40 per mille of
+full ink. That lets text and edges be smoothed otherwise, and nothing be moved by two pixels.
+
+A page is right when it equals one browser. If it equals neither, each part on a screen, and each page of a print, is compared by itself, since the browsers may
+part in one place one way and in another the other way. What a browser does not have (`parts.LACKS`, checked against `CSS.supports()` in the
+run) is cut from the page for it, and ours is drawn again with the same cut.
+
+Two things about Chromium's prints are not differences of a page. It shrinks a print whose content is wider than the page by however
+little; the scale is read from the PDF, and such a page counts as `shrunk`. And it lays out in whole px whatever the printer's resolution,
+so a printed page is drawn at the ratio 1.
+
+`mixed.py shrink` makes each reported page as small as it goes while it is still reported: parts are taken away or replaced by what they
+hold, then properties, then values are made plain. What is left, without its values, names the group, so that one cause is one group.
+
+`make check-mixed`, part of `make test`, needs no browser. It fails unless the same seeds make the same bytes, every pair is made, the
+shrinker brings planted faults down to the features they need, the pages of `KEPT.tsv` equal the recordings of their browsers, and the
+faults planted in those pages, a rounded margin box among them, are seen.

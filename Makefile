@@ -228,7 +228,7 @@ TESTFLAGS := `PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs --cfla
 #
 # coverage clears this: --coverage links the gcov runtime, whose mangle_path
 # check-symbols is right to reject in a shipping library.
-TEST_GATES ?= check-symbols check-aliasing check-stamps check-arch-flags check-fp-contract check-scale check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-wpt-runner check-refusals check-printed pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
+TEST_GATES ?= check-symbols check-aliasing check-stamps check-arch-flags check-fp-contract check-scale check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-wpt-runner check-mixed check-refusals check-printed pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
 
 VALGRIND_FLAGS := --leak-check=full --show-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=1
 
@@ -922,6 +922,12 @@ wpt-crashtests: $(PIXEL_RENDER) check-fonts ## Draw the web-platform-tests crash
 		--root $(WPT_ROOT) $(WPT_CRASHTESTS)
 
 .PHONY: wpt-score wpt-crashtests check-wpt-runner
+
+# tools/mixed: pages that mix features. The comparison with the browsers is run by hand (documentation/design.md, 23).
+check-mixed: $(PIXEL_COMPARE) $(PIXEL_RENDER) check-fonts ## Check the generator of mixed pages, its shrinker, and the kept pages against the browsers' recordings
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -B tools/mixed/mixed.py check --compare $(PIXEL_COMPARE) --render $(PIXEL_RENDER) --fonts $(FONTS_DIR)
+
+.PHONY: check-mixed
 
 .PHONY: force-flags
 
