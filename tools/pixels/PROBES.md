@@ -1079,11 +1079,11 @@ px, is less than half a device pixel, and none of a 1px collapsed border is draw
 
 `initial-letter-lato`: drop caps in Lato, whose ascent (0.987em) is far over its capitals (0.718em). Firefox does not implement the property.
 Chromium puts a sunk letter where the text does: its capitals' top at that of the first line's capitals, its foot on the last line's baseline, its
-box as wide as its outline, with the padding round it. Two things keep it from being the case's reference. It rounds the outline's box out to
-whole pixels, so that the text beside a letter begins up to one pixel later (68px for 66.7px beside a raised "H"). And it leaves over a raised
-letter the space that the first line has over its capitals (6.5px at 16px/24px), where CSS Inline 3 has the letter's margin edge at the block's
-content edge. The reference `initial-letter-lato-ref` therefore has each letter, its background and each line of text absolutely positioned at
-the numbers that the face gives, and both browsers draw that alike.
+box as wide as its outline, with the padding round it. It rounds the outline's box out to whole pixels, so that the text beside a letter begins up to one pixel later (68px for 66.7px beside a raised
+"H"), which keeps it from being the case's reference. The reference `initial-letter-lato-ref` therefore has each letter, its background and each
+line of text absolutely positioned at the numbers that the face gives, and both browsers draw that alike. A raised letter's lines are pushed down
+by whole line heights, as CSS Inline 3 §raise-initial has them stay a line height apart and as Chromium does, so the space that the first line has
+over its capitals is above the letter too.
 
 ## 38. The marks of a line, at a fraction of a pixel
 
