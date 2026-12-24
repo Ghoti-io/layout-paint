@@ -43,3 +43,8 @@
 @font-face { font-family: "STIX Two Text"; font-weight: 400; font-style: italic; src: url(../../third_party/fonts/STIXTwoText-Italic.otf) }
 @font-face { font-family: "STIX Two Text"; font-weight: 700; font-style: normal; src: url(../../third_party/fonts/STIXTwoText-Bold.otf) }
 @font-face { font-family: "STIX Two Text"; font-weight: 700; font-style: italic; src: url(../../third_party/fonts/STIXTwoText-BoldItalic.otf) }
+
+/* A plain family with a slant and a bold. `Lato` above is its medium face alone. */
+@font-face { font-family: "Lato Text"; font-weight: 400; font-style: normal; src: url(../../third_party/fonts/Lato-Regular.ttf) }
+@font-face { font-family: "Lato Text"; font-weight: 400; font-style: italic; src: url(../../third_party/fonts/Lato-Italic.ttf) }
+@font-face { font-family: "Lato Text"; font-weight: 700; font-style: normal; src: url(../../third_party/fonts/Lato-Bold.ttf) }

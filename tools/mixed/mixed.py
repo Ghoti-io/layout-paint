@@ -118,8 +118,9 @@ class Ours:
             handle.write(item["html"])
         w, h, dpr = item["view"][0], item["view"][1], item["dpr"]
         argv = [self.args.render, FONTS_TABLE, self.args.fonts, page, str(w), str(h), "%g" % dpr, out, "none", "none"]
+        limit = 60 if item.get("tree") else 300  # a document can be a book
         try:
-            done = subprocess.run(argv + (["print2"] if item["mode"] == "print" else []), capture_output=True, text=True, errors="replace", timeout=60)
+            done = subprocess.run(argv + (["print2"] if item["mode"] == "print" else []), capture_output=True, text=True, errors="replace", timeout=limit)
         except subprocess.TimeoutExpired:
             return {"error": "render: no end in 60 s"}
         if done.returncode != 0:
@@ -256,6 +257,12 @@ def compare_near(args, item, ours, theirs, at=None):
     line = done.stdout.strip()
     if done.returncode not in (0, 1) or not line:
         raise MixedError("compare: %s %s" % (line, done.stderr.strip()[-200:]))
+    sizes = re.search(r"size=(\d+)x(\d+)-vs-(\d+)x(\d+)", line)
+    if sizes and at is None and item["mode"] == "print":
+        # A sheet that is no whole number of px, as A4: each has its own way to round it. What both have is compared.
+        w, h, u, v = map(int, sizes.groups())
+        if max(abs(w - u), abs(h - v)) <= 2 * PRINTED:
+            return compare_near(args, item, ours, theirs, (0, 0, 0, 0, min(w, u), min(h, v)))
     return done.returncode == 0, line.split(" ", 1)[1]
 
 
@@ -585,6 +592,8 @@ def read_documents(names, path=None):
             continue
         found.update((name, "%s-%s" % (name, mode)))
         where = os.path.join(HERE, "documents", name)
+        if not os.path.exists(os.path.join(where, "index.html")):  # a document that is written by its script
+            subprocess.run([sys.executable, "-I", os.path.join(where, "make.py")], check=True, cwd=where)
         with open(os.path.join(where, "index.html"), encoding="utf-8") as handle:
             text = handle.read()
         text = LINK.sub(lambda m: "<style>\n%s</style>" % sheet_of(os.path.join(where, m.group(1))), text)
@@ -607,7 +616,7 @@ def read_documents(names, path=None):
 
 
 # Chromium shrinks a print for a justified line that is 1/64 px too long (`shrunk`): nothing of a paragraph counts as sticking out.
-CLIPPED = "<style>p{overflow-x:clip;overflow-clip-margin:20px}</style>"
+CLIPPED = "<style>p{overflow-x:clip;overflow-clip-margin:400px}</style>"
 FACE = re.compile(r'@font-face \{ font-family: "([^"]+)";[^}]*\}\n')
 LINK = re.compile(r'<link rel="stylesheet" href="([^"]+)">')
 

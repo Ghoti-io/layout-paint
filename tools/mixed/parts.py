@@ -231,7 +231,7 @@ LACKS = {
     "firefox": {"screen": ("letter-initial",), "print": ("letter-initial", "mix-blend-mode", "orphans")},
 }
 # A family that fonts.css joins of several pinned files.
-JOINED = ("STIX Two Text",)
+JOINED = ("STIX Two Text", "Lato Text")
 LACKS_KINDS = {"chromium": (), "firefox": ("margin-box",)}
 # Of a margin box. An outline applies to one by the list of css-page-3 (page-property-list), and Chromium draws none.
 LACKS_MARGIN_BOX = {"chromium": ("outline",), "firefox": ()}
