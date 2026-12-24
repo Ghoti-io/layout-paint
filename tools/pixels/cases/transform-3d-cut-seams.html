@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>transform-3d-cut-seams</title>
+<meta name="spec" content="css-transforms-2 §4.3">
+<meta name="assert" content="A plane that is cut to be ordered among others shows nothing of what is behind it along the cuts.">
+<meta name="pixel-viewport" content="300 300">
+<style>
+html { scrollbar-width: none; }
+body { margin: 0; background: #fff; }
+.c { position: absolute; top: 40px; left: 40px; transform-style: preserve-3d; }
+.c div { position: absolute; width: 50px; height: 200px; }
+</style>
+<!-- Black under the third plane, which covers it: a seam would show it. -->
+<div style="position: absolute; top: 40px; left: 40px; width: 30px; height: 130px; background: #000; transform-origin: 25px 100px; transform: rotate(45deg) translate(60px, -15px)"></div>
+<div style="position: absolute; top: 260px; left: 40px; width: 200px; height: 20px; background: blue"></div>
+<div class="c">
+<div style="width: 200px; height: 50px; background: #fff; transform: rotateY(20deg)"></div>
+<div style="background: #fff; transform: rotateX(20deg)"></div>
+<div style="background: #fff; transform: rotate(45deg) translate(50px, -50px) rotateX(-20deg)"></div>
+</div>
+</html>

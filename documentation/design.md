@@ -111,7 +111,7 @@ Transforms 2 requires and Chromium does) and draws each convex piece through the
   holds), and is magnified with the linear filter and minified with the area filter.
   A context nested in a plane adds to the plane's ink what its own planes cover. A plane that goes far from the viewer, to its
   horizon perhaps, has no one scale at which the render holds a picture of it: it is drawn in bands, each twice as deep at its far
-  edge as at its near one and with a picture at a scale of its own, from the far one on, each reaching a pixel under the next.
+  edge as at its near one and with a picture at a scale of its own, from the far one on, each reaching a pixel under the next as pieces do (below).
   What a picture holds goes past what is shown of it by the reach of the plane's filters, which read it.
 * **Ordering.** The planes of a context are sorted back to front by a binary space partition: the first plane in paint order is the
   root, planes behind it are drawn first, then the planes in its surface in paint order, then those in front. A plane that
@@ -119,6 +119,8 @@ Transforms 2 requires and Chromium does) and draws each convex piece through the
   intersection", which Firefox does not do and Chromium does). Planes that do not share any area of the screen are not ordered, and
   so are not cut: an order between them would show nothing but a seam where a cut is drawn. The pieces are limited by
   `limits.max_planes` (4096); past it a plane that would be cut is drawn whole on the side of most of it and a note is reported.
+  Two pieces of one plane that meet have smooth edges there, through which what is behind the plane would show, so the one drawn
+  first goes a pixel under the other. Where a color or a group in the plane is translucent they only meet: the pixel would be drawn twice.
 * **A root with no transform.** Layout gives a box whose used `transform-style` is `preserve-3d` an identity transform node when
   its parent has a `perspective`, or when it begins a context under a chain that does not flatten, so that it is a plane like any
   other.

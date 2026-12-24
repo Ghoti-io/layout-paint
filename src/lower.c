@@ -6507,6 +6507,7 @@ typedef struct Placed {
   GLAYPAINT_Poly region;        ///< What of the plane can be seen, in its own coordinates.
   bool deep;                    ///< One picture cannot hold it at a scale to look at: it is drawn in bands of depth (deep_draw()), and `k` is 1.
   double device[9];             ///< The plane's homography to the device.
+  bool laps;                    ///< What is drawn in it is not translucent, so that two pieces of it may lie over each other where they meet.
   double reach, ink[4];         ///< What a filter in the plane reaches, and the extent of the plane's ink (x0, y0, x1, y1).
 } Placed;
 
@@ -6575,6 +6576,23 @@ static bool plane_paints(const Plane * p) {
       unseen -= unseen != 0;
     }
     else if (!unseen && item->kind != GSHSCENE_ITEM_CLIP_PUSH && item->kind != GSHSCENE_ITEM_CLIP_POP) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether a color that lets what is behind it through, or a group that does, is in the plane's list. (Of a picture and a gradient it is not asked.) */
+static bool plane_translucent(const Plane * p) {
+  size_t n = gshscene_list_count(p->list);
+  for (size_t i = 0; i < n; i++) {
+    const GSHSCENE_Item * item;
+    if (gshscene_list_item(p->list, i, &item) != GSHSCENE_OK) {
+      continue;
+    }
+    if (item->kind == GSHSCENE_ITEM_GROUP_PUSH ? item->group.opacity > 0 && item->group.opacity < 1
+                                                : (item->kind == GSHSCENE_ITEM_FILL || item->kind == GSHSCENE_ITEM_STROKE) &&
+                item->paint.kind == GSHSCENE_PAINT_SOLID && item->paint.rgba[3] > 0 && item->paint.rgba[3] < 1) {
       return true;
     }
   }
@@ -6672,6 +6690,8 @@ static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * plac
   /* The scale of the picture: as large as the screen draws the plane where it draws it largest, a whole multiple of 1/64, and no more
      than the render holds (the scene draws a picture whose window is no larger than the render's extent). */
   glaypaint__homography(abs4, h);
+  memcpy(pl->device, h, sizeof h);
+  pl->laps = !plane_translucent(p);
   k = 0;
   bx0 = by0 = INFINITY;
   bx1 = by1 = -INFINITY;
@@ -6707,7 +6727,6 @@ static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * plac
     }
     if (fit < dmin(k, 1) && near > 0 && far > 2 * near) {
       /* It goes away from the viewer, to the horizon perhaps: no one scale is right for the near of it and the far. */
-      memcpy(pl->device, h, sizeof h);
       pl->deep = true;
       pl->k = 1;
       *placed = true;
@@ -6758,7 +6777,7 @@ static GLAYPAINT_Result deep_draw(Ctx * c, const Placed * q, const GLAYPAINT_Pol
   if (det == 0) {
     return GLAYPAINT_OK; /* (edge-on) */
   }
-  slope = hypot(h[3] * h[7] - h[4] * h[6], h[1] * h[6] - h[0] * h[7]) / fabs(det);
+  slope = !q->laps ? 0 : hypot(h[3] * h[7] - h[4] * h[6], h[1] * h[6] - h[0] * h[7]) / fabs(det);
   glaypaint__homography(q->up, hom);
   for (size_t i = 0; i < piece->n; i++) {
     const double depth = h[6] * piece->v[i][0] + h[7] * piece->v[i][1] + h[8];
@@ -6824,6 +6843,60 @@ static GLAYPAINT_Result deep_draw(Ctx * c, const Placed * q, const GLAYPAINT_Pol
     }
   }
   return GLAYPAINT_OK;
+}
+
+/**
+ * The piece `i` of the `n` that are drawn, with a pixel more on each side where a piece of the same plane that is drawn after it goes on: what is behind the
+ * plane would show through the smooth edges of two that only meet.
+ */
+static void piece_lapped(const Placed * q, const GLAYPAINT_Sorted * out, size_t n, size_t i, GLAYPAINT_Poly * g) {
+  const GLAYPAINT_Poly * p = &out[i].poly;
+  GLAYPAINT_Poly wide = q->region;
+  double mx = 0, my = 0;
+  bool met = false;
+  *g = *p;
+  for (size_t v = 0; v < p->n; v++) {
+    mx += p->v[v][0] / (double)p->n;
+    my += p->v[v][1] / (double)p->n;
+  }
+  for (size_t e = 0; q->laps && e < p->n; e++) {
+    const double * a = p->v[e], * b = p->v[(e + 1) % p->n];
+    const double length = hypot(b[0] - a[0], b[1] - a[1]);
+    double nx, ny, c0, out_by = 0;
+    if (!(length > 1e-9)) {
+      continue;
+    }
+    nx = -(b[1] - a[1]) / length;
+    ny = (b[0] - a[0]) / length;
+    c0 = -(nx * a[0] + ny * a[1]);
+    if (nx * mx + ny * my + c0 < 0) {
+      nx = -nx;
+      ny = -ny;
+      c0 = -c0;
+    }
+    for (size_t j = i + 1; j < n && out_by == 0; j++) {
+      const GLAYPAINT_Poly * o = &out[j].poly;
+      for (size_t v = 0; out[j].plane == out[i].plane && v < o->n; v++) {
+        const double * s = o->v[v], * t = o->v[(v + 1) % o->n];
+        const double ds = nx * s[0] + ny * s[1] + c0, dt = nx * t[0] + ny * t[1] + c0;
+        const double us = ((s[0] - a[0]) * (b[0] - a[0]) + (s[1] - a[1]) * (b[1] - a[1])) / length;
+        const double ut = ((t[0] - a[0]) * (b[0] - a[0]) + (t[1] - a[1]) * (b[1] - a[1])) / length;
+        const double shared = dmin(length, dmax(us, ut)) - dmax(0, dmin(us, ut));
+        if (fabs(ds) < 1e-6 * (1 + fabs(c0)) && fabs(dt) < 1e-6 * (1 + fabs(c0)) && shared > 1e-6) {
+          const double k = glaypaint__homography_stretch(q->device, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+          out_by = k > 0 ? 1 / k : 0;
+          break;
+        }
+      }
+    }
+    met = met || out_by > 0;
+    if (!glaypaint__poly_clip(&wide, nx, ny, c0 + out_by)) {
+      return;
+    }
+  }
+  if (met && wide.n >= 3) {
+    *g = wide;
+  }
 }
 
 /** Every plane whose owner is the box `owner` is complete: sort the planes of the context, and draw them into the plane above. */
@@ -6902,14 +6975,11 @@ static GLAYPAINT_Result flush_planes(Ctx * c, const GLAY_Box * owner) {
       const Placed * q = &pl[out[i].plane];
       GSHSCENE_Result s;
       double hom[9], poly[2 * GLAYPAINT_POLY_MAX];
+      GLAYPAINT_Poly lapped;
       glaypaint__homography(q->up, hom);
       for (int row = 0; row < 3; row++) {
         hom[3 * row] /= q->k;
         hom[3 * row + 1] /= q->k;
-      }
-      for (size_t v = 0; v < out[i].poly.n; v++) {
-        poly[2 * v] = dmin(dmax(out[i].poly.v[v][0] * q->k, q->window[0]), q->window[2]);
-        poly[2 * v + 1] = dmin(dmax(out[i].poly.v[v][1] * q->k, q->window[1]), q->window[3]);
       }
       if ((r = count_item(c)) != GLAYPAINT_OK) {
         break;
@@ -6929,8 +6999,9 @@ static GLAYPAINT_Result flush_planes(Ctx * c, const GLAY_Box * owner) {
         }
         plane_join(&c->planes[host], at);
       }
+      piece_lapped(q, out, out_n, i, &lapped);
       if (q->deep) {
-        r = deep_draw(c, q, &out[i].poly);
+        r = deep_draw(c, q, &lapped);
         continue;
       }
       {
@@ -6948,7 +7019,11 @@ static GLAYPAINT_Result flush_planes(Ctx * c, const GLAY_Box * owner) {
           continue;
         }
       }
-      s = gshscene_list_projective(c->list, q->picture, q->window, hom, poly, out[i].poly.n, GSHSCENE_IMAGE_FILTER_LINEAR,
+      for (size_t v = 0; v < lapped.n; v++) {
+        poly[2 * v] = dmin(dmax(lapped.v[v][0] * q->k, q->window[0]), q->window[2]);
+        poly[2 * v + 1] = dmin(dmax(lapped.v[v][1] * q->k, q->window[1]), q->window[3]);
+      }
+      s = gshscene_list_projective(c->list, q->picture, q->window, hom, poly, lapped.n, GSHSCENE_IMAGE_FILTER_LINEAR,
           GSHSCENE_IMAGE_FILTER_AREA, 0, 0.0);
       /* The window and the filters are sound, so the scene refuses only a degenerate piece: a plane so near edge-on that
          its map has no determinant, or a sliver whose area or turning is lost in rounding. Neither covers a pixel. */

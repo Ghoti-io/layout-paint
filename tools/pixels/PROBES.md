@@ -755,6 +755,8 @@ recorded in both browsers and are drawn through the scene's projective item.
   about x; three planes) are drawn by Chromium cut along the line where the planes meet, which is what CSS Transforms 2 gives; Firefox
   lets document order decide (section 9). Our picture is held to Chromium's, whose result the text's own steps and the case's
   geometry confirm.
+* **Cuts.** Along the line where a plane is cut to be ordered, Firefox lets a quarter of what is behind it through, and Chromium
+  nothing (`transform-3d-cut-seams`: white planes over a black bar). Chromium is followed.
 * **Depth order.** Planes of a context are drawn by depth, not in document order (`transform-3d-depth-order`, `-orthographic-order`,
   a cube with its backs visible or hidden); under a perspective alone (`transform-style: flat`) the children stay in paint order
   whatever their depth (`transform-perspective-flat-order`). Both browsers agree.

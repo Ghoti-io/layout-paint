@@ -1172,6 +1172,7 @@ transform-3d-backface-flat-parent	0	0	40000	0
 transform-3d-backface-perspective	166	331	40000	20
 transform-3d-cube	61	553	40000	4
 transform-3d-cube-visible	61	553	40000	4
+transform-3d-cut-seams	64	79	90000	-
 transform-3d-depth-order	41	444	40000	1
 transform-3d-flat	59	98	40000	16
 transform-3d-flat-ancestor-overflow	45	74	40000	2
