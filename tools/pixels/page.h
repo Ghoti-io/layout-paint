@@ -88,11 +88,11 @@ static char * read_file(const char * path, size_t * len) {
   }
   for (;;) {
     size_t got;
-    if (n == cap) {
+    if (n + 1 >= cap) {
       cap = cap ? cap * 2 : 4096;
       data = (char *)xrealloc(data, cap);
     }
-    got = fread(data + n, 1, cap - n, f);
+    got = fread(data + n, 1, cap - n - 1, f);
     n += got;
     if (got == 0) {
       break;
@@ -102,6 +102,7 @@ static char * read_file(const char * path, size_t * len) {
     die(path, "read error");
   }
   fclose(f);
+  data[n] = 0; /* (it is searched as a string) */
   *len = n;
   return data;
 }
