@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>transform-3d-overflow-clip-flattens</title>
+<meta name="spec" content="css-transforms-2 §grouping-property-values">
+<meta name="assert" content="overflow: clip, in one axis or both, flattens a box of transform-style: preserve-3d and cuts the planes in it: the text leaves clip out of the grouping values, and both browsers count it.">
+<meta name="pixel-viewport" content="500 150">
+<style>
+html, body { margin: 0; background: #fff; }
+.p { position: absolute; top: 10px; width: 100px; height: 100px; background: #cde; transform-style: preserve-3d; transform: translateZ(5px); }
+.p > div { width: 90px; height: 90px; margin: 20px 0 0 20px; background: #084; transform: translateZ(20px); }
+</style>
+<div class="p" style="left: 10px; overflow: clip"><div></div></div>
+<div class="p" style="left: 130px; overflow-x: clip; transform: rotateY(60deg)"><div></div></div>
+<div class="p" style="left: 250px; overflow-y: clip"><div></div></div>
+<div class="p" style="left: 370px"><div></div></div>

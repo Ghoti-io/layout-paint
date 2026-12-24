@@ -1184,6 +1184,7 @@ transform-3d-intersect-three	204	4091	40000	28
 transform-3d-matrix3d	0	0	40000	0
 transform-3d-nested-context	48	519	40000	2
 transform-3d-orthographic-order	62	673	40000	4
+transform-3d-overflow-clip-flattens	0	0	75000	0
 transform-3d-split-inline-ref	0	0	24000	0
 transform-3d-text	164	651	40000	9
 transform-3d-untransformed-root	88	538	40000	3
