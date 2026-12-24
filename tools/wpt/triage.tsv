@@ -49,6 +49,8 @@
 #                     ends in an error here, not in a wrong picture
 #   edge-coverage     curves or blurred edges the test and its reference reach by two ways, whose edge pixels differ by a few levels here, and by
 #                     as much or more in both pinned browsers
+#   gradient-rounding a color line that is computed in pieces and the same line drawn from its stops are rounded to 8 bits from values that differ in
+#                     the last places, so a pixel at the half differs by 1 level
 #   css-animation     the page draws an animation of its own style sheets, whose clock is the caller's: the harness paints the cascade of a
 #                     document that no time has passed in
 #   white-not-painted  one of the two pages paints its background white and the other leaves the white to the sink, so an edge pixel is
@@ -676,3 +678,120 @@ css/css-scroll-snap/snap-after-initial-layout/writing-mode-vertical-lr.html	call
 css/css-scroll-snap/snap-after-initial-layout/writing-mode-vertical-rl.html	caller-scrolls	the scroll container starts at its snap position; without `scroll-snap-type` identical to both pinned browsers
 css/css-scroll-snap/snap-after-initial-layout/scroll-snap-initial-layout-000.html	caller-scrolls	the scroll container starts at its snap position; without `scroll-snap-type` equal to both pinned browsers but for the default font of its words
 css/css-scroll-snap/snap-after-initial-layout/scroll-snap-writing-mode-000.html	caller-scrolls	the scroll container starts at its snap position; without `scroll-snap-type` equal to both pinned browsers but for the default font of its words
+css/CSS2/backgrounds/background-003.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/bidi-text/bidi-005b.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (1169 and 2597 pixels)
+css/CSS2/bidi-text/bidi-006b.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (1169 and 2597 pixels)
+css/CSS2/bidi-text/bidi-007b.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (1169 and 2597 pixels)
+css/CSS2/bidi-text/bidi-008b.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (1169 and 2597 pixels)
+css/CSS2/bidi-text/bidi-009b.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (1169 and 2597 pixels)
+css/CSS2/bidi-text/bidi-010b.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (1169 and 2597 pixels)
+css/CSS2/bidi-text/bidi-011.xht	default-font	set in the font of this harness, Firefox fails the pair too (3838 pixels)
+css/CSS2/bidi-text/bidi-glyph-mirroring-002.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/box-display/display-018.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/box/negative-margin-inline-005.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (12266 and 12277 pixels)
+css/CSS2/box/negative-margin-inline-006.html	text-fraction	the text after the negative margin starts between pixels; both pinned browsers fail the pair in the font of this harness
+css/CSS2/css1/c43-rpl-ibx-000.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/css1/c5502-imrgn-r-005.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (8505 and 1080 pixels)
+css/CSS2/css1/c5502-imrgn-r-006.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (180 and 360 pixels)
+css/CSS2/css1/c5504-imrgn-l-002.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/css1/c5504-imrgn-l-005.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (9165 and 1170 pixels)
+css/CSS2/css1/c5504-imrgn-l-006.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (180 and 360 pixels)
+css/CSS2/css1/c5505-imrgn-000.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (5205 and 420 pixels)
+css/CSS2/css1/c5507-ipadn-r-003.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (3495 and 3525 pixels)
+css/CSS2/css1/c5507-ipadn-r-004.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (270 and 540 pixels)
+css/CSS2/css1/c5509-ipadn-l-002.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/css1/c5509-ipadn-l-004.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (270 and 540 pixels)
+css/CSS2/css1/c5510-ipadn-000.xht	default-font	set in the font of this harness, Chromium fails the pair too (4785 pixels)
+css/CSS2/css1/c5525-fltmult-000.xht	default-font	set in the font of this harness, Firefox fails the pair too (356 pixels)
+css/CSS2/generated-content/content-177.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (4096 and 4381 pixels)
+css/CSS2/linebox/inline-formatting-context-011.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/margin-padding-clear/margin-em-inherit-001.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (392 and 392 pixels)
+css/CSS2/margin-padding-clear/margin-percentage-inherit-001.xht	default-font	set in the font of this harness, Chromium fails the pair too (200 pixels)
+css/CSS2/margin-padding-clear/padding-em-inherit-001.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (400 and 400 pixels)
+css/CSS2/positioning/absolute-replaced-height-001.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/positioning/abspos-024.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (8 and 10 pixels)
+css/CSS2/selectors/first-letter-selector-000.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (69 and 141 pixels)
+css/CSS2/selectors/first-line-inherit-002.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/selectors/first-line-inherit-003.xht	default-font	with Ahem as the default font the pair is identical
+css/CSS2/text/text-decoration-va-length-001.xht	text-fraction	one column of pixels at the end of the line; Chromium fails the page
+css/CSS2/text/text-decoration-va-length-002.xht	text-fraction	one column of pixels at the end of the line; Chromium fails the page
+css/CSS2/text/white-space-mixed-001.xht	wpt-wrong	layout draws the page and its reference as Firefox does, which fails the pair by as many pixels
+css/CSS2/visuren/inline-formatting-context-001.xht	default-font	with Ahem as the default font the pair is identical
+css/compositing/mix-blend-mode/mix-blend-mode-rotated-clip.html	edge-coverage	the slanted edge of the clip, 236 pixels at up to 47 levels; Firefox differs by 236 at up to 56
+css/css-backgrounds/background-clip-text-and-blend-mode.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (9614 and 114349 pixels)
+css/css-backgrounds/background-clip/clip-border-area-multiple-backgrounds.html	edge-coverage	the reference is a dotted border, whose corner dots each of two sides draws, and the area to clip to has each dot once
+css/css-backgrounds/box-shadow-radius-001.html	browsers-split	the radius of a spread shadow is as the formula has it, as in Firefox, which fails the page as layout does; Chromium passes
+css/css-borders/corner-shape/corner-shape-bevel-overflow.html	edge-coverage	200 pixels at up to 65 levels on the bevel, where the page allows 64; Firefox lacks the property
+css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-001.html	wpt-wrong	the page has a slash part the two corners, where the grammar has the horizontal radii before it; neither pinned browser has the property
+css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-002.html	wpt-wrong	the page has a slash part the two corners, where the grammar has the horizontal radii before it; neither pinned browser has the property
+css/css-break/webkit-box-decoration-break-clone-inline-001.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (800 and 400 pixels)
+css/css-color/hsl-009.html	wpt-wrong	both pinned browsers fail the page: an hsl() color is in sRGB and its channels are cut to it, where the color() of the reference is mapped
+css/css-color/hsl-010.html	wpt-wrong	both pinned browsers fail the page: an hsl() color is in sRGB and its channels are cut to it, where the color() of the reference is mapped
+css/css-counter-styles/counter-style-at-rule/disclosure-closed-extends-direction-001.html	default-font	no pinned font has the triangles, so both pages show the box of a missing glyph
+css/css-counter-styles/counter-style-at-rule/disclosure-closed-extends-direction-002.html	default-font	no pinned font has the triangles, so both pages show the box of a missing glyph
+css/css-counter-styles/counter-style-at-rule/disclosure-closed-extends-direction-003.html	default-font	no pinned font has the triangles, so both pages show the box of a missing glyph
+css/css-counter-styles/counter-style-at-rule/disclosure-open-vs-closed-001.html	default-font	no pinned font has the triangles, so both pages show the box of a missing glyph
+css/css-counter-styles/counter-style-at-rule/disclosure-open-vs-closed-002.html	default-font	no pinned font has the triangles, so both pages show the box of a missing glyph
+css/css-counter-styles/hebrew/counter-hebrew-nested.html	browsers-split	a number outside the range of the style falls back to decimal, as in Chromium; Firefox passes
+css/css-display/display-contents-flex-002.html	default-font	with Ahem as the default font the pair is identical
+css/css-display/display-contents-flex-003.html	default-font	with Ahem as the default font the pair is identical
+css/css-display/display-contents-list-001.html	default-font	with Ahem as the default font the pair is identical
+css/css-fonts/font-variant-emoji-005.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (1788 and 595 pixels)
+css/css-fonts/font-variant-emoji-1.html	default-font	no pinned font has emoji presentation; with the text font alone Chromium draws the two pages alike too
+css/css-fonts/matching/font-unicode-PUA-primary-font.html	default-font	the private-use characters are in no pinned font, so both pages show the box of a missing glyph
+css/css-fonts/test-synthetic-italic-2.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (990 and 184 pixels)
+css/css-fonts/test-synthetic-italic-3.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (1765 and 247 pixels)
+css/css-images/gradient/gradient-none-interpolation.html	gradient-rounding	19600 pixels at 1 level, where the page allows 15000
+css/css-images/image-orientation/image-orientation-exif-png.html	browsers-split	the first picture has its orientation in a text chunk of a profile, which is no Exif datum of the PNG format; Firefox fails the page as layout does
+css/css-lists/inline-list.html	text-fraction	up to 4 levels; Chromium fails the page
+css/css-masking/clip-path/clip-path-inline-007.html	edge-coverage	356 pixels at up to 49 levels on the circle; Chromium differs by 324 at up to 62, and Firefox fails the page
+css/css-overflow/line-clamp/block-ellipsis-035.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (2563 and 2649 pixels)
+css/css-overflow/line-clamp/line-clamp-auto-037.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (15354 and 15371 pixels)
+css/css-overflow/line-clamp/line-clamp-auto-with-ruby-005.tentative.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (984 and 14885 pixels)
+css/css-overflow/overflow-clip-margin-010.html	edge-coverage	81 pixels at up to 60 levels on the curves; Firefox differs by 79 at up to 62
+css/css-overflow/overflow-clip-margin-visual-box-and-value-with-border-radius.html	browsers-split	the corner of the clip edge is that of a shadow of the offset from the border edge, as CSS Overflow 4 says and Firefox draws; Chromium and the page round it otherwise
+css/css-overflow/text-overflow-012.html	default-font	with Ahem as the default font the pair is identical
+css/css-overflow/text-overflow-022.html	default-font	with Ahem as the default font the pair is identical
+css/css-overflow/text-overflow-ellipsis-indent-001.html	default-font	with Ahem as the default font the pair is identical
+css/css-overflow/text-overflow-ellipsis-vertical-001.html	default-font	with Ahem as the default font the pair is identical
+css/css-overflow/text-overflow-ellipsis-vertical-rtl-001.html	default-font	with Ahem as the default font the pair is identical
+css/css-overflow/text-overflow-string-024.tentative.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (52 and 1090 pixels)
+css/css-overflow/text-overflow-string-025.tentative.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (52 and 1050 pixels)
+css/css-position/position-absolute-in-inline-005.html	default-font	with Ahem as the default font the pair is identical
+css/css-position/position-absolute-in-inline-006.html	default-font	with Ahem as the default font the pair is identical
+css/css-pseudo/first-letter-c0.tentative.html	browsers-split	U+000B ends the line, as CSS Text 3 has a character of the class BK do; Chromium fails the page too, Firefox passes
+css/css-pseudo/first-letter-with-quote.html	default-font	with Ahem as the default font the pair is identical
+css/css-pseudo/marker-content-010.html	text-fraction	with Ahem as the default font up to 4 levels, against the first of its references
+css/css-pseudo/relative-box-order-of-pseudo-elements.html	browsers-split	Chromium passes and Firefox fails; the order of the scroll buttons is an open question of the text
+css/css-ruby/ruby-overhang-spaces-006.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (5270 and 5432 pixels)
+css/css-ruby/ruby-overhang-spaces-011.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (2521 and 8760 pixels)
+css/css-ruby/ruby-overhang-spaces-012.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (5101 and 8604 pixels)
+css/css-ruby/ruby-overhang-spaces-align-004.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (277 and 534 pixels)
+css/css-text-decor/text-decoration-inset-011.html	text-fraction	the lines of two adjoining texts meet between pixels in the reference, which has a line for each part
+css/css-text-decor/text-decoration-skip-spaces-001.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (1248 and 418 pixels)
+css/css-text-decor/text-decoration-thickness-percent-001.html	default-font	with Ahem as the default font the pair is identical
+css/css-text-decor/text-shadow/decorations-multiple-zorder.html	default-font	with Ahem as the default font the pair is identical
+css/css-text/letter-spacing/letter-spacing-201.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (8900 and 8900 pixels)
+css/css-text/tab-size/tab-size-block-ancestor.html	text-fraction	60 pixels at up to 6 levels
+css/css-text/white-space/text-wrap-balance-line-clamp-003.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (961 and 972 pixels)
+css/css-text/white-space/text-wrap-balance-line-clamp-004.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (504 and 516 pixels)
+css/css-text/white-space/text-wrap-balance-line-clamp-005.html	text-fraction	one pixel at 2 levels; Chromium fails the page by one pixel
+css/css-text/white-space/text-wrap-balance-line-clamp-008.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (3984 and 4016 pixels)
+css/css-text/white-space/text-wrap-balance-line-clamp-011.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (4104 and 4141 pixels)
+css/css-text/white-space/trailing-other-space-separators-001.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (2160 and 2232 pixels)
+css/css-text/white-space/trailing-other-space-separators-003.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (2160 and 2232 pixels)
+css/css-text/white-space/trailing-other-space-separators-004.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (2160 and 2232 pixels)
+css/css-text/white-space/white-space-pre-wrap-justify-004.html	browsers-split	whether a line may end between a hanging space and an exclamation mark; both pinned browsers fail the page in different ways
+css/css-text/word-break/auto-phrase/word-break-auto-phrase-003.html	browsers-split	phrases are found with a dictionary the text leaves to the user agent; layout has none, as Firefox, which fails the page, and Chromium passes
+css/css-text/word-break/auto-phrase/word-break-auto-phrase-004.html	browsers-split	phrases are found with a dictionary the text leaves to the user agent; layout has none, as Firefox, which fails the page, and Chromium passes
+css/css-text/word-break/auto-phrase/word-break-auto-phrase-005.html	browsers-split	phrases are found with a dictionary the text leaves to the user agent; layout has none, as Firefox, which fails the page, and Chromium passes
+css/css-transforms/css-transform-3d-transform-style.html	edge-coverage	the slanted edge of a plane, which the test reaches by a context and the reference by one matrix, at up to 25 levels
+css/css-transforms/perspective-transforms-equivalence.html	edge-coverage	the slanted edges of four planes that lie on each other, at up to 20 levels; Chromium differs at up to 85
+css/css-writing-modes/sideways-inline-002.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (12047 and 134 pixels)
+css/fill-stroke/paint-order-001.html	text-fraction	the reference draws the stroke by a second text over the first, whose position is in 1/64 px; up to 16 levels
+css/filter-effects/backdrop-filter-nested-border-radius-clip.html	edge-coverage	the clip smooths the filtered backdrop and the box under it each, 180 pixels on the curves; both pinned browsers fail the page
+css/css-writing-modes/text-combine-upright-value-all-001.html	text-fraction	a composition is centered in its square and the letter of the reference stands on its baseline, 0.4 px apart; both pinned browsers fail the pair by more
+css/css-writing-modes/text-combine-upright-value-digits2-001.html	text-fraction	a composition is centered in its square and the letter of the reference stands on its baseline, 0.4 px apart; both pinned browsers fail the pair by more
+css/css-writing-modes/text-combine-upright-value-all-002.html	text-fraction	letters scaled to share one square have advances that are no multiple of 1/64 px: two columns of pixels at up to 11 levels
+css/css-writing-modes/text-combine-upright-value-digits3-002.html	text-fraction	letters scaled to share one square have advances that are no multiple of 1/64 px: two columns of pixels at up to 11 levels
+css/css-writing-modes/text-combine-upright-value-digits4-001.html	text-fraction	letters scaled to share one square have advances that are no multiple of 1/64 px: two columns of pixels at up to 11 levels
