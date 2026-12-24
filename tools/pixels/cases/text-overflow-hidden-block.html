@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-overflow-hidden-block</title>
+<meta name="spec" content="css-overflow-3 §text-overflow">
+<meta name="assert" content="The mark of text-overflow is styled according to the block: a hidden block draws none over the visible text in it.">
+<meta name="pixel-viewport" content="240 60">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { width: 110px; margin: 10px; overflow: hidden; white-space: nowrap; text-overflow: "xx"; font: 20px/40px Ahem; color: #246; }
+div { visibility: hidden; }
+span { visibility: visible; color: #0a0; }
+</style>
+<div><span>xxxxxxxxxx</span></div>

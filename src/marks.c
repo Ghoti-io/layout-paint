@@ -297,8 +297,9 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
       return r;
     }
   }
-  /* The marks of `text-overflow`, "baseline-aligned according to the block": on the line's baseline, wherever its text stands. */
-  if (line->text_overflow) {
+  /* The marks of `text-overflow`, "styled and baseline-aligned according to the block": hidden where the block is, whatever its text
+     says, and on the line's baseline, wherever its text stands. */
+  if (line->text_overflow && (!block || glaypaint__text_visible(t, block))) {
     GLAY_TextOverflow ov;
     if (glay_text_overflow(item->fragment, &ov)) {
       const double low = ov.low.line ? line->line->baseline - ov.low.line->baseline : 0, high = ov.high.line ? line->line->baseline - ov.high.line->baseline : 0;
