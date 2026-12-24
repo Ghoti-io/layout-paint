@@ -933,10 +933,6 @@ css/css-overflow/text-overflow-string-025.tentative.html	fail	unsorted
 css/css-overflow/text-overflow-string-in-input.html	fail	harness: form controls
 css/css-overflow/text-overflow-string-in-textarea-field-sizing-content.html	fail	harness: form controls
 css/css-overflow/text-overflow-string-in-textarea-multiline.html	fail	harness: form controls
-css/css-position/multicol/vlr-ltr-rtl-in-multicols.tentative.html	fail	the end edge of a right-to-left inline box that contains a positioned box in a vertical container (7.B4m)
-css/css-position/multicol/vlr-rtl-ltr-in-multicols.tentative.html	fail	the end edge of a right-to-left inline box that contains a positioned box in a vertical container (7.B4m)
-css/css-position/multicol/vrl-ltr-rtl-in-multicols.tentative.html	fail	the end edge of a right-to-left inline box that contains a positioned box in a vertical container (7.B4m)
-css/css-position/multicol/vrl-rtl-ltr-in-multicols.tentative.html	fail	the end edge of a right-to-left inline box that contains a positioned box in a vertical container (7.B4m)
 css/css-position/position-absolute-iframe-print-001.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-in-inline-004.html	fail	unsorted
