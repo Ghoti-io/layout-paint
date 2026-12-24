@@ -147,7 +147,6 @@ css/filter-effects/filter-url-cross-origin-iframe-012.tentative.sub.html	caller-
 css/filter-effects/filter-url-cross-origin-iframe-015.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-object-001.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-same-origin-iframe-001.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/css-sizing/aspect-ratio/grid-aspect-ratio-027.html	browsers-against-text	css-grid-2 #algo-single-span-items: under a min-content constraint an auto track takes its items' limited min-content contributions; the page and both pinned browsers take the automatic minimum
 css/css-borders/border-shape/border-shape-backdrop-filter.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
 css/css-borders/border-shape/border-shape-background-clip.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
 css/css-borders/border-shape/border-shape-background-extents.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
