@@ -111,9 +111,6 @@ css/css-sizing/aspect-ratio/replaced-element-003.html	caller-replaced	a video, w
 css/css-sizing/aspect-ratio/replaced-element-026.html	caller-replaced	a video, whose poster and size the harness does not supply
 css/css-sizing/aspect-ratio/replaced-element-027.html	caller-replaced	a video, whose poster and size the harness does not supply
 css/css-sizing/aspect-ratio/replaced-element-005.html	caller-replaced	an object, whose content the harness does not load
-css/css-sizing/aspect-ratio/replaced-element-006.html	caller-replaced	an object, whose content the harness does not load
-css/css-sizing/aspect-ratio/replaced-element-020.html	caller-replaced	an object, whose content the harness does not load
-css/css-sizing/aspect-ratio/replaced-element-021.html	caller-replaced	an object, whose content the harness does not load
 css/css-sizing/aspect-ratio/replaced-element-018.html	caller-replaced	an embed, whose content the harness does not load
 css/css-sizing/aspect-ratio/replaced-element-019.html	caller-replaced	an embed, whose content the harness does not load
 css/css-sizing/aspect-ratio/replaced-element-012.html	caller-replaced	a picture element, whose source the caller selects; the harness reads the src of an img
