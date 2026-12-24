@@ -1,0 +1,5 @@
+#name	media	width	height	dpr	lacks	waits
+bible	screen	1000	5200	1	-	-
+bible	print	576	864	1	firefox:margin-boxes	footnotes,string-set
+hamlet	screen	900	14000	1	-	-
+hamlet	print	504	768	1	firefox:margin-boxes	footnotes,string-set

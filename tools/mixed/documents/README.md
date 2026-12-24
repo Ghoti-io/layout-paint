@@ -1,0 +1,21 @@
+# Documents of kinds that people print
+
+Each directory holds one document, set as a printer of such a thing would set it: `index.html`, `style.css`, and `SOURCE`, which names where its
+text comes from. Every text is in the public domain or was written for this directory. `../documents.tsv` says in which media and sizes each is
+drawn, which feature a browser lacks (`lacks`), and which features the engine does not have yet (`waits`). What needs such a feature stands
+between marks with the feature's name, and is cut out before the document is drawn:
+
+    /*[footnotes*/ ... /*footnotes]*/          in a style sheet
+    <!--[footnotes--> ... <!--footnotes]-->    in a page
+
+What each is there to show:
+
+**bible.** Two columns over many pages, balanced where a book ends; a chapter's number as high as two lines; raised numbers that do not move their
+lines; poetry with hanging indents; references between the columns, level with their verse and on the side of its column, found with an anchor;
+Hebrew with its points and accents, and polytonic Greek; justified text in a narrow measure. Waiting: notes at the foot of the page, the first and
+the last verse in the header.
+
+**hamlet.** Verse that keeps its lines beside prose that is filled; a verse too long for the page turned over with an indent; a verse that two speakers
+share, the second beginning where the first ends; speakers in small capitals who are never left alone at the foot of a page; every fifth verse
+numbered by a counter; directions at the right edge; persons joined by a brace; margins that change sides. On the screen the glosses stand beside
+their verse. Waiting: the glosses at the foot of the page, the act and the scene in the header.

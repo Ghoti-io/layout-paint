@@ -1,0 +1,82 @@
+/* A reference Bible, 6 by 9 inches: two columns, the cross-references between them, the translators' notes at the foot. */
+html { font-family: 'STIX Two Text'; color: #161310; background: #fff }
+body { margin: 0; font-size: 12px; line-height: 14px }
+h1, h2, h3, p { margin: 0; font-weight: 400 }
+
+.book > header { text-align: center; margin-bottom: 14px }
+.over { font-size: 13px; line-height: 21px; font-style: italic }
+h1 { font-size: 32px; line-height: 42px; font-variant-caps: small-caps; letter-spacing: .08em; padding-left: .08em }
+
+/* The first verses as they were written. */
+.origin { border: solid #7a1f1a; border-width: 1px 0; padding: 7px 28px; margin-bottom: 14px; text-align: justify }
+.origin:lang(he) { font: 17px/28px 'Noto Serif Hebrew'; font-family: NotoSerifHebrew }
+.origin:lang(el) { font: 13px/21px NotoSerif }
+
+.columns { position: relative; columns: 2; column-gap: 108px }
+.chapter, .psalm { margin-bottom: 7px }
+.v { text-indent: 1em; text-align: justify; orphans: 2; widows: 2; anchor-scope: --verse }
+/* The number, which is never divided, says in which column a verse begins. */
+.v > .n, .v > .ch, .q .n { anchor-name: --verse }
+.v.first { text-indent: 0 }
+/* The number of a chapter is as high as two lines and stands in them. */
+.ch { float: left; font-size: 35px; line-height: 28px; padding-right: 5px; text-indent: 0; color: #7a1f1a; font-variant-numeric: lining-nums }
+.n { font-size: 8px; line-height: 0; vertical-align: 4px; padding-right: 2px; color: #7a1f1a }
+.origin .n { font-size: 60%; vertical-align: 35%; padding: 0 2px }
+.lord { font-variant-caps: small-caps }
+
+/* Poetry: each verse in its lines, each line with its own hanging indent. */
+.psalm h3 { text-align: center; font-variant-caps: small-caps; font-size: 14px; line-height: 21px; letter-spacing: .05em; break-after: avoid }
+.heading { text-align: center; font-style: italic; font-size: 11px; margin-bottom: 7px; break-after: avoid }
+.q { anchor-scope: --verse; break-inside: avoid }
+.q > .a, .q > .b { display: block; padding-left: 3em; text-indent: -2em }
+.q > .a { padding-left: 2em }
+.q .n { text-indent: 0 }
+
+/* The references stand between the columns, level with their verse: those of the left column at the left. */
+.ref { position: absolute; left: clamp(50% - 48px, (anchor(--verse left) - 25%) * 100, 50% + 3px); width: 46px; font-size: 8px; line-height: 9px; text-align: left; text-indent: 0; margin-top: 3px; white-space: nowrap; letter-spacing: -.01em; color: #4b443c }
+.ref b { font-weight: 700 }
+
+.note { display: none }
+
+@media screen {
+  html { background: #e9e6df }
+  body { box-sizing: border-box; width: 860px; margin: 0 auto; padding: 40px 56px 64px; background: #fff; font-size: 15px; line-height: 18px }
+  .book { margin-bottom: 54px }
+  .columns { column-gap: 124px }
+  .ref { left: clamp(50% - 56px, (anchor(--verse left) - 25%) * 100, 50% + 4px); width: 52px; font-size: 10px; line-height: 11px }
+  .ch { font-size: 45px; line-height: 36px }
+  .n { font-size: 10px }
+}
+
+@media print {
+  @page { size: 576px 864px; margin: 64px 48px 56px 56px }
+  @page :left { margin-left: 48px; margin-right: 56px }
+  .book { break-before: page }
+  .book:first-child { break-before: auto }
+  /*[margin-boxes*/
+  @page {
+    @top-center { content: 'The Holy Bible'; font: 13px 'STIX Two Text'; font-variant-caps: small-caps; letter-spacing: .05em; border-bottom: .5px solid #7a1f1a; padding-bottom: 5px; vertical-align: bottom; margin-bottom: 12px }
+    @top-left { content: ''; border-bottom: .5px solid #7a1f1a; margin-bottom: 12px }
+    @top-right { content: ''; border-bottom: .5px solid #7a1f1a; margin-bottom: 12px }
+    @bottom-center { content: counter(page); font: 12px 'STIX Two Text' }
+  }
+  @page :first {
+    @top-left { content: none }
+    @top-center { content: none }
+    @top-right { content: none }
+  }
+  /*margin-boxes]*/
+  /*[string-set*/
+  .v, .q { string-set: verse attr(data-ref) }
+  @page {
+    @top-left { content: string(verse, first); font: 13px 'STIX Two Text'; text-align: left; vertical-align: bottom; padding-bottom: 5px }
+    @top-right { content: string(verse, last); font: 13px 'STIX Two Text'; text-align: right; vertical-align: bottom; padding-bottom: 5px }
+  }
+  /*string-set]*/
+  /*[footnotes*/
+  .note { display: inline; float: footnote; footnote-display: inline; font-size: 9.5px; line-height: 12px; text-align: left; text-indent: 0; font-style: normal }
+  .note::footnote-call { content: counter(footnote, lower-alpha); font-size: 8px; font-style: italic; vertical-align: 4px; line-height: 0 }
+  .note::footnote-marker { content: counter(footnote, lower-alpha) ' '; font-style: italic }
+  @page { counter-reset: footnote; @footnote { border-top: .5px solid #7a1f1a; padding-top: 4px; margin-top: 8px } }
+  /*footnotes]*/
+}
