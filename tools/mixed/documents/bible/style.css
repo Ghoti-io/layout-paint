@@ -77,6 +77,6 @@ h1 { font-size: 32px; line-height: 42px; font-variant-caps: small-caps; letter-s
   .note { display: inline; float: footnote; footnote-display: inline; font-size: 9.5px; line-height: 12px; text-align: left; text-indent: 0; font-style: normal }
   .note::footnote-call { content: counter(footnote, lower-alpha); font-size: 8px; font-style: italic; vertical-align: 4px; line-height: 0 }
   .note::footnote-marker { content: counter(footnote, lower-alpha) ' '; font-style: italic }
-  @page { counter-reset: footnote; @footnote { border-top: .5px solid #7a1f1a; padding-top: 4px; margin-top: 8px } }
+  @page { counter-reset: footnote; @footnote { font-size: 9.5px; line-height: 12px; border-top: .5px solid #7a1f1a; padding-top: 4px; margin-top: 8px } }
   /*footnotes]*/
 }
