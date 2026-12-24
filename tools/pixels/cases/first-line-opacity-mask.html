@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>first-line-opacity-mask</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="A masked inline box that begins on a first line with an opacity: its part there is in the line's group, and is the first of the mask's parts all the same.">
+<meta name="oracle" content="analytic Chromium neither applies opacity to a ::first-line nor masks each line; held to a copy made by hand">
+<meta name="reference" content="first-line-opacity-mask-ref">
+<meta name="pixel-viewport" content="200 110">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+p { position: absolute; left: 10px; top: 10px; margin: 0; width: 150px; font: 20px/30px Ahem; color: #0808; }
+p::first-line { opacity: 0.5; }
+span { padding: 4px 0; background: #fc8; mask: linear-gradient(90deg, #000, #0004); }
+</style>
+<p><span>xxxxxx<br>xxxxxx<br>xxx</span></p>

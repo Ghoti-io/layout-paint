@@ -1211,10 +1211,13 @@ a clip for each column (`slice`), or each fragment is a box of its own (`clone`)
   Firefox clips all fragments by that of the first, or by the box round all for a clip element. On lines Chromium clips all of them by the shape of the first, and
   Firefox each by one of its own, or by the box round all. Neither reads `box-decoration-break`. CSS Masking 1, 5.1, has it
   control whether the reference box is each fragment's or the undivided box's (csswg-drafts 6383), so each case is held to its copy. The web-platform-tests `clip-path-inline-001` to
-  `-003` and `clip-path-reference-box-004` ask for the shape of the first line on all, and fail here for that.
+  `-003` and `clip-path-reference-box-004` ask for the shape of the first line on all, and fail here for that. Where the border boxes of two lines overlap
+  (`line-fragments-clip-path-overlap`), each line is cut by its own shape and drawn over the one before it.
 * **`clip`** (`box-fragments-clip`): neither under `slice`. Chromium has the rectangle in each fragment by itself, and Firefox moves it up from the second fragment on by
   less than what came before. Under `clone` both have it in each. The case is held to its copy.
 * **`mask-clip: no-clip`** (`box-fragments-mask-unclipped`): Firefox as with other masks, but for the shadow round a sliced box, which it leaves out. Held to its copy.
+  On lines (`line-fragments-mask-unclipped`) the mask of each is for what is on it, though it reaches over the others.
+  A part on a first line with an opacity (`first-line-opacity-mask`) is painted after the lines below it and is the first part of the mask still.
 * **`filter: url()`** (`box-fragments-filter-url`): neither. For lengths that are fractions of the box Chromium takes one as high as all fragments together and puts it at each, and
   Firefox filters once, over the box round all of them. css-break-3 has effects "applied per fragment", with the origin of each its own, so each is measured by itself here.
 * **After the end of the box** (`box-fragments-ended-effects`): css-break-3 has the origin there that of an empty box at the start of the fragmentainer, and the shapes are that box's here.

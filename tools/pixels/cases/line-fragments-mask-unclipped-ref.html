@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>line-fragments-mask-unclipped-ref</title>
+<meta name="spec" content="css-masking-1 §the-mask-clip">
+<meta name="assert" content="The three lines as boxes of their own.">
+<meta name="oracle" content="chromium the copy made by hand">
+<meta name="pixel-viewport" content="400 110">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+.l { position: absolute; top: 10px; width: 150px; font: 20px/30px Ahem; color: #0808; }
+i { position: absolute; left: 0; font-style: normal; line-height: 20px; height: 20px; white-space: nowrap; mask: linear-gradient(90deg, #000, #0004) no-clip; }
+.s i { box-sizing: border-box; height: 28px; padding: 4px 0; background: #fc8; mask-clip: border-box; mask-origin: content-box; mask-size: 300px 20px; }
+.o i { box-shadow: 0 0 0 6px #04c; }
+</style>
+<div class="l s" style="left: 10px"><i style="top: 1px">xxxxxx</i><i style="top: 31px; mask-position: -120px 0">xxxxxx</i><i style="top: 61px; mask-position: -240px 0">xxx</i></div>
+<div class="l o" style="left: 200px"><i style="top: 5px">xxxxxx</i><i style="top: 35px">xxxxxx</i><i style="top: 65px">xxx</i></div>

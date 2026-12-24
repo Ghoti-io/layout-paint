@@ -364,11 +364,10 @@ reorders: stacking is layout's, tested there.
   a `clip` and the edge of a `backdrop-filter` are those of the undivided box, of which the fragment shows its part, and under `clone` the
   fragment's own; a `filter` is measured by the fragment. In a fragment after the end of the box, where only what overflows it is, they
   are those of an empty box where the fragment begins, as 5.5 has the origin of a transform there.
-  An inline box is the exception: its pieces on the lines are in one group, with the blocks in its flow that broke it, so what the mask and
-  the clip leave of each piece is joined to one alpha mask of the group, and of its filtered backdrop, and a filter is measured by the
-  pieces together. One mask cannot tell two pieces on one pixel apart: where the border boxes of two lines overlap, each shows there what
-  the clip or the mask of either leaves, which is wrong, and `mask-clip: no-clip`, whose mask reaches past the piece, is refused by name.
-  Both wait for a group for each line in the paint list.
+  An inline box with a mask, a clip path or a backdrop filter has a group for each of its pieces on the lines too, and for each block in
+  its flow that broke it, which is masked and clipped by its own border box. Under `slice` the undivided box of a piece is as long as
+  all pieces, one after the other. One that has none of the three, but a filter or an opacity, is one group, as in both browsers,
+  and its filter is measured by the pieces together.
   Of a box that pages divide the undivided one is that of all pages (`glaypaint_painter_set_pages()`), an inline box's pieces included;
   `check-printed` holds the pages of `tools/pixels/print` to whole boxes that each page cuts.
 * **A picture moved by a part of a pixel.** An edge that cuts an SVG image, and that of a scrollport whose background scrolls in it, are

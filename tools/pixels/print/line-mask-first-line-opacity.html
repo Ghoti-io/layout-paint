@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>line-mask-first-line-opacity</title>
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@page { size: 200px 100px; margin: 0; }
+html, body { margin: 0; background: #fff; }
+.l { width: 180px; font: 20px/50px Ahem; color: #0808; orphans: 1; widows: 1; }
+.l::first-line { opacity: 0.5; }
+.k { border: 4px solid #246; padding: 3px; background: #fc8; mask: linear-gradient(90deg, #000 160px, #0000 0) content-box; }
+</style>
+<div class="l"><span class="k">xxxxxx<br>xx<br>xxx</span></div>

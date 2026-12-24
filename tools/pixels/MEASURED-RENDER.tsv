@@ -91,6 +91,7 @@ filter-sepia-half	ENVELOPE	0	0	12800
 filter-url-broken-inline	ENVELOPE	1	2000	20000
 filter-webkit-prefix	ENVELOPE	0	0	12800
 first-line-opacity	ENVELOPE	1	22108	260400
+first-line-opacity-mask-ref	ENVELOPE	1	3632	22000
 first-line-opacity-nested-ref	ENVELOPE	1	3200	33000
 font-palette-clip-text	ENVELOPE	1	120	10800
 font-palette-opacity	ENVELOPE	1	6480	19800
@@ -189,6 +190,7 @@ inline-block-within-shadow	ENVELOPE	0	0	62400
 inline-svg-effects-once	ENVELOPE	1	2400	40000
 inline-svg-reaching-outside	ENVELOPE	1	40	43200
 line-fragments-mask	FILTER	2	11908	105000
+line-fragments-mask-unclipped-ref	ENVELOPE	1	6058	44000
 list-style-image-gradient-reference	ENVELOPE	0	0	40000
 mask-border-reference	ENVELOPE	1	3660	49400
 mask-image-gradients	ENVELOPE	1	4040	49400

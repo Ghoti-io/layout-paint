@@ -497,6 +497,7 @@ forced-colors-target-text-ref	0	0	30000	0
 foreign-object-background	255	4800	40000	-
 foreign-object-boxes	0	0	40000	0
 foreign-object-clip-path	0	0	40000	0
+foreign-object-clip-path-offset	0	0	40000	0
 foreign-object-clips	0	0	40000	0
 foreign-object-decoration	255	33	40000	1
 foreign-object-equals-html-reference	1	700	40000	2

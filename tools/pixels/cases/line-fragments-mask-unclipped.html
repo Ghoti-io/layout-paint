@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>line-fragments-mask-unclipped</title>
+<meta name="spec" content="css-masking-1 §the-mask-clip">
+<meta name="assert" content="A mask that is not clipped is, on an inline box on three lines, that of each line for what is on it, and does not reach over the others.">
+<meta name="oracle" content="analytic neither browser has mask-clip: no-clip for each line of an inline box">
+<meta name="reference" content="line-fragments-mask-unclipped-ref">
+<meta name="pixel-viewport" content="400 110">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+.l { position: absolute; top: 10px; width: 150px; font: 20px/30px Ahem; color: #0808; }
+b { font-weight: normal; padding: 4px 0; background: #fc8; }
+.k { mask: linear-gradient(90deg, #000, #0004) no-clip; }
+.o { box-shadow: 0 0 0 6px #04c; box-decoration-break: clone; }
+</style>
+<div class="l" style="left: 10px"><span class="k"><b>xxxxxx<br>xxxxxx<br>xxx</b></span></div>
+<div class="l" style="left: 200px"><span class="k o">xxxxxx<br>xxxxxx<br>xxx</span></div>

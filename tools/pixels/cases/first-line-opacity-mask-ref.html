@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>first-line-opacity-mask-ref</title>
+<meta name="spec" content="css-break-3 §break-decoration">
+<meta name="assert" content="The three lines as boxes of their own.">
+<meta name="oracle" content="chromium the copy made by hand">
+<meta name="pixel-viewport" content="200 110">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+p { position: absolute; left: 10px; top: 10px; margin: 0; width: 150px; font: 20px/30px Ahem; color: #0808; }
+i { position: absolute; left: 0; font-style: normal; line-height: 20px; padding: 4px 0; white-space: nowrap; background: #fc8; mask: linear-gradient(90deg, #000, #0004); mask-size: 300px 28px; }
+</style>
+<p><i style="top: 1px; opacity: 0.5">xxxxxx</i><i style="top: 31px; mask-position: -120px 0">xxxxxx</i><i style="top: 61px; mask-position: -240px 0">xxx</i></p>

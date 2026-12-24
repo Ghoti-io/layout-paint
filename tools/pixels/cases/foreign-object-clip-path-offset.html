@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>foreign-object-clip-path-offset</title>
+<meta name="spec" content="svg2-embedded §ForeignObjectElement">
+<meta name="spec" content="css-masking-1 §the-clip-path">
+<meta name="assert" content="A clip-path in the units of the drawing cuts an element that is not at its origin once, where the drawing has it.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.a { width: 100px; height: 80px; background: #080; }
+</style>
+<svg width="160" height="160"><clipPath id="c"><rect x="40" y="30" width="60" height="70"/></clipPath><foreignObject x="40" y="50" width="100" height="80" clip-path="url(#c)"><div xmlns="http://www.w3.org/1999/xhtml" class="a"></div></foreignObject></svg>
