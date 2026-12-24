@@ -53,6 +53,8 @@
 #                     document that no time has passed in
 #   white-not-painted  one of the two pages paints its background white and the other leaves the white to the sink, so an edge pixel is
 #                     blended on white in one and on nothing, and then put on white, in the other: they differ by 1 level
+#   clip-on-pixels    the reference cuts what it paints with a clip, whose edge is put on a whole pixel, where the test's own paint ends at the
+#                     fraction its text ends at: Chromium fails the page in the same pixels
 css/CSS2/floats-clear/float-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/inline-block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
@@ -351,6 +353,7 @@ css/css-pseudo/marker-line-break.html	browsers-split	Chromium passes, Firefox fa
 css/css-pseudo/marker-overflow-wrap.html	browsers-split	Chromium passes, Firefox fails (848 pixels at up to 255 levels): the sheet of css-lists-3 has `white-space: pre` on `::marker`, so no line breaks in one, as in Firefox; Chromium breaks each
 css/css-pseudo/marker-word-break.html	browsers-split	Chromium passes, Firefox fails (803 pixels at up to 255 levels): the sheet of css-lists-3 has `white-space: pre` on `::marker`, so no line breaks in one; Chromium breaks each, Firefox those whose property is inherited
 css/css-ui/outline-with-padding-001.html	browsers-split	Chromium passes, Firefox fails (176 pixels at up to 255 levels), and layout sets the test as Firefox does
+css/css-text-decor/text-decoration-subelements-002.html	clip-on-pixels	the underline ends at 373.33px, where the text does (its exact end is 373.323px), and the clip of the reference at 373px; the seams of the underline between two pieces of text lie at fractions too. 42 pixels differ by up to 84 levels, and the page allows 42 by 80; in Lato, as here, Chromium differs in the same 42 by up to 92, and Firefox, which ends the line on a whole pixel, in one pixel elsewhere
 css/css-text-decor/text-decoration-subelements-004.html	browsers-split	Chromium passes, Firefox fails (6395 pixels at up to 255 levels): the line has the thickness of the decorating box's font, the 80px one of the block, as in Firefox; Chromium takes the 20px of the text
 css/css-writing-modes/vertical-alignment-vlr-023.xht	browsers-split	Chromium passes, Firefox fails (800 pixels at up to 255 levels), and layout sets the test as Firefox does
 css/css-writing-modes/vertical-alignment-vlr-025.xht	browsers-split	Chromium passes, Firefox fails (800 pixels at up to 255 levels), and layout sets the test as Firefox does
