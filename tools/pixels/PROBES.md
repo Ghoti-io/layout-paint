@@ -406,7 +406,9 @@ transparent so that nothing hides a line, and `text-decoration-skip-ink: none` w
   (under three pixels thick) or of two with a gap of one, by the rounded thickness; the marks are as wide across the line as the
   unrounded one, about the whole pixel at or above the line's middle, or half a pixel below that where the thickness rounds to an odd
   number (at 17 px two rows at 85%). Both are laid in the nearest whole number of dashes that fit, the gaps
-  stretched or shrunk until the first dash begins and the last ends at the line's ends.
+  stretched or shrunk until the first dash begins and the last ends at the line's ends, each cut down to a whole device pixel: a
+  line from 10.75 to 179.2 is laid from 10 to 179 (Chromium, Lato at 30 px, four starts and two lengths a quarter and a third
+  of a pixel apart, ratios 1 and 2, `ltr` and `rtl`). In a column Chromium's ends move by a rule that was not found; ours are the line's own.
 * **Wavy.** A sine-like curve starting at the line's start going down, its period about four thicknesses plus three pixels,
   its swing about a thickness either way of a centre line a thickness and a pixel below where a straight underline would be. An
   overline's is nearer the over side by twice the thickness and two pixels, a line-through's by half that, in both browsers, as in

@@ -551,7 +551,8 @@ and overline) or over them (line-through). Layout says which stretches of a line
   crosses the letter by the letter's own metrics: css-text-decor-4 places it anew where the size changes so that text "remains
   effectively crossed out", and Chromium's crosses the letter near its foot.
 * **Styles.** `double` adds a second line one row clear; `dotted` and `dashed` follow the reference's dot and dash
-  lengths and stretch the gaps to end a stretch on a mark; `wavy` is the stroke of a sine whose period and swing grow with
+  lengths and stretch the gaps to end the line on a mark. The line is all that its decorating box decorates on the line box: the marks
+  go on through the runs in it, and ink that is skipped cuts them where it is, a dot across the cut too. `wavy` is the stroke of a sine whose period and swing grow with
   the thickness, clipped to each stretch.
 * **Skipping ink.** Under `auto` or `all`, an underline or overline stays clear of the outline of every glyph of the run, by
   a clearance of the thickness (one device pixel at least, 13 at most) on each side, and its pieces end on whole device pixels. The outlines are flattened and the band is cut by the

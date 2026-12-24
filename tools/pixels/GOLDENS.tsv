@@ -1521,6 +1521,8 @@ text-decoration-combine-upright	8da071e618efacb2	1b4038edc458f6e5
 text-decoration-combine-upright-ref	d61633387e074697	1b4038edc458f6e5
 text-decoration-dotted-across-runs	b358dc42c9ad3d19	cd2131a7578a3641
 text-decoration-dotted-across-runs-ref	d04ad641d37c8356	cd2131a7578a3641
+text-decoration-dotted-skip-ink	ebed92436e55bc3c	d1728e7fd0edb9ad
+text-decoration-dotted-skip-ink-round	7cacf550fd1fa053	73f5cc93320dbcdc
 text-decoration-double	822cc90c39339d02	5ac5284267601265
 text-decoration-dpr2	28da22a41aae25c5	cc5d592f12932d85
 text-decoration-first-line	3b60dbca50452bdf	baf436bfd3676925

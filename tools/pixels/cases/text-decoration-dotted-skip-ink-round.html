@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-dotted-skip-ink-round</title>
+<meta name="spec" content="css-text-decor-4 §ink-skip-shape">
+<meta name="assert" content="Where a dotted or dashed underline stays clear of ink it is cut, a dot across the cut too: the dots after a descender are where they would be without it.">
+<meta name="pixel-viewport" content="300 40">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Lato-Medium.ttf); }
+html, body { margin: 0; background: #fff; }
+div { margin-left: 10px; font: 30px/40px Lato; color: transparent; text-decoration: underline dotted #c00 6px; text-underline-offset: 4px; }
+</style>
+<div>Apple</div>

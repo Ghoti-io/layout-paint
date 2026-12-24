@@ -293,9 +293,38 @@ static GSHGEOM_Result add_disc(GSHGEOM_Path * path, const Frame * f, double u, d
   return gshgeom_path_close(path);
 }
 
+/** The part of a line of dots or dashes that is drawn. */
+typedef struct Window {
+  double w0, w1; ///< The marks whose middle is in [w0, w1): where the line goes on in the next run, whose marks are the others.
+  double c0, c1; ///< What is drawn of them: they are cut where the line is, clear of ink.
+} Window;
+
+/** What `win` leaves of a mark over [u, u + length), `thick` tall: a rectangle, or with `round` a disc. */
+static GSHGEOM_Result add_mark(GSHGEOM_Path * path, const Frame * f, double u, double length, double row, double thick, bool round, const Window * win) {
+  const double a = u < win->c0 ? win->c0 : u, z = u + length > win->c1 ? win->c1 : u + length;
+  GSHGEOM_Result r = GSHGEOM_OK;
+  if (z <= a) {
+    return GSHGEOM_OK;
+  }
+  if (!round) {
+    return fr_rect(path, f, a, row, z - a, thick);
+  }
+  if (a == u && z == u + length) {
+    return add_disc(path, f, u, row, thick);
+  }
+  /* A disc cut across: its outline, and the chord where a point of that is past the cut. */
+  enum { POINTS = 64 };
+  for (int i = 0; i < POINTS && r == GSHGEOM_OK; i++) {
+    const double turn = 6.283185307179586 * i / POINTS, x = u + thick / 2.0 * (1.0 + gmath_cos(turn));
+    const GSHGEOM_Point p = fr_point(f, x < a ? a : x > z ? z : x, row + thick / 2.0 * (1.0 + gmath_sin(turn)));
+    r = i ? gshgeom_path_line_to(path, p) : gshgeom_path_move_to(path, p);
+  }
+  return r == GSHGEOM_OK ? gshgeom_path_close(path) : r;
+}
+
 /** One line over [u0, u1) in device px, its top edge `row` and `thick` tall, in the style, into `path`, the lengths along it those of a line
-    of `rows` whole rows: of its dots or dashes, those whose middle is in [w0, w1), so that a line drawn a run at a time is the one line of its decorating box. */
-static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0, double u1, double w0, double w1, double row, double rows,
+    of `rows` whole rows: of its dots or dashes, those `win` has, so that a line drawn a run at a time, and piece by piece, is the one line of its decorating box. */
+static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0, double u1, const Window * win, double row, double rows,
     double thick, DecorStyle style) {
   double len = u1 - u0;
   double dash, gap;
@@ -307,10 +336,10 @@ static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0
     /* Square dots, as wide as the line is thick, with as much between, from the start; the last may be cut. */
     for (double u = u0; u < u1; u += 2 * rows) {
       double e = u + rows > u1 ? u1 : u + rows;
-      if ((u + e) / 2 < w0 || (u + e) / 2 >= w1) {
+      if ((u + e) / 2 < win->w0 || (u + e) / 2 >= win->w1) {
         continue;
       }
-      GSHGEOM_Result r = fr_rect(path, f, u, row, e - u, thick);
+      GSHGEOM_Result r = add_mark(path, f, u, e - u, row, thick, false, win);
       if (r != GSHGEOM_OK) {
         return r;
       }
@@ -327,16 +356,16 @@ static GSHGEOM_Result add_dashes(GSHGEOM_Path * path, const Frame * f, double u0
   /* The nearest whole number of dashes to the line, the gaps stretched or shrunk to make the ends meet the line's. */
   n = (long)((len + gap) / (dash + gap) + 0.5);
   if (n < 2) {
-    return style == DECOR_DOTTED ? add_disc(path, f, u0, row, thick) : fr_rect(path, f, u0, row, len, thick);
+    return style == DECOR_DOTTED ? add_mark(path, f, u0, thick, row, thick, true, win) : add_mark(path, f, u0, len, row, thick, false, win);
   }
   gap = (len - (double)n * dash) / (double)(n - 1);
   for (long i = 0; i < n; i++) {
     double u = u0 + (double)i * (dash + gap);
     const double middle = u + (style == DECOR_DOTTED ? rows : dash) / 2.0;
-    if (middle < w0 || middle >= w1) {
+    if (middle < win->w0 || middle >= win->w1) {
       continue;
     }
-    GSHGEOM_Result r = style == DECOR_DOTTED ? add_disc(path, f, u + (rows - thick) / 2.0, row, thick) : fr_rect(path, f, u, row, dash, thick);
+    GSHGEOM_Result r = style == DECOR_DOTTED ? add_mark(path, f, u + (rows - thick) / 2.0, thick, row, thick, true, win) : add_mark(path, f, u, dash, row, thick, false, win);
     if (r != GSHGEOM_OK) {
       return r;
     }
@@ -988,7 +1017,7 @@ static double dmax_(double a, double b) {
  * `text-decoration-inset` (CSS Text Decoration 4): the start of the first fragment of the decorating box and the end of its last are moved
  * in by the amounts (out where they are negative); under `box-decoration-break: clone` each fragment is trimmed on its own, and percentages
  * are of the box's total inline size (slice) or the fragment's. An amount longer than a fragment goes on into the next.
- * What `auto` is the text leaves to the user agent: half of `thickness`, from one device pixel to two, as in Chromium.
+ * `kept` receives the ends the line then has. What `auto` is the text leaves to the user agent: half of `thickness`, from one device pixel to two, as in Chromium.
  */
 static GLAYPAINT_Result apply_inset(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td, const GLAY_TextRun * run,
     const TextGlyphs * g, const Frame * fr, const Decor * d, double thickness, double * spans, size_t * count, double kept[2]) {
@@ -1205,6 +1234,9 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     /* The line covers the run's own spaces too (white space kept at an end of the line is text that is decorated; whether it is skipped is
        text-decoration-skip-spaces's to say, below), which layout-inline's segments leave out. */
     double ext0 = 0, ext1 = 0, seg_lo = 0, seg_hi = 0;
+    double edge_lo = 0, edge_hi = 0; /* the ends of what the run has of the line, before anything cuts it */
+    double trim_lo = 0, trim_hi = 0; /* the ends of the line, where an inset moves them (`trimmed`) */
+    const bool trimmed = trims(d);
     for (size_t i = 0; i < run->run->glyph_count; i++) {
       double a, z;
       glyph_u(fr, g, &run->run->glyphs[i], &a, &z);
@@ -1230,6 +1262,8 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
       if (x1 >= seg_hi - 1e-6 && ext1 > x1 && !run->run->hanging) {
         x1 = ext1;
       }
+      edge_lo = i == 0 || x0 < edge_lo ? x0 : edge_lo;
+      edge_hi = i == 0 || x1 > edge_hi ? x1 : edge_hi;
       cursor = x0;
       for (size_t k = 0; k < gaps.count && cursor < x1; k++) {
         double lo = gaps.a[k * 2], hi = gaps.a[k * 2 + 1];
@@ -1267,8 +1301,12 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     }
     free(segs);
     r = GLAYPAINT_OK;
-    if (span_count && trims(d)) {
+    if (span_count && trimmed) {
       r = apply_inset(t, item, line, td, run, g, fr, d, t_f, spans, &span_count, kept);
+      if (kept[0] > -HUGE_VAL) { /* there was an end to move */
+        trim_lo = kept[0];
+        trim_hi = kept[1];
+      }
     }
     if (r == GLAYPAINT_OK && span_count && spaces) {
       Gaps cells;
@@ -1330,6 +1368,33 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
       }
     }
     else if (span_count) {
+      double lo = spans[0], hi = spans[1];
+      for (size_t i = 0; i < span_count; i++) {
+        lo = spans[i * 2] < lo ? spans[i * 2] : lo;
+        hi = spans[i * 2 + 1] > hi ? spans[i * 2 + 1] : hi;
+      }
+      if (d->style == DECOR_DOTTED || d->style == DECOR_DASHED) {
+        if ((r = trimmed ? GLAYPAINT_OK : decorated_extent(t, item, line, td, g, fr, &trim_lo, &trim_hi)) != GLAYPAINT_OK) {
+          free(spans);
+          return r;
+        }
+        line_lo = trim_lo;
+        line_hi = trim_hi;
+        if (line_hi > line_lo) {
+          /* (The run's own spaces at an end are past what layout-inline's segments cover.) */
+          lo = trimmed || line_lo < edge_lo ? line_lo : edge_lo;
+          hi = trimmed || line_hi > edge_hi ? line_hi : edge_hi;
+        }
+        if (trimmed) {
+          edge_lo = edge_lo < line_lo ? line_lo : edge_lo;
+          edge_hi = edge_hi > line_hi ? line_hi : edge_hi;
+        }
+        if (!fr->vertical) {
+          /* The marks are laid between whole device pixels, both ends cut down to one (PROBES.md, section 12). */
+          lo = floor(lo + 1e-6);
+          hi = floor(hi + 1e-6);
+        }
+      }
       r = glaypaint__text_path_new(t, &path);
       for (size_t i = 0; i < span_count && r == GLAYPAINT_OK; i++) {
         double x0 = spans[i * 2], x1 = spans[i * 2 + 1];
@@ -1355,20 +1420,17 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
             break;
           case DECOR_DOTTED:
           case DECOR_DASHED: {
-            double a0 = x0, a1 = x1, w0 = -HUGE_VAL, w1 = HUGE_VAL, lo = 0, hi = 0;
-            /* An unbroken stretch that other runs of the decorating box continue is its part of the one line. */
-            if (span_count == 1 && !trims(d)) {
-              if ((r = decorated_extent(t, item, line, td, g, fr, &lo, &hi)) != GLAYPAINT_OK) {
-                break;
-              }
-              if (lo < x0 - 0.5 || hi > x1 + 0.5) {
-                w0 = lo < x0 - 0.5 ? x0 : w0;
-                w1 = hi > x1 + 0.5 ? x1 : w1;
-                a0 = lo < x0 ? lo : x0;
-                a1 = hi > x1 ? hi : x1;
-              }
+            /* All that the box decorates on the line is one row of dots, whatever runs that is in; ink, and the spaces a value skips, cut it
+               and do not begin another (both pinned browsers: PROBES.md, section 12). */
+            const bool from = x0 <= edge_lo + 1e-6, to = x1 >= edge_hi - 1e-6;
+            Window win = {-HUGE_VAL, HUGE_VAL, from ? -HUGE_VAL : x0, to ? HUGE_VAL : x1};
+            if (from && lo < x0 - 0.5) {
+              win.w0 = x0;
             }
-            s = add_dashes(path, fr, a0, a1, w0, w1, dashes_top, dashes, t_f, d->style);
+            if (to && hi > x1 + 0.5) {
+              win.w1 = x1;
+            }
+            s = add_dashes(path, fr, lo, hi, &win, dashes_top, dashes, t_f, d->style);
             break;
           }
           case DECOR_WAVY: break;

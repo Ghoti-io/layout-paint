@@ -1080,6 +1080,8 @@ text-color	0	0	40000	0
 text-color-inherit	0	0	40000	0
 text-combine-squeezed	221	400	19600	-
 text-decoration-color-alpha	83	40	28000	4
+text-decoration-dotted-skip-ink	255	601	36000	-
+text-decoration-dotted-skip-ink-round	255	114	12000	-
 text-decoration-double	255	720	28000	-
 text-decoration-dpr2	255	4160	57600	-
 text-decoration-first-line	255	240	28000	-

@@ -306,7 +306,7 @@ svg-translate-dropped	svg-page-mask-and-translate	src/svgdoc.c	    const bool sp
 filter-reads-through-the-clip	filter-source-outside-clip	src/lower.c	if (r == GLAYPAINT_OK && chain.count && !capture	if (r == GLAYPAINT_OK && 0 && chain.count && !capture
 turned-untransformed-child-shown	transform-3d-hidden-and-singular	src/lower.c	return turned_with_its_context(c, it);	return false;
 singular-transform-shown	transform-3d-hidden-and-singular	src/lower.c	return det > -1e-12 && det < 1e-12;	return false && det < 1e-12;
-dots-restart-at-each-run	text-decoration-dotted-across-runs	src/decor.c	if (lo < x0 - 0.5 || hi > x1 + 0.5) {	if (false) {
+dots-restart-at-each-run	text-decoration-dotted-across-runs	src/decor.c	            s = add_dashes(path, fr, lo, hi, &win,	            s = add_dashes(path, fr, edge_lo, edge_hi, &win,
 notch-hull-edge-separates	corner-shape-notch-opposite	src/contour.c	if (nx == 0 && ny == 0) {	if (false) {
 empty-border-shape-unclipped	border-shape-empty-clips	src/bordershape.c	/* A shape of no area keeps nothing of the background. */\n	/* A shape of no area keeps nothing of the background. */\n    return GLAYPAINT_OK;\n
 border-area-without-text	background-clip-border-area-text	src/lower.c	return r == GLAYPAINT_OK ? border_mask(user) : r;	return r;
@@ -489,4 +489,6 @@ page-boxes-counted-as-one	page-boxes-each-page	src/lower.c	style = box && glay_b
 page-margin-corners-of-one-box	page-margin-box-corners	src/lower.c	style = box && glay_box_parent(box) ?	style = box ?
 column-markers-as-one	scroll-marker-columns	src/lower.c	alone = glay_box_anonymous(box) || of == GLAY_PSEUDO_COLUMN_SCROLL_MARKER ||	alone = glay_box_anonymous(box) ||
 inline-svg-without-the-page-fonts	inline-svg-page-fonts	src/svgdoc.c	    if (host->context) {	    if (0) {
+dots-restart-after-ink	text-decoration-dotted-skip-ink	src/decor.c	            s = add_dashes(path, fr, lo, hi, &win,	            s = add_dashes(path, fr, x0, x1, &win,
+dots-not-cut-at-ink	text-decoration-dotted-skip-ink	src/decor.c	from ? -HUGE_VAL : x0, to ? HUGE_VAL : x1};	-HUGE_VAL, HUGE_VAL};
 decoration-in-the-font-of-the-block-that-has-it	text-decoration-of-a-block-round-it	src/decor.c	td->font_box ? glay_box_style(td->font_box) : td->style	td->style
