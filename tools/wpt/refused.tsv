@@ -19,7 +19,6 @@ css/CSS2/floats-clear/float-replaced-width-009.xht	xhtml-as-html
 css/CSS2/floats-clear/floats-118.xht	xhtml-as-html
 css/CSS2/floats-clear/floats-119.xht	xhtml-as-html
 css/CSS2/floats-clear/floats-120.xht	xhtml-as-html
-css/CSS2/floats/float-in-nested-multicol-001.html	refused
 css/CSS2/floats/float-nowrap-hyphen-rewind-1.html	refused
 css/CSS2/fonts/font-size-123.xht	xhtml-as-html
 css/CSS2/generated-content/quotes-035.xht	xhtml-as-html
@@ -1824,7 +1823,6 @@ css/css-text/white-space/trailing-ideographic-space-024.html	refused
 css/css-text/white-space/trailing-ideographic-space-025.html	refused
 css/css-text/word-break/auto-phrase/word-break-auto-phrase-006.html	refused
 css/css-text/zwnj-renders-invisible.html	pass-blank
-css/css-transforms/3d-rendering-context-and-z-ordering-003.html	refused
 css/css-transforms/3dtransform-and-filter-no-perspective-001.html	refused
 css/css-transforms/backface-visibility-hidden-006.html	pass-blank
 css/css-transforms/backface-visibility-with-sibling-001.html	pass-blank
@@ -1853,7 +1851,6 @@ css/css-values/vh-support-transform-translate.html	pass-blank
 css/css-values/vh-support.html	pass-blank
 css/css-values/vh-zero-support.html	pass-blank
 css/css-values/viewport-page-print.html	pass-blank
-css/css-viewport/zoom/column-width.html	refused
 css/css-viewport/zoom/explicit-inherit/column.html	refused
 css/css-viewport/zoom/iframe-zoom.sub.html	pass-blank
 css/css-viewport/zoom/stroke.html	refused
