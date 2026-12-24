@@ -3782,6 +3782,15 @@ static bool cut_shows(const Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_
 
 /** Whether `box` is `of`, or the grid box of `of`, a table's wrapper box: the table's background and borders are on the grid box (CSS 2,
     17.4), so what is asked of the root's or the body's background is asked there. */
+static bool box_or_grid(const GLAY_Box * box, const GLAY_Box * of);
+
+/** Whether `box` is a box of the element of `of`: itself, its grid box, or another where the element has several (`continue: fragments`, or in
+    what such boxes hold). A background that went to the canvas is drawn on none of them. */
+static bool same_element(const GLAY_Box * box, const GLAY_Box * of) {
+  return box_or_grid(box, of) || (box && of && glay_box_node(of) && glay_box_node(box) == glay_box_node(of) && !glay_box_anonymous(box) &&
+                                     glay_box_pseudo(box) == GLAY_PSEUDO_NONE && glay_box_pseudo(of) == GLAY_PSEUDO_NONE);
+}
+
 static bool box_or_grid(const GLAY_Box * box, const GLAY_Box * of) {
   if (!box || !of) {
     return false;
@@ -4007,7 +4016,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
 
   /* `background-blend-mode`: the color and the layers of an element's own background blend with each other, and with nothing behind
      the element, so they are one isolated group (Compositing and Blending 1, "background-blend-mode"). */
-  if (!(box_or_grid(box, c->root_box) ? c->root_propagates : box_or_grid(box, c->body)) && !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") &&
+  if (!(same_element(box, c->root_box) ? c->root_propagates : same_element(box, c->body)) && !glaypaint__is_keyword(gmark_css_computed_root(style, P->background_image), "none") &&
       glaypaint__bbm_active(c->painter, style)) {
     GLAYPAINT_GroupEffect plain;
     memset(&plain, 0, sizeof plain);
@@ -4022,7 +4031,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   {
     double rgba[4];
     const GMARK_CSS_Value * bg = gmark_css_computed_root(style, P->background_color);
-    bool propagated = box_or_grid(box, c->root_box) ? c->root_propagates : box_or_grid(box, c->body);
+    bool propagated = same_element(box, c->root_box) ? c->root_propagates : same_element(box, c->body);
     if (!propagated && (r = take_forced(c, box, style, P->background_color, bg, rgba, &ok)) != GLAYPAINT_OK) {
       return r;
     }
@@ -4130,7 +4139,7 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
      has none, are the canvas's: they are drawn here, in the root's box, over the whole canvas. */
   {
     bool canvas = box_or_grid(box, c->root_box) && c->canvas_style;
-    if ((canvas || !(box_or_grid(box, c->root_box) ? c->root_propagates : box_or_grid(box, c->body))) && (canvas || !drop)) {
+    if ((canvas || !(same_element(box, c->root_box) ? c->root_propagates : same_element(box, c->body))) && (canvas || !drop)) {
       GLAYPAINT_Surface surface;
       GLAYPAINT_BoxGeometry geometry;
       if (canvas) {
@@ -4501,9 +4510,11 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
 /* The canvas and what is not drawn                                                                                   */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-/** The box of the document's body in the root's box `in`: its child, or in a root that is a table, in the anonymous parts round it. */
+/** The box of the document's body in the root's box `in`: its child, or in a root that is a table, in the anonymous parts round it, or in one with
+    fragment boxes, the first in what those show. */
 static const GLAY_Box * body_box(const GLAY_StyledTree * t, const GLAY_Box * root) {
-  const GLAY_Box * k = glay_box_first_child(root);
+  const GLAY_Box * content = glay_box_fragment_content(root);
+  const GLAY_Box * k = glay_box_first_child(content ? content : root);
   if (!t->kind || !t->html_name) {
     return NULL;
   }

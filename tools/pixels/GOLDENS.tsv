@@ -67,8 +67,10 @@ background-attachment-local-scrollbar-chromium	b5c29006dbaf9075	f56d87af5f08c754
 background-attachment-local-scrollbar-firefox	71d53ff5c8afceee	1b047575456a11c5
 background-attachment-local-unscrolled	cef084bb91632d16	b2cdec9560bca193
 background-attachment-local-with-scroll-layer	087cd1f3dad3e809	27dc60a16ca95b05
+background-canvas-body-fragments	b9b58d3588b089bc	840f3a2e1d07d725
 background-canvas-body-image	59d90a77f5d7cea2	840f3a2e1d07d725
 background-canvas-body-own-image	5dd18d17280fa141	5112b4f57861a6a2
+background-canvas-root-fragments	59d90a77f5d7cea2	840f3a2e1d07d725
 background-canvas-root-image	59d90a77f5d7cea2	840f3a2e1d07d725
 background-clip-border-area-text	840e78aa8c66e814	2283b29045865425
 background-clip-border-area-text-ref	b65ba2cd016b296a	2283b29045865425

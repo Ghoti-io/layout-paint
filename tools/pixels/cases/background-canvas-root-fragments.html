@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-canvas-root-fragments</title>
+<meta name="spec" content="css-overflow-5 §fragment-overflow">
+<meta name="assert" content="The background of a root element with several fragment boxes is the canvas's, placed by the first of them, and no box has one of its own.">
+<meta name="oracle" content="analytic no browser has fragment boxes">
+<meta name="reference" content="background-canvas-root-image">
+<meta name="pixel-viewport" content="80 80">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+html, body { background: none; }
+html { continue: fragments; height: 21px; background-image: url(/images/tile-4x4.png); image-rendering: pixelated; background-position: 2px 3px; }
+</style>
+<div style="height:21px"></div>
+<div style="height:9px"></div>
