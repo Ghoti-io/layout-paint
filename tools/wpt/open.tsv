@@ -104,8 +104,6 @@ css/css-borders/corner-shape/corner-shape-offset-path-coord-box-002.html	fail	un
 css/css-borders/corner-shape/corner-shape-outline-auto-002.html	fail	svg in the page
 css/css-borders/corner-shape/corner-shape-outline-offset-bevel.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-outline-offset-elliptical.html	fail	unsorted
-css/css-break/flexbox/multi-line-row-flex-fragmentation-039.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
-css/css-break/flexbox/multi-line-row-flex-fragmentation-059.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
 css/css-break/out-of-flow-in-multicolumn-057.html	fail	an inline box begins at the end of the line before a wrap, not on the next line (line layout, not breaks; the same without columns) (7.B4m)
 css/css-break/table/break-avoidance-007.html	fail	a table that columns divide
 css/css-break/table/caption-margin-005.html	fail	a table that columns divide
@@ -477,8 +475,6 @@ css/css-multicol/baseline-003.html	fail	a letter keeps its kerning with a space 
 css/css-multicol/baseline-004.html	fail	a letter keeps its kerning with a space that is then removed
 css/css-multicol/baseline-005.html	fail	a letter keeps its kerning with a space that is then removed
 css/css-multicol/baseline-006.html	fail	a letter keeps its kerning with a space that is then removed
-css/css-multicol/multicol-nested-014.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
-css/css-multicol/multicol-nested-016.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
 css/css-overflow/display-flex-svg-overflow-default.html	fail	svg in the page
 css/css-overflow/line-clamp/block-ellipsis-002.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-003.html	fail	line-clamp
