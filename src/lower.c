@@ -2551,6 +2551,42 @@ static void piece_page(const Ctx * c, const Piece * p, size_t page, size_t * see
   }
 }
 
+/**
+ * The list has the pieces of a line from left to right (top to bottom). Those of a box whose direction is the other way, which
+ * reordering has split on a line, begin at the far end of it: each run on one line is turned round. A line's pieces are known by
+ * their page and their extent across it.
+ */
+static void pieces_turn(Ctx * c, Piece * p) {
+  size_t * link = &p->first;
+  while (*link) {
+    const size_t head = *link;
+    const GLAY_PaintItem * a = glay_paint_list_item(c->plist, head - 1);
+    const GMARK_CSS_Computed_Style * st = (const GMARK_CSS_Computed_Style *)glay_box_style(a->box);
+    bool forward = true;
+    if (st) {
+      (void)glaypaint__piece_extent(a, st, &forward);
+    }
+    const GMARK_CSS_Flow flow = st ? gmark_css_computed_flow(st) : *glay_fragment_flow(a->fragment);
+    const bool vertical = gmark_css_flow_axis(&flow, true) != GMARK_CSS_AXIS_HORIZONTAL;
+    size_t turned = head, at = c->places[head - 1].next;
+    c->places[head - 1].next = 0;
+    while (!forward && at) {
+      const GLAY_PaintItem * b = glay_paint_list_item(c->plist, at - 1);
+      if (b->page != a->page || glay_unit_cmp(vertical ? b->rect.x : b->rect.y, vertical ? a->rect.x : a->rect.y) != 0 ||
+          glay_unit_cmp(vertical ? b->rect.width : b->rect.height, vertical ? a->rect.width : a->rect.height) != 0) {
+        break;
+      }
+      const size_t next = c->places[at - 1].next;
+      c->places[at - 1].next = turned;
+      turned = at;
+      at = next;
+    }
+    *link = turned;
+    c->places[head - 1].next = at;
+    link = &c->places[head - 1].next;
+  }
+}
+
 static GLAYPAINT_Result pieces_make(Ctx * c) {
   size_t n = glay_paint_list_count(c->plist), want = 16;
   size_t decorations = 0, line = 0;
@@ -2611,6 +2647,9 @@ static GLAYPAINT_Result pieces_make(Ctx * c) {
     }
   }
   for (size_t i = 0; i < want; i++) {
+    if (c->pieces[i].first) {
+      pieces_turn(c, &c->pieces[i]);
+    }
     double before = c->pieces[i].start;
     size_t seen = c->pieces[i].seen, page = c->pieces[i].first ? glay_paint_list_item(c->plist, c->pieces[i].first - 1)->page : 0;
     for (size_t at = c->pieces[i].first; at; at = c->places[at - 1].next) {

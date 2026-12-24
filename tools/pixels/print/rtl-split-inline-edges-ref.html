@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>rtl-split-inline-edges</title>
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+@page { size: 200px 100px; margin: 0; }
+html, body { margin: 0; background: #fff; }
+/* An inline box in a right-to-left block, split by reordering on its line: its right edge (where it begins) is on the piece at the right, its left
+   edge on the one at the left, here the space that hangs round to the left of the line. */
+div { direction: rtl; width: 180px; font: 20px/40px Ahem; white-space: pre-wrap; color: #246; }
+.t { position: absolute; left: 74px; top: 0; direction: ltr; }
+i { position: absolute; top: 10px; height: 20px; background: #c60; }
+</style>
+<div style="height: 40px"></div>
+<div class="t">aa cc</div>
+<i style="left: 174px; width: 6px"></i><i style="left: 52px; width: 2px"></i>
+<p style="break-before: page; margin: 0; height: 20px; width: 50px; background: #246"></p>
