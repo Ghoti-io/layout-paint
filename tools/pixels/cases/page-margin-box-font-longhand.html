@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-margin-box-font-longhand</title>
+<meta name="spec" content="css-page-3 §page-properties; css-fonts-4 §font-variant-position-prop">
+<meta name="assert" content="A longhand of `font-variant` that a margin box declares after its `font` applies there: its letter is a superscript, two thirds of the size and raised.">
+<meta name="pixel-viewport" content="400 400">
+<meta name="oracle" content="analytic a page is printed, and the recordings are of a viewport: its reference draws the same in boxes">
+<meta name="reference" content="page-margin-box-font-longhand-ref">
+<meta name="pixel-print" content="0 1">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px/1 Ahem }
+@page { size: 400px 400px; margin: 160px 20px;
+  @top-left { content: "x"; width: 200px; height: 150px; margin: 0; text-align: left; vertical-align: top; font: 150px/1 Ahem; font-variant-position: super; background: #fcc }
+}
+body { margin: 0 }
+</style>
+<div style="height:20px"></div>
