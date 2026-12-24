@@ -1,0 +1,76 @@
+/* An annual report on A4: a cover without margins, figures, a table over two pages whose head is repeated, and one page turned sideways. */
+html { font-family: 'Lato Text'; color: #20292b; background: #fff }
+body { margin: 0; font-size: 14px; line-height: 21px }
+h1, h2, h3, p, ol, figure { margin: 0; padding: 0 }
+ol { list-style: none }
+.cover { background: #1f6f78 linear-gradient(160deg, #2b8a94, #174f57); color: #fff; padding: 90px 80px; box-sizing: border-box; height: 1122px; display: flex; flex-direction: column }
+.cover::after { content: ''; order: 3; margin: auto -80px -90px; height: 420px;
+  background: radial-gradient(ellipse 60% 100% at 25% 100%, #ffffff30 99%, transparent), radial-gradient(ellipse 70% 70% at 80% 100%, #ffffff28 99%, transparent), radial-gradient(ellipse 50% 45% at 50% 100%, #ffffff30 99%, transparent) }
+.org { font-size: 17px; letter-spacing: .14em; text-transform: uppercase }
+h1 { font-size: 68px; line-height: 74px; margin: 150px 0 16px; letter-spacing: -.01em; max-width: 480px }
+.sub { font-size: 22px; line-height: 30px }
+.date { margin-top: 44px; font-size: 16px; line-height: 24px }
+main { counter-reset: part }
+section > h2 { counter-increment: part; font-size: 25px; line-height: 32px; color: #174f57; margin: 0 0 12px; break-after: avoid }
+section > h2::before { content: counter(part) '\2002' }
+main > section { margin-bottom: 30px }
+section > p { margin-bottom: 10px; orphans: 3; widows: 3 }
+.key { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 4px 0 18px }
+.key div { border-top: 4px solid #1f6f78; background: #eef4f4; padding: 10px 12px 12px; font-size: 12.5px; line-height: 17px }
+.key b { display: block; font-size: 34px; line-height: 40px; color: #1f6f78 }
+figure { margin: 16px 0; break-inside: avoid }
+figure svg { width: 100%; font-family: 'Lato Text'; fill: #20292b }
+figcaption { font-size: 12px; line-height: 16px; color: #4d5c5f }
+.k { display: inline-block; width: 10px; height: 10px; margin: 0 2px 0 6px; vertical-align: -1px }
+.k1 { background: #1f6f78 }
+.k2 { background: #c9d6d8 }
+.half { float: right; width: 52%; margin: 4px 0 12px 24px }
+.times { margin: 0 0 14px }
+.times li { padding-left: 62px; text-indent: -62px; margin-bottom: 5px; break-inside: avoid }
+.times time { display: inline-block; width: 62px; text-indent: 0; font-weight: 700; color: #1f6f78 }
+.call { clear: both; border-left: 6px solid #d99a2b; background: #fdf6e8; padding: 12px 18px; margin: 16px 0; break-inside: avoid }
+.call h3 { font-size: 15px; line-height: 21px; color: #8c5f10 }
+table { border-collapse: collapse; width: 100% }
+.gauges { font-size: 12.5px; line-height: 17px; font-variant-numeric: tabular-nums }
+caption { text-align: left; font-weight: 700; padding-bottom: 8px }
+.gauges th, .gauges td { padding: 4px 9px; text-align: right; border-bottom: 1px solid #d5dadd }
+.gauges thead th { background: #1f6f78; color: #fff; text-align: center; vertical-align: bottom; border: 1px solid #fff }
+.gauges tbody th { text-align: left; font-weight: 400 }
+.gauges tbody tr:nth-child(even) { background: #f3f7f7 }
+.gauges .over th, .gauges .over td { color: #a5341f; font-weight: 700 }
+tr { break-inside: avoid }
+.plan { table-layout: fixed; font-size: 12.5px; line-height: 16px }
+.plan th, .plan td { border: 1px solid #c3cccd; padding: 7px 4px; text-align: center }
+.plan thead th { background: #eef4f4 }
+.plan tr > :first-child { text-align: left; width: 170px; padding-left: 8px }
+.plan .c, .plan tr > :last-child { width: 62px; text-align: right; padding-right: 8px; font-variant-numeric: tabular-nums }
+.plan .b { background: #1f6f78; color: #fff }
+.plan .u { background: #bfe0dc }
+.plan .w { background: repeating-linear-gradient(135deg, #fdf0d8 0 6px, #f4d9a4 6px 12px) }
+.plan tfoot { font-weight: 700; background: #eef4f4 }
+.asks { counter-reset: ask }
+.asks li { counter-increment: ask; position: relative; padding-left: 44px; margin-bottom: 14px; min-height: 32px; break-inside: avoid }
+.asks li::before { content: counter(ask); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: #1f6f78; color: #fff; font-weight: 700; text-align: center; line-height: 30px }
+
+@media screen {
+  html { background: #cfd8d9 }
+  body { width: 840px; margin: 0 auto; background: #fff }
+  .cover { height: 760px }
+  main { padding: 48px 72px }
+}
+@media print {
+  @page { size: 794px 1123px; margin: 84px 72px 76px }
+  @page cover { margin: 0 }
+  @page wide { size: 1123px 794px }
+  .cover { page: cover }
+  .wide { page: wide }
+  #flood, #gauges { break-before: page }
+  /*[margin-boxes*/
+  @page {
+    @top-left { content: 'Aldmoor River Board'; font: 11px 'Lato Text'; color: #4d5c5f }
+    @top-right { content: 'The River in 2024'; font: 11px 'Lato Text'; color: #4d5c5f }
+    @bottom-right { content: counter(page) ' / ' counter(pages); font: 700 11px 'Lato Text'; color: #1f6f78 }
+  }
+  @page cover { @top-left { content: none } @top-right { content: none } @bottom-right { content: none } }
+  /*margin-boxes]*/
+}
