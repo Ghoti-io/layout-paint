@@ -198,7 +198,9 @@ def render(args, path, out, printed):
     """(None, [picture]) or (cause, detail)."""
     env = dict(os.environ, GLAYPAINT_WPT_ROOT=args.root)
     command = [args.render, "tools/fonts/FONTS", args.fonts, path]
-    command += ["480", "288", "1", out, "none", "none", "print"] if printed else ["800", "600", "1", out, "none"]
+    # The screenshots the other pages are compared in show no scrollbar; these are about the look of one, which has to take room to have any.
+    bars = "chromium" if "/css/css-scrollbars/" in path else "none"
+    command += ["480", "288", "1", out, bars, "none", "print"] if printed else ["800", "600", "1", out, bars]
     try:
         done = subprocess.run(command, env=env, capture_output=True, timeout=60)
     except subprocess.TimeoutExpired:

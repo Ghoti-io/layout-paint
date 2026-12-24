@@ -5,8 +5,6 @@
 # prints how many are still to be added.
 css/CSS2/generate	0	out	no reftest
 css/CSS2/other-formats	0	out	no reftest
-css/WOFF2	298	to-add:fonts	what a font decoder refuses and what it passes over
-css/css-color-hdr	18	to-add:css	`color()` in the spaces of Rec. 2100
 css/css-device-adapt	0	out	no reftest
 css/css-easing	0	out	no reftest
 css/css-env	0	out	no reftest
@@ -19,21 +17,14 @@ css/css-layout-api	135	out	pages that bring their own scripts to lay out
 css/css-link-params	0	out	no reftest
 css/css-mixins	0	out	no reftest
 css/css-motion-path	0	out	no reftest
-css/css-navigation	3	to-add:css	needs `:link-to()`, which the style engine does not have
-css/css-nesting	17	to-add:css	nothing stands against it
 css/css-overscroll-behavior	0	out	no reftest
 css/css-paint-api	116	out	pages that bring their own scripts to paint
-css/css-painting	1	to-add:css	nothing stands against it
 css/css-parser-api	0	out	no reftest
-css/css-properties-values-api	7	to-add:css	nothing stands against it
 css/css-scroll-anchoring	4	out	every one runs a script
-css/css-scrollbars	31	to-add:css	twenty of them run a script
 css/css-size-adjust	0	out	no reftest
 css/css-speech	0	out	no reftest
-css/css-syntax	1	to-add:css	nothing stands against it
 css/css-typed-om	5	out	every one runs a script
 css/css-view-transitions	338	out	a transition between two states of a page, started by a script
-css/css-will-change	47	to-add:css	nothing stands against it
 css/css-zoom	0	out	no reftest
 css/cssom	12	out	every one runs a script
 css/cssom-view	11	out	every one runs a script

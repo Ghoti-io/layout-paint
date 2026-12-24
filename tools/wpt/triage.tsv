@@ -458,6 +458,33 @@ css/printing/huge-font-crash-print.html	browsers-split	each box, the root elemen
 css/css-gaps/grid/fragmentation/grid-gap-decorations-fragmentation-041.html	browsers-split	Chromium divides a start padding only in a grid; a break before the grid is allowed and none after its padding (css-break-3 4.1; Firefox, and Chromium in other containers) (UQ 204 row 29)
 css/CSS2/normal-flow/replaced-intrinsic-001.xht	wpt-wrong	an svg document whose size is 100% has no intrinsic width, height or ratio (SVG 2 8.2; css-images-3 5.1), so the object is 300px by 150px (CSS 2.2 10.3.2), as in both pinned browsers, which show its red beside the square too; the test is of 2005 and wants an intrinsic width of 100% of the containing block
 css/CSS2/normal-flow/replaced-intrinsic-002.xht	wpt-wrong	an svg document whose size is 100% has no intrinsic width, height or ratio (SVG 2 8.2; css-images-3 5.1), so the object is 300px by 150px (CSS 2.2 10.3.2), as in both pinned browsers, which show its red beside the square too; the test is of 2005 and wants an intrinsic width of 100% of the containing block
+css/WOFF2/directory-knowntags-001.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
+css/WOFF2/tabledata-glyf-bbox-001.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
+css/WOFF2/tabledata-glyf-origlength-001.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
+css/WOFF2/tabledata-glyf-origlength-002.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
+css/WOFF2/tabledata-glyf-origlength-003.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
+css/css-color-hdr/rec2100-hlg-001.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-hlg-002.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-hlg-003.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-hlg-004.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-hlg-005.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-hlg-006.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-linear-001.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-linear-002.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-linear-003.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-linear-004.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-linear-005.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-linear-006.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-pq-001.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-pq-002.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-pq-003.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-pq-004.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-pq-005.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-color-hdr/rec2100-pq-006.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
+css/css-navigation/tentative/link-to-002.html	needs-markup	`:link-to()` is not in the style engine, nor in either pinned browser
+css/css-navigation/tentative/link-to-003.html	needs-markup	`:link-to()` is not in the style engine, nor in either pinned browser
+css/css-scrollbars/viewport-scrollbar.html	caller-replaced	the scrollbars are those of a document in an `iframe`, which the harness does not load
+css/css-scrollbars/viewport-scrollbar-body.html	caller-replaced	the scrollbars are those of a document in an `iframe`, which the harness does not load
 css/css-multicol/moz-multicol3-column-balancing-break-inside-avoid-1.html	wpt-wrong	the reference breaks the paragraphs that have `page-break-inside: avoid`, which css-break-3 3.4 makes an alias of `break-inside: avoid`; both pinned browsers keep each whole in one column, and so does layout, at the same sizes
 svg/text/reftests/lang-attribute.svg	default-font	no pinned font has the three ideographs, so their missing glyphs are the same with a language and without one; both pinned browsers, given no such font either, draw the pair alike
 svg/text/reftests/xml-lang-attribute.svg	default-font	as lang-attribute.svg
