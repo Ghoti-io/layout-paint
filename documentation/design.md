@@ -550,7 +550,9 @@ and overline) or over them (line-through). Layout says which stretches of a line
 * **Insets, skipped spaces and skipped elements.** `text-decoration-inset` moves the start of the line in at the first
   fragment of the decorating box and its end at the last (out, where negative; one value is both ends; a percentage is of
   the box's whole inline size, or of the fragment's under `box-decoration-break: clone`); an amount longer than a fragment
-  goes on into the next, which layout measures (`glay_text_box_fragments`). `text-decoration-skip-spaces` set to `all`,
+  goes on into the next, which layout measures (`glay_text_box_fragments`). `auto`, which the draft leaves to the user agent,
+  is half the thickness at each end, one device pixel at least and two at most, as in Chromium; Firefox takes an amount from
+  the font size. `text-decoration-skip-spaces` set to `all`,
   `start` or `end` leaves the spacers, and with `all` the word separators too, bare; the initial value, which the draft itself
   questions, skips nothing, as in both pinned browsers. `text-decoration-skip-self` keeps an ancestor's line off the text of
   an element that says `skip-all` or the line's own `skip-` keyword. Both browsers leave a descendant inline box's margin,

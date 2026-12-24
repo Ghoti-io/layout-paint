@@ -2,10 +2,9 @@
 <meta charset="utf-8">
 <title>text-decoration-inset-forms</title>
 <meta name="spec" content="css-text-decor-4 §text-decoration-inset-property">
-<meta name="assert" content="A percentage inset is of the decorating box's inline size; auto is the user agent's choice and is none here; the two values are the start and the end, so 0 -10px extends only the end. Neither pinned browser draws all three.">
-<meta name="oracle" content="analytic Firefox draws no percentage inset, insets auto by two pixels and does not extend the end; Chromium draws none">
-<meta name="reference" content="text-decoration-inset-forms-ref">
-<meta name="pixel-viewport" content="260 100">
+<meta name="assert" content="A percentage inset is of the decorating box's inline size; auto is half the thickness at each end, from one device pixel to two; the two values are the start and the end, so 0 -10px extends only the end.">
+<meta name="oracle" content="chromium Firefox 158 draws no percentage inset, insets auto by an amount from the font size and does not extend the end">
+<meta name="pixel-viewport" content="260 190">
 <link rel="stylesheet" href="/fonts/ahem.css">
 <style>
 html, body { margin: 0; background: #fff; }
@@ -14,3 +13,6 @@ div { position: absolute; left: 30px; font: 20px/30px Ahem; color: transparent; 
 <div style="top: 0; text-decoration-inset: 25%">XXXX</div>
 <div style="top: 30px; text-decoration-inset: auto">XXXX</div>
 <div style="top: 60px; text-decoration-inset: 0 -10px">XXXX</div>
+<div style="top: 90px; text-decoration-inset: auto; text-decoration-thickness: 1px">XXXX</div>
+<div style="top: 120px; text-decoration-inset: auto; text-decoration-thickness: 4px">XXXX</div>
+<div style="top: 150px; text-decoration-inset: auto; text-decoration-thickness: 9px">XXXX</div>

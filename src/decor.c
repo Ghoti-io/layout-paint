@@ -77,6 +77,7 @@ typedef struct Decor {
   bool side_left, side_right; ///< `text-underline-position: left` or `right` (in a column of the vertical typographic mode: which side the underline is on).
   GLAYINLINE_DecorationSkipInk skip_ink;
   bool spelling, grammar;    ///< `spelling-error` or `grammar-error`: the user agent's own line, which takes no other sub-property.
+  bool inset_auto;           ///< `text-decoration-inset: auto`: both ends by an amount that follows from the thickness (`apply_inset`).
   bool inset_start_pct, inset_end_pct;
   double inset_start, inset_end; ///< `text-decoration-inset`: layout px (zoomed), or a share of the decorating box's inline size with the flag; positive trims.
   /// What of these is a calculation, which may add a share to a length: it is read against its basis where that is known. NULL for the rest.
@@ -122,7 +123,7 @@ static double used_length(const Decor * d, const GMARK_CSS_Value * calc, double 
 
 /** Whether `text-decoration-inset` may move an end of the line. */
 static bool trims(const Decor * d) {
-  return d->inset_start != 0.0 || d->inset_end != 0.0 || d->inset_start_calc || d->inset_end_calc;
+  return d->inset_auto || d->inset_start != 0.0 || d->inset_end != 0.0 || d->inset_start_calc || d->inset_end_calc;
 }
 
 /** What the style asks of a decoration; `*refused` is set where something it asks for is not drawn (and reported). */
@@ -194,8 +195,9 @@ static GLAYPAINT_Result read_decor(GLAYPAINT_Text * t, const GLAY_Box * box, con
   d->side_left = has_word(v, "left");
   d->side_right = has_word(v, "right");
   v = gmark_css_computed_root(style, p->decoration_inset);
-  if (v && !glaypaint__is_keyword(v, "auto")) {
-    /* One value is both ends; two are the start and the end. `auto` is the user agent's choice, taken as none. */
+  d->inset_auto = v && glaypaint__is_keyword(v, "auto");
+  if (v && !d->inset_auto) {
+    /* One value is both ends; two are the start and the end. */
     const GMARK_CSS_Value * one = v->kind == GMARK_CSS_VAL_LIST && v->child_count ? &v->children[0] : v;
     const GMARK_CSS_Value * two = v->kind == GMARK_CSS_VAL_LIST && v->child_count > 1 ? &v->children[1] : one;
     for (int k = 0; k < 2; k++) {
@@ -892,9 +894,10 @@ static double dmax_(double a, double b) {
  * `text-decoration-inset` (CSS Text Decoration 4): the start of the first fragment of the decorating box and the end of its last are moved
  * in by the amounts (out where they are negative); under `box-decoration-break: clone` each fragment is trimmed on its own, and percentages
  * are of the box's total inline size (slice) or the fragment's. An amount longer than a fragment goes on into the next.
+ * What `auto` is the text leaves to the user agent: half of `thickness`, from one device pixel to two, as in Chromium.
  */
 static GLAYPAINT_Result apply_inset(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextDecoration * td, const GLAY_TextRun * run,
-    const TextGlyphs * g, const Frame * fr, const Decor * d, double * spans, size_t * count) {
+    const TextGlyphs * g, const Frame * fr, const Decor * d, double thickness, double * spans, size_t * count) {
   const double run_zoom = run->zoom;
   double lo, hi, ext, base, s, e, trim_s, trim_e, before, after, k0, k1;
   GLAY_TextBoxFragments f;
@@ -925,6 +928,9 @@ static GLAYPAINT_Result apply_inset(GLAYPAINT_Text * t, const GLAY_PaintItem * i
   }
   s = used_length(d, d->inset_start_calc, d->inset_start, d->inset_start_pct, base);
   e = used_length(d, d->inset_end_calc, d->inset_end, d->inset_end_pct, base);
+  if (d->inset_auto) {
+    s = e = clamp_to(thickness / 2.0, 1.0, 2.0);
+  }
   before = f.before;
   after = f.total - before - ext;
   first = f.first;
@@ -1131,7 +1137,7 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     glayinline_decoration_layout_free(&lay);
     r = GLAYPAINT_OK;
     if (span_count && trims(d)) {
-      r = apply_inset(t, item, line, td, run, g, fr, d, spans, &span_count);
+      r = apply_inset(t, item, line, td, run, g, fr, d, t_f, spans, &span_count);
     }
     if (r == GLAYPAINT_OK && span_count && spaces) {
       Gaps cells;
