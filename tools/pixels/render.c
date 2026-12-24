@@ -35,7 +35,7 @@
  *
  * With `print` as the last argument (`render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam none none print`), WIDTH by HEIGHT is
  * the page box a page without an @page size has, with margins of 48 px, and OUT.pam holds one picture a page, one after the
- * other.
+ * other. With `print2` they are twice as wide and high, from the same list: laid out and snapped at DPR, drawn at two pixels to each of its.
  *
  * The exit status is the verdict on the render itself: 0 when the picture was written; 3 when the painter refused part
  * of the page (each refusal is printed on standard error as "refused: PROPERTY (owner SLICE)" and nothing is written,
@@ -339,8 +339,8 @@ int main(int argc, char ** argv) {
       die("the target is display-p3, rec2020 or none", argv[9]);
     }
   }
-  if (argc < 8 || argc > 11 || (argc == 11 && strcmp(argv[10], "print") != 0)) {
-    fprintf(stderr, "usage: render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam [chromium|firefox|none [display-p3|rec2020|none [print]]]\n");
+  if (argc < 8 || argc > 11 || (argc == 11 && strcmp(argv[10], "print") != 0 && strcmp(argv[10], "print2") != 0)) {
+    fprintf(stderr, "usage: render FONTS FONTS_DIR CASE.html WIDTH HEIGHT DPR OUT.pam [chromium|firefox|none [display-p3|rec2020|none [print|print2]]]\n");
     return 2;
   }
   case_path = argv[3];
@@ -357,6 +357,7 @@ int main(int argc, char ** argv) {
   }
   html = read_file(case_path, &html_length);
   g_print = argc == 11;
+  g_zoom = g_print && strcmp(argv[10], "print2") == 0 ? 2 : 1;
   if (g_wpt_root && strlen(case_path) > 4 && strcmp(case_path + strlen(case_path) - 4, ".svg") == 0) {
     static const char frame[] = "<!doctype html><style>html, body { margin: 0 } iframe { position: absolute; border: 0; width: 100%%; height: 100%% }"
                                 "</style><iframe src=\"%s\"></iframe>";

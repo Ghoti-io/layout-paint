@@ -64,8 +64,9 @@ FONTS_TABLE = os.path.join(HERE, "..", "fonts", "FONTS")
 BOX = (0.1, 0.0003)  # px, and of the length: Firefox rounds each advance of a glyph to 1/60 px
 INLINE = re.compile(r"-[oe]$")  # inline boxes, by their ids: where their pieces end, and their height, are each browser's own
 SVG = re.compile(r'<svg( id="[^"]*")? width="(\d+)" height="(\d+)".*?</svg>', re.S)
+PRINTED = 2  # pixels of a printed picture to a CSS px (render.c, `print2`): the page is laid out at the ratio 1, as browsers do
 # Device pixels, levels, pixels in a million of the page that may be off, and per mille of full ink in a square of 32 pixels.
-NEAR = {"screen": (1, 64, 30, 25), "print": (1, 64, 160, 40)}
+NEAR = {"screen": (1, 64, 30, 25), "print": (2, 96, 5, 40)}
 REFUSED = re.compile(r"\brefuse[sd]\b")  # what is not built yet is refused by name, and is no difference
 NO_REPORT = ("shrunk", "refused", "browser-error")
 PAIR_SEEDS = (0, 2999)
@@ -83,6 +84,8 @@ PLANTS = (
     ("print-61", "svg", "svg-stroke"),
     ("print-66", "margin-box", "border-radius"),
 )
+# Kept page, a text of its HTML and what is put in its place for ours: figures of another form and of nearly the same width.
+FORM = ("print-19", 'counter(page) " of " counter(pages)', 'counter(page) " of " counter(pages);font-variant:oldstyle-nums', "a renderer with figures of another form")
 
 
 class MixedError(Exception):
@@ -116,7 +119,7 @@ class Ours:
         w, h, dpr = item["view"][0], item["view"][1], item["dpr"]
         argv = [self.args.render, FONTS_TABLE, self.args.fonts, page, str(w), str(h), "%g" % dpr, out, "none", "none"]
         try:
-            done = subprocess.run(argv + (["print"] if item["mode"] == "print" else []), capture_output=True, text=True, errors="replace", timeout=60)
+            done = subprocess.run(argv + (["print2"] if item["mode"] == "print" else []), capture_output=True, text=True, errors="replace", timeout=60)
         except subprocess.TimeoutExpired:
             return {"error": "render: no end in 60 s"}
         if done.returncode != 0:
@@ -189,7 +192,7 @@ class Browsers:
                                 directory=directory, families=parts.JOINED):
                 out[a["case"]] = a
         remove(directory)
-        printed = [{"case": n, "pdf": a["pdf"], "dpr": items[n]["dpr"]} for n, a in out.items() if "pdf" in a]
+        printed = [{"case": n, "pdf": a["pdf"], "dpr": PRINTED * items[n]["dpr"]} for n, a in out.items() if "pdf" in a]
         if printed:
             self.draw(engine, printed, out)
         for name, a in out.items():
@@ -246,7 +249,8 @@ def pdf_pins():
 
 def compare_near(args, item, ours, theirs, at=None):
     radius, levels, share, mass = NEAR[item["mode"]]
-    count = math.ceil(share * 1e-6 * item["view"][0] * item["view"][1] * item["dpr"] ** 2)
+    ratio = item["dpr"] * (PRINTED if item["mode"] == "print" else 1)
+    count = math.ceil(share * 1e-6 * item["view"][0] * item["view"][1] * ratio ** 2)
     argv = [args.compare, "near"] + [str(v) for v in (radius, levels, count, mass)] + [ours, theirs] + [str(v) for v in at or ()]
     done = subprocess.run(argv, capture_output=True, text=True, timeout=120)
     line = done.stdout.strip()
@@ -819,6 +823,10 @@ def kept_pages(args, tmp):
     jobs = [(n, i, None) for n, i in items.items()]
     for name, on, knob in PLANTS:
         jobs.append(("%s-%s-%s" % (name, on, knob), dict(item_of(name, planted(items[name]["tree"], knob, on))), "a renderer that ignores %s of a %s" % (knob, on)))
+    name, old, new, what = FORM
+    if any(html.count(old) != 1 for e, html in items[name]["html"].items() if (name, e) in {r[:2] for r in rows}):
+        raise MixedError("%s: the text that %s is planted in is not there once" % (name, what))
+    jobs.append((name + "-form", dict(items[name], html={e: html.replace(old, new) for e, html in items[name]["html"].items()}), what))
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         return bad + [b for b in pool.map(one, jobs) if b]
 
@@ -871,7 +879,7 @@ def command_check(args):
     for line in bad:
         print("mixed: %s" % line, file=sys.stderr)
     if not bad:
-        print("mixed: %d kept pages equal a browser, and %d planted faults are seen in them" % (len({r[0] for r in kept_rows()}), len(PLANTS)))
+        print("mixed: %d kept pages equal a browser, and %d planted faults are seen in them" % (len({r[0] for r in kept_rows()}), len(PLANTS) + 1))
     return 1 if bad else 0
 
 

@@ -1188,9 +1188,13 @@ page of the first 3000 seeds has. There is none.
 
 `mixed.py run` draws pages here and in the browsers. On the screen it compares the client rectangles of every element that has an id, where
 it is given layout's corpus program, and the pictures. In print it compares the pictures of the pages; the browsers' are their PDFs, drawn by
-one pinned PDFium. The comparator's `near` holds every pixel to the range of the other picture's pixels within one pixel of it, both ways round,
-widened by 64 levels, but for 30 pixels in a million on a screen and 160 in print, and the ink of each square of 32 pixels to 25 or 40 per mille of
-full ink. That lets text and edges be smoothed otherwise, and nothing be moved by two pixels.
+one pinned PDFium. The comparator's `near` holds every pixel to the range of the other picture's pixels within one CSS px of it, both ways round,
+widened by 64 levels on a screen and 96 in print, but for 30 pixels in a million and 5, and the ink of each square of 32 pixels to 25 or 40 per
+mille of full ink. That lets text and edges be smoothed otherwise, and nothing be moved by two pixels.
+
+A printed page is laid out at the ratio 1 and drawn at two pixels to a CSS px, here (`render`'s `print2`) and from the PDFs. At one pixel PDFium
+and shape-cpu smooth small text so differently that the limit had to be wide enough to pass a page number with figures of another form: in Hamlet the
+lining figures of ours passed for the old-style ones of Chromium. At two, the pages that are right are off by no pixel or a few, and each of those numbers by 13 or more.
 
 A page is right when it equals one browser. If it equals neither, each part on a screen, and each page of a print, is compared by itself, since the browsers may
 part in one place one way and in another the other way. What a browser does not have (`parts.LACKS`, checked against `CSS.supports()` in the
@@ -1198,7 +1202,7 @@ run) is cut from the page for it, and ours is drawn again with the same cut.
 
 Two things about Chromium's prints are not differences of a page. It shrinks a print whose content is wider than the page by however
 little; the scale is read from the PDF, and such a page counts as `shrunk`. And it lays out in whole px whatever the printer's resolution,
-so a printed page is drawn at the ratio 1.
+so a printed page is laid out at the ratio 1.
 
 `mixed.py shrink` makes each reported page as small as it goes while it is still reported: parts are taken away or replaced by what they
 hold, then properties, then values are made plain. What is left, without its values, names the group, so that one cause is one group.
@@ -1207,4 +1211,4 @@ others of the pages it is in.
 
 `make check-mixed`, part of `make test`, needs no browser. It fails unless the same seeds make the same bytes, every pair is made, the
 shrinker brings planted faults down to the features they need, the pages of `KEPT.tsv` equal the recordings of their browsers, and the
-faults planted in those pages, a rounded margin box among them, are seen.
+faults planted in those pages, a rounded margin box and figures of another form among them, are seen.

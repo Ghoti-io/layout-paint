@@ -891,6 +891,7 @@ static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * bas
 /* What page_raster holds while it renders: file-scope, so that a die() that longjmps out of it leaves them to be released. */
 static GIMG_Raster * g_page_raster;
 static uint32_t g_sheet_room; /* how far the sheet a page is printed on goes past it, device px */
+static uint32_t g_zoom = 1; /* pixels of the raster to a device px of the list, along each axis */
 static GSHSCENE_Sink * g_page_sink;
 static GSHSCENE_Report * g_page_report;
 
@@ -913,7 +914,7 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
   GSHSCENE_Render_Request request;
   int status = 0;
   {
-    uint32_t w = (uint32_t)(glay_unit_to_raw(pg->vw) / 64 * pg->dpr + 0.5) + 2 * g_sheet_room, h = (uint32_t)(glay_unit_to_raw(pg->vh) / 64 * pg->dpr + 0.5) + 2 * g_sheet_room;
+    uint32_t w = (uint32_t)(glay_unit_to_raw(pg->vw) / 64 * pg->dpr + 0.5) * g_zoom + 2 * g_sheet_room, h = (uint32_t)(glay_unit_to_raw(pg->vh) / 64 * pg->dpr + 0.5) * g_zoom + 2 * g_sheet_room;
     /* A filter sees what its region holds beyond the viewport, so the render covers the regions' reach too, within a bound,
        and the viewport is what is kept. */
     GSHSCENE_Rect reach;
@@ -924,6 +925,10 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
     }
     if (found) {
       const int64_t bound = 512;
+      reach.x0 *= g_zoom;
+      reach.y0 *= g_zoom;
+      reach.x1 *= g_zoom;
+      reach.y1 *= g_zoom;
       reach.x0 += g_sheet_room;
       reach.y0 += g_sheet_room;
       reach.x1 += g_sheet_room;
@@ -948,9 +953,9 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
     memset(&target, 0, sizeof target);
     target.kind = GSHSCENE_TARGET_RASTER;
     target.surface = g_page_raster;
-    /* The painter's list is in device pixels already: the target takes it as it is. */
-    if (gshgeom_map_identity(2, &target.map) != GSHGEOM_OK ||
-        ((left || top || g_sheet_room) && gshgeom_map_translate(2, left + g_sheet_room, top + g_sheet_room, 0, &target.map) != GSHGEOM_OK)) {
+    /* The painter's list is in device pixels already: the target takes it as it is, or enlarged. */
+    if ((g_zoom == 1 ? gshgeom_map_identity(2, &target.map) : gshgeom_map_scale(2, g_zoom, g_zoom, 1, &target.map)) != GSHGEOM_OK ||
+        (g_zoom == 1 && (left || top || g_sheet_room) && gshgeom_map_translate(2, left + g_sheet_room, top + g_sheet_room, 0, &target.map) != GSHGEOM_OK)) {
       die("the render setup", "the map");
     }
     memset(&request, 0, sizeof request);
