@@ -493,3 +493,4 @@ dots-restart-after-ink	text-decoration-dotted-skip-ink	src/decor.c	            s
 dots-not-cut-at-ink	text-decoration-dotted-skip-ink	src/decor.c	from ? -HUGE_VAL : x0, to ? HUGE_VAL : x1};	-HUGE_VAL, HUGE_VAL};
 decoration-in-the-font-of-the-block-that-has-it	text-decoration-of-a-block-round-it	src/decor.c	td->font_box ? glay_box_style(td->font_box) : td->style	td->style
 table-outline-round-the-grid	outline-table-caption	src/lower.c	|| !c->frame_count || it->captioned) {	|| !c->frame_count || it->kind == GLAY_PAINT_TABLE_OUTLINE) {
+filter-reach-without-the-page	filter-past-the-edge	tools/pixels/page.h	gshscene_filter_reach(list, NULL, &extent,	gshscene_filter_reach(list, NULL, extent.x1 < 0 ? &extent : NULL,

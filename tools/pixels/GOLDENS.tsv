@@ -377,7 +377,7 @@ box-shadow-color-currentcolor	51af482edfa526a6	60c67a9e036676d5
 box-shadow-color-translucent	ae6014c5f2724f52	6f1b3d2759f15065
 box-shadow-corner-shape-bevel	90116698894d24e8	e8d5dc21f2aae835
 box-shadow-corner-shape-scoop	bab30d9926ac4435	76db0eddc1f46e9d
-box-shadow-dpr2	a6418787ebf06d5a	9f38c9ecfce4a8c9
+box-shadow-dpr2	a6418787ebf06d5a	9ccf0ce2b3a55057
 box-shadow-hidden-under-box	094b860d8d469133	66eb2a309db55bd5
 box-shadow-inset	60d49b7844b8ca43	554f906e350aac25
 box-shadow-inset-and-outset	8a39219542536d38	9cefb19217630ec5
@@ -597,7 +597,7 @@ fill-shape-rendering-text-ref	fd01735402c35c57	a4204bd69ebe36e5
 filter-blur	f66b987c81e722e5	654782105fbfb105
 filter-blur-dpr2	6f80cdd16669f676	76728c1a2cd3c31d
 filter-blur-large	cf17defc197b0e13	6362f8a8aa9f3b1e
-filter-blur-skew	afb81809e4be569c	8ef394eb1a7a93c0
+filter-blur-skew	afb81809e4be569c	642da93e8bcac17a
 filter-blur-small	cd2d7f4cc84727c3	784627724baeb5e9
 filter-blur-zero	0d85e515227d0f92	f96723a5e6090205
 filter-blur-zoom	f66b987c81e722e5	654782105fbfb105
@@ -629,6 +629,7 @@ filter-nested	85a9db1e0c43ca8a	385ecaf3d83b3dc5
 filter-none	6fa564feff4a1397	02c4303807ba3a25
 filter-opacity	abca6a2360fabc98	881c1263b069fc25
 filter-opacity-with-opacity	be5063b81bb94c0a	17132bf4d23ef085
+filter-past-the-edge	fbe7ff3955d2afa5	103edbb30c3abc05
 filter-radius	100f6f4e1ceab533	a9e933e1f7844502
 filter-saturate	ae5e618a93ce8772	bbdd1fcf0f6f8025
 filter-saturate-zero	e3b54edc49efec7e	38c36e32f5130ca5
@@ -976,7 +977,7 @@ image-animation-stopped-first-frame-reference	1c89bccfc166dc1a	eecf9448ad926ba5
 image-chrm-p3	316fcdc11be79b0a	b383773b33c8e4a5
 image-cmyk-jpeg	64fdd1dae6f3b5c2	e906dd2e605e86f5
 image-filter-blur	dfac1ddf17029198	41fb74a881a7f235
-image-filter-blur-ref	9d64d04d878300a5	1002dd9d60e9a905
+image-filter-blur-ref	9d64d04d878300a5	41fb74a881a7f235
 image-filter-border	82974e5eb0560ea4	824229b0d07c5925
 image-filter-border-ref	194cb7632409c999	824229b0d07c5925
 image-filter-content	4b1eb1f36722973e	85f6f273abf36fb5

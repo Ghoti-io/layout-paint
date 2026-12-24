@@ -922,11 +922,13 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
     GSHSCENE_Rect reach;
     int found = 0;
     uint32_t left = 0, top = 0, width = w, height = h;
-    if (gshscene_filter_reach(list, NULL, NULL, &reach, &found) != GSHSCENE_OK) {
+    /* (the page in the list's own pixels) */
+    const GSHSCENE_Rect extent = {-(int64_t)g_sheet_room, -(int64_t)g_sheet_room, ((int64_t)w - g_sheet_room) / g_zoom, ((int64_t)h - g_sheet_room) / g_zoom};
+    if (gshscene_filter_reach(list, NULL, &extent, NULL, &reach, &found) != GSHSCENE_OK) {
       die("the render setup", "the filters' reach");
     }
     if (found) {
-      const int64_t bound = 512;
+      const int64_t bound = 1024; /* (device pixels a side: a list asks for as much as its longest offset) */
       reach.x0 *= g_zoom;
       reach.y0 *= g_zoom;
       reach.x1 *= g_zoom;
@@ -956,8 +958,10 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
     target.kind = GSHSCENE_TARGET_RASTER;
     target.surface = g_page_raster;
     /* The painter's list is in device pixels already: the target takes it as it is, or enlarged. */
+    GSHGEOM_Map moved;
     if ((g_zoom == 1 ? gshgeom_map_identity(2, &target.map) : gshgeom_map_scale(2, g_zoom, g_zoom, 1, &target.map)) != GSHGEOM_OK ||
-        (g_zoom == 1 && (left || top || g_sheet_room) && gshgeom_map_translate(2, left + g_sheet_room, top + g_sheet_room, 0, &target.map) != GSHGEOM_OK)) {
+        ((left || top || g_sheet_room) && (gshgeom_map_translate(2, left + g_sheet_room, top + g_sheet_room, 0, &moved) != GSHGEOM_OK ||
+                                              gshgeom_map_compose(&moved, &target.map, &target.map) != GSHGEOM_OK))) {
       die("the render setup", "the map");
     }
     memset(&request, 0, sizeof request);

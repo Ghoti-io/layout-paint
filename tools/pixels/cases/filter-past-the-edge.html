@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-past-the-edge</title>
+<meta name="spec" content="filter-effects-1 §FilterProperty">
+<meta name="assert" content="A filter has the whole of its element for its source, what lies past the edge of the page too: a shadow or a blur comes into the page from there, also from a box that is outside it whole and through a filtered group round it.">
+<meta name="pixel-viewport" content="200 160">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; width: 40px; height: 20px; background: #00a; }
+div > div { left: 0; top: 0; }
+.w { background: none; }
+</style>
+<div style="left: -20px; top: 10px; filter: drop-shadow(30px 0 0 #a00)"></div>
+<div style="left: -60px; top: 40px; filter: drop-shadow(80px 0 0 #a00)"></div>
+<div style="left: 180px; top: 10px; filter: drop-shadow(-60px 5px 0 #0a0)"></div>
+<div style="left: 80px; top: 150px; filter: drop-shadow(0 -30px 0 #0a0)"></div>
+<div style="left: 60px; top: -22px; filter: drop-shadow(0 40px 0 #c60)"></div>
+<div class="w" style="left: 0; top: 80px; filter: drop-shadow(0 30px 0 #0aa)"><div style="left: -50px; filter: drop-shadow(70px 0 0 #a0a)"></div></div>
+<div style="left: 196px; top: 70px; filter: blur(4px)"></div>

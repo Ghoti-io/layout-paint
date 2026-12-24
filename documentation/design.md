@@ -856,7 +856,8 @@ Filter Effects 1 ("Shorthands defined in terms of the filter element") with the 
 `hue-rotate()` the scene's own matrix types, `invert()` and `opacity()` tables of two entries, `brightness()` and `contrast()`
 linear transfers, `blur()` a Gaussian of the deviation it gives, and `drop-shadow()` the scene's `DROP_SHADOW`, whose third length is
 a deviation and not a shadow radius. A blur of nothing is the identity and has no primitive. The scene draws a group only inside
-the target, so what lies outside it is not seen by a blur that reaches in.
+the target, so an application that draws the list draws over the rectangle of `gshscene_filter_reach()` with the page as its extent, and
+keeps the page: a shadow of a box past the edge, or a blur of one, comes into the page in both browsers.
 
 **A backdrop filter** is a group of the scene in its backdrop mode with nothing in it, drawn before the element's own group
 begins and clipped to the border edge (rounded as it is), so that the picture the page has painted so far is what the filter

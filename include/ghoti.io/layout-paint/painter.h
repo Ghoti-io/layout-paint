@@ -30,6 +30,10 @@
  * marks, shadows and highlights; and the borders of tables, gap decorations and formulas, in the order the paint list
  * gives. A property or feature that is not drawn yet is reported as a refusal, by its ledger name and the planned step
  * that draws it (an identifier of the library's own).
+ *
+ * A sink draws the groups of a list inside its target alone, and a `filter` can bring into the page what lies past its edge: the shadow of a box, or
+ * a blur. To have that drawn, ask gshscene_filter_reach() of the list with the page as its extent, draw over the page joined with the rectangle it
+ * gives (the target's map moved by the origin of that), within a bound of your own, and keep the page.
  */
 
 #ifndef GHOTI_IO_GLAYPAINT_PAINTER_H

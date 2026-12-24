@@ -443,6 +443,7 @@ filter-nested	1	1200	13000	5
 filter-none	0	0	12800	0
 filter-opacity	0	0	12800	0
 filter-opacity-with-opacity	1	1600	13000	10
+filter-past-the-edge	0	0	32000	0
 filter-radius	24	140	13000	1
 filter-saturate	0	0	12800	0
 filter-saturate-zero	0	0	12800	0

@@ -60,7 +60,7 @@ box-shadow-blur	BLUR	2	1780	12000
 box-shadow-blur-large	BLUR	1	564	19200
 box-shadow-blur-offset	BLUR	1	200	15400
 box-shadow-blur-spread	BLUR	1	220	16800
-box-shadow-dpr2	BLUR	2	941	32000
+box-shadow-dpr2	BLUR	1	197	32000
 box-shadow-inset-blur	BLUR	2	1656	13000
 box-shadow-inset-blur-offset	BLUR	9	1090	13000
 box-shadow-inset-dpr2	BLUR	2	2803	32000
@@ -86,6 +86,7 @@ filter-invert	ENVELOPE	0	0	12800
 filter-invert-half	ENVELOPE	0	0	12800
 filter-nested	ENVELOPE	0	0	13000
 filter-opacity-with-opacity	ENVELOPE	1	1600	13000
+filter-past-the-edge	BLUR	1	154	32000
 filter-sepia	ENVELOPE	0	0	12800
 filter-sepia-half	ENVELOPE	0	0	12800
 filter-url-broken-inline	ENVELOPE	1	2000	20000
@@ -177,7 +178,7 @@ group-opacity-text	ENVELOPE	1	4000	40000
 group-opacity-twice-not	ENVELOPE	1	26200	40000
 highlight-replaced-selection	ENVELOPE	1	973	30000
 image-cmyk-jpeg	ENVELOPE	1	200	4800
-image-filter-blur-ref	BLUR	1	4	30800
+image-filter-blur-ref	BLUR	0	0	30800
 image-filter-border-ref	ENVELOPE	0	0	30800
 image-filter-content-ref	ENVELOPE	0	0	30800
 image-pixelated-translate-dpr15	ENVELOPE	1	432	90000

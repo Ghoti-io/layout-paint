@@ -134,6 +134,7 @@ box-shadow-dpr2	both	BLUR	PROBES.md §14	css-borders-4 §shadow-blur: as box-sha
 box-shadow-inset-dpr2	both	BLUR	PROBES.md §14	css-borders-4 §shadow-blur: as box-shadow-blur, for an inner shadow at a ratio of two
 box-shadow-corner-shape-*	chromium	TEXTINK	PROBES.md §10	css-borders-4 §shadow-shape: Firefox has no corner-shape; a diagonal or curved edge is anti-aliased by the engine's own rasterizer (up to 63 levels on the pixels of the edge)
 filter-blur*	both	BLUR	PROBES.md §14	filter-effects-1 §feGaussianBlurElement: both browsers run the three-box rule and agree to the bit; the scene's rule rounds the box edges differently (2 levels)
+filter-past-the-edge	both	BLUR	PROBES.md §14	filter-effects-1 §feGaussianBlurElement: both browsers run the three-box rule and agree to the bit; the scene's rule rounds the box edges differently (2 levels)
 filter-drop-shadow-blur	both	BLUR	PROBES.md §14	filter-effects-1 §dropshadowEquivalent: the blur of drop-shadow() is blur() of the alpha, the same kernel
 filter-drop-shadow-dpr2	both	BLUR	PROBES.md §14	filter-effects-1 §dropshadowEquivalent: as filter-drop-shadow-blur, at a ratio of two
 filter-drop-shadow-order*	both	BLUR	PROBES.md §14	filter-effects-1 §supported-filter-functions: blur() and drop-shadow() in a list, the same kernel
