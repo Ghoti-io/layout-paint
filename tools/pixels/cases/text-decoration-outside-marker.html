@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-outside-marker</title>
+<meta name="spec" content="css-text-decor-4 §line-decoration">
+<meta name="assert" content="An outside marker is out of flow, so no decoration of the list, of the item or of a box round them reaches it; one of an inside marker, which is inline, does.">
+<meta name="pixel-viewport" content="200 150">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+ul { margin: 0 0 0 60px; padding: 0; font: 20px/30px Ahem; list-style: "XX"; color: #ccc; }
+.u { text-decoration: underline 4px #c00; text-underline-offset: 6px; }
+</style>
+<ul class="u"><li>XXX</ul>
+<ul><li class="u">XXX</ul>
+<div class="u"><ul><li>XXX</ul></div>
+<ul class="u" style="list-style-position: inside"><li>XXX</ul>
+<ul><li class="u"><p style="margin: 0">XXX</p></ul>

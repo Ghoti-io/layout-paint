@@ -489,3 +489,4 @@ page-boxes-counted-as-one	page-boxes-each-page	src/lower.c	style = box && glay_b
 page-margin-corners-of-one-box	page-margin-box-corners	src/lower.c	style = box && glay_box_parent(box) ?	style = box ?
 column-markers-as-one	scroll-marker-columns	src/lower.c	alone = glay_box_anonymous(box) || of == GLAY_PSEUDO_COLUMN_SCROLL_MARKER ||	alone = glay_box_anonymous(box) ||
 inline-svg-without-the-page-fonts	inline-svg-page-fonts	src/svgdoc.c	    if (host->context) {	    if (0) {
+decoration-in-the-font-of-the-block-that-has-it	text-decoration-of-a-block-round-it	src/decor.c	td->font_box ? glay_box_style(td->font_box) : td->style	td->style

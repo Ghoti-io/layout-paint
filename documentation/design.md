@@ -543,6 +543,9 @@ and overline) or over them (line-through). Layout says which stretches of a line
 * **A propagated line is the decorating box's.** Its thickness and position come from the font size of the box that set the
   decoration, over every run it covers, so one continuous line passes under a larger or smaller descendant. A descendant's
   `position: relative` offset along the line moves its text and the stretch under it, never the line's place across the line.
+  Where a block decorates, and the text is in another block inside it, the decorating box is that inner block's own anonymous inline box, to
+  which the decoration is propagated (css-text-decor-4 §line-decoration): a heading in an underlined `div` has a line as thick as the
+  heading's font makes it, which layout names (`GLAY_TextDecoration::font_box`). Chromium does so; Firefox reads the font of the `div`.
 * **On an initial letter** an underline is as far below the letter's own baseline, and as thick, as the decorating box's font has it, an
   overline is over the letter and beside a column a line is beside the letter's em box, as the pinned Chromium draws them. A line-through
   crosses the letter by the letter's own metrics: css-text-decor-4 places it anew where the size changes so that text "remains

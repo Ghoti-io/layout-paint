@@ -1395,6 +1395,11 @@ static double font_px(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style
   return glaypaint__read_length(gmark_css_computed_root(style, t->p.font_size), 1.0, 0.0, &px) ? px : 0.0;
 }
 
+/** The style whose font the lines of `td` have their thickness, place and percentages of. */
+static const GMARK_CSS_Computed_Style * font_style(const GLAY_TextDecoration * td) {
+  return (const GMARK_CSS_Computed_Style *)(td->font_box ? glay_box_style(td->font_box) : td->style);
+}
+
 /**
  * How far `position: relative` moves the decoration of `td` across the line: as the decorating box and its ancestors are,
  * and not by a descendant's offset, which moves its text and the stretch of the line under it along the line, but leaves the
@@ -1507,7 +1512,7 @@ double glaypaint__decor_reach(GLAYPAINT_Text * t, const GLAY_PaintItem * item, c
     if (!style) {
       continue;
     }
-    em = font_px(t, style) * run->zoom;
+    em = font_px(t, font_style(td)) * run->zoom;
     /* `auto` and `from-font` are left to the ems: a font's own numbers are of 16 bits, and seldom more than a tenth of one. */
     (void)glaypaint__read_length(gmark_css_computed_root(read, t->p.decoration_thickness), run->zoom, em, &thick);
     (void)glaypaint__read_length(gmark_css_computed_root(read, t->p.underline_offset), run->zoom, em, &offset);
@@ -1566,7 +1571,7 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
     TextGlyphs where = *g;
     Face face;
     Decor d;
-    double dx, dy, size = style ? font_px(t, style) : 0.0;
+    double dx, dy, size = style ? font_px(t, font_style(td)) : 0.0;
     unsigned skipped;
     if (!style) {
       continue;
@@ -1602,7 +1607,8 @@ GLAYPAINT_Result glaypaint__decor_draw_ex(GLAYPAINT_Text * t, const GLAY_PaintIt
       continue;
     }
     skipped = skipped_kinds(t, run, td);
-    /* A line is the decorating box's: its thickness and position come from that box's font, over every run it covers. */
+    /* A line is the decorating box's: its thickness and position come from that box's font, over every run it covers. In a block inside that
+       box it is the block's own anonymous inline box that decorates (CSS Text Decoration 4, 2.1). */
     face_of(run, own_size > 0 && size > 0 ? size / own_size : 1.0, &face);
     if (size > 0) {
       face.em = size * run->zoom; /* a percentage is of the computed size, not the one `font-size-adjust` uses */

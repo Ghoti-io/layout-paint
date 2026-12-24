@@ -453,9 +453,9 @@ static void own_decoration(const GLAY_TextRun * run, const GMARK_CSS_Computed_St
     *td = run->decorations[0];
   }
   else {
+    memset(td, 0, sizeof *td);
     td->box = run->box;
     td->style = run->style;
-    td->first_line = false;
   }
   (void)style;
   copy->decoration_count = 1;
