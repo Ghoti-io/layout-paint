@@ -34,6 +34,13 @@
  *                                              mark's box within 1 px of its partner's on every side, and the
  *                                              coverage mass of each, with the fainter pixels that touch it, within MASS
  *                                              per mille
+ *   compare near RADIUS DELTA COUNT MASS OURS REF [X Y U V W H]
+ *                                              for whole pages (tools/mixed), where marks touch: pass when every pixel of OURS lies
+ *                                              in the range of the pixels within RADIUS of it in REF, widened by DELTA, and the same the
+ *                                              other way round, but for COUNT of them (`outside` and `lost`; `x0` to `y1` hold them), and no
+ *                                              square of 32 pixels has a sum that is off by more than MASS per mille of full ink.
+ *                                              With six more numbers the W by H pixels at X, Y of OURS are compared with those at U, V
+ *                                              of REF
  *   compare blank A                            pass when the picture is one uniform color
  *   compare size A                             print the width and height
  *
@@ -445,6 +452,81 @@ static int cmd_textink(uint64_t ink, uint64_t mass_permille, const Picture * o, 
   return pass ? 0 : 1;
 }
 
+/* The range of a channel in the pixels within `radius` of `x`, `y` on both axes, as far as the picture goes. */
+static void around(const Picture * p, int64_t radius, int64_t x, int64_t y, int c, int * lo, int * hi) {
+  *lo = 255;
+  *hi = 0;
+  for (int64_t j = y - radius; j <= y + radius; j++) {
+    for (int64_t i = x - radius; i <= x + radius; i++) {
+      int v;
+      if (i < 0 || j < 0 || i >= (int64_t)p->w || j >= (int64_t)p->h) {
+        continue;
+      }
+      v = p->rgb[((size_t)j * p->w + (size_t)i) * 3 + (unsigned)c];
+      *lo = v < *lo ? v : *lo;
+      *hi = v > *hi ? v : *hi;
+    }
+  }
+}
+
+#define TILE 32
+
+/* `at` is X Y U V W H; what lies outside of either picture is not compared. */
+static int cmd_near(int64_t radius, uint64_t delta, uint64_t count, uint64_t mass_permille, const Picture * o, const Picture * r, const uint64_t at[6]) {
+  uint64_t outside = 0, lost = 0, worst = 0;
+  int64_t x0 = INT64_MAX, y0 = INT64_MAX, x1 = 0, y1 = 0;
+  const int slack = (int)delta;
+  int pass;
+  for (uint64_t ty = 0; ty < at[5]; ty += TILE) {
+    for (uint64_t tx = 0; tx < at[4]; tx += TILE) {
+      int64_t sum[3] = {0, 0, 0};
+      uint64_t off = 0;
+      for (uint64_t y = ty; y < ty + TILE && y < at[5]; y++) {
+        for (uint64_t x = tx; x < tx + TILE && x < at[4]; x++) {
+          const uint64_t ox = at[0] + x, oy = at[1] + y, rx = at[2] + x, ry = at[3] + y;
+          int out = 0, gone = 0;
+          if (ox >= o->w || oy >= o->h || rx >= r->w || ry >= r->h) {
+            continue;
+          }
+          for (int c = 0; c < 3; c++) {
+            const int a = o->rgb[(oy * o->w + ox) * 3 + (unsigned)c], b = r->rgb[(ry * r->w + rx) * 3 + (unsigned)c];
+            int lo, hi;
+            sum[c] += a - b;
+            if (a - b <= slack && b - a <= slack) {
+              continue;
+            }
+            around(r, radius, (int64_t)rx, (int64_t)ry, c, &lo, &hi);
+            out |= a < lo - slack || a > hi + slack;
+            around(o, radius, (int64_t)ox, (int64_t)oy, c, &lo, &hi);
+            gone |= b < lo - slack || b > hi + slack;
+          }
+          outside += (uint64_t)out;
+          lost += (uint64_t)gone;
+          if (out || gone) {
+            x0 = (int64_t)x < x0 ? (int64_t)x : x0;
+            y0 = (int64_t)y < y0 ? (int64_t)y : y0;
+            x1 = (int64_t)x + 1 > x1 ? (int64_t)x + 1 : x1;
+            y1 = (int64_t)y + 1 > y1 ? (int64_t)y + 1 : y1;
+          }
+        }
+      }
+      for (int c = 0; c < 3; c++) {
+        const uint64_t s = (uint64_t)(sum[c] < 0 ? -sum[c] : sum[c]);
+        off = s > off ? s : off;
+      }
+      off = off * 1000u / (255u * TILE * TILE);
+      worst = off > worst ? off : worst;
+    }
+  }
+  pass = outside + lost <= count && worst <= mass_permille;
+  printf("%s outside=%" PRIu64 " lost=%" PRIu64 " mass=%" PRIu64, pass ? "PASS" : "FAIL", outside, lost, worst);
+  if (outside || lost) {
+    printf(" x0=%" PRId64 " y0=%" PRId64 " x1=%" PRId64 " y1=%" PRId64, x0, y0, x1, y1);
+  }
+  printf("\n");
+  return pass ? 0 : 1;
+}
+
 static int cmd_blank(const Picture * p) {
   size_t total = (size_t)p->w * p->h;
   for (size_t i = 1; i < total; i++) {
@@ -462,6 +544,30 @@ int main(int argc, char ** argv) {
   uint64_t n1 = 0, n2 = 0;
   int need, rc = 2, loaded = 0;
   const char * cmd = argc > 1 ? argv[1] : "";
+  if (strcmp(cmd, "near") == 0) {
+    uint64_t at[6] = {0, 0, 0, 0, 0, 0}, radius = 0, count = 0;
+    int whole = argc == 8, good = (whole || argc == 14) && parse_uint(argv[2], &radius) && radius <= 8 && parse_uint(argv[3], &n1) &&
+            n1 <= 255 && parse_uint(argv[4], &count) && parse_uint(argv[5], &n2);
+    for (int i = 0; good && !whole && i < 6; i++) {
+      good = parse_uint(argv[8 + i], &at[i]) && at[i] <= MAX_DIM;
+    }
+    if (!good) {
+      printf("ERROR usage: near RADIUS DELTA COUNT MASS OURS REF [X Y U V W H]\n");
+      return 2;
+    }
+    for (int i = 0; i < 2; i++) {
+      if (load(argv[6 + i], &p[i]) != 0) {
+        goto done;
+      }
+      loaded++;
+    }
+    if (whole) {
+      at[4] = p[0].w;
+      at[5] = p[0].h;
+    }
+    rc = whole && !same_size(&p[0], &p[1]) ? 1 : cmd_near((int64_t)radius, n1, count, n2, &p[0], &p[1], at);
+    goto done;
+  }
   if (strcmp(cmd, "distance") == 0 || strcmp(cmd, "exact") == 0) {
     need = 2;
   } else if (strcmp(cmd, "envelope") == 0) {
@@ -471,7 +577,7 @@ int main(int argc, char ** argv) {
   } else if (strcmp(cmd, "blank") == 0 || strcmp(cmd, "size") == 0) {
     need = 1;
   } else {
-    printf("ERROR usage: compare distance|exact|envelope|textink|blank|size ...\n");
+    printf("ERROR usage: compare distance|exact|envelope|textink|near|blank|size ...\n");
     return 2;
   }
   {

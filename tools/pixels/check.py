@@ -294,6 +294,7 @@ def check_all(compare, fonts_dir):
                     problems.append("%s: names the family %s, which is not pinned (tools/fonts/FONTS)" % (name, fam))
 
     # Citations: every case's spec and every ruling's reason resolve in the pinned text.
+    count = 0
     try:
         drafts = sections.Drafts()
         problems += check_citations(cases, drafts)
@@ -698,6 +699,12 @@ def command_selftest(args):
         for pname, pic in {"shift 0.25 px": shift(w, h, rgb, 0.25, 0), "fade 1%": fade(w, h, rgb, 0.01), "fade 2%": fade(w, h, rgb, 0.02)}.items():
             if run_compare(compare, "textink", ink, mass, pam("p", pic), png)[0] == "PASS":
                 refused_report.append("lato/TEXTINK accepts %s (inside the class's tolerance, as designed)" % pname)
+        # --- near, the comparison of the mixed pages, with the figures it is used with there.
+        near = ("near", 1, 64, 12, 25)
+        expect("lato/near control", run_compare(compare, *near, pam("c", base), png)[0], "PASS")
+        expect("lato/near a quarter of a pixel", run_compare(compare, *near, pam("p", shift(w, h, rgb, 0.25, 0)), png)[0], "PASS")
+        for pname, pic in required.items():
+            expect("lato/near %s" % pname, run_compare(compare, *near, pam("p", pic), png)[0], "FAIL")
         # Small marks (the dots of an ellipsis, three pixels wide) a quarter of a pixel along are the same marks; two pixels are not, nor
         # is a tenth of the ink gone.
         dots = recording("chromium", "text-overflow-marks")

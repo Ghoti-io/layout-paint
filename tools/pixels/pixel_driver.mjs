@@ -18,14 +18,18 @@
 
 // The screenshot driver of the pixel corpus (PROBES.md), run inside the pinned browser image by record.py.
 //
-//   pixel_driver.mjs chromium|firefox CASES_DIR FONTS_DIR IMAGES_DIR --config JSON FILE=FAMILY...
+//   pixel_driver.mjs chromium|firefox CASES_DIR FONTS_DIR IMAGES_DIR --config JSON FILE=FAMILY... =FAMILY...
 //   pixel_driver.mjs selftest
 //
 // Case names (one JSON object a line: {"case": name, "viewport": [w, h], "dpr": d}) are read on standard input; one
-// answer a line is written to standard output, after a header line that starts with `#`.
+// answer a line is written to standard output, after a header line that starts with `#`. A line with `"boxes": true` is also
+// answered the client rectangles of every element that has an id, `[[id, [x, y, w, h]...]...]` in CSS px. A line with
+// `"print": true` is printed on pages of the viewport's size, with the margins of half an inch that web-platform-tests give a print
+// reftest, and its answer has the PDF (`pdf`, base64) in place of pictures. Its @page rules may change both.
+// `"supports": [[property, value]...]` is answered with what CSS.supports() says of each.
 //
 // CASES_DIR is served at /cases/, exactly the files of FONTS_DIR named on the command line at /fonts/ (each a font
-// with the family its faces must have, or a style sheet with none), and the PNG, JPEG and SVG files of IMAGES_DIR at
+// with the family its faces must have, or a style sheet with none; `=FAMILY` allows a family that a page joins of such files), and the PNG, JPEG and SVG files of IMAGES_DIR at
 // /images/, on a loopback port; anything else is a 404. The config is {"flags": [...], "prefs": {...}, "reps": N,
 // "ratio": R}: the extra command-line arguments of the browser, the extra preferences of Firefox, how many times each
 // case is photographed, and the device pixel ratio the browser runs at. The ratio is the browser's own, set the way
@@ -368,7 +372,29 @@ export function pngSize(bytes) {
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
 }
 
-async function shoot(session, url, view, dpr, families) {
+// Runs in the page: the client rectangles of every element that has an id, in the document's order.
+const BOXES = `function () {
+  return JSON.stringify(Array.from(document.querySelectorAll('[id]'), function (e) {
+    return [e.id].concat(Array.from(e.getClientRects(), function (r) { return [r.x, r.y, r.width, r.height]; }));
+  }));
+}`;
+
+const PRINT_MARGIN = 48;
+
+async function print(session, view) {
+  const cm = (px) => px * 2.54 / 96;
+  const margin = cm(PRINT_MARGIN);
+  const printed = await session.send('browsingContext.print', {
+    context: session.context,
+    background: true,
+    shrinkToFit: false,
+    page: { width: cm(view[0]), height: cm(view[1]) },
+    margin: { top: margin, right: margin, bottom: margin, left: margin },
+  });
+  return printed.data;
+}
+
+async function open(session, url, view, dpr, families) {
   await session.send('browsingContext.setViewport', {
     context: session.context,
     viewport: { width: view[0], height: view[1] },
@@ -392,6 +418,10 @@ async function shoot(session, url, view, dpr, families) {
   if (Math.abs(state.dpr - dpr) > 1e-9) {
     throw new Error(`the page reports a device pixel ratio of ${state.dpr}, not ${dpr}`);
   }
+}
+
+async function shoot(session, url, view, dpr, families) {
+  await open(session, url, view, dpr, families);
   const shot = await session.send('browsingContext.captureScreenshot', {
     context: session.context,
     origin: 'viewport',
@@ -466,7 +496,9 @@ async function main() {
   const families = new Set();
   for (const arg of fileArgs) {
     const at = arg.indexOf('=');
-    files[arg.slice(0, at)] = arg.slice(at + 1);
+    if (at > 0) {
+      files[arg.slice(0, at)] = arg.slice(at + 1);
+    }
     if (arg.slice(at + 1)) {
       families.add(arg.slice(at + 1));
     }
@@ -494,12 +526,27 @@ async function main() {
       if (want.dpr !== config.ratio) {
         throw new Error(`the case asks for a ratio of ${want.dpr}; this session runs at ${config.ratio}`);
       }
-      answer.png = [];
-      for (let i = 0; i < config.reps; i++) {
-        answer.png.push(await shoot(session, `http://127.0.0.1:${port}/cases/${want.case}.html`, want.viewport, want.dpr, families));
+      const url = `http://127.0.0.1:${port}/cases/${want.case}.html`;
+      if (want.print) {
+        await open(session, url, want.viewport, want.dpr, families);
+        answer.pdf = await print(session, want.viewport);
+      } else {
+        answer.png = [];
+        for (let i = 0; i < config.reps; i++) {
+          answer.png.push(await shoot(session, url, want.viewport, want.dpr, families));
+        }
+      }
+      if (want.supports) {
+        answer.supports = JSON.parse(await session.call(`function () {
+          return JSON.stringify(${JSON.stringify(want.supports)}.map(function (d) { return CSS.supports(d[0], d[1]); }));
+        }`));
+      }
+      if (want.boxes) {
+        answer.boxes = JSON.parse(await session.call(BOXES));
       }
     } catch (e) {
       delete answer.png;
+      delete answer.pdf;
       answer.error = String(e.message || e);
     }
     process.stdout.write(JSON.stringify(answer) + '\n');

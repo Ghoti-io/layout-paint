@@ -91,16 +91,20 @@ def config_of(pins, engine, reps, ratio, mode=("", "")):
     return {"flags": pins["flags"][engine], "prefs": prefs, "reps": reps, "ratio": ratio, "media": media if engine == "chromium" else []}
 
 
-def shoot(engine, image, pins, fonts, pictures, cases, reps, ratio, mode=("", "")):
-    """{case name: [png bytes, ...]} for the cases (all at one device pixel ratio), from one run of the driver."""
+def ask(engine, image, pins, fonts, pictures, requests, reps, ratio, mode=("", ""), directory=None, families=()):
+    """The driver's answers to `requests` (one line of its input each, all at one device pixel ratio), from one run of it. The pages are in
+    `directory`, or are the corpus's cases; `families` may be loaded beside the ones that PINS gives a file."""
     argv = [ENGINE, "run", "--rm", "-i", "--network", "none", "--memory", MEMORY,
             "--volume", "%s:/pixels:ro" % HERE, "--volume", "%s:/fonts:ro" % fonts, "--volume", "%s:/images:ro" % pictures]
+    if directory:
+        argv += ["--volume", "%s:/pages:ro" % directory]
     for name, value in sorted(pins["env"][engine].items()):
         argv += ["--env", "%s=%s" % (name, value)]
-    argv += [image, "node", "/pixels/pixel_driver.mjs", engine, "/pixels/cases", "/fonts", "/images",
+    argv += [image, "node", "/pixels/pixel_driver.mjs", engine, "/pages" if directory else "/pixels/cases", "/fonts", "/images",
              "--config", json.dumps(config_of(pins, engine, reps, ratio, mode), sort_keys=True)]
     argv += ["%s=%s" % (name, pins["family"].get(name, "")) for name in sorted(pins["font"])]
-    stdin = "".join(json.dumps({"case": c["name"], "viewport": list(c["viewport"]), "dpr": c["dpr"]}) + "\n" for c in cases)
+    argv += ["=" + family for family in families]
+    stdin = "".join(json.dumps(r) + "\n" for r in requests)
     done = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=3600)
     if done.returncode != 0:
         raise pixcase.PixCaseError("%s: the driver exited %d: %s" % (engine, done.returncode, done.stderr.strip()[-500:]))
@@ -112,8 +116,15 @@ def shoot(engine, image, pins, fonts, pictures, cases, reps, ratio, mode=("", ""
         raise pixcase.PixCaseError("%s: the driver's header is %s; PINS says %s, %d repetitions at ratio %g"
                                    % (engine, said, pins[engine], reps, ratio))
     answers = [json.loads(line) for line in lines[1:]]
-    if [a.get("case") for a in answers] != [c["name"] for c in cases]:
-        raise pixcase.PixCaseError("%s: the driver answered %d cases of %d" % (engine, len(answers), len(cases)))
+    if [a.get("case") for a in answers] != [r["case"] for r in requests]:
+        raise pixcase.PixCaseError("%s: the driver answered %d cases of %d" % (engine, len(answers), len(requests)))
+    return answers
+
+
+def shoot(engine, image, pins, fonts, pictures, cases, reps, ratio, mode=("", "")):
+    """{case name: [png bytes, ...]} for the cases (all at one device pixel ratio), from one run of the driver."""
+    answers = ask(engine, image, pins, fonts, pictures, [{"case": c["name"], "viewport": list(c["viewport"]), "dpr": c["dpr"]} for c in cases],
+                  reps, ratio, mode)
     errors = ["%s: %s" % (a["case"], a["error"]) for a in answers if "error" in a]
     if errors:
         raise pixcase.PixCaseError("%s could not photograph:\n  %s" % (engine, "\n  ".join(errors)))
