@@ -167,17 +167,11 @@ css/css-break/flexbox/multi-line-row-flex-fragmentation-059.html	fail	what is be
 css/css-break/out-of-flow-in-multicolumn-057.html	fail	an inline box begins at the end of the line before a wrap, not on the next line (line layout, not breaks; the same without columns) (7.B4m)
 css/css-break/table/break-avoidance-007.html	fail	a table that columns divide
 css/css-break/table/caption-margin-005.html	fail	a table that columns divide
-css/css-break/table/inside-flex-001.html	fail	a table that columns divide
 css/css-break/table/monolithic-overflow-003.tentative.html	fail	a table that columns divide
 css/css-break/table/monolithic-overflow-004.tentative.html	fail	a table that columns divide
 css/css-break/table/monolithic-overflow-006.html	fail	a table that columns divide
 css/css-break/table/oof-in-cell-with-alignment-004.html	fail	a table that columns divide
-css/css-break/table/table-cell-expansion-001.html	fail	a table that columns divide
 css/css-break/table/table-cell-expansion-002.html	fail	a table that columns divide
-css/css-break/table/table-cell-expansion-003.html	fail	a table that columns divide
-css/css-break/table/table-cell-expansion-004.html	fail	a table that columns divide
-css/css-break/table/table-cell-expansion-007.html	fail	a table that columns divide
-css/css-break/table/table-cell-expansion-009.html	fail	a table that columns divide
 css/css-break/table/table-col-paint-htb-ltr.html	fail	the background of a table column begins again in each fragment (7.PT3)
 css/css-break/table/table-col-paint-vlr-rtl.html	fail	the background of a table column begins again in each fragment (7.PT3)
 css/css-break/table/table-col-paint-vrl-rtl.html	fail	the background of a table column begins again in each fragment (7.PT3)
