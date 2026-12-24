@@ -108,9 +108,6 @@ css/css-ruby/break-within-bases/basic.html	browsers-split	wants a line broken wi
 css/css-sizing/range-percent-intrinsic-size-1.html	caller-replaced	a form control, which the caller sizes and draws
 css/css-sizing/range-percent-intrinsic-size-2.html	caller-replaced	a form control, which the caller sizes and draws
 css/css-sizing/range-percent-intrinsic-size-2a.html	caller-replaced	a form control, which the caller sizes and draws
-css/css-sizing/aspect-ratio/replaced-element-003.html	caller-replaced	a video, whose poster and size the harness does not supply
-css/css-sizing/aspect-ratio/replaced-element-026.html	caller-replaced	a video, whose poster and size the harness does not supply
-css/css-sizing/aspect-ratio/replaced-element-027.html	caller-replaced	a video, whose poster and size the harness does not supply
 css/css-sizing/aspect-ratio/replaced-element-005.html	caller-replaced	an object, whose content the harness does not load
 css/css-sizing/aspect-ratio/replaced-element-018.html	caller-replaced	an embed, whose content the harness does not load
 css/css-sizing/aspect-ratio/replaced-element-019.html	caller-replaced	an embed, whose content the harness does not load
