@@ -1,0 +1,101 @@
+/* A play in a small book, 5.25 by 8 inches: verse beside prose, glosses at the foot, every fifth line numbered. */
+html { font-family: 'STIX Two Text'; color: #1a1714; background: #fff; font-variant-numeric: oldstyle-nums }
+body { margin: 0; font-size: 14px; line-height: 18px }
+h1, h2, h3, p, ul { margin: 0; padding: 0; font-weight: 400 }
+ul { list-style: none }
+
+/* The title. */
+.title { text-align: center }
+.title .the { font-size: 19px; line-height: 27px; font-style: italic }
+h1 { font-size: 58px; line-height: 72px; letter-spacing: .1em; padding-left: .1em; font-variant-caps: small-caps }
+.prince { font-size: 21px; line-height: 27px; font-variant-caps: all-small-caps; letter-spacing: .14em }
+.title hr { width: 90px; margin: 36px auto 27px; border: 0; border-top: 3px double #8a2b1f }
+.author { font-size: 20px; line-height: 27px }
+.by, .which { font-style: italic }
+.which { margin-top: 54px; color: #5a524a }
+
+/* The persons, with a brace over those who share a part. */
+.persons h2 { text-align: center; font-size: 18px; line-height: 27px; font-variant-caps: small-caps; letter-spacing: .06em; margin-bottom: 18px }
+.persons li { padding-left: 1.5em; text-indent: -1.5em }
+.persons li b { font-weight: 400; font-variant-caps: small-caps }
+math { font-family: STIXTwoMath }
+.persons li math { text-indent: 0 }
+.persons mtable { font-family: 'STIX Two Text'; font-variant-caps: small-caps }
+.persons mtd { padding: 2.5px 0; text-align: left }
+.persons mtext.role { font-style: italic; font-family: 'STIX Two Text'; padding-left: .3em }
+.persons .rest { margin-top: 9px }
+.persons .where { margin-top: 27px; text-align: center; font-style: italic }
+
+/* An act begins a page; its scene is under it. */
+.scene > header { text-align: center; margin-bottom: 18px; break-after: avoid }
+.act { font-size: 24px; line-height: 36px; font-variant-caps: small-caps; letter-spacing: .08em }
+.nr { font-size: 15px; line-height: 18px; font-style: italic }
+.place { text-align: center; font-style: italic; margin-bottom: 18px }
+.enter { text-align: center; font-style: italic; margin: 9px 2em; text-wrap: balance; break-inside: avoid; break-after: avoid }
+
+/* A speech. The speaker's name is never the last thing on a page. */
+main { counter-reset: line 0 }
+.scene { counter-set: line 0 }
+.speech { margin-bottom: 4px }
+.who { font-variant-caps: small-caps; letter-spacing: .03em; break-after: avoid }
+.verse, .prose { margin-left: 1.4em; orphans: 2; widows: 2 }
+.prose { text-align: justify; hyphens: manual }
+/* A line of verse keeps its own end; one that is too long turns over, indented. */
+.l { display: block; position: relative; padding-left: 2.6em; text-indent: -2.6em; padding-right: 30px; counter-increment: line; break-inside: avoid }
+.l > * { text-indent: 0 }
+.l.n::after { content: counter(line); position: absolute; right: 0; top: 0; text-indent: 0; font-size: 11px; color: #5a524a }
+/* A line that two speakers share is one line: the second begins where the first ended. */
+.l.shared { counter-increment: none }
+.held { visibility: hidden }
+.exit { float: right; font-style: italic; margin-left: 1.5em }
+.q { display: block; margin-left: 1.4em; text-align: left }
+.aside { font-style: italic }
+
+/* The glosses. */
+.gloss { display: none }
+.gloss b { font-weight: 400; font-style: italic }
+
+@media screen {
+  html { background: #efeae1 }
+  body { box-sizing: border-box; width: 760px; margin: 0 auto; padding: 48px 220px 72px 72px; background: #fffdf8; font-size: 16px; line-height: 22px; position: relative }
+  .title { margin: 40px 0 72px }
+  .persons { margin-bottom: 72px }
+  .persons mtd { line-height: 22px }
+  .scene { margin-bottom: 66px }
+  /* Beside the text, where a wide page has room. */
+  .gloss { display: block; float: right; clear: right; width: 150px; margin-right: -186px; font-size: 12px; line-height: 15px; color: #6b5f52; text-align: left }
+}
+
+@media print {
+  @page { size: 504px 768px; margin: 64px 56px 64px 64px }
+  @page :left { margin-left: 56px; margin-right: 64px }
+  .title { break-after: page; padding-top: 130px }
+  .persons { break-after: page }
+  .scene { break-before: page }
+  /*[margin-boxes*/
+  @page :left {
+    @top-left { content: counter(page); font: 13px 'STIX Two Text'; font-variant-numeric: oldstyle-nums }
+    @top-center { content: 'Hamlet, Prince of Denmark'; font: 13px 'STIX Two Text'; font-variant-caps: small-caps; letter-spacing: .05em }
+  }
+  @page :right {
+    @top-right { content: counter(page); font: 13px 'STIX Two Text'; font-variant-numeric: oldstyle-nums }
+  }
+  @page :first {
+    @top-left { content: none }
+    @top-center { content: none }
+    @top-right { content: none }
+  }
+  /*margin-boxes]*/
+  /*[string-set*/
+  .act { string-set: act content() }
+  .nr { string-set: scene content() }
+  @page :right {
+    @top-center { content: string(act) ', ' string(scene); font: 13px 'STIX Two Text'; font-variant-caps: small-caps; letter-spacing: .05em }
+  }
+  /*string-set]*/
+  /*[footnotes*/
+  .gloss { display: inline; float: footnote; font-size: 11px; line-height: 14px; font-style: normal; text-align: left; text-indent: 0 }
+  .gloss::footnote-call { font-size: 9px; vertical-align: super; line-height: 0 }
+  @page { counter-reset: footnote; @footnote { border-top: .5px solid #5a524a; padding-top: 5px; margin-top: 9px } }
+  /*footnotes]*/
+}
