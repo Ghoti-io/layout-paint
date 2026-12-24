@@ -5796,7 +5796,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
   GLAYPAINT_GroupEffect e;
   GLAYPAINT_Result r;
   const GSHSCENE_Resource * mask = NULL;
-  const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+  const GMARK_CSS_Computed_Style * style = item_style(c, it);
   bool grouped = index < c->plan.count && c->plan.grouped[index], capture = false;
   GLAYPAINT_FilterChain chain;
   Group * g;

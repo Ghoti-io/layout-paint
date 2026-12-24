@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>first-line-filter-currentcolor</title>
+<meta name="spec" content="css-pseudo-4 §first-line-inheritance">
+<meta name="assert" content="The shadow a filter casts from the part of an inline box on the first line is in the color that part inherits from ::first-line.">
+<meta name="pixel-viewport" content="240 110">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { font: 20px/40px Ahem; margin: 10px; color: #c00; }
+div::first-line { color: #084; }
+span { filter: drop-shadow(100px 0 0 currentColor); }
+</style>
+<div><span>xxx<br>xx</span></div>
