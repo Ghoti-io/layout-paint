@@ -481,3 +481,5 @@ text-pieces-over-a-missing-page	page-inline-gap-fill	src/lower.c	    if (pieces 
 masked-pieces-over-a-missing-page	page-inline-gap-mask	src/lower.c	before = c->places[i - 1].before;	before = c->places[pieces->first - 1].before;
 opacity-of-a-first-line	first-line-opacity	src/group.c	it->first_line ? glay_box_first_line_style(it->box) : glay_box_style(it->box)	glay_box_style(it->box)
 first-line-piece-in-painted-order	first-line-opacity	src/lower.c	if (p->last && line > p->line) {	if (false && line > p->line) {
+page-boxes-counted-as-one	page-boxes-each-page	src/lower.c	style = box && glay_box_parent(box) ?	style = box ?
+page-margin-corners-of-one-box	page-margin-box-corners	src/lower.c	style = box && glay_box_parent(box) ?	style = box ?

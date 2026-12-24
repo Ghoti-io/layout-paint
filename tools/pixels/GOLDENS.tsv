@@ -1229,11 +1229,13 @@ overflow-visible-computes-auto	035f03cf8f794d6a	fc6105d080598025
 page-bleed-negative-ref	1f49afde138f4374	8cace87f23b3a01d
 page-box-background-ref	ebc3b847de2f8589	038fc712f67d888a
 page-box-corners-ref	246b2f0f02040a9b	d9790cee91e5e765
+page-boxes-each-page-ref	d2c41519779676d1	a2af4c7c229752a9
 page-canvas-effects-ref	3407f44c6cd54d2b	e5c014f8d5a9eb35
 page-canvas-layers-ref	dbba38fc966afa55	3c08f8c206734795
 page-inline-gap-fill-ref	6d3317923d3c74d2	60da05868b0b2375
 page-inline-gap-mask-ref	d9230fc8c487b3b1	e9b9dbc4773e30c5
 page-inline-gap-ref	457307d2f75edd36	213e2b1fc631dd55
+page-margin-box-corners-ref	408a6dfeb0c1debe	166cc3801d9c7eed
 page-marks-ref	445016e05a13c6bf	cd13fb4f75a0f165
 percentage-padding-content-edge	a8d5804ae33a4aeb	1ee62e651b4d6fef
 position-fixed-relative	689af67085abf62a	946506a3816e901d

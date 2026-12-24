@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-boxes-each-page</title>
+<meta name="spec" content="css-page-3 §margin-boxes; css-position-3 §fixed-pos; css-break-3 §break-decoration">
+<meta name="assert" content="On the second page of three the box of the page, those of its margins and a fixed box each have all their sides and their whole background: they are boxes of that page, no pieces of one that goes on.">
+<meta name="pixel-viewport" content="320 240">
+<meta name="oracle" content="analytic a page is printed, and the recordings are of a viewport: its reference draws the same in boxes">
+<meta name="reference" content="page-boxes-each-page-ref">
+<meta name="pixel-print" content="0 2">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px/1 Ahem }
+@page { font: 10px/1 Ahem; size: 320px 240px; margin: 50px; border: 5px solid #00f; border-width: 5px 10px;
+  @top-left { content: ""; width: 80px; height: 20px; margin: 0; border: 5px solid #000; border-width: 5px 10px 5px 15px; background: linear-gradient(#0c0, #0c0) no-repeat 0 0 / 20px 100% #fcc }
+  @bottom-center { content: ""; width: 80px; height: 20px; margin: 0; border: 5px solid #000; background: linear-gradient(#0c0, #0c0) no-repeat 100% 0 / 20px 100% #fcc }
+}
+body { margin: 0 }
+p { margin: 0; height: 20px; break-after: page }
+.f { position: fixed; left: 20px; top: 20px; width: 80px; height: 40px; border: 5px solid #000; background: linear-gradient(#0c0, #0c0) no-repeat 50% 0 / 20px 100% #fcc; line-height: 40px; font-size: 0 }
+span { padding: 0 10px; border: 5px solid #c0c }
+</style>
+<div class="f"><span><i style="display:inline-block;width:10px;height:10px;background:#000"></i></span></div>
+<p></p><p></p><div style="height:20px"></div>

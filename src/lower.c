@@ -2472,9 +2472,10 @@ static bool is_visible(Ctx * c, const GMARK_CSS_Computed_Style * style) {
   return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");
 }
 
-/** Whether `box` is an inline box. */
+/** Whether `box` is an inline box. One in no other is not, whatever its style says: the box of a page and those of its margins have the
+    initial `display`, which does not apply to them, and each page has its own. */
 static bool is_inline(const GLAYPAINT_Painter * painter, const GLAY_Box * box) {
-  const GMARK_CSS_Computed_Style * style = box ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
+  const GMARK_CSS_Computed_Style * style = box && glay_box_parent(box) ? (const GMARK_CSS_Computed_Style *)glay_box_style(box) : NULL;
   return style && glaypaint__inline_flow(gmark_css_computed_root(style, painter->props.display));
 }
 

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>page-margin-box-corners</title>
+<meta name="spec" content="css-page-3 §margin-boxes; css-break-3 §break-decoration">
+<meta name="assert" content="On the second page of three a margin box has its four round corners.">
+<meta name="pixel-viewport" content="320 240">
+<meta name="oracle" content="analytic a page is printed, and the recordings are of a viewport: its reference draws the same in boxes">
+<meta name="reference" content="page-margin-box-corners-ref">
+<meta name="pixel-print" content="0 2">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html { font: 10px/1 Ahem }
+@page { font: 10px/1 Ahem; size: 320px 240px; margin: 60px;
+  @bottom-center { content: ""; width: 56px; height: 56px; margin: 0; background: #000; border-radius: 28px }
+}
+body { margin: 0 }
+p { margin: 0; height: 20px; break-after: page }
+</style>
+<p></p><p></p><div style="height:20px"></div>
