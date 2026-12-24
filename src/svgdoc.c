@@ -411,6 +411,26 @@ static GVEC_Resource_Status no_resource(void * user, const GVEC_Resource_Request
   return GVEC_RESOURCE_NOT_FOUND;
 }
 
+/** The face the text of an inline `svg` has for a character: the page's, as the text around it is set in. */
+static GVEC_Result page_font(void * user, const GFNT_FontQuery * query, uint32_t codepoint, GFNT_Tag language, GVEC_Page_Font * out) {
+  GLAYPAINT_SvgHost * h = user;
+  GLAY_FontFor font;
+  GLAY_Result r = glay_context_font_for(h->context, query, codepoint, language, &font, NULL);
+  if (r != GLAY_OK) {
+    h->status = r == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : r == GLAY_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : GLAYPAINT_ERR_INTERNAL;
+    return r == GLAY_ERR_OOM ? GVEC_ERR_OOM : r == GLAY_ERR_LIMIT ? GVEC_ERR_LIMIT : GVEC_ERR_INTERNAL;
+  }
+  out->face = font.face;
+  out->order = font.order;
+  out->fallback = font.provided;
+  out->axes = font.axes;
+  out->optical_size_set = font.optical_size_set;
+  out->variation = font.variation;
+  out->features = font.features;
+  out->feature_count = font.feature_count;
+  return GVEC_OK;
+}
+
 void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower,
     bool styled) {
   /* What a foreignObject's content may be beyond SVG: MathML Core, "HTML and SVG", asks a user agent to claim the namespace of MathML, and both
@@ -434,6 +454,11 @@ void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * 
   if (styled) {
     load->host_style = host_style;
     load->host_user = host;
+    host->context = s->painter->context;
+    if (host->context) {
+      lower->page_font = page_font;
+      lower->page_font_user = host;
+    }
   }
 }
 

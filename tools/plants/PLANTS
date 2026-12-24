@@ -488,3 +488,4 @@ first-line-piece-in-painted-order	first-line-opacity	src/lower.c	if (p->last && 
 page-boxes-counted-as-one	page-boxes-each-page	src/lower.c	style = box && glay_box_parent(box) ?	style = box ?
 page-margin-corners-of-one-box	page-margin-box-corners	src/lower.c	style = box && glay_box_parent(box) ?	style = box ?
 column-markers-as-one	scroll-marker-columns	src/lower.c	alone = glay_box_anonymous(box) || of == GLAY_PSEUDO_COLUMN_SCROLL_MARKER ||	alone = glay_box_anonymous(box) ||
+inline-svg-without-the-page-fonts	inline-svg-page-fonts	src/svgdoc.c	    if (host->context) {	    if (0) {

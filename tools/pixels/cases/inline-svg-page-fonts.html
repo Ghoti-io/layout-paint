@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-page-fonts</title>
+<meta name="spec" content="css-fonts-4 §font-face-rule">
+<meta name="assert" content="The text of an inline svg is in the families the page's font-face rules describe: the rule of the character's range, its size-adjust and the units it gives.">
+<meta name="pixel-viewport" content="200 110">
+<style>
+@font-face { font-family: Lato; src: url(/fonts/Ahem.ttf); unicode-range: U+41-5A; }
+@font-face { font-family: Lato; src: url(/fonts/Ahem.ttf); unicode-range: U+61-7A; size-adjust: 50%; }
+@font-face { font-family: Ahem; src: url(/fonts/Ahem.ttf); size-adjust: 50%; }
+html, body { margin: 0; background: #fff; }
+svg { position: absolute; left: 0; top: 0; }
+text { font: 20px/1 Lato; fill: #00c; }
+.h { font-family: Ahem; }
+rect { fill: #c00; }
+</style>
+<svg width="200" height="110"><text x="10" y="30">XxxX</text><text class="h" x="90" y="30">XX</text>
+<g class="h" font-size="20"><rect x="10" y="50" height="10" width="4ex"/><rect x="90" y="50" height="10" width="4ch"/></g>
+<text x="10" y="100">X<tspan font-size="40">x</tspan>X</text></svg>

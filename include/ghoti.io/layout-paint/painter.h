@@ -217,7 +217,12 @@ typedef struct GLAYPAINT_Content {
   const GMARK_Tree_Node * (*element)(void * user, const char * id, size_t length);
   /** The markup node of a styled-tree node, or NULL: what an inline `svg` element is drawn from. Added after the first version, as are the fields below. */
   const GMARK_Tree_Node * (*element_node)(void * user, GLAY_Node node);
-  /** The fonts the text of SVG (inline and images) is drawn with; NULL: SVG text is refused. They outlive the painting. */
+  /**
+   * The fonts the text of SVG is drawn with; NULL: SVG text is refused. They outlive the painting. The text of an inline `svg` is set in
+   * the fonts of the page first, those of the layout's ::GLAY_Fonts table, so a family an `@font-face` rule of the page describes needs nothing here:
+   * the painter asks the layout (glay_context_font_for()), and these are for the characters it has no face for. An SVG image is a document of its own,
+   * which the rules of the page do not reach: its text is set in these, and in what its own `@font-face` rules load.
+   */
   const GVEC_Fonts * svg_fonts;
   /**
    * The content of a `foreignObject`: the options of a layout context whose styled tree is rooted at `element`, the `foreignObject`

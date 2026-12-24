@@ -1089,7 +1089,10 @@ table's `element_node`), at the size of its content box, and clipped to it unles
 page's cascade reaches inside it: the painter gives vector, for each element, the computed values of the SVG properties as
 `!important` author declarations (vector's `host_style`), the inherited ones also for the outermost element so that they come
 from the page's ancestors. The element's own opacity, transform, filter, clip and mask are the box's and are taken off the
-outermost element, so that each applies once.
+outermost element, so that each applies once. Its text is in the page's fonts, `@font-face` rules and all: for each character the painter
+asks the layout for the face it would set it in (`glay_context_font_for()`) and gives it to vector with its place on its axes and its rule's
+features (`GVEC_Lower_Options::page_font`). `GLAYPAINT_Content::svg_fonts` is for what the layout has no face for, and for SVG images, which the
+page's rules do not reach.
 
 **What an `svg` names elsewhere in the page.** An id is of the whole page, and the lowering reads one tree. So an `svg` with an `href` or a `url()`
 (of an attribute, or of the page's sheets) of an element outside it is lowered as a copy, with copies of those elements, and of those they

@@ -47,6 +47,7 @@ typedef struct GLAYPAINT_SvgHost {
   char * text; ///< The declarations of the last element asked about (the host style callback's answer).
   size_t text_length, text_capacity;
   double viewport_width, viewport_height; ///< Of an inline `svg`'s viewport, which the outermost element is sized to.
+  GLAY_Context * context; ///< The layout the document is inline in, whose fonts its text is in.
   GLAYPAINT_SvgCopy * copies; ///< Where the document is a copy of parts of the page, sorted by `copy`; else NULL.
   size_t copy_count, copy_capacity;
 } GLAYPAINT_SvgHost;
