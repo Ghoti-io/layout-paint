@@ -34,3 +34,15 @@ drawn as SVG; panels whose parts are spread over their height; old-style figures
 **textbook.** A chapter of mathematics: formulas in the text and by themselves, those with a number centered as if it were not there; theorems in boxes
 that stay whole and proofs that go on over the page; an initial three lines high; notes in the margin beside their line; figures with captions;
 exercises in two columns; a contents and an index. Waiting: the numbers of pages, in the contents, in the index and in "on page".
+
+**report.** An annual report: a cover without margins, on a page of its own name; figures between and beside the text; a table over two pages whose
+head of two rows is repeated; one page turned sideways among upright ones; numbered headings; the number of pages at the foot.
+
+**invoice.** A list that goes on over the page with its head, rows that stay whole, the sums and the regards kept together, an address where the window
+of the envelope is, and a slip to cut off.
+
+**newsletter.** One sheet printed on both sides: a lead in columns beside a rail, an initial, a quotation set into a column, a heading over three
+columns, text along a round picture, a turned box, a puzzle, and small notices.
+
+**article.** A paper in two justified columns under a title and an abstract over both, with a table over both columns in the middle of a page, a figure,
+references that hang, and pages that count from 113. Waiting: the notes at the foot.

@@ -1,0 +1,52 @@
+/* A paper in a learned journal, 7 by 10 inches: a title and an abstract over two justified columns, a table over both, notes at the foot. */
+html { font-family: 'STIX Two Text'; color: #222; background: #fff }
+body { margin: 0; font-size: 13px; line-height: 17px }
+h1, h2, p, ol, figure { margin: 0; padding: 0 }
+sup { font-size: 9px; line-height: 0 }
+header { text-align: center; margin-bottom: 22px }
+.journal { font-size: 11.5px; line-height: 16px; border-bottom: 1px solid #222; padding-bottom: 6px; text-align: left }
+h1 { font-size: 27px; line-height: 33px; font-weight: 400; margin: 30px 30px 14px; text-wrap: balance }
+.authors { font-size: 16px; line-height: 22px }
+.aff { font-size: 11.5px; line-height: 16px; font-style: italic; margin-bottom: 18px }
+.abs { margin: 0 44px; text-align: justify; font-size: 12px; line-height: 16px; border: solid #222; border-width: 1px 0; padding: 10px 0 }
+.abs h2 { font-size: 12px; line-height: 16px; text-align: center; margin: 0 0 4px }
+.keys { margin-top: 6px }
+main { columns: 2; column-gap: 24px; text-align: justify }
+main > p { orphans: 2; widows: 2 }
+main > p + p { text-indent: 1.4em }
+main > h2 { font-size: 14px; line-height: 17px; margin: 17px 0 8.5px; break-after: avoid; text-align: left }
+main > h2:first-child { margin-top: 0 }
+figure { break-inside: avoid; margin: 17px 0 }
+figure svg { width: 100%; fill: #222; font-family: 'STIX Two Text' }
+figcaption, caption { font-size: 11.5px; line-height: 15px; text-align: left; padding-top: 4px }
+.wide { column-span: all; width: 100%; border-collapse: collapse; margin: 17px 0; border-bottom: 1.5px solid #222; font-size: 12.5px; font-variant-numeric: tabular-nums }
+caption { padding: 0 0 7px }
+.wide thead tr:first-child th { border-top: 1.5px solid #222 }
+.wide thead tr:last-child th, .wide thead th[rowspan] { border-bottom: .75px solid #222 }
+.wide thead th[colspan] { border-bottom: .75px solid #999 }
+.wide th { font-weight: 400; padding: 4px 8px }
+.wide td { text-align: center; padding: 4px 8px }
+.wide tbody th { text-align: left }
+.wide thead th:first-child { text-align: left }
+.refs { list-style: none; font-size: 11.5px; line-height: 15px; text-align: left }
+.refs li { padding-left: 16px; text-indent: -16px; margin-bottom: 4px; break-inside: avoid }
+/*[footnotes*/
+.fn { float: footnote; font-size: 11px; line-height: 14px; text-align: justify }
+.fn::footnote-call { font-size: 9px; line-height: 0; vertical-align: super }
+/*footnotes]*/
+
+@media screen {
+  html { background: #d9dcdf }
+  body { box-sizing: border-box; width: 820px; margin: 0 auto; padding: 48px 72px; background: #fff }
+}
+@media print {
+  @page { size: 672px 960px; margin: 64px 60px 66px }
+  /*[footnotes*/
+  @page { @footnote { border-top: .75px solid #222; padding-top: 5px; margin-top: 10px } }
+  /*footnotes]*/
+  /*[margin-boxes*/
+  @page :left { @top-left { content: counter(page); font: 12px 'STIX Two Text' } @top-center { content: 'E. Marsh and T. Quill'; font: italic 12px 'STIX Two Text' } }
+  @page :right { @top-right { content: counter(page); font: 12px 'STIX Two Text' } @top-center { content: 'Hay and High Water'; font: italic 12px 'STIX Two Text' } }
+  @page :first { counter-increment: page 113; @top-center { content: none } @top-right { content: none } }
+  /*margin-boxes]*/
+}
