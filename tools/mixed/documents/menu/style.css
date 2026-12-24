@@ -1,0 +1,63 @@
+/* A menu on one letter sheet, folded twice: three panels on each side, the cover at the right of the outside. */
+html { font-family: 'STIX Two Text'; color: #2c2118; font-variant-numeric: oldstyle-nums proportional-nums }
+body { margin: 0; font-size: 13px; line-height: 17px }
+h1, h2, h3, p, ul { margin: 0; padding: 0; font-weight: 400 }
+ul { list-style: none }
+.sheet { display: grid; grid-template-columns: repeat(3, 352px); width: 1056px; height: 816px; background: #fbf6ea }
+.panel { padding: 44px 34px; min-width: 0 }
+/* What a panel holds is spread over its height. */
+#flap, #first, #second, #third { display: flex; flex-direction: column; justify-content: space-between }
+#flap, #second { justify-content: center }
+
+/* Headings stand between two rules that take what room the words leave. */
+h2 { display: flex; align-items: center; gap: 12px; font-size: 26px; line-height: 34px; font-variant-caps: small-caps; letter-spacing: .06em; color: #8b3a1e; white-space: nowrap; margin-bottom: 12px }
+h2::before, h2::after { content: ''; flex: 1; border-top: 3px double #8b3a1e }
+.orn { display: block; width: 160px; height: 28px; margin: 12px auto }
+
+/* A dish: its name, dots, and the price; under them what is in it, never as wide as to run below the price. */
+.part li { margin-bottom: 15px; break-inside: avoid }
+.part li:last-child { margin-bottom: 0 }
+.n { display: flex; align-items: baseline; font-size: 16.5px; line-height: 21px }
+.n i { flex: 1; margin: 0 5px; border-bottom: 1.5px dotted #8b7355 }
+.n b { font-weight: 400 }
+.d { font-style: italic; font-size: 14px; line-height: 18px; color: #5d4c3b; margin-right: 46px; text-wrap: balance }
+.two .n::after { content: 'for two'; order: -1; font-size: 11px; font-variant-caps: all-small-caps; letter-spacing: .05em; background: #8b3a1e; color: #fff; border-radius: 3px; padding: 0 5px 1px; margin-right: 6px; line-height: 13px }
+
+/* The text goes round the pear, not round its box. */
+.pear { float: right; width: 116px; height: 164px; margin: 4px -14px 4px 6px; shape-outside: polygon(50% 0, 92% 4%, 84% 20%, 68% 26%, 74% 48%, 94% 68%, 94% 90%, 50% 100%, 6% 90%, 6% 68%, 24% 48%, 36% 22%); shape-margin: 7px }
+.story { text-align: justify; font-size: 14px; line-height: 19px; text-indent: 1.4em }
+h2 + .story { text-indent: 0 }
+h2 + .story::first-line { font-variant-caps: small-caps }
+.small { font-size: 11px; line-height: 14px; font-style: italic; text-align: center; text-wrap: balance }
+.fish { display: block; width: 176px; height: 72px; margin: 0 auto 26px }
+
+#back { display: flex; align-items: flex-end; justify-content: center; text-align: center }
+.address h3 { font-variant-caps: small-caps; font-size: 17px; line-height: 24px; letter-spacing: .05em; color: #8b3a1e; margin-top: 14px }
+.address table { border-spacing: 10px 1px; margin: 0 auto }
+.address th { font-weight: 400; font-style: italic; text-align: right }
+.address td { text-align: left }
+.where { margin-top: 22px; font-size: 15px; line-height: 20px }
+
+/* The cover: a frame of two lines with its corners cut in. */
+.cover { background: #8b3a1e; color: #fbf6ea; padding: 26px }
+.frame { box-sizing: border-box; height: 100%; border: 1.5px solid #fbf6ea; outline: 4px solid #fbf6ea; outline-offset: 5px; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 20px 40px;
+  background: radial-gradient(circle at 0 0, #fbf6ea 17px, transparent 18px), radial-gradient(circle at 100% 0, #fbf6ea 17px, transparent 18px), radial-gradient(circle at 0 100%, #fbf6ea 17px, transparent 18px), radial-gradient(circle at 100% 100%, #fbf6ea 17px, transparent 18px) }
+.est { font-variant-caps: all-small-caps; letter-spacing: .2em; font-size: 17px; line-height: 22px }
+h1 { font-size: 58px; line-height: 60px; margin: 26px 0 14px }
+.frame .orn g { fill: #fbf6ea }
+.big { width: 190px; height: 269px; margin: 20px 0 auto }
+.season { font-style: italic; font-size: 22px; line-height: 28px }
+
+.set { border: 6px double #8b3a1e; border-radius: 14px; padding: 12px 16px; text-align: center }
+.set h3 { font-variant-caps: small-caps; font-size: 19px; line-height: 24px; letter-spacing: .05em; color: #8b3a1e }
+.set .price { font-size: 24px; line-height: 28px; margin-top: 4px }
+
+@media screen {
+  html { background: #d9cfbb }
+  .sheet { margin: 24px auto; box-shadow: 0 3px 12px #0005 }
+}
+@media print {
+  @page { size: 1056px 816px; margin: 0 }
+  .sheet { break-after: page }
+  .sheet:last-child { break-after: auto }
+}

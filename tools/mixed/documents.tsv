@@ -5,3 +5,5 @@ hamlet	screen	900	14000	1	-	-
 hamlet	print	504	768	1	firefox:margin-boxes	footnotes,string-set
 directory	screen	1000	14000	1	-	-
 directory	print	768	1056	1	firefox:margin-boxes	string-set
+menu	screen	1120	1712	1	-	-
+menu	print	1056	816	1	-	-

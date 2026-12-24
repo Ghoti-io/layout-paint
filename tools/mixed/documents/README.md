@@ -26,3 +26,7 @@ their verse. Waiting: the glosses at the foot of the page, the act and the scene
 the number, for entries of one line and of two; firms with several numbers, and boxed notices, that stay whole; notices as wide as the page, above
 which the columns are balanced. It is the long document: `make.py ENTRIES` writes one of any length, for measures of time and memory. Waiting: the
 first and the last name of each page in the header, and notices of two columns' width at the foot of a page.
+
+**menu.** One sheet folded twice, with three panels on each side and nothing outside the page area: dots that lead to the prices; headings between
+rules that take what room the words leave; a frame of three lines with its corners cut in; text that goes round the outline of a pear; ornaments
+drawn as SVG; panels whose parts are spread over their height; old-style figures and small capitals.
