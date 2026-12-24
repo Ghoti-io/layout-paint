@@ -20,7 +20,7 @@
 
     mixed.py page screen|print SEED                                   write the HTML of a generated page
     mixed.py pairs [--seeds A-B]                                      fail unless the pages of these seeds hold every pair of features
-    mixed.py run TOOLS --out DIR [--seeds A-B] [--mode M] [DOCUMENT...]
+    mixed.py run TOOLS --out DIR [--seeds A-B] [--mode M] [--without KNOB,...] [DOCUMENT...]
                                                                       compare pages, and write what differs to DIR/reports.jsonl
     mixed.py shrink TOOLS --out DIR                                   make each report of DIR as small as it goes, and group them
 
@@ -651,8 +651,9 @@ def command_run(args):
     if bad:
         raise MixedError("\n".join(bad))
     items = read_documents(args.document if args.document != ["all"] else []) if args.document else [
-        item_of("%s-%d" % (mode, seed), parts.page(seed, mode)) for mode in args.mode or ("screen", "print")
+        item_of("%s-%d" % (mode, seed), parts.without(parts.page(seed, mode), args.without)) for mode in args.mode or ("screen", "print")
         for seed in range(args.seeds[0], args.seeds[1] + 1)]
+    items = [i for i in items if not i.get("tree") or i["tree"]["c"]]
     count, right = collections.Counter(), []
     with open(os.path.join(args.out, "reports.jsonl"), "w", encoding="utf-8") as handle:
         for at in range(0, len(items), 100):
@@ -899,6 +900,7 @@ def main():
         p.add_argument("--out", required=name in ("run", "shrink"))
         p.add_argument("--seeds", type=seeds, default=(0, 49))
         p.add_argument("--mode", action="append", choices=("screen", "print"))
+        p.add_argument("--without", type=lambda t: t.split(","), default=[], help="run: kinds of parts and knobs to leave out, with commas")
         p.add_argument("document", nargs="*", help="run: documents of documents.tsv (hamlet, hamlet-print, or its directory) in place of generated pages, or `all`; record: pages, as screen-3")
     args = parser.parse_args()
     try:

@@ -404,6 +404,19 @@ def cut_for(tree, engine):
     return out, sorted(gone)
 
 
+def without(tree, names):
+    """The page without these kinds of parts (what they hold stays) and without these knobs, for a campaign that looks behind a known fault."""
+    def walk(p):
+        held = []
+        for c in p["c"]:
+            c = walk(c)
+            held += c["c"] if c["k"] in names else [c]
+        return dict(p, p={n: v for n, v in p["p"].items() if n not in names}, c=held)
+    out = walk(tree)
+    out["m"] = [walk(m) for m in tree["m"] if m["k"] not in names]
+    return out
+
+
 def html_of(tree):
     sheet = [BASE]
     knobs = {k["name"]: k for k in PAGE}

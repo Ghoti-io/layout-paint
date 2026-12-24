@@ -1202,6 +1202,8 @@ so a printed page is drawn at the ratio 1.
 
 `mixed.py shrink` makes each reported page as small as it goes while it is still reported: parts are taken away or replaced by what they
 hold, then properties, then values are made plain. What is left, without its values, names the group, so that one cause is one group.
+`mixed.py run --without formula,text-decoration` leaves these parts and properties out of the pages: a frequent fault that is known hides the
+others of the pages it is in.
 
 `make check-mixed`, part of `make test`, needs no browser. It fails unless the same seeds make the same bytes, every pair is made, the
 shrinker brings planted faults down to the features they need, the pages of `KEPT.tsv` equal the recordings of their browsers, and the
