@@ -342,6 +342,23 @@ static bool far_pixels(const char * form, const char * length, uint64_t * pixels
   return r == GLAYPAINT_OK;
 }
 
+/** A stop with a component of `none` has the one of the color on either side of it, so it is two colors where those differ. */
+static void missing_components_of_stops(void) {
+  static const char * const kSame[][2] = {
+      {"linear-gradient(90deg in srgb,color(srgb .2 0 0),color(srgb none .4 .4),color(srgb .8 .4 0))",
+          "linear-gradient(90deg in srgb,color(srgb .2 0 0),color(srgb .2 .4 .4) 50%,color(srgb .8 .4 .4) 50%,color(srgb .8 .4 0))"},
+      {"linear-gradient(90deg in oklch,oklch(.5 .1 90),oklch(.5 .1 none),oklch(.5 .1 180))",
+          "linear-gradient(90deg,oklch(.5 .1 90) 50%,oklch(.5 .1 180) 50%)"},
+      {"linear-gradient(90deg in srgb,color(srgb none 0 0),color(srgb none 0 0))", "#000"},
+  };
+  for (size_t i = 0; i < sizeof kSame / sizeof kSame[0]; i++) {
+    uint64_t drawn = 0, color = 1;
+    CHECK(far_pixels("<p style=\"background:@\">X", kSame[i][0], &drawn) && far_pixels("<p style=\"background:@\">X", kSame[i][1], &color),
+        "%s is not painted", kSame[i][0]);
+    CHECK(drawn == color, "%s is not %s", kSame[i][0], kSame[i][1]);
+  }
+}
+
 /** A repeating gradient whose stops are at one place is its last color; one too short to be seen, the average of its colors. */
 static void repeats_of_no_length(void) {
   static const char * const kSame[][2] = {
@@ -863,6 +880,7 @@ int main(int argc, char ** argv) {
   angles_past_the_range();
   runs_of_a_line();
   prefixed_image_sets();
+  missing_components_of_stops();
   repeats_of_no_length();
   center_of_a_gradient_by_calculation();
   groups_of_a_table();

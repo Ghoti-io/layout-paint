@@ -77,7 +77,7 @@ browsers clip.
 
 **Gradients.** A line the scene can interpolate (sRGB, linear sRGB, Display P3, A98, BT.2020, with every color in sRGB's gamut) is
 recorded as its stops. Any other (a space the scene lacks, a hue method, colors in the newer syntax with no `in`, which interpolate
-in Oklab, colors outside sRGB, a hint in a named space) is sampled: each segment is halved until a straight line between neighbors is
+in Oklab, colors outside sRGB, a component of `none`, a hint in a named space) is sampled: each segment is halved until a straight line between neighbors is
 within half a level of `color-mix()`'s own interpolation, each sample mapped into the target's gamut after interpolating, and the
 report notes the approximation.
 

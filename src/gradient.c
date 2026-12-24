@@ -576,8 +576,9 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
   if (!bad) {
     /* Which color line the scene cannot draw from the stops themselves (it interpolates in sRGB or one of four other RGB
        spaces, and only colors it holds): a space it lacks, a hue method, colors written in the newer syntax with no space named
-       (Oklab then), a color outside sRGB, or a hint in a named space. Such a line is sampled (see sample_line()). */
-    bool all_legacy = true, outside = false, hinted = false;
+       (Oklab then), a color outside sRGB, one with a component of `none`, which is another color to each neighbor, or a hint in a
+       named space. Such a line is sampled (see sample_line()). */
+    bool all_legacy = true, outside = false, hinted = false, missing = false;
     for (size_t i = 0; i < g->stop_count; i++) {
       const SpecStop * p = &g->stops[i];
       double c[4];
@@ -586,6 +587,9 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
         continue;
       }
       all_legacy = all_legacy && p->legacy;
+      for (int k = 0; k < 4; k++) {
+        missing = missing || p->value.missing[k];
+      }
       if (gmark_css_color_value_convert(&p->value, GMARK_CSS_SPACE_SRGB, GMARK_CSS_GAMUT_NONE, c) == GMARK_CSS_OK) {
         for (int k = 0; k < 3; k++) {
           outside = outside || c[k] < -1e-6 || c[k] > 1.0 + 1e-6;
@@ -597,7 +601,7 @@ GLAYPAINT_Result glaypaint__gradient_parse(const GLAYPAINT_Surface * s, const GM
       g->sampled = !all_legacy;
     }
     g->sampled = g->sampled || g->hue == GMARK_CSS_HUE_LONGER || g->hue == GMARK_CSS_HUE_INCREASING ||
-        g->hue == GMARK_CSS_HUE_DECREASING || outside || (hinted && g->space_set);
+        g->hue == GMARK_CSS_HUE_DECREASING || outside || missing || (hinted && g->space_set);
   }
   if (bad) {
     if (refuse_what) {
@@ -852,6 +856,11 @@ static GLAYPAINT_Result sample_line(Line * l, const GLAYPAINT_GradientSpec * g, 
           s.k = ln_(0.5) / ln_(hp);
         }
         rr = segment_color(&s, gamut, 0, c0);
+        /* A stop with a missing component has the one of the color it is mixed with (CSS Color 4, 12.2), so where the two around it
+           differ it is one color at this segment's start and another at the end of the one before. */
+        if (rr == GLAYPAINT_OK && l->count && memcmp(l->stops[l->count - 1].color.rgba, c0, sizeof c0) != 0) {
+          rr = line_push(l, from, c0);
+        }
         /* Sixteen pieces to start with, so that a curve that returns to its own chord at the middle is still seen. */
         for (int k = 1; k <= 16 && rr == GLAYPAINT_OK; k++) {
           const double t1 = k / 16.0;
