@@ -74,11 +74,11 @@ main { counter-reset: line 0 }
   .scene { break-before: page }
   /*[margin-boxes*/
   @page :left {
-    @top-left { content: counter(page); font: 13px 'STIX Two Text'; font-variant-numeric: oldstyle-nums }
+    @top-left { content: counter(page); font-size: 13px }
     @top-center { content: 'Hamlet, Prince of Denmark'; font: 13px 'STIX Two Text'; font-variant-caps: small-caps; letter-spacing: .05em }
   }
   @page :right {
-    @top-right { content: counter(page); font: 13px 'STIX Two Text'; font-variant-numeric: oldstyle-nums }
+    @top-right { content: counter(page); font-size: 13px }
   }
   @page :first {
     @top-left { content: none }
