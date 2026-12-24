@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-place-in-laid-out-box</title>
+<meta name="spec" content="css-backgrounds-3 §background-position">
+<meta name="assert" content="A picture's size and place are found in the box as laid out, with the fractions of a pixel its edges have, and are rounded once.">
+<meta name="pixel-viewport" content="360 80">
+<meta name="pixel-image" content="tile-4x4.png 205797b3caff4a367a0b26ada26c4d594ba2d41d3a5e60859d0182ba373e2d54">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; height: 8px; image-rendering: pixelated; }
+</style>
+<div style="left:10.0px;top:4px;width:40.5px;background:url(/images/tile-4x4.png) 50% 0/10px 8px no-repeat"></div>
+<div style="left:70.6px;top:4px;width:40px;background:url(/images/tile-4x4.png) 100% 0/10.5px 8px no-repeat"></div>
+<div style="left:130.6px;top:4px;width:40.3px;background:url(/images/tile-4x4.png) 100% 0/10.5px 8px no-repeat"></div>
+<div style="left:190.0px;top:4px;width:40.7px;background:url(/images/tile-4x4.png) 100% 0/10.5px 8px no-repeat"></div>
+<div style="left:250.4px;top:4px;width:40.3px;background:url(/images/tile-4x4.png) 3.3px 0/10px 8px no-repeat"></div>
+<div style="left:310.4px;top:4px;width:40.3px;background:url(/images/tile-4x4.png) 3.3px 0/10.4px 8px no-repeat"></div>
+<div style="left:10.4px;top:16px;width:40px;background:url(/images/tile-4x4.png) right 2.6px top 0/10px 8px no-repeat"></div>
+<div style="left:70.5px;top:16px;width:40.7px;background:url(/images/tile-4x4.png) right 2.6px top 0/10px 8px no-repeat"></div>
+<div style="left:130.0px;top:16px;width:40.5px;background:url(/images/tile-4x4.png) right 2.6px top 0/10.5px 8px no-repeat"></div>
+<div style="left:190.5px;top:16px;width:40px;background:url(/images/tile-4x4.png) 50% 0/10px 8px no-repeat"></div>
+<div style="left:250.5px;top:16px;width:40.3px;background:url(/images/tile-4x4.png) right 2.6px top 0/10.4px 8px no-repeat"></div>
+<div style="left:310.4px;top:16px;width:40.5px;background:url(/images/tile-4x4.png) calc(50% + 0.3px) 0/10px 8px no-repeat"></div>
+<div style="left:10.0px;top:28px;width:40.5px;background:url(/images/tile-4x4.png) 50% 0/16px 8px no-repeat"></div>
+<div style="left:70.4px;top:28px;width:40.7px;background:url(/images/tile-4x4.png) 50% 0/50% 8px no-repeat"></div>
+<div style="left:130.5px;top:28px;width:40px;background:url(/images/tile-4x4.png) 100% 0/16.5px 8px no-repeat"></div>
+<div style="left:190.4px;top:28px;width:40.3px;background:url(/images/tile-4x4.png) 100% 0/16.5px 8px no-repeat"></div>
+<div style="left:250.0px;top:28px;width:40.5px;background:url(/images/tile-4x4.png) 100% 0/16.5px 8px no-repeat"></div>
+<div style="left:310.6px;top:28px;width:40.5px;background:url(/images/tile-4x4.png) 100% 0/16.5px 8px no-repeat"></div>
+<div style="left:10.5px;top:40px;width:40.7px;background:url(/images/tile-4x4.png) 100% 0/16.5px 8px no-repeat"></div>
+<div style="left:70.2px;top:40px;width:40.7px;background:url(/images/tile-4x4.png) 100% 0/50% 8px no-repeat"></div>
+<div style="left:130.4px;top:40px;width:40.5px;background:url(/images/tile-4x4.png) 3.3px 0/16px 8px no-repeat"></div>
+<div style="left:190.4px;top:40px;width:40.5px;background:url(/images/tile-4x4.png) 3.3px 0/50% 8px no-repeat"></div>
+<div style="left:250.0px;top:40px;width:40.7px;background:url(/images/tile-4x4.png) 50% 0/16px 8px repeat"></div>

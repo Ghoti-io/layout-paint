@@ -1119,6 +1119,9 @@ Measured with a picture of four columns that all differ, over four places of the
   the pattern at the exact position in the rounded box; Firefox rounds the place where it begins to a pixel. Chromium is followed.
 * **Not repeated:** Chromium rounds the start and the size, each by itself, and the image is a pixel wide at the least; Firefox rounds the two edges, so that the
   width changes with the place and an image of less than a pixel may not be seen. Chromium is followed.
+* **What the size and the position are found in** (`background-place-in-laid-out-box`), measured on 864 boxes of four widths at six places, with six
+  positions and five sizes. Not repeated: both browsers find them in the box as laid out, whose edges are at fractions of a pixel, and round what comes of it;
+  the browsers agree on 549 of the 864, and the painter with both on all but 12 of those. Repeated: Chromium takes the free space from the box as laid out and begins at the rounded edge.
 * **An SVG image** (`background-svg-small`, also at 1.5): not repeated, neither browser draws it where a side of its size rounds to nothing, though Chromium does
   widen a raster to a pixel there; from half a pixel on it is a pixel wide in both. One whose side comes from its ratio and is a fiftieth of a pixel is a line
   too faint to see in Chromium, and nothing in Firefox and here. Repeated, one that rounds to a pixel is drawn whole into each pixel by both.

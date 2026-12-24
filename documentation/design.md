@@ -389,7 +389,10 @@ reorders: stacking is layout's, tested there.
   longhands, calculations), and is clipped to `background-clip` and placed in `background-origin`. `space` and `round` are
   lowered, not approximated. A `repeat` or `round` tile may be a fractional length, and the picture is sampled at that length
   and from where the tile begins, with the edges of the tile covering the pixels they round to; `space` snaps each destination,
-  as Firefox does, and a picture that is not repeated has its start and its size rounded each, as in Chromium (section 6). `fixed`
+  as Firefox does, and a picture that is not repeated has its start and its size rounded each, as in Chromium (section 6). The size and the
+  place are found in the box as layout left it, not in the pixels its edges round to: half of a free space is half of the box's own. The
+  repeats of a picture begin from the rounded edge, one that ends in the box ends where the box's edge was rounded to, and one as long as
+  the box covers the box's pixels. A slice, a cell and the canvas have their rounded area. `fixed`
   positions against the viewport through the root's chain. `local` on a scroll container positions the layer in the scrolling
   area (its percentage sizes and positions are of that area, and the layer moves with the offset) and clips it to the
   scrollport, so that nothing is drawn under the border or a scrollbar even with `background-clip: border-box`; `border-box`

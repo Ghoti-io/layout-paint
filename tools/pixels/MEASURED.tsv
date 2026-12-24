@@ -71,6 +71,7 @@ background-origin-boxes	0	0	40000	0
 background-origin-content-percent	1	1900	40000	0
 background-origin-padding	0	0	40000	0
 background-origin-size-percent	0	0	40000	0
+background-place-in-laid-out-box	0	0	28800	0
 background-position-calc	0	0	40000	0
 background-position-center	0	0	40000	0
 background-position-edge-offset	0	0	40000	0

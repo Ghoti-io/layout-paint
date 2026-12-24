@@ -400,6 +400,30 @@ static bool resolve_size(const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_Pictur
   return true;
 }
 
+/**
+ * The area `which` names as laid out, along one axis, for the box whose edges on device pixels are those of `border`. False when the
+ * box drawn is not that one (a slice, a cell, the canvas), whose rounded area is then all there is.
+ */
+static bool exact_axis(const GLAYPAINT_BoxGeometry * g, int which, bool vertical, double * start, double * length) {
+  const int near = vertical ? GLAYPAINT_TOP : GLAYPAINT_LEFT, far = vertical ? GLAYPAINT_BOTTOM : GLAYPAINT_RIGHT;
+  const double a = vertical ? g->unsnapped.y : g->unsnapped.x, w = vertical ? g->unsnapped.h : g->unsnapped.w;
+  const double b0 = vertical ? g->border.r.y : g->border.r.x, bw = vertical ? g->border.r.h : g->border.r.w;
+  if (g->sliced || g->part || g->canvas || g->cut_to_piece || !(w > 0) || glaypaint__snap(a) != b0 || glaypaint__snap(a + w) != b0 + bw) {
+    return false;
+  }
+  *start = a;
+  *length = w;
+  if (which == AREA_PADDING || which == AREA_CONTENT) {
+    *start += g->bw[near];
+    *length -= g->bw[near] + g->bw[far];
+  }
+  if (which == AREA_CONTENT) {
+    *start += g->pad_exact[near];
+    *length -= g->pad_exact[near] + g->pad_exact[far];
+  }
+  return *length > 0;
+}
+
 /* ---- tiles ------------------------------------------------------------------------------------------------------- */
 
 typedef struct Span {
@@ -409,9 +433,10 @@ typedef struct Span {
 
 /**
  * The tiles of one axis. `area0` and `alen` are the positioning area, `t` the tile length, `p` where the first tile
- * starts (the position), `least` the least length of an image that is not repeated, `c0` and `c1` the painting area. Writes at most TILES_MAX spans; false when there would be more.
+ * starts (the position), `least` the least length of an image that is not repeated, `end` where the area ends as laid out
+ * when it is known (else `area0 + alen`), `c0` and `c1` the painting area. Writes at most TILES_MAX spans; false when there would be more.
  */
-static bool axis_tiles(int mode, double area0, double alen, double t, double p, double least, double c0, double c1, Span * out, size_t * count) {
+static bool axis_tiles(int mode, double area0, double alen, double t, double p, double least, double end, double c0, double c1, Span * out, size_t * count) {
   size_t n = 0;
   if (mode == REPEAT_SPACE) {
     double fit = floor_d(alen / t + 1e-9);
@@ -448,6 +473,10 @@ static bool axis_tiles(int mode, double area0, double alen, double t, double p, 
     double size = glaypaint__snap(t);
     out[0].a = glaypaint__snap(p);
     out[0].b = out[0].a + (size < least ? least : size);
+    /* One that ends in the area ends where the area's edge was rounded to, and is not cut there. */
+    if (p + t <= end + 1e-6 && out[0].b > area0 + alen && area0 + alen - out[0].a >= 1) {
+      out[0].b = area0 + alen;
+    }
     out[0].x = p;
     *count = 1;
     return true;
@@ -491,7 +520,8 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   int rep_x, rep_y, clip_kind, origin_kind, attach;
   Size size;
   GLAYPAINT_Axis posn[2];
-  double tw, th, aw, ah, basis[2], ox, oy;
+  double tw, th, aw, ah, basis[2], ox, oy, exact_at[2] = {0, 0}, exact_len[2] = {0, 0};
+  bool laid[2] = {false, false};
   GLAYPAINT_Aff fill_map;
   bool clipped = false, clipped_twice = false, local;
   GLAYPAINT_RoundRect visible;
@@ -600,6 +630,24 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   }
   tw = size.w;
   th = size.h;
+  /* An image is sized and placed in the box as laid out, and only what comes of it is rounded, once; the repeats of one begin from
+     the box's rounded edge. One as long as the box covers the pixels the box does. */
+  if (!local && attach != ATTACH_FIXED) {
+    laid[0] = (rep_x == REPEAT_NONE || rep_x == REPEAT_REPEAT) && exact_axis(g, origin_kind, false, &exact_at[0], &exact_len[0]);
+    laid[1] = (rep_y == REPEAT_NONE || rep_y == REPEAT_REPEAT) && exact_axis(g, origin_kind, true, &exact_at[1], &exact_len[1]);
+    if (laid[0] || laid[1]) {
+      const double lw = laid[0] ? exact_len[0] : aw, lh = laid[1] ? exact_len[1] : ah;
+      Size exact;
+      if (!resolve_size(g, &pic, size_toks, size_n, lw, lh, &exact)) {
+        r = GLAYPAINT_ERR_INTERNAL; /* what gave a size above gives one here */
+        goto done;
+      }
+      laid[0] = laid[0] && exact.w != lw;
+      laid[1] = laid[1] && exact.h != lh;
+      tw = laid[0] ? exact.w : tw;
+      th = laid[1] ? exact.h : th;
+    }
+  }
   /* `round`: the tile is scaled to a whole number of repeats; the other dimension follows when it was `auto` (step three). */
   if (rep_x == REPEAT_ROUND && tw > 0) {
     double k = floor_d(aw / tw + 0.5), nw;
@@ -627,8 +675,8 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   }
 
   /* The position: the pair of `background-position`, with an axis a longhand set replaced. */
-  basis[0] = aw - tw;
-  basis[1] = ah - th;
+  basis[0] = (laid[0] ? exact_len[0] : aw) - tw;
+  basis[1] = (laid[1] ? exact_len[1] : ah) - th;
   {
     bool xi = !P->position_x || gmark_css_computed_is_initial(style, P->position_x), yi = !P->position_y || gmark_css_computed_is_initial(style, P->position_y);
     if ((r = glaypaint__toks_make(pa, layer_at(gmark_css_computed_root(style, P->position), index, NULL), &pos, &pos_n)) != GLAYPAINT_OK) {
@@ -658,8 +706,8 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       }
     }
   }
-  ox = origin_area.r.x + posn[0].pct * (aw - tw) + posn[0].len;
-  oy = origin_area.r.y + posn[1].pct * (ah - th) + posn[1].len;
+  ox = (laid[0] && rep_x == REPEAT_NONE ? exact_at[0] : origin_area.r.x) + posn[0].pct * basis[0] + posn[0].len;
+  oy = (laid[1] && rep_y == REPEAT_NONE ? exact_at[1] : origin_area.r.y) + posn[1].pct * basis[1] + posn[1].len;
 
   {
     /* `fixed` draws through the viewport's chain; its tiles lie in the viewport's space, the clip in the box's. The clip
@@ -714,8 +762,8 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
       th = 1.0;
       oy = glaypaint__snap(oy);
     }
-    if (!axis_tiles(rep_x, origin_area.r.x, aw, tw, ox, least, c0x, c1x, xs, &xn) ||
-        !axis_tiles(rep_y, origin_area.r.y, ah, th, oy, least, c0y, c1y, ys, &yn)) {
+    if (!axis_tiles(rep_x, origin_area.r.x, aw, tw, ox, least, laid[0] ? exact_at[0] + exact_len[0] : origin_area.r.x + aw, c0x, c1x, xs, &xn) ||
+        !axis_tiles(rep_y, origin_area.r.y, ah, th, oy, least, laid[1] ? exact_at[1] + exact_len[1] : origin_area.r.y + ah, c0y, c1y, ys, &yn)) {
       glaypaint_report_note(s->report, GLAYPAINT_DIAGNOSTIC_LIMIT, 0, "a background has more tiles than a layer may draw");
       r = GLAYPAINT_OK;
       goto done;

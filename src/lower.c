@@ -2818,6 +2818,10 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
   }
   geometry->scroll_container = sc && sc->scroll_container;
   geometry->zoom = zoom;
+  geometry->unsnapped.x = unit_px(it->rect.x);
+  geometry->unsnapped.y = unit_px(it->rect.y);
+  geometry->unsnapped.w = unit_px(it->rect.width);
+  geometry->unsnapped.h = unit_px(it->rect.height);
   used_padding(c, it, outer, bw, geometry->pad, geometry->pad_exact);
   if (c->slice.fragment && c->slice.fragment == it->fragment) {
     geometry->cut_to_piece = true;
@@ -4853,10 +4857,6 @@ static GLAYPAINT_Result draw_content(Ctx * c, const GLAY_PaintItem * it) {
   }
   surface_make(c, map, &surface);
   geometry_make(c, it, style, &outer, bw, zoom, &geometry);
-  geometry.unsnapped.x = unit_px(it->rect.x);
-  geometry.unsnapped.y = unit_px(it->rect.y);
-  geometry.unsnapped.w = unit_px(it->rect.width);
-  geometry.unsnapped.h = unit_px(it->rect.height);
   if ((r = glaypaint__draw_replaced(&surface, &geometry, node, (int)glay_box_pseudo(box), glay_box_content_image(box),
            (const GMARK_CSS_Computed_Style *)glay_box_content_style(box))) != GLAYPAINT_OK ||
       glay_box_pseudo(box) != 0) {
