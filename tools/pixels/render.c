@@ -221,6 +221,7 @@ static GLAY_Unit safe_inset(GMARK_Tree_Document * markup, const char * file) {
   return inset;
 }
 
+static bool g_picture; /**< It is a printed pixel case, of which one page is written, and not a document with all its pages. */
 static uint32_t g_shown; /**< The page of a printed case that is written; 0 for one that has a single page. */
 
 /** Prints the document that page_open() opened with `g_print` set: each of its pages, at its own size. */
@@ -274,7 +275,7 @@ static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store *
       more = true;
     }
   } while (!status && more);
-  if (!status && !g_wpt_root && (g_shown ? g_shown > count : count > 1)) {
+  if (!status && g_picture && (g_shown ? g_shown > count : count > 1)) {
     die(case_path, "a printed case is one page, or says which it is of");
   }
   if (!status && glaypaint_painter_set_pages(painter, page->context, results, count, &perror) != GLAYPAINT_OK) {
@@ -381,7 +382,7 @@ int main(int argc, char ** argv) {
       char * rest = NULL;
       sheet = (int)strtol(at + sizeof said - 1, &rest, 10);
       g_shown = (uint32_t)strtoul(rest, NULL, 10); /* which of its pages is the picture; 0: it has one */
-      g_print = true;
+      g_print = g_picture = true;
       g_sheet_room = (uint32_t)(sheet * dpr + 0.5);
     }
   }
