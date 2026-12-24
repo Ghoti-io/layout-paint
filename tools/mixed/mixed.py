@@ -547,8 +547,9 @@ def name_of(tree):
     return "%s%s: %s%s" % (tree["mode"], ratio, page, ", ".join(one(p) for p in tree["c"] + tree["m"]))
 
 
-def shrink(reports, check, rounds=40, log=None):
-    """Makes each report's tree as small as it goes. `check` takes [(name, tree)] and says for each whether it is still wrong."""
+def shrink(reports, check, rounds=40, log=None, after=None):
+    """Makes each report's tree as small as it goes. `check` takes [(name, tree)] and says for each whether it is still wrong.
+    `after` is given the trees and which of them are finished, at the end of each round."""
     now = [numbered(r["tree"]) for r in reports]
     good = [[] for _ in reports]  # the single steps that were possible in the round before
     done = [False] * len(reports)
@@ -591,6 +592,8 @@ def shrink(reports, check, rounds=40, log=None):
                 now[i], good[i] = chosen[i], steps[i]
             elif at:
                 done[i] = True
+        if after:
+            after(now, done)
     return now
 
 
@@ -718,7 +721,14 @@ def command_shrink(args):
                 if f.startswith("r"):
                     remove(os.path.join(work, f))
         return out
-    small = shrink(reports, check, log=lambda line: print("mixed: %s" % line, flush=True))
+
+    def after(trees, done):
+        # What there is so far, for a campaign that runs for hours.
+        with open(os.path.join(args.out, "so-far.jsonl.new"), "w", encoding="utf-8") as handle:
+            for report, tree, end in zip(reports, trees, done):
+                handle.write(json.dumps({"group": name_of(tree), "of": report["name"], "done": end, "tree": tree}) + "\n")
+        os.replace(handle.name, os.path.join(args.out, "so-far.jsonl"))
+    small = shrink(reports, check, log=lambda line: print("mixed: %s" % line, flush=True), after=after)
     groups = collections.defaultdict(list)
     for report, tree in zip(reports, small):
         groups[name_of(tree)].append((report["name"], tree))
