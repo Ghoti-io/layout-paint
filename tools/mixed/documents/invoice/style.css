@@ -1,0 +1,49 @@
+/* An invoice on A4. The address stands where the window of an envelope is; the list goes on over the page with its head; the sums stay with what
+   closes the letter. */
+html { font-family: 'Lato Text'; color: #222; background: #fff }
+body { margin: 0; font-size: 13.5px; line-height: 19px }
+h1, p, dl, dd { margin: 0 }
+.head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #5b3a1e; padding-bottom: 12px }
+.mark { display: flex; align-items: center; gap: 14px }
+.mark svg { width: 58px; height: 58px }
+.mark b { font-size: 24px; line-height: 30px; color: #5b3a1e }
+.contact { text-align: right; font-size: 11.5px; line-height: 16px }
+.to { float: left; box-sizing: border-box; width: 322px; height: 172px; margin-top: 34px; font-style: normal; font-size: 15px; line-height: 21px }
+.to small { display: block; font-size: 9.5px; line-height: 13px; text-decoration: underline; margin-bottom: 14px }
+.facts { float: right; display: grid; grid-template-columns: auto auto; gap: 3px 18px; margin-top: 60px }
+.facts dt { color: #6d5a49 }
+.facts dd { text-align: right; font-weight: 700 }
+h1 { clear: both; font-size: 25px; line-height: 32px; margin-bottom: 8px; color: #5b3a1e }
+#items { width: 100%; border-collapse: collapse; margin: 16px 0 0; font-variant-numeric: tabular-nums }
+#items th { text-align: right; border-bottom: 1.5px solid #5b3a1e; padding: 5px 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em }
+#items td { text-align: right; vertical-align: top; border-bottom: 1px solid #ddd3c8; padding: 4px 6px 4px }
+#items td small { font-size: 11.5px; line-height: 15px; color: #6d5a49 }
+#items :is(th, td):nth-child(1) { width: 26px }
+#items :is(th, td):nth-child(2) { text-align: left; width: auto }
+#items tr { break-inside: avoid }
+.end { break-inside: avoid; padding-top: 14px }
+.sum { margin: 0 0 18px auto; border-collapse: collapse; font-variant-numeric: tabular-nums }
+.sum th { font-weight: 400; text-align: left; padding: 3px 40px 3px 0 }
+.sum td { text-align: right; padding: 3px 6px }
+.sum .all > * { font-weight: 700; font-size: 17px; line-height: 24px; border-top: 1.5px solid #5b3a1e; border-bottom: 4px double #5b3a1e }
+.sign { margin-top: 20px }
+.sign i { font: italic 23px/28px 'STIX Two Text' }
+.slip { margin-top: 28px; border-top: 1.5px dashed #888; break-inside: avoid; font-size: 12px }
+.cut { font-size: 10px; line-height: 14px; text-align: center; color: #666; margin: 3px 0 9px }
+.slip table { width: 100% }
+.slip th { font-weight: 400; color: #6d5a49; text-align: left }
+.box { border: 1.5px solid #222; padding: 5px 9px; font-weight: 700; text-align: right }
+
+@media screen {
+  html { background: #ddd6cd }
+  body { box-sizing: border-box; width: 794px; margin: 24px auto; padding: 48px 64px; background: #fff; box-shadow: 0 2px 10px #0003 }
+}
+@media print {
+  @page { size: 794px 1123px; margin: 48px 64px 64px 64px }
+  /*[margin-boxes*/
+  @page {
+    @bottom-left { content: 'Coldwell Timber \B7  Invoice 2025-0317'; font: 11px 'Lato Text' }
+    @bottom-right { content: 'Page ' counter(page) ' of ' counter(pages); font: 11px 'Lato Text' }
+  }
+  /*margin-boxes]*/
+}
