@@ -126,6 +126,8 @@ struct GLAYPAINT_Text {
    * `measured` (x0, y0, x1, y1, the device px of `measured_node`). `measure_line` keeps one line's (`clone`).
    */
   bool measure_on, measure_stroke;
+  const GLAY_TextAnnotationRun * annotation; ///< While a run of a ruby annotation's text is drawn, that one: the runs beside it are the annotation's and not the line's.
+  size_t annotation_index; ///< And which of the line's annotations it is in.
   double measured[4];
   double measure_shift[2]; ///< What is added to each line's before it is joined.
   size_t measured_node; ///< The chain of the box being measured, in whose coordinates `measured` is.
@@ -289,9 +291,6 @@ GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem
 GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineRun * run, double x, double y,
     size_t node);
 GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty);
-
-/** @brief A ruby annotation of the item's line, `(tx, ty)` added to its glyphs besides what moves it. */
-GLAYPAINT_Result glaypaint__marks_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextAnnotation * a, double tx, double ty);
 
 /**
  * @brief The emphasis marks of the text `run` stands for, drawn between it and its line-throughs (CSS Text Decoration 4, "Painting

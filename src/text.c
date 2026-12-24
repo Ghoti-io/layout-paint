@@ -1439,22 +1439,8 @@ void glaypaint__text_mask_end(GLAYPAINT_Text * t) {
   t->mask_root = NULL;
 }
 
-GLAYPAINT_Result glaypaint__text_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
-  GLAY_LineText line;
-  GLAY_TextAnnotation a;
-  t->copy = item->copy;
-  if (!item->fragment || !glay_fragment_line_text(item->fragment, &line) || !glay_text_annotation(item->fragment, item->annotation, &a)) {
-    return GLAYPAINT_ERR_INTERNAL;
-  }
-  if (line.suppressed || line.phantom || (t->mask_on && !glaypaint__text_in_mask(t, item->box))) {
-    return GLAYPAINT_OK;
-  }
-  t->line_box = item->box;
-  t->line_fragment = item->fragment;
-  return glaypaint__marks_annotation(t, item, &a, line_start(item->rect.x, a.x) - a.origin_x, line_start(item->rect.y, a.y) - a.origin_y);
-}
-
-/** One run of the text of `item`'s fragment, a line or an initial letter, whose top left corner is at `(x, y)` on the page. */
+/** One run of the text of `item`'s fragment, a line or an initial letter, whose top left corner is at `(x, y)` on the page: the fragment's own, or of the
+    annotation that `t->annotation` says. */
 static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextRun * run, double x,
     double y) {
   GLAYPAINT_Result r;
@@ -1500,7 +1486,7 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
   g.hint = glaypaint__text_hint(t, item->box, style);
   glaypaint__text_synthesis(t, style, run->run->face, &synth);
   /* The clusters text-overflow hides. */
-  if (line->text_overflow) {
+  if (line->text_overflow && !t->annotation) {
     GLAY_TextOverflow ov;
     if (glay_text_overflow(item->fragment, &ov) && ov.hidden_count) {
       for (size_t i = 0; i < ov.hidden_count; i++) {
@@ -1531,15 +1517,16 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
     r = glaypaint__text_shadows(t, item, run, style, &g, &synth, true, false);
   }
   if (r == GLAYPAINT_OK) {
+    /* (A highlight is of bytes of the document's text, which layout does not tell an annotation's of.) */
     HlPlan * hl = NULL;
-    r = t->mask_on ? GLAYPAINT_OK : glaypaint__hl_plan(t, item, run, rgba, &hl);
+    r = t->mask_on || t->annotation ? GLAYPAINT_OK : glaypaint__hl_plan(t, item, run, rgba, &hl);
     if (r == GLAYPAINT_OK && hl) {
       r = glaypaint__hl_draw(t, item, run, &g, &synth, rgba, hl);
     }
     else if (r == GLAYPAINT_OK) {
       r = glaypaint__decor_draw(t, item, run, &g, false);
       if (r == GLAYPAINT_OK) {
-        t->join_on = !t->mask_on;
+        t->join_on = !t->mask_on && !t->annotation;
         r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
         t->join_on = false;
       }
@@ -1557,6 +1544,50 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
   }
   mem_free(t, skip);
   return r;
+}
+
+/** Run `index` of the text of the line's annotation `annotation`, the fragment's top left corner at `(x, y)`, or where its item is at `rect`. */
+static GLAYPAINT_Result draw_annotation_run(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, size_t annotation, size_t index,
+    const GLAY_PhysicalRect * rect, double x, double y) {
+  const GLAY_TextAnnotationRun * const outer = t->annotation;
+  const size_t outer_index = t->annotation_index;
+  GLAY_TextAnnotationRun a;
+  GLAYPAINT_Result r;
+  if (!glay_text_annotation_run(item->fragment, annotation, index, &a)) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  if (!a.text.run->glyph_count || a.text.run->object || !a.text.style) {
+    return GLAYPAINT_OK;
+  }
+  if (rect) {
+    x = line_start(rect->x, a.text.x);
+    y = line_start(rect->y, a.text.y);
+  }
+  if (a.text.kind == GLAY_TEXT_RUN_HYPHEN) {
+    /* It stands for no text of a box, and is drawn in the style of the text it follows. */
+    return glaypaint__marks_letter(t, (const GMARK_CSS_Computed_Style *)a.text.style, a.text.run, x - a.text.origin_x + a.text.dx, y - a.text.origin_y + a.text.dy,
+        item->node);
+  }
+  t->annotation = &a;
+  t->annotation_index = annotation;
+  r = draw_text_run(t, item, line, &a.text, x, y);
+  t->annotation = outer;
+  t->annotation_index = outer_index;
+  return r;
+}
+
+GLAYPAINT_Result glaypaint__text_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
+  GLAY_LineText line;
+  t->copy = item->copy;
+  if (!item->fragment || !glay_fragment_line_text(item->fragment, &line)) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  if (line.suppressed || line.phantom || (t->mask_on && !glaypaint__text_in_mask(t, item->box))) {
+    return GLAYPAINT_OK;
+  }
+  t->line_box = item->box;
+  t->line_fragment = item->fragment;
+  return draw_annotation_run(t, item, &line, item->annotation, item->index, &item->rect, 0, 0);
 }
 
 GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
@@ -1593,14 +1624,11 @@ GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem
   }
   /* The ruby on it, which the paint list has as items of its own only on a line of the block's. */
   for (size_t i = 0; i < line.annotation_count && !t->measure_on; i++) {
-    GLAY_TextAnnotation a;
-    GLAYPAINT_Result r;
-    if (!glay_text_annotation(item->fragment, i, &a)) {
-      return GLAYPAINT_ERR_INTERNAL;
-    }
-    if (a.annotation->kind == GLAYINLINE_ANNOTATION_RUBY && a.style &&
-        (r = glaypaint__marks_annotation(t, item, &a, x - a.origin_x, y - a.origin_y)) != GLAYPAINT_OK) {
-      return r;
+    for (size_t j = 0, n = glay_text_annotation_run_count(item->fragment, i); j < n; j++) {
+      GLAYPAINT_Result r = draw_annotation_run(t, item, &line, i, j, NULL, x, y);
+      if (r != GLAYPAINT_OK) {
+        return r;
+      }
     }
   }
   return GLAYPAINT_OK;

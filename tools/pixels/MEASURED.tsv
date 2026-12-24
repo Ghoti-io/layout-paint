@@ -936,6 +936,7 @@ radius-uniform	58	224	40000	1
 radius-webkit-aliases	60	287	40000	1
 regions-chain-ref	0	0	20800	0
 regions-stack-ref	0	0	11250	0
+ruby-annotation-content	0	0	200000	0
 ruby-annotation-metrics	0	0	79200	0
 ruby-paint-order	0	0	104000	0
 ruby-paint-order-later-text	204	1800	64000	0

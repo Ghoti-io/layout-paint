@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ruby-annotation-content</title>
+<meta name="spec" content="css-ruby-1 §ruby-align-property">
+<meta name="spec" content="css-text-decor-4 §line-decoration">
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="What is inside a ruby annotation is drawn as it is set: each inline box's text in its own color, with its own lines, shadow and emphasis marks, moved by its own relative position and painted at its own stack level, under the annotation's background for a negative z-index. A line on the annotation covers all of its column under space-around, and the room at each end is the first and the last text's; a line on the ruby or round it covers the base alone, and one on an annotation the base of the ruby in it.">
+<meta name="pixel-viewport" content="400 500">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; left: 10px; font: 40px/100px Ahem; color: #ccc; white-space: nowrap; }
+.r { left: 210px; }
+rt { font-size: 20px; }
+rt, rt *, .o { text-decoration-skip-ink: none; text-underline-offset: 2px; }
+.u { text-decoration: underline #c00 4px; }
+.v { text-decoration: underline #00c 4px; }
+.t { text-decoration: line-through #0a0 4px; }
+</style>
+<div style="top: 0px"><ruby>XXXX<rt class="u">XX</rt></ruby></div>
+<div class="r" style="top: 0px"><ruby>XXXX<rt><span class="u">XX</span><span class="v">XX</span><span class="t">XX</span></rt></ruby></div>
+<div style="top: 80px"><ruby>XXXX<rt>X<span style="color: #c00">X</span><b style="font-weight: normal; color: #00c">X</b></rt></ruby></div>
+<div class="r" style="top: 80px"><ruby>XXXX<rt>X<span class="u" style="position: relative; left: 10px; top: 6px; color: #fa0">X</span>X</rt></ruby></div>
+<div style="top: 160px"><ruby>XXXX<rt style="background: #cff">X<span style="position: relative; z-index: -1; left: 10px; color: #c00">X</span>X</rt></ruby></div>
+<div class="r" style="top: 160px"><ruby>XXXX<rt>X<span style="text-emphasis: filled dot #c00">X</span>X</rt></ruby></div>
+<div style="top: 240px"><ruby>XXXX<rt>X<span style="text-shadow: 6px 6px #0a0">X</span>X</rt></ruby></div>
+<div class="r" style="top: 240px"><ruby>XXXX<rt class="u">X<span style="vertical-align: 6px">X</span>X</rt></ruby></div>
+<div style="top: 320px"><span class="o u"><ruby>XXX<rt style="color: #ddf">XXXXXXXX</rt></ruby></span></div>
+<div class="r" style="top: 320px"><ruby class="o u">XXXX<rt>XX</rt></ruby></div>
+<div style="top: 420px"><ruby>XXX<rt class="u">XX<ruby>XXXX<rt style="font-size: 10px">XXXXXXXX</rt></ruby></rt></ruby></div>
+<div class="r" style="top: 420px"><ruby style="ruby-align: space-between">XXXX<rt class="v" style="ruby-align: space-between">一一一</rt></ruby></div>

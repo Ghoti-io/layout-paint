@@ -626,8 +626,9 @@ GLAYPAINT_Result glaypaint__text_backplate(GLAYPAINT_Text * t, const GLAY_PaintI
     hi = a > hi ? a : hi;
   }
   {
-    const double ay = glay_unit_to_px(item->rect.y);
-    const double ah = glay_unit_to_px(item->rect.height);
+    /* (An initial letter's item is the letter's, not its annotation's.) */
+    const double ay = t->annotation ? g->y + p[0].pen_y - lr->ascent : glay_unit_to_px(item->rect.y);
+    const double ah = t->annotation ? lr->ascent + lr->descent : glay_unit_to_px(item->rect.height);
     if (run->vertical || run->quarter_turns) {
       double cx0, cx1;
       glaypaint__column_extent(run, g, &cx0, &cx1);

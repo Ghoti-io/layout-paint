@@ -123,40 +123,26 @@ static GLAYPAINT_Result style_color(GLAYPAINT_Text * t, const GMARK_CSS_Computed
   return GLAYPAINT_ERR_INTERNAL;
 }
 
-/** The runs of an annotation track and of its nested tracks, drawn in the style the track is of. */
-static GLAYPAINT_Result draw_track(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineAnnotation * a, bool emphasis,
-    double x, double y, size_t node) {
+/** The marks of an emphasis track, drawn in the style of the text they are on. */
+static GLAYPAINT_Result draw_marks(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineAnnotation * a, double x, double y,
+    size_t node) {
   double rgba[4];
-  bool ok;
-  GLAYPAINT_Result r;
-  if (!style || !glaypaint__text_visible(t, style)) {
+  bool ok = true;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  if (!style || !a->run_count || !glaypaint__text_visible(t, style)) {
     return GLAYPAINT_OK;
   }
-  if (a->run_count) {
-    if (t->shadow_on) {
-      /* The shadow of the marks, with the text's they are on. */
-      memcpy(rgba, t->shadow_rgba, sizeof rgba);
-      ok = true;
-      r = GLAYPAINT_OK;
-    }
-    else {
-      r = emphasis ? style_color(t, style, t->p.emphasis_color, rgba, &ok) : glaypaint__text_fill(t, style, rgba, &ok);
-    }
-    if (r != GLAYPAINT_OK || !ok) {
-      return r;
-    }
-    for (size_t i = 0; i < a->run_count; i++) {
-      if ((r = draw_run(t, style, &a->runs[i], x, y, node, rgba, !emphasis)) != GLAYPAINT_OK) {
-        return r;
-      }
-    }
+  if (t->shadow_on) {
+    /* The shadow of the marks, with the text's they are on. */
+    memcpy(rgba, t->shadow_rgba, sizeof rgba);
   }
-  for (size_t i = 0; i < a->child_count; i++) {
-    if ((r = draw_track(t, style, &a->children[i], emphasis, x, y, node)) != GLAYPAINT_OK) {
-      return r;
-    }
+  else {
+    r = style_color(t, style, t->p.emphasis_color, rgba, &ok);
   }
-  return GLAYPAINT_OK;
+  for (size_t i = 0; i < a->run_count && r == GLAYPAINT_OK && ok; i++) {
+    r = draw_run(t, style, &a->runs[i], x, y, node, rgba, false);
+  }
+  return r;
 }
 
 /**
@@ -201,10 +187,6 @@ GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Com
   return draw_run(t, style, run, x, y, node, rgba, true);
 }
 
-GLAYPAINT_Result glaypaint__marks_annotation(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextAnnotation * a, double tx, double ty) {
-  return draw_track(t, (const GMARK_CSS_Computed_Style *)a->style, a->annotation, false, tx + a->dx, ty + a->dy, item->node);
-}
-
 /** Whether a run's glyphs of the cluster that begins at `byte` are left out (`text-overflow`). */
 static bool cluster_skipped(const TextGlyphs * g, size_t byte) {
   for (size_t i = 0; g->skip && i < g->count; i++) {
@@ -217,6 +199,19 @@ static bool cluster_skipped(const TextGlyphs * g, size_t byte) {
 
 GLAYPAINT_Result glaypaint__marks_emphasis(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_TextRun * run, const TextGlyphs * g) {
   GLAY_LineText line;
+  if (t->annotation) {
+    /* The marks on an annotation's text are its track's own, over that text's bytes. */
+    const GLAYINLINE_LineAnnotation * track = t->annotation->track;
+    for (size_t i = 0; i < track->child_count; i++) {
+      const GLAYINLINE_LineAnnotation * la = &track->children[i];
+      GLAYPAINT_Result r;
+      if (la->kind == GLAYINLINE_ANNOTATION_EMPHASIS && la->base_start >= run->run->start && la->base_start < run->run->end &&
+          (r = draw_marks(t, (const GMARK_CSS_Computed_Style *)run->style, la, g->x, g->y, item->node)) != GLAYPAINT_OK) {
+        return r;
+      }
+    }
+    return GLAYPAINT_OK;
+  }
   if (!glay_fragment_line_text(item->fragment, &line)) {
     return GLAYPAINT_ERR_INTERNAL;
   }
@@ -232,7 +227,7 @@ GLAYPAINT_Result glaypaint__marks_emphasis(GLAYPAINT_Text * t, const GLAY_PaintI
       return GLAYPAINT_ERR_INTERNAL;
     }
     /* The marks are in the paragraph's coordinates, as the run's glyphs are, and move with it. */
-    if ((r = draw_track(t, (const GMARK_CSS_Computed_Style *)a.style, a.annotation, true, g->x, g->y, item->node)) != GLAYPAINT_OK) {
+    if ((r = draw_marks(t, (const GMARK_CSS_Computed_Style *)a.style, a.annotation, g->x, g->y, item->node)) != GLAYPAINT_OK) {
       return r;
     }
   }

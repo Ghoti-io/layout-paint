@@ -23,7 +23,7 @@ underline-without-gap	text-decoration-thickness	src/decor.c	      top_f = baseli
 line-through-at-half-ascent	text-decoration-lines	src/decor.c	    top_f = baseline - f->text_asc / 3.0 - t_f / 2.0;	    top_f = baseline - f->text_asc / 2.0 - t_f / 2.0;
 decoration-in-run-font	text-decoration-propagation	src/decor.c	own_size > 0 && size > 0 ? size / own_size : 1.0, &face);	(own_size + size) * 0.0 + 1.0, &face);
 descendant-offset-moves-line	text-decoration-relative	src/decor.c	    where.y = g->y - run->dy + dy + across;	    where.y = g->y + across;
-ink-not-skipped	text-decoration-skip-ink	src/decor.c	    if (d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {	    if (0 && d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && lay.segment_count) {
+ink-not-skipped	text-decoration-skip-ink	src/decor.c	    if (d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && seg_count) {	    if (0 && d->skip_ink != GLAYINLINE_DECORATION_SKIP_INK_NONE && kind != K_THROUGH && seg_count) {
 line-through-under-text	text-decoration-lato-lines	src/text.c	  r = glaypaint__decor_draw(t, item, run, &g, false);	  r = glaypaint__decor_draw(t, item, run, &g, true);
 double-gap-dropped	text-decoration-double	src/decor.c	floor(t_f + 1.0) : t_f + 1.0;	floor(t_f) : t_f;
 thickness-truncated	text-decoration-thickness	src/decor.c	*t_f = *rows = rnd(given) < 1.0 ? 1.0 : rnd(given);	*t_f = *rows = floor(given) < 1.0 ? 1.0 : floor(given);
@@ -67,7 +67,7 @@ padding-percent-ignored-by-the-layers	background-origin-content-percent	src/laye
 local-layer-not-moved-by-the-offset	background-attachment-local-gradient-block	src/layer.c	glaypaint__aff_translate(g->scroll_dx, g->scroll_dy));	glaypaint__aff_translate(0 * g->scroll_dx, 0 * g->scroll_dy));
 local-layer-drawn-under-the-border	background-attachment-local-gradient-block	src/layer.c	  visible->r.x = g->scrollport[0];\n  visible->r.y = g->scrollport[1];\n  visible->r.w = g->scrollport[2];\n  visible->r.h = g->scrollport[3];\n	  visible->r = g->border.r;\n
 local-size-percent-of-the-scrollport	background-attachment-local-percent	src/scroll.c	  area[2] = aw;\n  area[3] = ah;\n	  area[2] = port[2];\n  area[3] = port[3];\n
-emphasis-mark-in-text-color	text-emphasis-marks	src/marks.c	emphasis ? style_color(t, style, t->p.emphasis_color, rgba, &ok) : glaypaint__text_fill(t, style, rgba, &ok);	glaypaint__text_fill(t, style, rgba, &ok);
+emphasis-mark-in-text-color	text-emphasis-marks	src/marks.c	r = style_color(t, style, t->p.emphasis_color, rgba, &ok);	r = glaypaint__text_fill(t, style, rgba, &ok);
 overflow-mark-at-line-start	text-overflow-marks	src/marks.c	const double dx = vertical ? across : m->pos,	const double dx = vertical ? across : 0.0,
 overflow-mark-on-its-own-baseline	marks-baseline	src/marks.c	ov.high.line ? line->line->baseline - ov.high.line->baseline : 0	ov.high.line ? 0.0 : 0
 overflow-mark-on-the-first-runs-baseline	marks-baseline	src/marks.c	ov.high.line ? line->line->baseline - ov.high.line->baseline : 0	ov.high.line ? line->line->runs[0].glyphs[0].pen_y - ov.high.line->baseline : 0
@@ -97,7 +97,7 @@ view-box-ratio-ignored	object-view-box-contain	src/layer.c	    nat_ratio = view[
 view-box-origin-ignored	object-view-box-xywh	src/layer.c	double px0 = ox - view[0] * sx, py0 = oy - view[1] * sy,	double px0 = ox, py0 = oy - view[1] * sy,
 view-box-clips-the-picture	object-view-box-contain	src/layer.c	      region.x = rx0;\n      region.y = ry0;\n      region.w = rx1 - rx0;\n      region.h = ry1 - ry0;	      region.x = ox > rx0 ? ox : rx0;\n      region.y = oy > ry0 ? oy : ry0;\n      region.w = (ox + ow < rx1 ? ox + ow : rx1) - region.x;\n      region.h = (oy + oh < ry1 ? oy + oh : ry1) - region.y;
 border-join-to-a-transparent-side-is-square	border-join-transparent-neighbor	src/lower.c	return s->w <= 0 ? END_TAPER : s->style == BS_NONE	return s->w <= 0 ? END_TAPER : s->rgba[3] <= 0 || s->style == BS_NONE
-annotation-track-shifted	ruby-text	src/marks.c	a->annotation, false, tx + a->dx,	a->annotation, false, tx + a->dx + 4.0,
+annotation-track-shifted	ruby-text	src/text.c	    x = line_start(rect->x, a.text.x);	    x = line_start(rect->x, a.text.x) + 4.0;
 leader-copies-off-grid	leader-fill	src/marks.c	copy.pos = run.run->leader_pos + (double)k * ll->extent;	copy.pos = run.run->leader_pos + (double)k * ll->extent + 0.5 * ll->extent;
 initial-letter-lowered	initial-letter-sink	src/text.c	const double x = glay_unit_to_px(item->rect.x), y = glay_unit_to_px(item->rect.y);	const double x = glay_unit_to_px(item->rect.x), y = glay_unit_to_px(item->rect.y) + 2.0;
 initial-letter-from-its-corner	initial-letter-lato	src/text.c	r = draw_text_run(t, item, &line, &run, x, y);	r = draw_text_run(t, item, &line, &run, x + run.origin_x, y);
@@ -105,7 +105,11 @@ initial-letter-from-its-top	initial-letter-lato	src/text.c	r = draw_text_run(t, 
 initial-letter-outside-the-first-line	initial-letter-first-line	src/text.c	  style = (const GMARK_CSS_Computed_Style *)run->style;	  style = (const GMARK_CSS_Computed_Style *)(run->box ? glay_box_style(run->box) : NULL);
 initial-letter-decorated-at-its-size	initial-letter-decorations	src/decor.c	own_size = run->run->size / run->zoom;	own_size = own_size * 1.0;
 initial-letter-crossed-at-the-blocks	initial-letter-text	src/decor.c	face.text_asc = own.asc;	face.text_asc = face.asc;
-initial-letter-without-its-ruby	initial-letter-text	src/text.c	a.annotation->kind == GLAYINLINE_ANNOTATION_RUBY && a.style &&	a.annotation->kind != GLAYINLINE_ANNOTATION_RUBY && a.style &&
+initial-letter-without-its-ruby	initial-letter-text	src/text.c	i < line.annotation_count && !t->measure_on	i < line.annotation_count && t->measure_on
+annotation-line-without-its-end-shares	ruby-annotation-content	src/decor.c	  *lo -= fr->s < 0 && fr->vertical ? ann->room_after : ann->room_before;	  *lo -= 0;
+annotation-line-left-by-its-moved-box	ruby-annotation-content	src/decor.c	return t->annotation ? glay_text_annotation_run_count(item->fragment, t->annotation_index) : line->run_count;	return t->annotation ? 0 * glay_text_annotation_run_count(item->fragment, t->annotation_index) : line->run_count;
+annotation-emphasis-dropped	ruby-annotation-content	src/marks.c	la->kind == GLAYINLINE_ANNOTATION_EMPHASIS && la->base_start >= run->run->start	la->kind != GLAYINLINE_ANNOTATION_EMPHASIS && la->base_start >= run->run->start
+annotation-raised-text-moves-its-line	ruby-annotation-content	src/decor.c	glay_text_annotation_box_shift(item->fragment, t->annotation_index, t->annotation->text.index, box)	0.0 * glay_text_annotation_box_shift(item->fragment, t->annotation_index, t->annotation->text.index, box)
 marker-image-not-resolved-from-the-style	list-style-image-url	src/image.c	    return image && !glaypaint__is_keyword(image, "none") ? image : NULL;	    return image && glaypaint__is_keyword(image, "none") ? image : NULL;
 gradient-marker-has-no-object-size	list-style-image-gradient	src/layer.c	glaypaint__picture_source(&pic)->kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {	pic.kind == GLAYPAINT_PIC_NONE && box.r.w > 0 && box.r.h > 0) {
 marker-box-asked-as-the-element	list-style-image-inside	src/lower.c	node, (int)glay_box_pseudo(box),	node, 0,

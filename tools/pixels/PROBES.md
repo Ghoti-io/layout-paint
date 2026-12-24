@@ -737,6 +737,12 @@ distance, in either browser: the line height of neither box is read.
   it; and a positioned base over its annotation (`ruby-paint-order`). They split on text after the ruby in the line: Firefox paints
   it over the annotation, as the tree order of css-position-4 §painting-order has it and CSS Ruby 1 does not say otherwise, and Chromium paints a
   line's annotations after all of its text. The text is followed (`ruby-paint-order-later-text`).
+* **What is inside an annotation**, probed 2026-12-24 with Ahem. Both browsers draw each inline box's text in its own color, with its own
+  lines, shadow and marks, moved by its own `position: relative`, and under the annotation's background for a negative `z-index`; neither
+  carries a line of the ruby, or of what it is in, to the annotation; both take a line of the annotation over the whole column under
+  `space-around`, and through the base of a ruby nested in it (`ruby-annotation-content`). They split where `ruby-align` is `start`, `center`, or
+  `space-between` with no place to spread: Chromium still underlines the whole column and Firefox the text. css-text-decor-4 §line-decoration draws a
+  line "across all text", and what those alignments leave is no text's, so the text is followed, as in Firefox.
 * **Emphasis marks** are painted by both over their own text and its underlines and under its line-throughs and the text after them, as
   css-text-decor-4 §painting-order says (`text-emphasis-paint-order`). A mark's shadow is under the text in Firefox, as that list has
   it, and over it in Chromium (`text-emphasis-over-text`); on selected text Chromium draws the mark in the selection's color and

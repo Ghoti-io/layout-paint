@@ -136,11 +136,8 @@ css/css-color/color-svg-visited.html	fail	svg in the page
 css/css-color/xyz-d50-004.html	fail	text at a fraction of a pixel
 css/css-conditional/at-media-content-003.html	fail	animation
 css/css-conditional/at-supports-content-003.html	fail	animation
-css/css-contain/contain-layout-017.html	fail	unsorted
 css/css-contain/contain-layout-baseline-006.html	fail	text at a fraction of a pixel
 css/css-contain/contain-layout-button-001.tentative.html	fail	harness: form controls
-css/css-contain/contain-paint-008.html	fail	unsorted
-css/css-contain/contain-paint-021.html	fail	unsorted
 css/css-contain/contain-size-fieldset-002.html	fail	harness: form controls
 css/css-contain/contain-size-flexbox-002.html	fail	unsorted
 css/css-contain/content-visibility/content-visibility-auto-in-iframe.html	fail	harness: a page or an image in a frame or object
