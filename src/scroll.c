@@ -368,6 +368,8 @@ GLAYPAINT_Result glaypaint__scroll_shifts(const GLAYPAINT_Painter * painter, GLA
     const GLAY_PaintNode * k = glay_paint_list_node(list, i);
     if (k->kind == GLAY_PAINT_NODE_STICKY && k->fragment) {
       sticky_put(&table, k->fragment, i);
+      dx[i] = unit_px(k->fixed_x); /* a page's, which nothing scrolls */
+      dy[i] = unit_px(k->fixed_y);
     }
   }
   /* The scrolls: each scroll container moves its content back by its offset. */
