@@ -9,18 +9,9 @@
 # fails (`wpt.py --prune RESULTS` takes those out). Nothing is added: a new fail is repaired, or explained in triage.tsv. The
 # exceptions are new tests, by a change of COMMIT or DIRS, a test that was refused before and is drawn now, and a loss that is accepted
 # (`wpt.py --record RESULTS --lost TEST`).
-css/CSS2/backgrounds/background-003.xht	fail	unsorted
 css/CSS2/backgrounds/background-intrinsic-004.xht	fail	svg in the page
 css/CSS2/backgrounds/background-intrinsic-005.xht	fail	svg in the page
 css/CSS2/backgrounds/background-intrinsic-006.xht	fail	svg in the page
-css/CSS2/bidi-text/bidi-005b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-006b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-007b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-008b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-009b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-010b.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-011.xht	fail	unsorted
-css/CSS2/bidi-text/bidi-glyph-mirroring-002.xht	fail	unsorted
 css/CSS2/bidi-text/unicode-bidi-applies-to-001.xht	fail	text at a fraction of a pixel
 css/CSS2/bidi-text/unicode-bidi-applies-to-002.xht	fail	text at a fraction of a pixel
 css/CSS2/bidi-text/unicode-bidi-applies-to-003.xht	fail	text at a fraction of a pixel
@@ -38,28 +29,13 @@ css/CSS2/box-display/display-009.xht	fail	text at a fraction of a pixel
 css/CSS2/box-display/display-012.xht	fail	text at a fraction of a pixel
 css/CSS2/box-display/display-013.xht	fail	text at a fraction of a pixel
 css/CSS2/box-display/display-014.xht	fail	text at a fraction of a pixel
-css/CSS2/box-display/display-018.xht	fail	unsorted
 css/CSS2/box-display/root-canvas-001.xht	fail	harness: a page or an image in a frame or object
 css/CSS2/box/negative-margin-inline-001.html	fail	text at a fraction of a pixel
 css/CSS2/box/negative-margin-inline-002.html	fail	text at a fraction of a pixel
-css/CSS2/box/negative-margin-inline-005.html	fail	unsorted
-css/CSS2/box/negative-margin-inline-006.html	fail	unsorted
 css/CSS2/cascade/at-import-009.xht	fail	@media
 css/CSS2/cascade/html-precedence-004.xht	fail	animation
-css/CSS2/css1/c43-rpl-ibx-000.xht	fail	unsorted
-css/CSS2/css1/c5502-imrgn-r-005.xht	fail	unsorted
-css/CSS2/css1/c5502-imrgn-r-006.xht	fail	unsorted
-css/CSS2/css1/c5504-imrgn-l-002.xht	fail	unsorted
-css/CSS2/css1/c5504-imrgn-l-005.xht	fail	unsorted
-css/CSS2/css1/c5504-imrgn-l-006.xht	fail	unsorted
-css/CSS2/css1/c5505-imrgn-000.xht	fail	unsorted
-css/CSS2/css1/c5507-ipadn-r-003.xht	fail	unsorted
-css/CSS2/css1/c5507-ipadn-r-004.xht	fail	unsorted
 css/CSS2/css1/c5507-padn-r-000.xht	fail	text at a fraction of a pixel
-css/CSS2/css1/c5509-ipadn-l-002.xht	fail	unsorted
-css/CSS2/css1/c5509-ipadn-l-004.xht	fail	unsorted
 css/CSS2/css1/c5509-padn-l-000.xht	fail	text at a fraction of a pixel
-css/CSS2/css1/c5510-ipadn-000.xht	fail	unsorted
 css/CSS2/css1/c5510-padn-000.xht	fail	text at a fraction of a pixel
 css/CSS2/css21-errata/s-11-1-1b-002.html	fail	overflow on a table
 css/CSS2/css21-errata/s-11-1-1b-003.html	fail	overflow on a table
@@ -68,18 +44,10 @@ css/CSS2/generated-content/after-content-display-005.xht	fail	text at a fraction
 css/CSS2/generated-content/after-content-display-007.xht	fail	text at a fraction of a pixel
 css/CSS2/generated-content/before-content-display-005.xht	fail	text at a fraction of a pixel
 css/CSS2/generated-content/before-content-display-007.xht	fail	text at a fraction of a pixel
-css/CSS2/generated-content/content-177.xht	fail	unsorted
-css/CSS2/linebox/inline-formatting-context-011.xht	fail	unsorted
 css/CSS2/linebox/vertical-align-baseline-003.xht	fail	text at a fraction of a pixel
 css/CSS2/linebox/vertical-align-baseline-006.xht	fail	text at a fraction of a pixel
-css/CSS2/lists/list-style-position-018.xht	fail	text at a fraction of a pixel
 css/CSS2/margin-padding-clear/margin-border-padding-003.xht	fail	harness: a page or an image in a frame or object
-css/CSS2/margin-padding-clear/margin-em-inherit-001.xht	fail	unsorted
-css/CSS2/margin-padding-clear/margin-percentage-inherit-001.xht	fail	unsorted
-css/CSS2/margin-padding-clear/padding-em-inherit-001.xht	fail	unsorted
 css/CSS2/normal-flow/cross-domain-iframe-paint-order.sub.html	fail	harness: a page or an image in a frame or object
-css/CSS2/positioning/absolute-replaced-height-001.xht	fail	unsorted
-css/CSS2/positioning/abspos-024.xht	fail	unsorted
 css/CSS2/positioning/abspos-block-level-001.html	fail	text at a fraction of a pixel
 css/CSS2/positioning/abspos-containing-block-001.xht	fail	text at a fraction of a pixel
 css/CSS2/positioning/abspos-containing-block-002.xht	fail	text at a fraction of a pixel
@@ -92,22 +60,13 @@ css/CSS2/positioning/abspos-containing-block-008.xht	fail	text at a fraction of 
 css/CSS2/positioning/abspos-containing-block-009.xht	fail	text at a fraction of a pixel
 css/CSS2/positioning/positioning-float-001.xht	fail	text at a fraction of a pixel
 css/CSS2/positioning/positioning-float-002.xht	fail	text at a fraction of a pixel
-css/CSS2/selectors/first-letter-selector-000.xht	fail	unsorted
-css/CSS2/selectors/first-line-inherit-002.xht	fail	unsorted
-css/CSS2/selectors/first-line-inherit-003.xht	fail	unsorted
 css/CSS2/selectors/first-line-pseudo-013.xht	fail	unsorted
 css/CSS2/selectors/first-line-pseudo-016.xht	fail	unsorted
 css/CSS2/syntax/declarations-009.xht	fail	@media
 css/CSS2/text/bidi-flag-emoji-02.html	fail	text at a fraction of a pixel
-css/CSS2/text/text-decoration-va-length-001.xht	fail	unsorted
-css/CSS2/text/text-decoration-va-length-002.xht	fail	unsorted
-css/CSS2/text/white-space-collapsing-bidi-001.xht	fail	unsorted
-css/CSS2/text/white-space-mixed-001.xht	fail	unsorted
-css/CSS2/visuren/inline-formatting-context-001.xht	fail	unsorted
 css/compositing/mix-blend-mode/mix-blend-mode-iframe-parent.html	fail	harness: a page or an image in a frame or object
 css/compositing/mix-blend-mode/mix-blend-mode-iframe-sibling.html	fail	harness: a page or an image in a frame or object
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html	fail	text at a fraction of a pixel
-css/compositing/mix-blend-mode/mix-blend-mode-rotated-clip.html	fail	unsorted
 css/css-anchor-position/anchor-abspos-to-fixedpos-001.html	fail	anchor positioning
 css/css-anchor-position/anchor-position-inline-008.html	fail	anchor positioning
 css/css-anchor-position/position-anchor-match-parent-rendering.html	fail	anchor positioning
@@ -130,37 +89,21 @@ css/css-animations/translation-animation-subpixel-offset.html	fail	animation
 css/css-backgrounds/animations/background-color-animation-in-body.html	fail	animation
 css/css-backgrounds/animations/background-color-animation-with-images.html	fail	animation
 css/css-backgrounds/background-334.html	fail	text at a fraction of a pixel
-css/css-backgrounds/background-attachment-local-hidden.html	fail	unsorted
-css/css-backgrounds/background-clip-content-box-with-border-radius-003.html	fail	unsorted
-css/css-backgrounds/background-clip-text-and-blend-mode.html	fail	unsorted
 css/css-backgrounds/background-clip/clip-border-area-border-shape-background-position.html	fail	unsorted
 css/css-backgrounds/background-clip/clip-border-area-border-shape-overflow.html	fail	unsorted
 css/css-backgrounds/background-clip/clip-border-area-border-shape.html	fail	unsorted
-css/css-backgrounds/background-clip/clip-border-area-multiple-backgrounds.html	fail	unsorted
-css/css-backgrounds/background-image-centered-with-border-radius.html	fail	unsorted
-css/css-backgrounds/background-position/subpixel-position-center.tentative.html	fail	unsorted
-css/css-backgrounds/box-shadow-042.html	fail	unsorted
-css/css-backgrounds/box-shadow-radius-001.html	fail	unsorted
 css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	harness: form controls
-css/css-borders/border-shape/border-shape-overflow-replaced-self.html	fail	unsorted
 css/css-borders/border-shape/border-shape-polygon-miter-limit.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-semitransparent.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-transparent.html	fail	text at a fraction of a pixel
-css/css-borders/corner-shape/corner-shape-bevel-overflow-composite.html	fail	unsorted
-css/css-borders/corner-shape/corner-shape-bevel-overflow.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-bevel-round-scoop-square-outset.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-box-shadow-spread-bevel.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-iframe-border.html	fail	harness: a page or an image in a frame or object
-css/css-borders/corner-shape/corner-shape-img-border.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-offset-path-coord-box-001.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-offset-path-coord-box-002.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-outline-auto-002.html	fail	svg in the page
 css/css-borders/corner-shape/corner-shape-outline-offset-bevel.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-outline-offset-elliptical.html	fail	unsorted
-css/css-borders/corner-shape/corner-shape-svg-border.html	fail	unsorted
-css/css-borders/corner-shape/corner-shape-video-border.html	fail	unsorted
-css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-001.html	fail	unsorted
-css/css-borders/tentative/border-radius-side-shorthands/border-radius-side-shorthands-002.html	fail	unsorted
 css/css-break/flexbox/multi-line-row-flex-fragmentation-039.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
 css/css-break/flexbox/multi-line-row-flex-fragmentation-059.html	fail	what is beside something undivided that has no room in a row of nested columns goes to the next outer column with it, and Chromium lets it fill the row
 css/css-break/out-of-flow-in-multicolumn-057.html	fail	an inline box begins at the end of the line before a wrap, not on the next line (line layout, not breaks; the same without columns) (7.B4m)
@@ -174,7 +117,6 @@ css/css-break/table/table-cell-expansion-002.html	fail	a table that columns divi
 css/css-break/table/table-col-paint-htb-ltr.html	fail	the background of a table column begins again in each fragment (7.PT3)
 css/css-break/table/table-col-paint-vlr-rtl.html	fail	the background of a table column begins again in each fragment (7.PT3)
 css/css-break/table/table-col-paint-vrl-rtl.html	fail	the background of a table column begins again in each fragment (7.PT3)
-css/css-break/webkit-box-decoration-break-clone-inline-001.html	fail	unsorted
 css/css-cascade/important-prop.html	fail	animation
 css/css-cascade/revert-layer-010.html	fail	animation
 css/css-cascade/revert-layer-011.html	fail	animation
@@ -191,18 +133,9 @@ css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred.h
 css/css-color-adjust/rendering/dark-color-scheme/prefers-color-scheme-meta-dark.html	fail	@media
 css/css-color/animation/contrast-color-interpolation.html	fail	animation
 css/css-color/color-svg-visited.html	fail	svg in the page
-css/css-color/currentcolor-003.html	fail	unsorted
-css/css-color/hsl-009.html	fail	unsorted
-css/css-color/hsl-010.html	fail	unsorted
 css/css-color/xyz-d50-004.html	fail	text at a fraction of a pixel
 css/css-conditional/at-media-content-003.html	fail	animation
 css/css-conditional/at-supports-content-003.html	fail	animation
-css/css-conditional/at-supports-font-format-001.html	fail	@supports font-format() matches nothing
-css/css-conditional/at-supports-font-tech-001.html	fail	@supports font-tech() matches nothing
-css/css-conditional/at-supports-namespace-001.html	fail	@supports with the namespace prefixes of the sheet
-css/css-conditional/at-supports-namespace-002.html	fail	@supports with the namespace prefixes of the sheet
-css/css-conditional/at-supports-selector-webkit-slider-thumb.tentative.html	fail	@supports selector() of ::-webkit-slider-thumb
-css/css-conditional/container-queries/query-style-color.html	fail	unsorted
 css/css-contain/contain-layout-017.html	fail	unsorted
 css/css-contain/contain-layout-baseline-006.html	fail	text at a fraction of a pixel
 css/css-contain/contain-layout-button-001.tentative.html	fail	harness: form controls
@@ -215,13 +148,7 @@ css/css-content/element-replacement-root-canvas-bg-from-body.html	fail	svg in th
 css/css-content/element-replacement-root-canvas-bg.html	fail	svg in the page
 css/css-content/element-replacement-root.html	fail	svg in the page
 css/css-content/pseudo-element-inline-box.html	fail	svg in the page
-css/css-counter-styles/counter-style-at-rule/disclosure-closed-extends-direction-001.html	fail	unsorted
-css/css-counter-styles/counter-style-at-rule/disclosure-closed-extends-direction-002.html	fail	unsorted
-css/css-counter-styles/counter-style-at-rule/disclosure-closed-extends-direction-003.html	fail	unsorted
-css/css-counter-styles/counter-style-at-rule/disclosure-open-vs-closed-001.html	fail	unsorted
-css/css-counter-styles/counter-style-at-rule/disclosure-open-vs-closed-002.html	fail	unsorted
 css/css-counter-styles/counter-suffix.html	fail	text at a fraction of a pixel
-css/css-counter-styles/hebrew/counter-hebrew-nested.html	fail	unsorted
 css/css-counter-styles/ready-made/counter-adlam.html	fail	ready-made counter styles
 css/css-counter-styles/ready-made/counter-afar.html	fail	ready-made counter styles
 css/css-counter-styles/ready-made/counter-agaw.html	fail	ready-made counter styles
@@ -357,9 +284,6 @@ css/css-counter-styles/ready-made/counter-wolaita.html	fail	ready-made counter s
 css/css-counter-styles/ready-made/counter-yemsa.html	fail	ready-made counter styles
 css/css-counter-styles/ready-made/counter-zhuyin.html	fail	ready-made counter styles
 css/css-display/display-contents-before-after-003.html	fail	text at a fraction of a pixel
-css/css-display/display-contents-flex-002.html	fail	unsorted
-css/css-display/display-contents-flex-003.html	fail	unsorted
-css/css-display/display-contents-list-001.html	fail	unsorted
 css/css-display/display-contents-svg-elements.html	fail	svg in the page
 css/css-display/run-in/height-applies-to-011.xht	fail	display: run-in
 css/css-display/run-in/max-height-applies-to-011.xht	fail	display: run-in
@@ -415,7 +339,6 @@ css/css-display/run-in/run-in-run-in-between-004.xht	fail	display: run-in
 css/css-display/run-in/run-in-text-between-001.xht	fail	display: run-in
 css/css-display/run-in/width-applies-to-011.xht	fail	display: run-in
 css/css-display/select-4-option-optgroup-display-none.html	fail	harness: form controls
-css/css-flexbox/content-height-with-scrollbars.html	fail	unsorted
 css/css-flexbox/fieldset-baseline-alignment.html	fail	harness: form controls
 css/css-flexbox/flex-lines/multi-line-wrap-reverse-column-reverse.html	fail	text at a fraction of a pixel
 css/css-flexbox/flex-lines/multi-line-wrap-with-column-reverse.html	fail	text at a fraction of a pixel
@@ -423,17 +346,10 @@ css/css-flexbox/flexbox-align-self-vert-001.xhtml	fail	harness: XHTML without a 
 css/css-flexbox/flexbox-align-self-vert-002.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
 css/css-flexbox/flexbox-align-self-vert-003.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
 css/css-flexbox/flexbox-align-self-vert-004.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
-css/css-fonts/font-variant-emoji-005.html	fail	unsorted
-css/css-fonts/font-variant-emoji-1.html	fail	unsorted
-css/css-fonts/matching/font-unicode-PUA-primary-font.html	fail	unsorted
-css/css-fonts/test-synthetic-italic-2.html	fail	unsorted
-css/css-fonts/test-synthetic-italic-3.html	fail	unsorted
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-012.html	fail	gap rules of a flex container that columns divide
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-014.html	fail	gap rules of a flex container that columns divide
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-034.html	fail	rules beside flex items that are not in the later fragment (7.B5b)
 css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	fail	text at a fraction of a pixel
-css/css-grid/grid-definition/grid-template-columns-fit-content-001.html	fail	unsorted
-css/css-grid/grid-definition/grid-template-rows-fit-content-001.html	fail	unsorted
 css/css-grid/stretch-grid-item-text-input-overflow.html	fail	harness: form controls
 css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html	fail	harness: a page or an image in a frame or object
 css/css-images/cross-fade-natural-size.html	fail	svg in the page
@@ -442,10 +358,6 @@ css/css-images/css-image-fallbacks-and-annotations003.html	fail	svg in the page
 css/css-images/css-image-fallbacks-and-annotations004.html	fail	svg in the page
 css/css-images/gradient/gradient-longer-hue-lch-001.html	fail	text at a fraction of a pixel
 css/css-images/gradient/gradient-longer-hue-lch-006.html	fail	text at a fraction of a pixel
-css/css-images/gradient/gradient-none-interpolation.html	fail	unsorted
-css/css-images/image-orientation/image-orientation-exif-png-2.html	fail	unsorted
-css/css-images/image-orientation/image-orientation-exif-png-3.html	fail	unsorted
-css/css-images/image-orientation/image-orientation-exif-png.html	fail	unsorted
 css/css-images/image-orientation/svg-image-orientation-none.html	fail	svg in the page
 css/css-images/object-fit-contain-png-001e.html	fail	harness: a page or an image in a frame or object
 css/css-images/object-fit-contain-png-001o.html	fail	harness: a page or an image in a frame or object
@@ -548,7 +460,6 @@ css/css-inline/baseline-shift/baseline-shift-top-svg.html	fail	svg in the page
 css/css-inline/text-box-trim/out-of-flow-002.html	fail	text-box-trim
 css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-003.html	fail	text-box-trim
 css/css-inline/text-box-trim/text-box-trim-on-input.html	fail	harness: form controls
-css/css-lists/inline-list.html	fail	unsorted
 css/css-lists/list-marker-symbol-bidi.html	fail	text at a fraction of a pixel
 css/css-lists/list-style-type-string-002.html	fail	text at a fraction of a pixel
 css/css-lists/list-style-type-string-003.html	fail	text at a fraction of a pixel
@@ -558,7 +469,6 @@ css/css-masking/clip-path-svg-content/clip-path-on-svg-005.svg	fail	svg in the p
 css/css-masking/clip-path/animations/clip-path-path-interpolation-with-zoom.html	fail	animation
 css/css-masking/clip-path/animations/clip-path-shape-interpolation-with-zoom.html	fail	animation
 css/css-masking/clip-path/clip-path-element-userSpaceOnUse-004.html	fail	svg in the page
-css/css-masking/clip-path/clip-path-inline-007.html	fail	unsorted
 css/css-masking/mask-image/bad-mask-image-svg-2.html	fail	svg in the page
 css/css-masking/mask-image/bad-mask-image-svg-3.html	fail	svg in the page
 css/css-masking/mask-image/mask-clip-6.html	fail	svg in the page
@@ -577,15 +487,12 @@ css/css-overflow/line-clamp/block-ellipsis-002.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-003.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-018.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-028.html	fail	line-clamp
-css/css-overflow/line-clamp/block-ellipsis-035.html	fail	unsorted
 css/css-overflow/line-clamp/block-ellipsis-036.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-039.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-048.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-bidi-003.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-quirk-002.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-auto-037.html	fail	unsorted
 css/css-overflow/line-clamp/line-clamp-auto-063.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-auto-with-ruby-005.tentative.html	fail	unsorted
 css/css-overflow/line-clamp/line-clamp-balance-004.html	fail	line-clamp
 css/css-overflow/line-clamp/line-clamp-balance-005.html	fail	line-clamp
 css/css-overflow/line-clamp/line-clamp-balance-007.html	fail	line-clamp
@@ -604,14 +511,11 @@ css/css-overflow/line-clamp/line-clamp-with-text-overflow-grapheme-001.html	fail
 css/css-overflow/line-clamp/line-clamp-with-text-overflow-hanging-punctuation-001.html	fail	line-clamp
 css/css-overflow/line-clamp/webkit-line-clamp-054.html	fail	line-clamp
 css/css-overflow/max-content-nested-textarea-with-scrollbar.html	fail	harness: form controls
-css/css-overflow/overflow-clip-margin-010.html	fail	unsorted
 css/css-overflow/overflow-clip-margin-svg.html	fail	svg in the page
-css/css-overflow/overflow-clip-margin-visual-box-and-value-with-border-radius.html	fail	unsorted
 css/css-overflow/overflow-clip-x-visible-y-svg.html	fail	svg in the page
 css/css-overflow/overflow-clip-y-visible-x-svg.html	fail	svg in the page
 css/css-overflow/overflow-img-border-radius.html	fail	unsorted
 css/css-overflow/overflow-img-object-position.html	fail	unsorted
-css/css-overflow/overflow-img-scroll-non-replaced.html	fail	unsorted
 css/css-overflow/overflow-img-svg.html	fail	svg in the page
 css/css-overflow/overflow-img.html	fail	unsorted
 css/css-overflow/paint-containment-svg.html	fail	svg in the page
@@ -643,36 +547,20 @@ css/css-overflow/scroll-markers/scroll-marker-group-017.html	fail	scroll markers
 css/css-overflow/scroll-markers/scroll-marker-selection-in-2d.html	fail	scroll markers
 css/css-overflow/scroll-markers/scroll-target-group-001.html	fail	scroll markers
 css/css-overflow/scroll-markers/scroll-target-group-004.html	fail	scroll markers
-css/css-overflow/text-overflow-012.html	fail	unsorted
-css/css-overflow/text-overflow-022.html	fail	unsorted
-css/css-overflow/text-overflow-ellipsis-002.html	fail	unsorted
-css/css-overflow/text-overflow-ellipsis-indent-001.html	fail	unsorted
-css/css-overflow/text-overflow-ellipsis-vertical-001.html	fail	unsorted
-css/css-overflow/text-overflow-ellipsis-vertical-rtl-001.html	fail	unsorted
 css/css-overflow/text-overflow-in-textarea.html	fail	harness: form controls
-css/css-overflow/text-overflow-string-005.html	fail	unsorted
-css/css-overflow/text-overflow-string-024.tentative.html	fail	unsorted
-css/css-overflow/text-overflow-string-025.tentative.html	fail	unsorted
 css/css-overflow/text-overflow-string-in-input.html	fail	harness: form controls
 css/css-overflow/text-overflow-string-in-textarea-field-sizing-content.html	fail	harness: form controls
 css/css-overflow/text-overflow-string-in-textarea-multiline.html	fail	harness: form controls
 css/css-position/position-absolute-iframe-print-001.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-in-inline-004.html	fail	unsorted
-css/css-position/position-absolute-in-inline-005.html	fail	unsorted
-css/css-position/position-absolute-in-inline-006.html	fail	unsorted
 css/css-position/sticky/position-sticky-table-pixel-rounding.html	fail	a sticky cell at a fraction of a pixel
 css/css-pseudo/file-selector-button-001.html	fail	harness: form controls
 css/css-pseudo/file-selector-button-float.html	fail	harness: form controls
-css/css-pseudo/first-letter-c0.tentative.html	fail	unsorted
 css/css-pseudo/first-letter-input-textarea.tentative.html	fail	harness: form controls
-css/css-pseudo/first-letter-with-quote.html	fail	unsorted
 css/css-pseudo/first-line-input-textarea.tentative.html	fail	harness: form controls
-css/css-pseudo/marker-content-010.html	fail	unsorted
 css/css-pseudo/marker-content-012.html	fail	svg in the page
-css/css-pseudo/marker-text-align-001.html	fail	unsorted
 css/css-pseudo/placeholder-input-number.html	fail	harness: form controls
-css/css-pseudo/relative-box-order-of-pseudo-elements.html	fail	unsorted
 css/css-pseudo/slider/slider-fill-001.html	fail	harness: form controls
 css/css-pseudo/slider/slider-fill-002.html	fail	harness: form controls
 css/css-pseudo/slider/slider-fill-003.html	fail	harness: form controls
@@ -696,11 +584,7 @@ css/css-ruby/ruby-inlinize-recursive-simple.html	fail	ruby
 css/css-ruby/ruby-intra-level-whitespace-001.html	fail	ruby
 css/css-ruby/ruby-intra-level-whitespace-003.html	fail	ruby
 css/css-ruby/ruby-justification-001.html	fail	ruby
-css/css-ruby/ruby-overhang-spaces-006.html	fail	unsorted
-css/css-ruby/ruby-overhang-spaces-011.html	fail	unsorted
-css/css-ruby/ruby-overhang-spaces-012.html	fail	unsorted
 css/css-ruby/ruby-overhang-spaces-019.html	fail	ruby
-css/css-ruby/ruby-overhang-spaces-align-004.html	fail	unsorted
 css/css-ruby/ruby-overhang-spaces-vertical-004.html	fail	ruby
 css/css-ruby/ruby-overhang-spaces-vertical-005.html	fail	ruby
 css/css-ruby/ruby-whitespace-001.html	fail	ruby
@@ -710,12 +594,6 @@ css/css-scroll-snap/scroll-target-align-004.html	fail	harness: a page or an imag
 css/css-scroll-snap/scroll-target-margin-001.html	fail	harness: a page or an image in a frame or object
 css/css-scroll-snap/scroll-target-padding-001.html	fail	harness: a page or an image in a frame or object
 css/css-scroll-snap/scroll-target-snap-001.html	fail	harness: a page or an image in a frame or object
-css/css-scroll-snap/snap-after-initial-layout/direction-rtl.html	fail	unsorted
-css/css-scroll-snap/snap-after-initial-layout/scroll-snap-initial-layout-000.html	fail	unsorted
-css/css-scroll-snap/snap-after-initial-layout/scroll-snap-writing-mode-000.html	fail	unsorted
-css/css-scroll-snap/snap-after-initial-layout/writing-mode-horizontal-tb.html	fail	unsorted
-css/css-scroll-snap/snap-after-initial-layout/writing-mode-vertical-lr.html	fail	unsorted
-css/css-scroll-snap/snap-after-initial-layout/writing-mode-vertical-rl.html	fail	unsorted
 css/css-shadow/has-slotted-001.html	fail	shadow tree
 css/css-shadow/has-slotted-002.html	fail	shadow tree
 css/css-shadow/has-slotted-003.html	fail	shadow tree
@@ -752,16 +630,8 @@ css/css-shadow/slotted-has-002.html	fail	shadow tree
 css/css-shadow/slotted-has-003.html	fail	shadow tree
 css/css-shadow/slotted-has-004.html	fail	shadow tree
 css/css-sizing/aspect-ratio/select-element-001.html	fail	harness: form controls
-css/css-text-decor/text-decoration-inset-007.html	fail	unsorted
-css/css-text-decor/text-decoration-inset-008.html	fail	unsorted
-css/css-text-decor/text-decoration-inset-010.html	fail	unsorted
-css/css-text-decor/text-decoration-inset-011.html	fail	unsorted
-css/css-text-decor/text-decoration-inset-auto.html	fail	unsorted
 css/css-text-decor/text-decoration-propagation-display-contents.html	fail	svg in the page
-css/css-text-decor/text-decoration-skip-spaces-001.html	fail	unsorted
-css/css-text-decor/text-decoration-thickness-percent-001.html	fail	unsorted
 css/css-text-decor/text-emphasis-punctuation-3.html	fail	text at a fraction of a pixel
-css/css-text-decor/text-shadow/decorations-multiple-zorder.html	fail	unsorted
 css/css-text/hyphens/hyphenate-character-005.html	fail	hyphenation
 css/css-text/hyphens/hyphens-vs-float-clearance-002.html	fail	hyphenation
 css/css-text/hyphens/i18n/hyphens-i18n-manual-001.html	fail	hyphenation
@@ -769,7 +639,6 @@ css/css-text/hyphens/i18n/hyphens-i18n-manual-002.html	fail	hyphenation
 css/css-text/hyphens/i18n/hyphens-i18n-manual-003.html	fail	hyphenation
 css/css-text/hyphens/i18n/hyphens-i18n-manual-004.html	fail	hyphenation
 css/css-text/hyphens/i18n/hyphens-i18n-manual-005.html	fail	hyphenation
-css/css-text/letter-spacing/letter-spacing-201.html	fail	unsorted
 css/css-text/letter-spacing/letter-spacing-bengali-yaphala-001.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-bidi-001.html	fail	letter-spacing
 css/css-text/letter-spacing/letter-spacing-bidi-002.html	fail	letter-spacing
@@ -818,18 +687,13 @@ css/css-text/line-breaking/segment-break-transformation-ignorable-1.html	fail	li
 css/css-text/line-breaking/segment-break-transformation-punctuation-001.html	fail	line breaking
 css/css-text/line-breaking/segment-break-transformation-punctuation-002.html	fail	line breaking
 css/css-text/line-breaking/segment-break-transformation-punctuation-003.html	fail	line breaking
-css/css-text/line-breaking/segment-break-transformation-rules-010.html	fail	unsorted
-css/css-text/line-breaking/segment-break-transformation-rules-016.html	fail	unsorted
 css/css-text/overflow-wrap/overflow-wrap-anywhere-inline-002.tentative.html	fail	line breaking
 css/css-text/overflow-wrap/overflow-wrap-anywhere-inline-003.tentative.html	fail	line breaking
 css/css-text/overflow-wrap/overflow-wrap-anywhere-inline-004.tentative.html	fail	line breaking
 css/css-text/overflow-wrap/overflow-wrap-normal-keep-all-001.html	fail	line breaking
-css/css-text/tab-size/tab-size-block-ancestor.html	fail	unsorted
-css/css-text/text-align/text-align-justify-bidi-control.html	fail	unsorted
 css/css-text/text-align/text-align-last-justify-rtl.html	fail	text at a fraction of a pixel
 css/css-text/text-align/text-align-last-justify.html	fail	text at a fraction of a pixel
 css/css-text/text-fit/spacing.html	fail	unsorted
-css/css-text/text-indent/text-indent-tab-positions-001.html	fail	unsorted
 css/css-text/text-justify/text-justify-inter-word-001.html	fail	text at a fraction of a pixel
 css/css-text/text-transform/text-transform-fullwidth-002.xht	fail	text-transform
 css/css-text/text-transform/text-transform-fullwidth-004.xht	fail	text-transform
@@ -837,22 +701,10 @@ css/css-text/text-transform/text-transform-multiple-001.html	fail	text-transform
 css/css-text/text-transform/text-transform-tailoring-001.html	fail	text-transform
 css/css-text/text-transform/text-transform-tailoring-001a.html	fail	text-transform
 css/css-text/text-transform/text-transform-tailoring-003.html	fail	text-transform
-css/css-text/white-space/text-wrap-balance-line-clamp-003.html	fail	unsorted
-css/css-text/white-space/text-wrap-balance-line-clamp-004.html	fail	unsorted
-css/css-text/white-space/text-wrap-balance-line-clamp-005.html	fail	unsorted
-css/css-text/white-space/text-wrap-balance-line-clamp-008.html	fail	unsorted
-css/css-text/white-space/text-wrap-balance-line-clamp-011.html	fail	unsorted
 css/css-text/white-space/textarea-always-preserves-spaces-001.tentative.html	fail	harness: form controls
-css/css-text/white-space/trailing-other-space-separators-001.html	fail	unsorted
-css/css-text/white-space/trailing-other-space-separators-003.html	fail	unsorted
-css/css-text/white-space/trailing-other-space-separators-004.html	fail	unsorted
 css/css-text/white-space/trailing-space-and-text-alignment-rtl-002.html	fail	harness: form controls
-css/css-text/white-space/white-space-pre-wrap-justify-004.html	fail	unsorted
 css/css-text/white-space/white-space-trim-inline-block.html	fail	white space
 css/css-text/word-break/auto-phrase/word-break-auto-phrase-001.html	fail	line breaking
-css/css-text/word-break/auto-phrase/word-break-auto-phrase-003.html	fail	unsorted
-css/css-text/word-break/auto-phrase/word-break-auto-phrase-004.html	fail	unsorted
-css/css-text/word-break/auto-phrase/word-break-auto-phrase-005.html	fail	unsorted
 css/css-text/word-break/auto-phrase/word-break-auto-phrase-intrinsic-001.html	fail	line breaking
 css/css-text/word-break/word-break-break-all-023.html	fail	line breaking
 css/css-text/word-break/word-break-break-all-024.html	fail	line breaking
@@ -877,16 +729,13 @@ css/css-text/word-space-transform/word-space-transform-024.html	fail	word-space-
 css/css-text/word-space-transform/word-space-transform-025.html	fail	word-space-transform
 css/css-text/word-space-transform/word-space-transform-026.html	fail	word-space-transform
 css/css-transforms/animation/rotate-animation-with-will-change-transform-001.html	fail	animation
-css/css-transforms/css-transform-3d-transform-style.html	fail	unsorted
 css/css-transforms/individual-transform/animation/individual-transform-combine.html	fail	animation
-css/css-transforms/perspective-transforms-equivalence.html	fail	unsorted
 css/css-transforms/scale-animation-with-var-001.html	fail	animation
 css/css-transforms/transform-box/svgbox-stroke-box-003.html	fail	svg in the page
 css/css-transforms/transform-box/svgbox-stroke-box-004.html	fail	svg in the page
 css/css-transforms/transform-box/svgbox-stroke-box-005.html	fail	svg in the page
 css/css-transforms/transform-fixed-bg-008.tentative.html	fail	svg in the page
 css/css-transforms/transform-iframe-002.html	fail	harness: a page or an image in a frame or object
-css/css-transforms/ttwf-css-3d-polygon-cycle.html	fail	unsorted
 css/css-ui/accent-color-checkbox-checked-001.html	fail	harness: form controls
 css/css-ui/accent-color-radio-checked-001.html	fail	harness: form controls
 css/css-ui/appearance-invalidate-author-styling-001-ref.html	fail	harness: form controls
@@ -985,8 +834,6 @@ css/css-writing-modes/forms/textarea-appearance-native-vlr.optional.html	fail	ha
 css/css-writing-modes/forms/textarea-appearance-native-vrl.optional.html	fail	harness: form controls
 css/css-writing-modes/forms/textarea-appearance-none-vlr.optional.html	fail	harness: form controls
 css/css-writing-modes/forms/textarea-appearance-none-vrl.optional.html	fail	harness: form controls
-css/css-writing-modes/mongolian-orientation-001.html	fail	unsorted
-css/css-writing-modes/sideways-inline-002.html	fail	unsorted
 css/css-writing-modes/sizing-orthog-htb-in-vlr-003.xht	fail	text at a fraction of a pixel
 css/css-writing-modes/sizing-orthog-htb-in-vlr-009.xht	fail	text at a fraction of a pixel
 css/css-writing-modes/sizing-orthog-htb-in-vlr-015.xht	fail	text at a fraction of a pixel
@@ -995,15 +842,7 @@ css/css-writing-modes/sizing-orthog-htb-in-vrl-003.xht	fail	text at a fraction o
 css/css-writing-modes/sizing-orthog-htb-in-vrl-009.xht	fail	text at a fraction of a pixel
 css/css-writing-modes/sizing-orthog-htb-in-vrl-015.xht	fail	text at a fraction of a pixel
 css/css-writing-modes/sizing-orthog-htb-in-vrl-021.xht	fail	text at a fraction of a pixel
-css/css-writing-modes/tcy-white-space-processing-001.html	fail	unsorted
-css/css-writing-modes/tcy-white-space-processing-003.html	fail	unsorted
-css/css-writing-modes/text-combine-upright-value-all-001.html	fail	unsorted (its web font loads): both browsers fail it
-css/css-writing-modes/text-combine-upright-value-all-002.html	fail	unsorted
-css/css-writing-modes/text-combine-upright-value-digits2-001.html	fail	unsorted (its web font loads): both browsers fail it
-css/css-writing-modes/text-combine-upright-value-digits3-002.html	fail	unsorted
-css/css-writing-modes/text-combine-upright-value-digits4-001.html	fail	unsorted
 css/css-writing-modes/wm-propagation-svg-root-scrollbar.svg	fail	svg in the page
-css/fill-stroke/paint-order-001.html	fail	unsorted
 css/filter-effects/animation/css-backdrop-filters-animation-blur.html	fail	animation
 css/filter-effects/animation/css-backdrop-filters-animation-brightness.html	fail	animation
 css/filter-effects/animation/css-backdrop-filters-animation-combined.html	fail	animation
@@ -1027,7 +866,6 @@ css/filter-effects/animation/css-filters-animation-sepia.html	fail	animation
 css/filter-effects/backdrop-filter-3d-transform-perspective.html	fail	unsorted
 css/filter-effects/backdrop-filter-blur-large-value.html	fail	text at a fraction of a pixel
 css/filter-effects/backdrop-filter-nested-3d-transform-perspective.html	fail	unsorted
-css/filter-effects/backdrop-filter-nested-border-radius-clip.html	fail	unsorted
 css/filter-effects/backdrop-filter-plus-filter.html	fail	unsorted
 css/filter-effects/backdrop-filter-reference-filter.html	fail	svg in the page
 css/filter-effects/backdrop-filter-svg-displacement.html	fail	svg in the page
@@ -1044,7 +882,6 @@ css/filter-effects/feGaussianBlur-negative-deviation.svg	fail	svg in the page
 css/filter-effects/feconvolve-region-001.html	fail	svg in the page
 css/filter-effects/feconvolve-region-002.html	fail	svg in the page
 css/filter-effects/feimage-svg-root-preserveaspectratio.html	fail	svg in the page
-css/filter-effects/filter-in-3d-transformed-ancestor-child-crossing-eye-plane.html	fail	unsorted
 css/filter-effects/filter-in-3d-transformed-ancestor-child-near-eye-plane.html	fail	unsorted
 css/filter-effects/filter-outsets-clipped-by-document-edge.html	fail	unsorted
 css/filter-effects/filter-region-calc-001.html	fail	svg in the page
