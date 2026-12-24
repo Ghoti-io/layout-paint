@@ -62,6 +62,7 @@
 #include <ghoti.io/layout/table.h>
 #include <ghoti.io/markup/css/css_logical.h>
 #include <ghoti.io/math/basic.h>
+#include <ghoti.io/math/elementary.h>
 #include <ghoti.io/shape-geometry/along.h>
 #include <ghoti.io/shape-geometry/curve.h>
 #include <ghoti.io/shape-geometry/map.h>
@@ -6791,7 +6792,7 @@ static GLAYPAINT_Result deep_draw(Ctx * c, const Placed * q, const GLAYPAINT_Pol
   if (det == 0) {
     return GLAYPAINT_OK; /* (edge-on) */
   }
-  slope = !q->laps ? 0 : hypot(h[3] * h[7] - h[4] * h[6], h[1] * h[6] - h[0] * h[7]) / fabs(det);
+  slope = !q->laps ? 0 : gmath_hypot(h[3] * h[7] - h[4] * h[6], h[1] * h[6] - h[0] * h[7]) / fabs(det);
   glaypaint__homography(q->up, hom);
   for (size_t i = 0; i < piece->n; i++) {
     const double depth = h[6] * piece->v[i][0] + h[7] * piece->v[i][1] + h[8];
@@ -6801,13 +6802,13 @@ static GLAYPAINT_Result deep_draw(Ctx * c, const Placed * q, const GLAYPAINT_Pol
   if (!(near > 0)) {
     return GLAYPAINT_OK;
   }
-  while (bands < 64 && ldexp(near, bands) < far) {
+  while (bands < 64 && gmath_ldexp(near, bands) < far) {
     bands++;
   }
   for (int b = bands - 1; b >= 0; b--) {
     GLAYPAINT_Poly g = *piece;
     const GSHSCENE_Resource * picture = NULL;
-    const double from = b ? 1 / (1 / ldexp(near, b) + slope) : 0, to = ldexp(near, b + 1);
+    const double from = b ? 1 / (1 / gmath_ldexp(near, b) + slope) : 0, to = gmath_ldexp(near, b + 1);
     double k = 0, at[4] = {INFINITY, INFINITY, -INFINITY, -INFINITY}, scaled[9], poly[2 * GLAYPAINT_POLY_MAX];
     int32_t window[4] = {0, 0, 0, 0};
     GSHSCENE_Result s;
@@ -6875,7 +6876,7 @@ static void piece_lapped(const Placed * q, const GLAYPAINT_Sorted * out, size_t 
   }
   for (size_t e = 0; q->laps && e < p->n; e++) {
     const double * a = p->v[e], * b = p->v[(e + 1) % p->n];
-    const double length = hypot(b[0] - a[0], b[1] - a[1]);
+    const double length = gmath_hypot(b[0] - a[0], b[1] - a[1]);
     double nx, ny, c0, out_by = 0;
     if (!(length > 1e-9)) {
       continue;
