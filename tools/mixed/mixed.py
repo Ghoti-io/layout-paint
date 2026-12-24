@@ -204,18 +204,25 @@ class Browsers:
         return out
 
     def draw(self, engine, printed, out):
-        done = subprocess.run([record.ENGINE, "run", "--rm", "-i", "--network", "none", "--volume", "%s:/mixed:ro" % HERE, self.pdf["image"],
-                               "python3", "-I", "/mixed/pdf_pages.py"], input="".join(json.dumps(p) + "\n" for p in printed),
-                              capture_output=True, text=True, timeout=1800)
-        lines = done.stdout.splitlines()
-        if done.returncode != 0 or len(lines) != len(printed) + 1 or lines[0] != "#" + self.pdf["pdfium"]:
-            raise MixedError("the PDFs were not drawn: exit %d: %s" % (done.returncode, (done.stderr or lines[0]).strip()[-300:]))
-        for line in lines[1:]:
-            a = json.loads(line)
-            out[a["case"]].pop("pdf")
-            if engine == "chromium" and a["scale"] < 0.99999:
-                out[a["case"]]["shrunk"] = a["scale"]
-            out[a["case"]]["pictures"] = write_pictures(self.tmp, "%s.%s" % (a["case"], engine), [base64.b64decode(p) for p in a["pages"]])
+        # The pictures are many and large, so each page is on the disk before the next is read.
+        with tempfile.TemporaryFile("w+", encoding="utf-8") as asked, tempfile.TemporaryFile("w+", encoding="utf-8") as errors:
+            asked.writelines(json.dumps(p) + "\n" for p in printed)
+            asked.seek(0)
+            with subprocess.Popen([record.ENGINE, "run", "--rm", "-i", "--network", "none", "--volume", "%s:/mixed:ro" % HERE, self.pdf["image"],
+                                   "timeout", "1800", "python3", "-I", "/mixed/pdf_pages.py"], stdin=asked, stdout=subprocess.PIPE, stderr=errors, text=True) as drawn:
+                first, count = drawn.stdout.readline().strip(), 0
+                for line in drawn.stdout:
+                    self.keep(engine, json.loads(line), out)
+                    count += 1
+            errors.seek(0)
+            if drawn.returncode != 0 or count != len(printed) or first != "#" + self.pdf["pdfium"]:
+                raise MixedError("the PDFs were not drawn: exit %d: %s" % (drawn.returncode, (errors.read() or first).strip()[-300:]))
+
+    def keep(self, engine, a, out):
+        out[a["case"]].pop("pdf")
+        if engine == "chromium" and a["scale"] < 0.99999:
+            out[a["case"]]["shrunk"] = a["scale"]
+        out[a["case"]]["pictures"] = write_pictures(self.tmp, "%s.%s" % (a["case"], engine), [base64.b64decode(p) for p in a["pages"]])
 
 
 def lacking(browsers):
