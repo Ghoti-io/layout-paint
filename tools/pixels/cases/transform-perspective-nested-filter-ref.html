@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>transform-perspective-nested-filter-ref</title>
+<meta name="spec" content="css-transforms-2 §perspective-property">
+<meta name="assert" content="The shadow of a box in a plane under a perspective, drawn as a box.">
+<meta name="pixel-viewport" content="300 300">
+<style>
+html { scrollbar-width: none; }
+body { margin: 0; background: #fff; }
+.w { position: absolute; top: 0; width: 300px; height: 300px; overflow: hidden; perspective: 100px; }
+.f { position: absolute; top: 40px; left: 40px; width: 240px; height: 200px; transform: rotateY(50deg); perspective: 100px; }
+.d { position: absolute; top: 60px; left: 60px; width: 160px; height: 60px; background: green; }
+.s { position: absolute; top: 80px; left: 80px; width: 160px; height: 60px; background: black; }
+</style>
+<div class="w"><div class="f"><div class="s"></div><div class="d"></div></div></div>
+</html>

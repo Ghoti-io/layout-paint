@@ -194,6 +194,7 @@ typedef struct Plane {
   size_t floor;           ///< The list's `clip_floor`, kept as `open` is: a floor counts the clips of one list.
   double bb[4];           ///< The extent of what the plane draws, in the plane's own device pixels: x0, y0, x1, y1.
   bool have_bb, unbounded, done;
+  double reach;                 ///< How far a filter in the plane reaches: what is drawn at a point may be made of what is that far from it.
   size_t groups;          ///< The scene groups of stacking contexts that are open in the list.
 } Plane;
 
@@ -5852,6 +5853,7 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
       plane_join(p, region);
     }
     g->reach += reach;
+    p->reach = dmax(p->reach, g->reach);
   }
   for (size_t k = 0; k < chain.count; k++) {
     capture = capture || chain.step[k].skew;
@@ -6498,7 +6500,16 @@ typedef struct Placed {
   GLAYPAINT_Poly region;        ///< What of the plane can be seen, in its own coordinates.
   bool deep;                    ///< One picture cannot hold it at a scale to look at: it is drawn in bands of depth (deep_draw()), and `k` is 1.
   double device[9];             ///< The plane's homography to the device.
+  double reach, ink[4];         ///< What a filter in the plane reaches, and the extent of the plane's ink (x0, y0, x1, y1).
 } Placed;
+
+/** The box `at` of what is drawn of a plane grows by what its filters read round it, as far as there is ink. */
+static void window_reach(const Placed * pl, double at[4]) {
+  for (int k = 0; k < 2; k++) {
+    at[k] = dmin(at[k], dmax(at[k] - pl->reach, pl->ink[k]));
+    at[2 + k] = dmax(at[2 + k], dmin(at[2 + k] + pl->reach, pl->ink[2 + k]));
+  }
+}
 
 /** The picture `inner` under the scale `k`. */
 static GLAYPAINT_Result picture_scaled(Ctx * c, const GSHSCENE_Resource * inner, double k, const GSHSCENE_Resource ** out) {
@@ -6542,13 +6553,21 @@ static GLAYPAINT_Result plane_picture(Ctx * c, Plane * p, double k, const GSHSCE
   return r;
 }
 
-/** Whether anything is drawn in the plane's list: a list of nothing but clips and groups, which a box with no paint of its own makes, is not. */
+/** Whether anything is drawn in the plane's list: in one of nothing but clips and groups, which a box with no paint of its own makes, or of groups of no opacity, there is not. */
 static bool plane_paints(const Plane * p) {
-  size_t n = gshscene_list_count(p->list);
+  size_t n = gshscene_list_count(p->list), unseen = 0; /* the groups open from the first of no opacity on */
   for (size_t i = 0; i < n; i++) {
     const GSHSCENE_Item * item;
-    if (gshscene_list_item(p->list, i, &item) == GSHSCENE_OK && item->kind != GSHSCENE_ITEM_CLIP_PUSH && item->kind != GSHSCENE_ITEM_CLIP_POP &&
-        item->kind != GSHSCENE_ITEM_GROUP_PUSH && item->kind != GSHSCENE_ITEM_GROUP_POP) {
+    if (gshscene_list_item(p->list, i, &item) != GSHSCENE_OK) {
+      continue;
+    }
+    if (item->kind == GSHSCENE_ITEM_GROUP_PUSH) {
+      unseen += unseen || item->group.opacity == 0;
+    }
+    else if (item->kind == GSHSCENE_ITEM_GROUP_POP) {
+      unseen -= unseen != 0;
+    }
+    else if (!unseen && item->kind != GSHSCENE_ITEM_CLIP_PUSH && item->kind != GSHSCENE_ITEM_CLIP_POP) {
       return true;
     }
   }
@@ -6656,6 +6675,19 @@ static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * plac
     bx1 = dmax(bx1, g->v[i][0]);
     by1 = dmax(by1, g->v[i][1]);
   }
+  pl->reach = p->reach;
+  pl->ink[0] = x0;
+  pl->ink[1] = y0;
+  pl->ink[2] = x1;
+  pl->ink[3] = y1;
+  {
+    double at[4] = {bx0, by0, bx1, by1};
+    window_reach(pl, at);
+    bx0 = at[0];
+    by0 = at[1];
+    bx1 = at[2];
+    by1 = at[3];
+  }
   k = !(k > 0) ? 1 : dmin(dmax(k, 2.0), 8);
   k = floor(k * 64 + 0.5) / 64;
   {
@@ -6753,6 +6785,7 @@ static GLAYPAINT_Result deep_draw(Ctx * c, const Placed * q, const GLAYPAINT_Pol
     if (!(k > 0) || !(at[2] > at[0]) || !(at[3] > at[1])) {
       continue;
     }
+    window_reach(q, at);
     k = dmin(dmin(2 * k, 8), dmin((vw - 2) / (at[2] - at[0]), (vh - 2) / (at[3] - at[1])));
     for (int side = 0; side < 4; side++) {
       const double edge = k * at[side];

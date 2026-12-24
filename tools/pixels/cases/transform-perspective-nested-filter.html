@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>transform-perspective-nested-filter</title>
+<meta name="spec" content="css-transforms-2 §perspective-property">
+<meta name="assert" content="A shadow in a plane that goes to its horizon has its source, in whatever pieces the plane is drawn.">
+<meta name="oracle" content="analytic the shadow of a box is a black box behind it, and the nearly clear child casts none that is seen">
+<meta name="reference" content="transform-perspective-nested-filter-ref">
+<meta name="pixel-viewport" content="300 300">
+<style>
+html { scrollbar-width: none; }
+body { margin: 0; background: #fff; }
+.w { position: absolute; top: 0; width: 300px; height: 300px; overflow: hidden; perspective: 100px; }
+.f { position: absolute; top: 40px; left: 40px; width: 240px; height: 200px; transform: rotateY(50deg); perspective: 100px; filter: drop-shadow(20px 20px black); }
+.d { position: absolute; top: 60px; left: 60px; width: 160px; height: 60px; background: green; will-change: transform; }
+.i { position: absolute; top: 0; left: 0; width: 2000px; height: 50px; background: rgb(255 255 255 / 0.4%); transform: rotateY(70deg); }
+</style>
+<div class="w"><div class="f"><div class="i"></div><div class="d"></div></div></div>
+</html>

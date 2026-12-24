@@ -112,6 +112,7 @@ Transforms 2 requires and Chromium does) and draws each convex piece through the
   A context nested in a plane adds to the plane's ink what its own planes cover. A plane that goes far from the viewer, to its
   horizon perhaps, has no one scale at which the render holds a picture of it: it is drawn in bands, each twice as deep at its far
   edge as at its near one and with a picture at a scale of its own, from the far one on, each reaching a pixel under the next.
+  What a picture holds goes past what is shown of it by the reach of the plane's filters, which read it.
 * **Ordering.** The planes of a context are sorted back to front by a binary space partition: the first plane in paint order is the
   root, planes behind it are drawn first, then the planes in its surface in paint order, then those in front. A plane that
   straddles another's plane is cut along the line where they meet (CSS Transforms 2: intersecting elements "are rendered with
