@@ -169,6 +169,33 @@ static GLAYPAINT_Result paths_of(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   return r;
 }
 
+bool glaypaint__border_shape_reach(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, double width, GLAYPAINT_Rect * out) {
+  Shapes sh;
+  GSHGEOM_Path * paths[2];
+  GSHGEOM_Fill_Rule rules[2];
+  GSHGEOM_Bounds b;
+  bool valid, ok;
+  if (paths_of(s, g, &sh, paths, rules, &valid) != GLAYPAINT_OK || !valid) {
+    return false;
+  }
+  ok = paths[0] && gshgeom_path_bounds(paths[0], &b) == GSHGEOM_OK && !b.empty;
+  for (int k = 0; k < 2; k++) {
+    if (paths[k]) {
+      gshgeom_path_destroy(paths[k]);
+    }
+  }
+  if (ok) {
+    /* A miter of a stroke goes further out than half its width. */
+    /* And a pixel more, so that the area's own edge covers no pixel the mask covers in part. */
+    const double grow = (sh.count == 1 ? 2 * width : 0) + 1;
+    out->x = b.min.x - grow;
+    out->y = b.min.y - grow;
+    out->w = b.max.x - b.min.x + 2 * grow;
+    out->h = b.max.y - b.min.y + 2 * grow;
+  }
+  return ok;
+}
+
 GLAYPAINT_Result glaypaint__border_shape_clip(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, bool * pushed) {
   Shapes sh;
   GSHGEOM_Path * paths[2];

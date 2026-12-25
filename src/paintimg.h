@@ -133,6 +133,9 @@ typedef struct GLAYPAINT_BoxGeometry {
   bool cut_to_piece;                ///< `border` is an undivided box's, of which only `piece` is drawn: what is outside it is clipped, and need not be made.
   GLAYPAINT_Rect piece;
   GLAYPAINT_Rect unsnapped;         ///< The border box in device pixels, before its edges are put on them; of no size: `border`.
+  /** The box has a `border-shape`: what a `background-clip: border-area` layer is painted over, which reaches past the border box. */
+  bool shape_reaches;
+  GLAYPAINT_Rect shape_reach;
 } GLAYPAINT_BoxGeometry;
 
 /* ---- pictures: a CSS <image> made ready to draw ---------------------------------------------------------------- */

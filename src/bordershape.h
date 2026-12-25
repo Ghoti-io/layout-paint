@@ -62,6 +62,12 @@ GLAYPAINT_Result glaypaint__border_shape_draw(const GLAYPAINT_Surface * s, const
 double glaypaint__border_shape_width(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style, const double bw[4]);
 
 /**
+ * A rectangle that holds everything the border of a box with `border-shape` paints, a single shape's stroke `width` wide. False where the
+ * value draws none (not valid, or a shape of no area).
+ */
+bool glaypaint__border_shape_reach(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, double width, GLAYPAINT_Rect * out);
+
+/**
  * What `overflow` of the box is clipped by under `border-shape`: its inner shape, which is the second of two, or the inner edge of
  * the stroke along one. A shape that is a clip is pushed (`*pushed` is 1); the inner edge of a stroke is returned as `*mask`, for a
  * group around what is clipped. Neither is set when the property draws nothing.

@@ -507,3 +507,4 @@ url-filter-percentages-of-the-ink	filter-url-reference-box-units	src/effects.c	 
 foreign-backdrop-without-the-canvas	backdrop-filter-foreign-object	src/lower.c	reads = glaypaint__svg_backdrops(	reads = 0 && glaypaint__svg_backdrops(
 block-ellipsis-not-hidden	golden:block-ellipsis-marks	src/marks.c	if (line->text_overflow && (r = glaypaint__text_skip(	if (0 && line->text_overflow && (r = glaypaint__text_skip(
 block-ellipsis-not-joined	golden:block-ellipsis-marks	src/marks.c	t->join_on = run.kind == GLAY_TEXT_RUN_BLOCK_ELLIPSIS && !t->mask_on;	t->join_on = false;
+border-area-shaped-box-as-a-rectangle	border-shape-border-area	src/lower.c	  if (c->area_shape) {\n    /* The border of a shaped box	  if (0) {\n    /* The border of a shaped box

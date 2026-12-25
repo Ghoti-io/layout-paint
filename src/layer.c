@@ -519,6 +519,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   GLAYPAINT_Tok * size_toks = NULL, * px_toks = NULL, * py_toks = NULL, * pos = NULL;
   size_t size_n = 0, px_n = 0, py_n = 0, pos_n = 0, at = 0;
   int rep_x, rep_y, clip_kind, origin_kind, attach;
+  bool reaching = false; // painted past the border box: a border shape's border
   Size size;
   GLAYPAINT_Axis posn[2];
   double tw, th, aw, ah, basis[2], ox, oy, exact_at[2] = {0, 0}, exact_len[2] = {0, 0};
@@ -569,6 +570,7 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   }
   if (clip_kind == AREA_BORDER_AREA || clip_kind == AREA_BORDER_AREA_TEXT) {
     clip_kind = AREA_BORDER; /* painted over the border box; draw_layer_masked cuts it to the border */
+    reaching = g->shape_reaches;
   }
   if (g->inside_borders && clip_kind == AREA_BORDER) {
     clip_kind = AREA_PADDING;
@@ -580,6 +582,17 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
   }
   area_of(s, g, clip_kind, false, &clip_area);
   area_of(s, g, origin_kind, true, &origin_area);
+  if (reaching) {
+    /* A border shape's border is painted wherever the shape goes; the positioning area stays. */
+    const double x0 = dmin(clip_area.r.x, g->shape_reach.x), y0 = dmin(clip_area.r.y, g->shape_reach.y);
+    const double x1 = dmax(clip_area.r.x + clip_area.r.w, g->shape_reach.x + g->shape_reach.w);
+    const double y1 = dmax(clip_area.r.y + clip_area.r.h, g->shape_reach.y + g->shape_reach.h);
+    memset(&clip_area, 0, sizeof clip_area);
+    clip_area.r.x = x0;
+    clip_area.r.y = y0;
+    clip_area.r.w = x1 - x0;
+    clip_area.r.h = y1 - y0;
+  }
   if (local) {
     local_areas(s, g, clip_kind, origin_kind, &visible, &clip_area, &origin_area);
     double port[4];

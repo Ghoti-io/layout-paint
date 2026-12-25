@@ -232,6 +232,8 @@ typedef struct Ctx {
   const void * area_sides; ///< The four Side of the box being drawn, for the mask of `border-area` (surface_make's clip_border).
   const void * area_outer; ///< Its border box (an RRect).
   Aff area_map;            ///< And the map it is drawn through.
+  const GLAYPAINT_BoxGeometry * area_shape; ///< The box's geometry where it has a `border-shape`, whose border that is; else NULL.
+  double area_shape_width;                  ///< The width a single shape is stroked with.
   bool ring_clipped; ///< The clip of a shaped box's border area is pushed around its dots and dashes.
   size_t items_made;
   uint64_t rule_work; ///< Segments of gaps looked at for rules (gaps.h).
@@ -3021,6 +3023,18 @@ static GLAYPAINT_Result border_mask(void * user) {
   }
   area_styles(sides);
   c->border_once = true;
+  if (c->area_shape) {
+    /* The border of a shaped box is its shape's (CSS Borders 4, "Border Shaping"). */
+    static const double opaque[4] = {0, 0, 0, 1};
+    GLAYPAINT_Surface surface;
+    bool drawn = false;
+    surface_make(c, c->area_map, &surface);
+    r = glaypaint__border_shape_draw(&surface, c->area_shape, c->area_shape_width, opaque, &drawn);
+    if (r != GLAYPAINT_OK || drawn) {
+      c->border_once = false;
+      return r;
+    }
+  }
   r = draw_border(c, c->area_map, c->area_outer, sides);
   c->border_once = false;
   return r;
@@ -3203,6 +3217,20 @@ static const GMARK_CSS_Value * color_clip(const Ctx * c, const GMARK_CSS_Compute
   const size_t layers = images && images->kind == GMARK_CSS_VAL_LIST && images->separator == GMARK_CSS_SEP_COMMA && images->child_count ? images->child_count : 1;
   return clip && clip->kind == GMARK_CSS_VAL_LIST && clip->separator == GMARK_CSS_SEP_COMMA && clip->child_count
              ? &clip->children[(layers - 1) % clip->child_count] : clip;
+}
+
+/** Whether every layer of the background, its color's with them, is cut to the border area alone. */
+static bool border_area_only(const Ctx * c, const GMARK_CSS_Computed_Style * style) {
+  const GMARK_CSS_Value * clip = gmark_css_computed_root(style, c->painter->props.background_clip);
+  if (!(clip && clip->kind == GMARK_CSS_VAL_LIST && clip->separator == GMARK_CSS_SEP_COMMA)) {
+    return glaypaint__is_keyword(clip, "border-area");
+  }
+  for (size_t i = 0; i < clip->child_count; i++) {
+    if (!glaypaint__is_keyword(&clip->children[i], "border-area")) {
+      return false;
+    }
+  }
+  return clip->child_count > 0;
 }
 
 /** Whether the background color scrolls with the content of a scroll container, as the last layer does. */
@@ -4033,6 +4061,13 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
   c->area_sides = sides;
   c->area_outer = &outer;
   c->area_map = map;
+  GLAYPAINT_BoxGeometry area_shape;
+  c->area_shape = NULL;
+  if (box != c->root_box && glaypaint__border_shape_active(c->painter, style)) {
+    geometry_make(c, it, style, &outer, bw, zoom, &area_shape);
+    c->area_shape = &area_shape;
+    c->area_shape_width = glaypaint__border_shape_width(c->painter, style, bw);
+  }
   double hidden[4] = {0, 0, 0, 0};
   if (!over && !legend_gap && !(box != c->root_box && glaypaint__border_shape_active(c->painter, style))) {
     under_border(c, style, &outer, sides, hidden);
@@ -4045,7 +4080,8 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
 
   /* `border-shape`: the background is painted inside the area the shape encloses (CSS Borders 4, "Border Shaping"). What the shape does
      to the box's shadows and to the clip of its overflow is not drawn: it is refused by name. */
-  if (box != c->root_box && glaypaint__border_shape_active(c->painter, style)) {
+  /* A background cut to the border area alone is cut to the shape's border, which goes past what the shape encloses. */
+  if (box != c->root_box && glaypaint__border_shape_active(c->painter, style) && !border_area_only(c, style)) {
     GLAYPAINT_Surface surface;
     GLAYPAINT_BoxGeometry geometry;
     surface_make(c, map, &surface);
@@ -4092,6 +4128,14 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         r = with_border ? glaypaint__area_clipped(&surface, surface.clip_border_text, paint_text_color, &tc)
                         : glaypaint__text_clipped(&surface, paint_text_color, &tc);
         if (r != GLAYPAINT_OK) {
+          return r;
+        }
+      }
+      else if (glaypaint__is_keyword(lastv, "border-area") && c->area_shape) {
+        GLAYPAINT_Surface surface;
+        bool drawn = false;
+        surface_make(c, map, &surface);
+        if ((r = glaypaint__border_shape_draw(&surface, c->area_shape, c->area_shape_width, rgba, &drawn)) != GLAYPAINT_OK) {
           return r;
         }
       }
@@ -4272,6 +4316,9 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
         }
       }
       else {
+        if (c->area_shape) {
+          geometry.shape_reaches = glaypaint__border_shape_reach(&surface, c->area_shape, c->area_shape_width, &geometry.shape_reach);
+        }
         r = glaypaint__draw_layers(&surface, &geometry);
       }
       if (r != GLAYPAINT_OK) {
