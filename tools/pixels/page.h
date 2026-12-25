@@ -541,6 +541,29 @@ static int g_target = GLAYPAINT_TARGET_SRGB;
 #include "render_palette.h"
 #include "render_widget.h"
 
+/** The time of an animation on the picture of a page, which is taken as the page is first drawn: every animation is new there, running or
+    paused, and its local time is 0. What it shows is its delays' and its keyframes' to say. */
+static GMARK_CSS_Status page_animation_time(void * user, const void * element, const GMARK_CSS_Selector_List * pseudo,
+    const GMARK_CSS_Anim_Effect * effect, double * time_ms, bool * known) {
+  (void)user;
+  (void)element;
+  (void)pseudo;
+  (void)effect;
+  *time_ms = 0;
+  *known = true;
+  return GMARK_CSS_OK;
+}
+
+/** The time never moves, so that a style computed once stands: without this no style is kept between reads while there are keyframes, and a
+    layout begun on one page of a document could not be carried on to the next. */
+static uint64_t page_timeline_version(void * user) {
+  (void)user;
+  return 0;
+}
+
+static const GMARK_CSSOM_Layout_Interface g_page_layout = {
+    .size = sizeof(GMARK_CSSOM_Layout_Interface), .animation_time = page_animation_time, .timeline_version = page_timeline_version};
+
 /** One page, from its HTML to the layout the painter lowers. Every object the page owns is here or in the headers' globals, so that
     page_close() frees it all, after a failure too. One page at a time: the headers above keep the page's state in globals. */
 typedef struct Page {
@@ -657,6 +680,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->mo = gmark_css_markup_match_options(pg->css);
   pg->config = gmark_cssom_config_default();
   pg->config.registry = pg->registry;
+  pg->config.layout = &g_page_layout;
   pg->config.import = g_wpt_root ? &rs_import : NULL;
   pg->elements = *gmark_css_markup_interface(pg->css);
   pg->config.element_interface = &pg->elements;

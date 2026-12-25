@@ -8,6 +8,7 @@ anchor-scroll-shift	0	0	40000	0
 anchor-scroll-shift-dpr2	0	0	160000	0
 anchor-scroll-shift-inline	0	0	40000	0
 anchor-scroll-shift-into-view	0	0	40000	0
+animation-at-time-zero-ref	0	0	4800	0
 appearance-none-draws-own-ref	0	0	30000	0
 appearance-webkit-alias-ref	0	0	30000	0
 appearance-widget-painter-ref	0	0	30000	0

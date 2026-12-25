@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>animation-at-time-zero</title>
+<meta name="spec" content="css-values-4 §combining-values">
+<meta name="assert" content="A page is drawn at time zero of its animations: a running animation gives its first keyframe's value.">
+<meta name="pixel-viewport" content="80 60">
+<meta name="oracle" content="analytic the first keyframe's value holds at the start of an animation">
+<meta name="reference" content="animation-at-time-zero-ref">
+<style>
+html, body { margin: 0; background: #fff; }
+@keyframes to-blue { from { background-color: green; } to { background-color: blue; } }
+div { position: absolute; left: 10px; top: 10px; width: 60px; height: 40px; background-color: red; animation: to-blue 1000s linear; }
+</style>
+<div></div>

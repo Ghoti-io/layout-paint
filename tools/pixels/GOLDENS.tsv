@@ -6,6 +6,8 @@ anchor-scroll-shift	aea7133a1e0458f7	89ff233e4aa440a5
 anchor-scroll-shift-dpr2	58a36c811962b4bb	449d4f4c2e1264a5
 anchor-scroll-shift-inline	0442456d5fa46d25	5f574fcdd93533e5
 anchor-scroll-shift-into-view	9388852ff957862e	dc0caaa5ef6840a5
+animation-at-time-zero	41d4def55f22d236	f2aadf05f88d14a5
+animation-at-time-zero-ref	41d4def55f22d236	f2aadf05f88d14a5
 appearance-none-draws-own	f6f63254064aa113	c90b5135a8a1a6b5
 appearance-none-draws-own-ref	f6f63254064aa113	c90b5135a8a1a6b5
 appearance-webkit-alias	227baf23d4e06696	c1a1802fc69f7695
