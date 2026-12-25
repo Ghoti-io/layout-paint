@@ -32,8 +32,6 @@ css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	harness: 
 css/css-borders/border-shape/border-shape-polygon-miter-limit.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-semitransparent.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-transparent.html	fail	text at a fraction of a pixel
-css/css-borders/corner-shape/corner-shape-outline-auto-002.html	fail	svg in the page
-css/css-break/out-of-flow-in-multicolumn-057.html	fail	an inline box begins at the end of the line before a wrap, not on the next line (line layout, not breaks; the same without columns) (7.B4m)
 css/css-break/table/oof-in-cell-with-alignment-004.html	fail	a table that columns divide
 css/css-break/table/table-cell-expansion-002.html	fail	a table that columns divide
 css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-background-mismatch-opaque-cross-origin-001.sub.html	fail	harness: a page or an image in a frame or object
@@ -90,8 +88,6 @@ css/css-masking/mask-image/mask-composite-2d.html	fail	svg in the page
 css/css-masking/mask-image/mask-image-cross-site-iframe-offset.sub.html	fail	harness: a page or an image in a frame or object
 css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
 css/css-overflow/line-clamp/line-clamp-auto-063.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-balance-004.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-balance-007.html	fail	line-clamp
 css/css-position/position-absolute-iframe-print-001.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/sticky/position-sticky-table-pixel-rounding.html	fail	a sticky cell at a fraction of a pixel
