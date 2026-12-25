@@ -59,6 +59,8 @@
 #                     fraction its text ends at: Chromium fails the page in the same pixels
 #   caller-scrolls    the page is drawn where a scroll container first comes to rest at a snap position, and scroll offsets and snapping are
 #                     the caller's: the harness scrolls nothing. With `scroll-snap-type` taken out the page is what both pinned browsers draw
+#   frame-harness     the harness draws the document a frame names once, as it is parsed: it runs no script in it, does not scroll it to
+#                     the fragment of its URL, and serves nothing over HTTP
 css/CSS2/floats-clear/float-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/inline-block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
@@ -136,14 +138,12 @@ css/filter-effects/filter-url-cross-origin-iframe-003.tentative.html	caller-repl
 css/filter-effects/filter-url-cross-origin-iframe-004.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-005.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-006.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-007.tentative.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-008.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-009.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-010.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-012.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-iframe-015.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-url-cross-origin-object-001.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-same-origin-iframe-001.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/css-borders/border-shape/border-shape-backdrop-filter.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
 css/css-borders/border-shape/border-shape-background-clip.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
 css/css-borders/border-shape/border-shape-background-extents.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
@@ -553,7 +553,6 @@ css/css-break/flexbox/multi-line-row-flex-fragmentation-067.html	wpt-wrong	compa
 css/printing/input-password-print.html	caller-replaced	a form control, which the caller sizes and draws
 css/printing/number-input-link-crash-print.html	caller-replaced	a form control, which the caller sizes and draws
 css/printing/select-combobox-print.html	caller-replaced	a form control, which the caller sizes and draws
-css/css-page/media-queries-002-print.html	caller-replaced	the square is a nested document, which the harness does not load
 css/css-cascade/scope-implicit-005-print.html	needs-markup	@scope without a prelude in a shadow tree, whose root is the host
 css/css-color-adjust/rendering/dark-color-scheme/prefers-color-scheme-meta-only-dark-print.tentative.html	needs-markup	<meta name=color-scheme> decides what prefers-color-scheme matches
 css/css-page/page-margin-auto-negative-print.tentative.html	browsers-split	an over-constrained page box: css-page-3 7.1.2 sizes the page to the margin edges, auto margins being 0; Chromium keeps the page and centers the area; Firefox reads no width of a page
@@ -638,8 +637,6 @@ css/css-color-hdr/rec2100-pq-005.html	needs-markup	`color(rec2100-pq ...)` is in
 css/css-color-hdr/rec2100-pq-006.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
 css/css-navigation/tentative/link-to-002.html	needs-markup	`:link-to()` is not in the style engine, nor in either pinned browser
 css/css-navigation/tentative/link-to-003.html	needs-markup	`:link-to()` is not in the style engine, nor in either pinned browser
-css/css-scrollbars/viewport-scrollbar.html	caller-replaced	the scrollbars are those of a document in an `iframe`, which the harness does not load
-css/css-scrollbars/viewport-scrollbar-body.html	caller-replaced	the scrollbars are those of a document in an `iframe`, which the harness does not load
 css/css-multicol/moz-multicol3-column-balancing-break-inside-avoid-1.html	wpt-wrong	the reference breaks the paragraphs that have `page-break-inside: avoid`, which css-break-3 3.4 makes an alias of `break-inside: avoid`; both pinned browsers keep each whole in one column, and so does layout, at the same sizes
 svg/text/reftests/lang-attribute.svg	default-font	no pinned font has the three ideographs, so their missing glyphs are the same with a language and without one; both pinned browsers, given no such font either, draw the pair alike
 svg/text/reftests/xml-lang-attribute.svg	default-font	as lang-attribute.svg
@@ -766,9 +763,6 @@ css/css-text/white-space/trailing-other-space-separators-001.html	default-font	s
 css/css-text/white-space/trailing-other-space-separators-003.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (2160 and 2232 pixels)
 css/css-text/white-space/trailing-other-space-separators-004.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (2160 and 2232 pixels)
 css/css-text/white-space/white-space-pre-wrap-justify-004.html	browsers-split	whether a line may end between a hanging space and an exclamation mark; both pinned browsers fail the page in different ways
-css/css-text/word-break/auto-phrase/word-break-auto-phrase-003.html	browsers-split	phrases are found with a dictionary the text leaves to the user agent; layout has none, as Firefox, which fails the page, and Chromium passes
-css/css-text/word-break/auto-phrase/word-break-auto-phrase-004.html	browsers-split	phrases are found with a dictionary the text leaves to the user agent; layout has none, as Firefox, which fails the page, and Chromium passes
-css/css-text/word-break/auto-phrase/word-break-auto-phrase-005.html	browsers-split	phrases are found with a dictionary the text leaves to the user agent; layout has none, as Firefox, which fails the page, and Chromium passes
 css/css-transforms/css-transform-3d-transform-style.html	edge-coverage	the slanted edge of a plane, which the test reaches by a context and the reference by one matrix, at up to 25 levels
 css/css-transforms/perspective-transforms-equivalence.html	edge-coverage	the slanted edges of four planes that lie on each other, at up to 20 levels; Chromium differs at up to 85
 css/css-writing-modes/sideways-inline-002.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (12047 and 134 pixels)
@@ -925,3 +919,5 @@ css/filter-effects/filter-in-3d-transformed-ancestor-child-near-eye-plane.html	o
 css/filter-effects/filter-region-transformed-child-001.html	owed	the reference box of a `url()` filter on an HTML box is its border box, where both pinned browsers take in its transformed and positioned descendants
 css/filter-effects/filter-region-transformed-composited-child-001.html	owed	the reference box of a `url()` filter on an HTML box is its border box, where both pinned browsers take in its transformed and positioned descendants
 css/css-transforms/individual-transform/animation/individual-transform-ordering.html	owed	`translate` and `rotate` do not interpolate from `none` in the style library, which takes the later value at the half; the page passed before only while no animation was drawn
+css/css-viewport/zoom/iframe-zoom.sub.html	frame-harness	the reference sets the scale of its frames by a script in the framed document, and a frame of the test is on another origin over HTTP; with the framed page written at scale 2 and that frame taken out of both, the pair is identical. It passed blank while frames were left empty
+mathml/relations/html5-tree/unique-identifier-1.html	frame-harness	each frame is to be scrolled to the element its URL names, which is not done. It passed while both frames were left empty, and ends in this way since the harness draws the documents frames name
