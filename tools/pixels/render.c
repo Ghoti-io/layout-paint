@@ -354,6 +354,9 @@ int main(int argc, char ** argv) {
   g_wpt_root = getenv("GLAYPAINT_WPT_ROOT"); /* the pictures and linked sheets of a web-platform-tests page (wpt.py) */
   if (g_wpt_root) {
     load_cjk(g_wpt_root);
+    if (getenv("GLAYPAINT_HYPHEN_DIR")) {
+      load_hyphenation(getenv("GLAYPAINT_HYPHEN_DIR"));
+    }
   }
   html = read_file(case_path, &html_length);
   g_print = argc == 11;

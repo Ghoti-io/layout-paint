@@ -471,6 +471,23 @@ static void load_cjk(const char * root) {
   }
 }
 
+/* The hyphenation patterns given to layout's context: none until load_hyphenation(). */
+static GLAY_HyphenationPatterns g_hyphenation;
+
+/* The American English patterns of `dir`, for text in `en` (tools/hyphen/fetch.sh puts them there). A directory without them
+   is an error, so that a score is never taken without them. */
+static void load_hyphenation(const char * dir) {
+  char path[4096];
+  size_t patterns = 0, exceptions = 0;
+  snprintf(path, sizeof path, "%s/hyph-en-us.pat.txt", dir);
+  g_hyphenation.patterns = read_file(path, &patterns);
+  snprintf(path, sizeof path, "%s/hyph-en-us.hyp.txt", dir);
+  g_hyphenation.exceptions = read_file(path, &exceptions);
+  g_hyphenation.patterns_length = patterns;
+  g_hyphenation.exceptions_length = exceptions;
+  g_hyphenation.language = "en";
+}
+
 static void load_fonts(const char * table, const char * dir) {
   g_fonts_dir = dir;
   FILE * f = fopen(table, "r");
@@ -783,6 +800,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->co.math_extensions = g_ro.math_extensions;
   pg->co.refused = &layout_refused;
   pg->co.fonts = &pg->fonts;
+  pg->co.hyphenation = g_hyphenation.language ? &g_hyphenation : NULL;
+  pg->co.hyphenation_count = g_hyphenation.language ? 1 : 0;
   pg->co.font_metrics = pg->metrics;
   pg->co.mode = pg->mode == GMARK_TREE_MODE_QUIRKS           ? GLAY_DOCUMENT_QUIRKS
       : pg->mode == GMARK_TREE_MODE_LIMITED_QUIRKS ? GLAY_DOCUMENT_LIMITED_QUIRKS

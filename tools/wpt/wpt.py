@@ -204,7 +204,7 @@ def pictures(data):
 
 def render(args, path, out, printed, bars):
     """(None, [picture]) or (cause, detail); `bars`: with scrollbars that take room."""
-    env = dict(os.environ, GLAYPAINT_WPT_ROOT=args.root)
+    env = dict(os.environ, GLAYPAINT_WPT_ROOT=args.root, GLAYPAINT_HYPHEN_DIR=os.path.join(HERE, "..", "..", "third_party", "hyphen"))
     command = [args.render, "tools/fonts/FONTS", args.fonts, path]
     bars = "chromium" if bars else "none"
     command += ["480", "288", "1", out, bars, "none", "print"] if printed else ["800", "600", "1", out, bars]
