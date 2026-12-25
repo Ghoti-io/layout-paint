@@ -82,8 +82,10 @@ static struct {
   GMARK_CSSOM_Config config;
 } g_rf_template;
 
-/** Styles a document of its own, in a viewport of its own, whose tree this owns from here on; `root` is the element its layout starts at, or NULL. The index in `g_rf`. */
-static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * root, double width, double height, double ratio, GLAY_ContextOptions * out) {
+/** Styles a document of its own, in a viewport of its own, whose tree this owns from here on; `root` is the element its layout starts at, or NULL;
+    `base` is the file it was read from, which its relative URLs are beside, or NULL. The index in `g_rf`. */
+static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * root, const char * base, double width, double height, double ratio,
+    GLAY_ContextOptions * out) {
   GMARK_CSS_Selector_Match_Options mo;
   GMARK_CSSOM_Config config = g_rf_template.config;
   GMARK_CSSOM_Markup_Options bo = gmark_cssom_markup_options_default();
@@ -110,6 +112,11 @@ static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * 
   g_rf[i].cenv.small_viewport.width = g_rf[i].cenv.large_viewport.width = g_rf[i].cenv.dynamic_viewport.width = width;
   g_rf[i].cenv.small_viewport.height = g_rf[i].cenv.large_viewport.height = g_rf[i].cenv.dynamic_viewport.height = height;
   g_rf[i].cenv.user = NULL; /* the page's metrics */
+  if (base) {
+    g_rf[i].cenv.base_url = base;
+    bo.base_url = base;
+    bo.link = rs_link;
+  }
   g_rf[i].fonts = *co.fonts;
   g_rf[i].fonts.user = &g_rf[i].web;
   if (glay_font_metrics_create(&g_rf[i].fonts, NULL, &g_rf[i].metrics, &error) != GLAY_OK ||
@@ -124,6 +131,8 @@ static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * 
   if (gmark_cssom_document_new(&config, &g_rf[i].doc) != GMARK_CSS_OK ||
       gmark_cssom_document_register_html_ua_sheet(g_rf[i].doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
       gmark_cssom_document_register_html_ua_sheet(g_rf[i].doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK ||
+      (gmark_tree_document_mode(markup) == GMARK_TREE_MODE_QUIRKS &&
+          gmark_cssom_document_register_html_ua_sheet(g_rf[i].doc, GMARK_CSS_HTML_UA_QUIRKS, NULL, NULL) != GMARK_CSS_OK) ||
       gmark_cssom_document_register_html_presentational_hints(g_rf[i].doc, NULL, NULL) != GMARK_CSS_OK ||
         gmark_cssom_document_register_mathml_presentational_hints(g_rf[i].doc, NULL) != GMARK_CSS_OK ||
       gmark_cssom_markup_binding_new(g_rf[i].doc, gmark_cssom_document_scope(g_rf[i].doc), g_rf[i].markup, &bo, &g_rf[i].binding) != GMARK_CSS_OK ||
@@ -191,7 +200,7 @@ static GLAYPAINT_Result rn_foreign(void * user, const GMARK_Tree_Node * element,
       o = gmark_tree_node_next_in_order(from, o, false);
       c = gmark_tree_node_next_in_order(root, c, false);
     }
-    (void)rn_document(copy, c, g_rf_template.config.environment->small_viewport.width, g_rf_template.config.environment->small_viewport.height,
+    (void)rn_document(copy, c, NULL, g_rf_template.config.environment->small_viewport.width, g_rf_template.config.environment->small_viewport.height,
         g_rf_template.config.environment->device_pixel_ratio, out);
     return GLAYPAINT_OK;
   }
@@ -236,22 +245,63 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
       return GLAYPAINT_OK;
     }
   }
-  if (!gmark_tree_element_get_attribute((const GMARK_Tree_Node *)element, NULL, "srcdoc", &source)) {
-    return GLAYPAINT_OK;
-  }
-  memset(&hr, 0, sizeof hr);
   memset(&error, 0, sizeof error);
-  {
-    const GMARK_HTML_Status status = gmark_html_parse(source.value, source.value_length, NULL, &markup, &hr);
-    gmark_html_result_free(&hr);
-    if (status != GMARK_HTML_OK) {
-      die("a srcdoc cannot be read", NULL);
+  if (gmark_tree_element_get_attribute((const GMARK_Tree_Node *)element, NULL, "srcdoc", &source)) {
+    memset(&hr, 0, sizeof hr);
+    {
+      const GMARK_HTML_Status status = gmark_html_parse(source.value, source.value_length, NULL, &markup, &hr);
+      gmark_html_result_free(&hr);
+      if (status != GMARK_HTML_OK) {
+        die("a srcdoc cannot be read", NULL);
+      }
+    }
+    i = rn_document(markup, NULL, NULL, width, height, ratio, &co);
+    if (glay_context_create(&co, &g_rf[i].context, &error) != GLAY_OK ||
+        glay_context_layout(g_rf[i].context, &g_rf[i].env, &g_rf[i].result, &error) != GLAY_OK) {
+      die("the layout of a srcdoc", error.message);
     }
   }
-  i = rn_document(markup, NULL, width, height, ratio, &co);
-  if (glay_context_create(&co, &g_rf[i].context, &error) != GLAY_OK ||
-      glay_context_layout(g_rf[i].context, &g_rf[i].env, &g_rf[i].result, &error) != GLAY_OK) {
-    die("the layout of a srcdoc", error.message);
+  else {
+    char path[4800], beside[sizeof g_wpt_dir];
+    static char bases[RN_MAX][4800];
+    size_t length = 0, frame;
+    char * text, * slash;
+    const bool quirks = g_rs_quirks;
+    if (!ri_embedded_html((const GMARK_Tree_Node *)element, path, sizeof path)) {
+      return GLAYPAINT_OK;
+    }
+    if (g_rf_count == RN_MAX) {
+      die("the case has more documents inside it than render keeps", NULL);
+    }
+    frame = g_rf_count;
+    memcpy(bases[frame], path, strlen(path) + 1);
+    text = read_file(bases[frame], &length);
+    if (rx_is_xhtml(path)) {
+      markup = rx_parse(text, length, path);
+    }
+    else {
+      memset(&hr, 0, sizeof hr);
+      const GMARK_HTML_Status status = gmark_html_parse(text, length, NULL, &markup, &hr);
+      gmark_html_result_free(&hr);
+      if (status != GMARK_HTML_OK) {
+        die(path, "markup's HTML parser refused it");
+      }
+    }
+    free(text);
+    /* What the frame's document names, it names from where it is. */
+    memcpy(beside, g_wpt_dir, sizeof beside);
+    if ((slash = strrchr(path, '/'))) {
+      *slash = '\0';
+      snprintf(g_wpt_dir, sizeof g_wpt_dir, "%s", path);
+    }
+    g_rs_quirks = gmark_tree_document_mode(markup) == GMARK_TREE_MODE_QUIRKS;
+    i = rn_document(markup, NULL, bases[frame], width, height, ratio, &co);
+    if (glay_context_create(&co, &g_rf[i].context, &error) != GLAY_OK ||
+        glay_context_layout(g_rf[i].context, &g_rf[i].env, &g_rf[i].result, &error) != GLAY_OK) {
+      die("the layout of a framed document", error.message);
+    }
+    memcpy(g_wpt_dir, beside, sizeof beside);
+    g_rs_quirks = quirks;
   }
   out->context = g_rf[i].context;
   out->result = g_rf[i].result;

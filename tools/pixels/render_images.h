@@ -463,10 +463,36 @@ static RiImage * ri_embedded_raster(const GMARK_Tree_Node * element) {
   return ri && !ri->svg ? ri : NULL;
 }
 
-/** layout-paint's `shows_document`: an `object` or `embed` is replaced here only for an SVG document. */
+/** The file of the HTML or XHTML document an `iframe` (without `srcdoc`), `object` or `embed` of a web-platform-tests page shows, in `path`; false when
+    it names none that is there. */
+static bool ri_embedded_html(const GMARK_Tree_Node * element, char * path, size_t size) {
+  static const char * const types[] = {".html", ".htm", ".xht", ".xhtml"};
+  const char * local = gmark_tree_element_local_name(element);
+  size_t length = 0, n;
+  const char * src;
+  const char * dot;
+  FILE * f;
+  bool html = false;
+  if (!g_wpt_root || !local || (strcmp(local, "object") != 0 && strcmp(local, "embed") != 0 && strcmp(local, "iframe") != 0) ||
+      (strcmp(local, "iframe") == 0 && ri_attribute(element, "srcdoc", &n)) || !(src = ri_source(element, &length)) || !wpt_path(src, length, path, size)) {
+    return false;
+  }
+  dot = strrchr(path, '.');
+  for (size_t i = 0; dot && i < sizeof types / sizeof *types; i++) {
+    html = html || strcmp(dot, types[i]) == 0;
+  }
+  if (!html || !(f = fopen(path, "rb"))) {
+    return false;
+  }
+  fclose(f);
+  return true;
+}
+
+/** layout-paint's `shows_document`: an `object` or `embed` is replaced here only for a document. */
 static bool ri_shows_document(void * user, GLAY_Node element) {
+  char path[4800];
   (void)user;
-  return ri_embedded_svg((const GMARK_Tree_Node *)element) != NULL;
+  return ri_embedded_svg((const GMARK_Tree_Node *)element) != NULL || ri_embedded_html((const GMARK_Tree_Node *)element, path, sizeof path);
 }
 
 /**
@@ -557,6 +583,15 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
     *is_replaced = true;
     ri_describe(ri, out);
     return GLAY_OK;
+  }
+  if (local && (strcmp(local, "object") == 0 || strcmp(local, "embed") == 0)) {
+    char path[4800];
+    if (ri_embedded_html(element, path, sizeof path)) { /* a document has no natural size: the default object's, as a frame */
+      *is_replaced = true;
+      ri_describe_natural(300, 150, 0, out);
+      out->has_natural_ratio = false;
+      return GLAY_OK;
+    }
   }
   if (local && strcmp(local, "canvas") == 0) {
     /* HTML, "canvas": its bitmap's size is its `width` and `height` attributes, 300 by 150 where they are missing or invalid; the page
