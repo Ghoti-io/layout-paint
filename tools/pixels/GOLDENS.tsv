@@ -22,6 +22,8 @@ backdrop-filter-blur-turned	8c7401e1354cf44a	ac00699027c36cdb
 backdrop-filter-border	d410b093b671f971	f54b91fce02ed205
 backdrop-filter-brightness	604baf7b36ca6e46	3e81d072d6f90a15
 backdrop-filter-default-canvas	da7c15c234c3abc6	3a3edc4ed5998e25
+backdrop-filter-displacement-taint	6aba3a1c0696c698	451e533ad7b70de5
+backdrop-filter-displacement-taint-ref	fe23c98ce8e16812	451e533ad7b70de5
 backdrop-filter-dpr2	ea8f7c9b7a6f272f	a046d646f32fba25
 backdrop-filter-grayscale	518f447bfe836a4e	be29b05a4459ef65
 backdrop-filter-hue-rotate	4171a824d1636e15	bc280c124eab0585

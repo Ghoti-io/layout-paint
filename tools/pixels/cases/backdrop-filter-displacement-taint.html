@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-displacement-taint</title>
+<meta name="spec" content="filter-effects-1 §tainted-filter-primitives">
+<meta name="assert" content="The source of a backdrop's filter is tainted, so that a displacement map read from it passes its input through.">
+<meta name="pixel-viewport" content="200 200">
+<meta name="oracle" content="analytic the flood is where its subregion puts it, undisplaced">
+<meta name="reference" content="backdrop-filter-displacement-taint-ref">
+<style>
+html, body { margin: 0; background: #fff; font-family: Ahem; }
+div { position: absolute; left: 0; top: 0; width: 200px; height: 200px; backdrop-filter: url(#d); }
+</style>
+<div></div>
+<svg width="0" height="0"><filter id="d"><feFlood result="flood" flood-color="green" x="50" y="50" width="100" height="100"/><feDisplacementMap in="flood" in2="SourceGraphic" xChannelSelector="G" yChannelSelector="G" scale="20"/></filter></svg>

@@ -8,6 +8,7 @@ backdrop-filter-blur-huge-ref	ENVELOPE	1	3300	40000
 backdrop-filter-border	ENVELOPE	1	1200	9600
 backdrop-filter-brightness	ENVELOPE	0	0	9600
 backdrop-filter-default-canvas	ENVELOPE	0	0	40000
+backdrop-filter-displacement-taint-ref	ENVELOPE	0	0	40000
 backdrop-filter-dpr2	ENVELOPE	0	0	35200
 backdrop-filter-grayscale	ENVELOPE	0	0	9600
 backdrop-filter-hue-rotate	ENVELOPE	0	0	9600

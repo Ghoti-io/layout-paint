@@ -537,7 +537,10 @@ static GLAYPAINT_Result read_functions(const GLAYPAINT_Surface * s, const GMARK_
         goto done;
       }
       spatial = false;
-      if ((r = glaypaint__effect(s, style, box, zoom, f, GVEC_EFFECT_FILTER, 0, prop, tainted, &effect, &local)) != GLAYPAINT_OK) {
+      /* The source of a filter is tainted (Filter Effects 1, "Tainted Filter Primitives"), so that a displacement map read from it passes
+         its input through. Chromium does so of a backdrop, which other documents' pixels may be in; of an element's own picture neither
+         browser does, and it is not marked. */
+      if ((r = glaypaint__effect(s, style, box, zoom, f, GVEC_EFFECT_FILTER, 0, prop, tainted || backdrop, &effect, &local)) != GLAYPAINT_OK) {
         goto done;
       }
       if (effect.state == GVEC_EFFECT_NONE) {

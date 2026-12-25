@@ -14,6 +14,7 @@ appearance-webkit-alias-ref	0	0	30000	0
 appearance-widget-painter-ref	0	0	30000	0
 backdrop-filter-blur-huge-ref	128	20000	40000	-
 backdrop-filter-default-canvas	255	6400	40000	-
+backdrop-filter-displacement-taint-ref	0	0	40000	0
 backface-hidden-2d	0	0	40000	0
 backface-hidden-opacity	31	1760	40000	27
 backface-hidden-parent-turned	0	0	40000	0
