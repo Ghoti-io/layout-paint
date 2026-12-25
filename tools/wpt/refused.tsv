@@ -232,10 +232,6 @@ css/css-scrollbars/transparent-on-root.html	pass-blank
 css/css-shadow/host-in-document-descendant.html	pass-blank
 css/css-sizing/aspect-ratio/replaced-element-035.html	pass-blank
 css/css-text-decor/text-decoration-thickness-from-zero-sized-font.html	pass-blank
-css/css-text/hyphens/i18n/hyphens-i18n-auto-001.html	refused
-css/css-text/hyphens/i18n/hyphens-i18n-auto-002.html	refused
-css/css-text/hyphens/i18n/hyphens-i18n-auto-003.html	refused
-css/css-text/hyphens/i18n/hyphens-i18n-auto-004.html	refused
 css/css-text/hyphens/i18n/hyphens-i18n-auto-005.html	refused
 css/css-text/hyphens/i18n/hyphens-i18n-auto-006.html	refused
 css/css-text/text-indent/text-indent-caret-001.html	pass-blank
@@ -276,7 +272,6 @@ css/css-viewport/zoom/stroke.html	refused
 css/filter-effects/feturbulence-seed-clamped-boundary.html	refused
 css/filter-effects/feturbulence-seed-clamped.html	refused
 css/filter-effects/filter-outsets-clipped-by-document-edge.html	pass-blank
-css/filter-effects/filter-region-negative-positioned-child-001.html	pass-blank
 css/filter-effects/filter-target-offscreen-below-viewport-001.html	pass-blank
 css/filter-effects/filter-target-offscreen-below-viewport-002.html	pass-blank
 css/filter-effects/filter-target-offscreen-below-viewport-003.html	pass-blank

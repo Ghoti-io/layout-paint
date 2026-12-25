@@ -671,7 +671,6 @@ css/CSS2/bidi-text/bidi-009b.xht	default-font	set in the font of this harness, b
 css/CSS2/bidi-text/bidi-010b.xht	default-font	set in the font of this harness, both pinned browsers fail the pair too (1169 and 2597 pixels)
 css/CSS2/bidi-text/bidi-011.xht	default-font	set in the font of this harness, Firefox fails the pair too (3838 pixels)
 css/CSS2/bidi-text/bidi-glyph-mirroring-002.xht	default-font	with Ahem as the default font the pair is identical
-css/CSS2/box-display/display-018.xht	default-font	with Ahem as the default font the pair is identical
 css/CSS2/box/negative-margin-inline-005.html	default-font	set in the font of this harness, both pinned browsers fail the pair too (12266 and 12277 pixels)
 css/CSS2/box/negative-margin-inline-006.html	text-fraction	the text after the negative margin starts between pixels; both pinned browsers fail the pair in the font of this harness
 css/CSS2/css1/c43-rpl-ibx-000.xht	default-font	with Ahem as the default font the pair is identical
@@ -891,7 +890,6 @@ css/css-text/hyphens/i18n/hyphens-i18n-manual-003.html	follows-browsers	a spelli
 css/css-text/hyphens/i18n/hyphens-i18n-manual-004.html	follows-browsers	a spelling change at a soft hyphen is optional in css-text-3, and neither pinned browser makes it
 css/css-text/hyphens/i18n/hyphens-i18n-manual-005.html	follows-browsers	a spelling change at a soft hyphen is optional in css-text-3, and neither pinned browser makes it
 css/css-text/text-transform/text-transform-fullwidth-002.xht	browsers-split	a collapsible space is not made U+3000 by full-width, as css-text-3 orders the transform and white-space processing
-css/css-text/text-transform/text-transform-fullwidth-004.xht	text-fraction	the pictures differ only at one glyph's edges, by at most 10 levels
 css/css-text/word-break/word-break-break-all-inline-010.tentative.html	browsers-split	Firefox passes and Chromium fails; css-text-3 leaves the box's edge undefined, and layout asks the character before the cut, as Chromium
 css/css-multicol/baseline-000.html	text-fraction	`PA` is a flex item, so `SS` is placed at its width rounded up to 1/64 px, where the reference's one run places it by the advances themselves: 94 pixels by up to 4 levels. In Ahem the pair is identical
 css/css-multicol/baseline-003.html	text-fraction	`PA` is a flex item, so `SS` is placed at its width rounded up to 1/64 px, where the reference's one run places it by the advances themselves: 94 pixels by up to 4 levels. In Ahem the pair is identical

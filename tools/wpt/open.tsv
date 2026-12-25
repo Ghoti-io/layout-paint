@@ -12,55 +12,10 @@
 css/CSS2/backgrounds/background-intrinsic-004.xht	fail	svg in the page
 css/CSS2/backgrounds/background-intrinsic-005.xht	fail	svg in the page
 css/CSS2/backgrounds/background-intrinsic-006.xht	fail	svg in the page
-css/CSS2/bidi-text/unicode-bidi-applies-to-001.xht	fail	text at a fraction of a pixel
-css/CSS2/bidi-text/unicode-bidi-applies-to-002.xht	fail	text at a fraction of a pixel
-css/CSS2/bidi-text/unicode-bidi-applies-to-003.xht	fail	text at a fraction of a pixel
-css/CSS2/bidi-text/unicode-bidi-applies-to-004.xht	fail	text at a fraction of a pixel
-css/CSS2/bidi-text/unicode-bidi-applies-to-007.xht	fail	text at a fraction of a pixel
-css/CSS2/bidi-text/unicode-bidi-applies-to-012.xht	fail	text at a fraction of a pixel
-css/CSS2/bidi-text/unicode-bidi-applies-to-013.xht	fail	text at a fraction of a pixel
-css/CSS2/bidi-text/unicode-bidi-applies-to-014.xht	fail	text at a fraction of a pixel
-css/CSS2/bidi-text/unicode-bidi-applies-to-015.xht	fail	text at a fraction of a pixel
-css/CSS2/box-display/display-005.xht	fail	text at a fraction of a pixel
-css/CSS2/box-display/display-006.xht	fail	text at a fraction of a pixel
-css/CSS2/box-display/display-007.xht	fail	text at a fraction of a pixel
-css/CSS2/box-display/display-008.xht	fail	text at a fraction of a pixel
-css/CSS2/box-display/display-009.xht	fail	text at a fraction of a pixel
-css/CSS2/box-display/display-012.xht	fail	text at a fraction of a pixel
-css/CSS2/box-display/display-013.xht	fail	text at a fraction of a pixel
-css/CSS2/box-display/display-014.xht	fail	text at a fraction of a pixel
-css/CSS2/box/negative-margin-inline-001.html	fail	text at a fraction of a pixel
-css/CSS2/box/negative-margin-inline-002.html	fail	text at a fraction of a pixel
-css/CSS2/cascade/at-import-009.xht	fail	@media
-css/CSS2/cascade/html-precedence-004.xht	fail	animation
-css/CSS2/css1/c5507-padn-r-000.xht	fail	text at a fraction of a pixel
-css/CSS2/css1/c5509-padn-l-000.xht	fail	text at a fraction of a pixel
-css/CSS2/css1/c5510-padn-000.xht	fail	text at a fraction of a pixel
 css/CSS2/css21-errata/s-11-1-1b-002.html	fail	overflow on a table
 css/CSS2/css21-errata/s-11-1-1b-003.html	fail	overflow on a table
 css/CSS2/css21-errata/s-11-1-1b-004.html	fail	overflow on a table
-css/CSS2/generated-content/after-content-display-005.xht	fail	text at a fraction of a pixel
-css/CSS2/generated-content/after-content-display-007.xht	fail	text at a fraction of a pixel
-css/CSS2/generated-content/before-content-display-005.xht	fail	text at a fraction of a pixel
-css/CSS2/generated-content/before-content-display-007.xht	fail	text at a fraction of a pixel
-css/CSS2/linebox/vertical-align-baseline-003.xht	fail	text at a fraction of a pixel
-css/CSS2/linebox/vertical-align-baseline-006.xht	fail	text at a fraction of a pixel
 css/CSS2/normal-flow/cross-domain-iframe-paint-order.sub.html	fail	harness: a page or an image in a frame or object
-css/CSS2/positioning/abspos-block-level-001.html	fail	text at a fraction of a pixel
-css/CSS2/positioning/abspos-containing-block-001.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/abspos-containing-block-002.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/abspos-containing-block-003.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/abspos-containing-block-004.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/abspos-containing-block-005.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/abspos-containing-block-006.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/abspos-containing-block-007.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/abspos-containing-block-008.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/abspos-containing-block-009.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/positioning-float-001.xht	fail	text at a fraction of a pixel
-css/CSS2/positioning/positioning-float-002.xht	fail	text at a fraction of a pixel
-css/CSS2/selectors/first-line-pseudo-013.xht	fail	unsorted
-css/CSS2/selectors/first-line-pseudo-016.xht	fail	unsorted
-css/CSS2/syntax/declarations-009.xht	fail	@media
 css/CSS2/text/bidi-flag-emoji-02.html	fail	text at a fraction of a pixel
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html	fail	text at a fraction of a pixel
 css/css-align/content-distribution/baseline/grid-lanes-grid-item-content-baseline-001.html	fail	unsorted
@@ -127,62 +82,6 @@ css/css-content/element-replacement-root-canvas-bg.html	fail	svg in the page
 css/css-content/element-replacement-root.html	fail	svg in the page
 css/css-content/pseudo-element-inline-box.html	fail	svg in the page
 css/css-counter-styles/counter-suffix.html	fail	text at a fraction of a pixel
-css/css-display/display-contents-before-after-003.html	fail	text at a fraction of a pixel
-css/css-display/display-contents-svg-elements.html	fail	svg in the page
-css/css-display/run-in/height-applies-to-011.xht	fail	display: run-in
-css/css-display/run-in/max-height-applies-to-011.xht	fail	display: run-in
-css/css-display/run-in/max-width-applies-to-011.xht	fail	display: run-in
-css/css-display/run-in/min-height-applies-to-011.xht	fail	display: run-in
-css/css-display/run-in/min-width-applies-to-011.xht	fail	display: run-in
-css/css-display/run-in/run-in-abspos-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-002.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-003.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-005.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-006.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-007.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-008.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-009.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-012.xht	fail	display: run-in
-css/css-display/run-in/run-in-basic-014.xht	fail	display: run-in
-css/css-display/run-in/run-in-clear-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-abspos-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-block-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-block-inside-inline-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-float-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-inline-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-inline-002.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-inline-003.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-inline-004.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-inline-005.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-inline-006.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-inline-007.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-inline-block-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-inline-table-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-relpos-block-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-run-in-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-table-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-table-caption-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-table-cell-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-table-column-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-table-column-group-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-table-inside-inline-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-table-row-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-contains-table-row-group-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-display-none-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-fixedpos-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-float-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-inline-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-inline-block-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-inline-table-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-listitem-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-relpos-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-replaced-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-run-in-between-001.xht	fail	display: run-in
-css/css-display/run-in/run-in-run-in-between-004.xht	fail	display: run-in
-css/css-display/run-in/run-in-text-between-001.xht	fail	display: run-in
-css/css-display/run-in/width-applies-to-011.xht	fail	display: run-in
-css/css-display/select-4-option-optgroup-display-none.html	fail	harness: form controls
 css/css-flexbox/fieldset-baseline-alignment.html	fail	harness: form controls
 css/css-flexbox/flex-lines/multi-line-wrap-reverse-column-reverse.html	fail	text at a fraction of a pixel
 css/css-flexbox/flex-lines/multi-line-wrap-with-column-reverse.html	fail	text at a fraction of a pixel
@@ -337,7 +236,6 @@ css/css-masking/mask-image/mask-clip-6.html	fail	svg in the page
 css/css-masking/mask-image/mask-composite-2d.html	fail	svg in the page
 css/css-masking/mask-image/mask-image-cross-site-iframe-offset.sub.html	fail	harness: a page or an image in a frame or object
 css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
-css/css-overflow/display-flex-svg-overflow-default.html	fail	svg in the page
 css/css-overflow/line-clamp/block-ellipsis-002.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-003.html	fail	line-clamp
 css/css-overflow/line-clamp/block-ellipsis-018.html	fail	line-clamp
@@ -365,46 +263,6 @@ css/css-overflow/line-clamp/line-clamp-with-text-overflow-first-line-001.html	fa
 css/css-overflow/line-clamp/line-clamp-with-text-overflow-grapheme-001.html	fail	line-clamp
 css/css-overflow/line-clamp/line-clamp-with-text-overflow-hanging-punctuation-001.html	fail	line-clamp
 css/css-overflow/line-clamp/webkit-line-clamp-054.html	fail	line-clamp
-css/css-overflow/max-content-nested-textarea-with-scrollbar.html	fail	harness: form controls
-css/css-overflow/overflow-clip-margin-svg.html	fail	svg in the page
-css/css-overflow/overflow-clip-x-visible-y-svg.html	fail	svg in the page
-css/css-overflow/overflow-clip-y-visible-x-svg.html	fail	svg in the page
-css/css-overflow/overflow-img-border-radius.html	fail	unsorted
-css/css-overflow/overflow-img-object-position.html	fail	unsorted
-css/css-overflow/overflow-img-svg.html	fail	svg in the page
-css/css-overflow/overflow-img.html	fail	unsorted
-css/css-overflow/paint-containment-svg.html	fail	svg in the page
-css/css-overflow/scroll-markers/column-scroll-marker-001.html	fail	scroll markers
-css/css-overflow/scroll-markers/column-scroll-marker-006.html	fail	scroll markers
-css/css-overflow/scroll-markers/column-scroll-marker-008.html	fail	scroll markers
-css/css-overflow/scroll-markers/column-scroll-marker-counters.html	fail	scroll markers
-css/css-overflow/scroll-markers/column-scroll-marker-reattach-target-current.html	fail	scroll markers
-css/css-overflow/scroll-markers/root-scroll-marker.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-buttons-001.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-buttons-003.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-buttons-004.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-buttons-appearance.html	fail	harness: form controls
-css/css-overflow/scroll-markers/scroll-buttons-contents-appearance.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-buttons-counter-appearance.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-buttons-enabled-rtl.html	fail	harness: form controls
-css/css-overflow/scroll-markers/scroll-buttons-enabled-vertical-ltr.html	fail	harness: form controls
-css/css-overflow/scroll-markers/scroll-buttons-enabled.html	fail	harness: form controls
-css/css-overflow/scroll-markers/scroll-buttons-layout-parent.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-marker-008.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-marker-009.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-marker-010.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-marker-011.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-marker-012.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-marker-counters.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-marker-group-016.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-marker-group-017.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-marker-selection-in-2d.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-target-group-001.html	fail	scroll markers
-css/css-overflow/scroll-markers/scroll-target-group-004.html	fail	scroll markers
-css/css-overflow/text-overflow-in-textarea.html	fail	harness: form controls
-css/css-overflow/text-overflow-string-in-input.html	fail	harness: form controls
-css/css-overflow/text-overflow-string-in-textarea-field-sizing-content.html	fail	harness: form controls
-css/css-overflow/text-overflow-string-in-textarea-multiline.html	fail	harness: form controls
 css/css-position/position-absolute-iframe-print-001.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-in-inline-004.html	fail	unsorted
@@ -483,8 +341,6 @@ css/css-shadow/slotted-has-004.html	fail	shadow tree
 css/css-sizing/aspect-ratio/select-element-001.html	fail	harness: form controls
 css/css-text-decor/text-decoration-propagation-display-contents.html	fail	svg in the page
 css/css-text-decor/text-emphasis-punctuation-3.html	fail	text at a fraction of a pixel
-css/css-transforms/individual-transform/animation/individual-transform-combine.html	fail	animation
-css/css-transforms/scale-animation-with-var-001.html	fail	animation
 css/css-transforms/transform-box/svgbox-stroke-box-003.html	fail	svg in the page
 css/css-transforms/transform-box/svgbox-stroke-box-004.html	fail	svg in the page
 css/css-transforms/transform-box/svgbox-stroke-box-005.html	fail	svg in the page
