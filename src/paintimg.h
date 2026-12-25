@@ -350,6 +350,12 @@ typedef struct GLAYPAINT_BorderImageIds {
 GLAYPAINT_Result glaypaint__draw_border_image_of(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_BorderImageIds * ids,
     bool * drawn);
 
+/**
+ * What shows of a replaced element's content: `*cut` is its content box with its radii, or, under paint containment, its overflow clip
+ * edge, or, for an axis that `overflow` says is visible, the box opened along that axis; `*clips` is false where nothing is cut.
+ */
+GLAYPAINT_Result glaypaint__replaced_clip(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAYPAINT_RoundRect * cut, bool * clips);
+
 /** Draw a replaced element's picture in its content box, with `object-fit`, `object-position` and the box's radii. */
 GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo,
     size_t content_image, const GMARK_CSS_Computed_Style * content_style);

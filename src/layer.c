@@ -31,6 +31,7 @@
 #include "svgdoc.h"
 #include "group.h"
 #include "paintimg.h"
+#include "clipmath.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -1224,6 +1225,89 @@ static GLAYPAINT_Result draw_embedded(const GLAYPAINT_Surface * s, const GLAYPAI
  * A replaced element's picture (CSS Images 3, 5.5): the concrete object size from `object-fit`, the object placed in the content
  * box by `object-position`, and everything outside the content box clipped.
  */
+/** Whether the element asks for paint containment (CSS Containment 2): `contain` names `paint`, or a keyword that holds it. */
+static bool paint_contained(const GMARK_CSS_Value * v) {
+  if (v && v->kind == GMARK_CSS_VAL_LIST) {
+    for (size_t i = 0; i < v->child_count; i++) {
+      if (paint_contained(&v->children[i])) {
+        return true;
+      }
+    }
+    return false;
+  }
+  return v && (glaypaint__is_keyword(v, "paint") || glaypaint__is_keyword(v, "strict") || glaypaint__is_keyword(v, "content"));
+}
+
+GLAYPAINT_Result glaypaint__replaced_clip(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAYPAINT_RoundRect * cut, bool * clips) {
+  const GMARK_CSS_Registry * registry = s->painter->registry;
+  static const char * const overflow[2] = {"overflow-x", "overflow-y"};
+  static const char * const margins[4] = {"overflow-clip-margin-top", "overflow-clip-margin-right", "overflow-clip-margin-bottom", "overflow-clip-margin-left"};
+  bool out[2];
+  area_of(s, g, AREA_CONTENT, false, cut);
+  *clips = true;
+  for (int i = 0; i < 2; i++) {
+    /* The user agent's style for a replaced element cuts it to its content box: only a declaration that says `visible` lets it out. */
+    const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(registry, overflow[i], strlen(overflow[i]));
+    out[i] = id && gmark_css_computed_specified(g->style, id, NULL) && glaypaint__is_keyword(gmark_css_computed_root(g->style, id), "visible");
+  }
+  const GMARK_CSS_Property_Id contain = gmark_css_registry_find_property(registry, "contain", strlen("contain"));
+  if (contain && paint_contained(gmark_css_computed_root(g->style, contain))) {
+    /* Paint containment cuts at the overflow clip edge whatever `overflow` says (CSS Overflow 4, `overflow-clip-margin`). */
+    double edge[4] = {0, 0, 0, 0};
+    int box = AREA_PADDING;
+    bool given = false;
+    for (int side = 0; side < 4; side++) {
+      const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(registry, margins[side], strlen(margins[side]));
+      const GMARK_CSS_Value * v = id ? gmark_css_computed_root(g->style, id) : NULL;
+      const size_t n = v && v->kind == GMARK_CSS_VAL_LIST ? v->child_count : 1;
+      for (size_t k = 0; v && k < n; k++) {
+        const GMARK_CSS_Value * word = v->kind == GMARK_CSS_VAL_LIST ? &v->children[k] : v;
+        if (glaypaint__is_keyword(word, "content-box") || glaypaint__is_keyword(word, "border-box") || glaypaint__is_keyword(word, "padding-box")) {
+          box = glaypaint__is_keyword(word, "content-box") ? AREA_CONTENT : glaypaint__is_keyword(word, "border-box") ? AREA_BORDER : AREA_PADDING;
+          given = true;
+        }
+        else if (!glaypaint__read_length(word, g->zoom, 0, &edge[side])) {
+          return GLAYPAINT_ERR_INTERNAL;
+        }
+      }
+    }
+    if (given || edge[0] != 0 || edge[1] != 0 || edge[2] != 0 || edge[3] != 0) {
+      area_of(s, g, box, false, cut);
+      const double width = cut->r.w, height = cut->r.h;
+      for (int k = 0; k < 4; k++) {
+        if (cut->c[k].rx > 0 && cut->c[k].ry > 0) {
+          const double ox = edge[k == GLAYPAINT_TL || k == GLAYPAINT_BL ? GMARK_CSS_SIDE_LEFT : GMARK_CSS_SIDE_RIGHT];
+          const double oy = edge[k == GLAYPAINT_TL || k == GLAYPAINT_TR ? GMARK_CSS_SIDE_TOP : GMARK_CSS_SIDE_BOTTOM];
+          const double coverage = width > 0 && height > 0 ? 2 * (cut->c[k].rx / width < cut->c[k].ry / height ? cut->c[k].rx / width : cut->c[k].ry / height) : 0;
+          cut->c[k].rx = glaypaint__adjusted_radius(coverage, cut->c[k].rx, ox);
+          cut->c[k].ry = glaypaint__adjusted_radius(coverage, cut->c[k].ry, oy);
+        }
+      }
+      cut->r.x -= edge[GMARK_CSS_SIDE_LEFT];
+      cut->r.y -= edge[GMARK_CSS_SIDE_TOP];
+      cut->r.w += edge[GMARK_CSS_SIDE_LEFT] + edge[GMARK_CSS_SIDE_RIGHT];
+      cut->r.h += edge[GMARK_CSS_SIDE_TOP] + edge[GMARK_CSS_SIDE_BOTTOM];
+    }
+    return GLAYPAINT_OK;
+  }
+  if (out[0] || out[1]) {
+    /* An axis let out is cut nowhere, and then the corners are square (CSS Overflow 3, 3.1). */
+    const double far = 1 << 22;
+    memset(cut->c, 0, sizeof cut->c);
+    cut->shaped = false;
+    if (out[0]) {
+      cut->r.x = -far;
+      cut->r.w = 2 * far;
+    }
+    if (out[1]) {
+      cut->r.y = -far;
+      cut->r.h = 2 * far;
+    }
+    *clips = !(out[0] && out[1]);
+  }
+  return GLAYPAINT_OK;
+}
+
 GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element, int pseudo,
     size_t content_image, const GMARK_CSS_Computed_Style * content_style) {
   const char * missing = NULL;
@@ -1337,10 +1421,16 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     glaypaint__picture_release(s, &pic);
     return GLAYPAINT_OK;
   }
-  /* The element's content is clipped to its content box, as the `overflow: clip` of the user agent's style for replaced elements;
-     what is drawn is cut to the box below, too. */
-  if (needs_clip(s->map, &box)) {
-    if ((r = glaypaint__clip_round_rect(s, s->map, &box)) != GLAYPAINT_OK) {
+  /* What shows of it: by default the content box, as the `overflow: clip` of the user agent's style for replaced elements; what is drawn
+     is cut to that below, too. */
+  GLAYPAINT_RoundRect cut;
+  bool clips = false;
+  if ((r = glaypaint__replaced_clip(s, g, &cut, &clips)) != GLAYPAINT_OK) {
+    glaypaint__picture_release(s, &pic);
+    return r;
+  }
+  if (clips && needs_clip(s->map, &cut)) {
+    if ((r = glaypaint__clip_round_rect(s, s->map, &cut)) != GLAYPAINT_OK) {
       glaypaint__picture_release(s, &pic);
       return r;
     }
@@ -1348,7 +1438,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   }
   {
     /* Only the picture itself is drawn: the part of the content box it covers. */
-    GLAYPAINT_Rect region = box.r;
+    GLAYPAINT_Rect region = cut.r;
     double x1 = region.x + region.w, y1 = region.y + region.h;
     if (ox > region.x) region.x = ox;
     if (oy > region.y) region.y = oy;
@@ -1361,8 +1451,8 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
          box's corner is at the object's. The view box does not clip it: what lies beyond the view box is seen up to the content box. */
       double sx = ow / view[2], sy = oh / view[3];
       double px0 = ox - view[0] * sx, py0 = oy - view[1] * sy, px1 = px0 + pic.w * sx, py1 = py0 + pic.h * sy;
-      double rx0 = box.r.x > px0 ? box.r.x : px0, ry0 = box.r.y > py0 ? box.r.y : py0;
-      double rx1 = box.r.x + box.r.w < px1 ? box.r.x + box.r.w : px1, ry1 = box.r.y + box.r.h < py1 ? box.r.y + box.r.h : py1;
+      double rx0 = cut.r.x > px0 ? cut.r.x : px0, ry0 = cut.r.y > py0 ? cut.r.y : py0;
+      double rx1 = cut.r.x + cut.r.w < px1 ? cut.r.x + cut.r.w : px1, ry1 = cut.r.y + cut.r.h < py1 ? cut.r.y + cut.r.h : py1;
       region.x = rx0;
       region.y = ry0;
       region.w = rx1 - rx0;

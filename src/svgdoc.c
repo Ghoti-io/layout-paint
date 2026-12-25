@@ -163,8 +163,8 @@ static const GLAYPAINT_SvgCopy * copy_of(const GLAYPAINT_SvgHost * h, const GMAR
 
 /**
  * The declarations of the page's cascade for `element` (GVEC_Load_Options::host_style): every property a declaration won, and for
- * the outermost `svg` the inherited ones too, at their computed values. The outermost element's effects are the box's, so they are
- * set to nothing here. Of a pseudo-element of a `text` they are what the page's rules declare for it: what it inherits is the document's.
+ * the outermost `svg` the inherited ones too, at their computed values. The outermost element's effects and its clipping are the box's, so they
+ * are set to nothing here. Of a pseudo-element of a `text` they are what the page's rules declare for it: what it inherits is the document's.
  */
 static const char * host_style(void * user, const GMARK_Tree_Node * element, GVEC_Pseudo pseudo, size_t * length) {
   GLAYPAINT_SvgHost * h = user;
@@ -217,7 +217,7 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
                                   "scale:none!important;filter:none!important;clip-path:none!important;mask-image:none!important;"
                                   "mask-border-source:none!important;"
                                   "mix-blend-mode:normal!important;will-change:auto!important;display:inline!important;"
-                                  "background-color:transparent!important;background-image:none!important;";
+                                  "background-color:transparent!important;background-image:none!important;overflow:visible!important;";
     char size[128];
     char w[NUMBER_TEXT], tall[NUMBER_TEXT];
     int n = snprintf(size, sizeof size, "width:%spx!important;height:%spx!important;", glaypaint__format_number(w, h->viewport_width, 17),
@@ -807,15 +807,13 @@ GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYP
     r = from_vector(v);
   }
   if (r == GLAYPAINT_OK && picture) {
-    /* The user agent's style of an `svg` that is not the root (SVG 2) hides its overflow: only a declaration that says `visible`
-       lets it out. */
-    GMARK_CSS_Property_Id overflow = gmark_css_registry_find_property(s->painter->registry, "overflow-x", strlen("overflow-x"));
-    clip = !(gmark_css_computed_specified(g->style, overflow, NULL) &&
-        glaypaint__is_keyword(gmark_css_computed_root(g->style, overflow), "visible"));
-    r = place(s, picture,
-        glaypaint__aff_compose(s->map,
-            glaypaint__aff_compose(glaypaint__aff_translate(box->r.x, box->r.y), glaypaint__aff_scale(unit, unit))),
-        box, clip);
+    GLAYPAINT_RoundRect cut;
+    if ((r = glaypaint__replaced_clip(s, g, &cut, &clip)) == GLAYPAINT_OK) {
+      r = place(s, picture,
+          glaypaint__aff_compose(s->map,
+              glaypaint__aff_compose(glaypaint__aff_translate(box->r.x, box->r.y), glaypaint__aff_scale(unit, unit))),
+          &cut, clip);
+    }
   }
   if (picture) {
     gshscene_resource_release(picture);

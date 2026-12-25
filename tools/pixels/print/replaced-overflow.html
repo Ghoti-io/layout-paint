@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>replaced-overflow</title>
+<!-- What an inline svg's `overflow`, `overflow-clip-margin` and paint containment let show of its drawing: one axis let out, the other,
+     and the clip edge moved out under containment. -->
+<style>
+@page { size: 200px 100px; margin: 0 }
+html, body { margin: 0 }
+div { break-after: page; height: 100px }
+svg { display: block; width: 40px; height: 40px }
+</style>
+<div><svg style="overflow-x: clip; overflow-y: visible"><rect width="60" height="60" fill="green"/></svg></div>
+<div><svg style="overflow-x: visible; overflow-y: clip"><rect width="60" height="60" fill="green"/></svg></div>
+<div><svg style="overflow: visible; contain: paint; overflow-clip-margin: 10px"><rect width="60" height="60" fill="green"/></svg></div>
+<div><svg><rect width="60" height="60" fill="green"/></svg></div>
