@@ -20,6 +20,9 @@
 #                     page of absolutely positioned vertical blocks, no grid, differs by the same pixels
 #   dots-rounding     the reference draws the rule as a border's right or bottom side, whose dots lie in the same places but for
 #                     the last bits of their centers, so some edge pixels differ by up to 2 levels
+#   percentage-fraction  a percentage that is no multiple of 1/64 px puts content a fraction of a pixel from where the reference has it;
+#                     the painter draws it there, so an edge pixel differs by up to 2 levels
+#   user-stylesheet   the page asks its reader to set a user style sheet, which the harness does not
 #   no-history        the test wants a link of an empty href matched by :visited, and the harness has no history
 #   browsers-split    the pinned browsers disagree, the test follows one of them, and layout does what the specification says, or what its
 #                     words favor
@@ -912,6 +915,53 @@ css/filter-effects/reference-filter-geometry-002.html	wpt-wrong	expects the boun
 css/filter-effects/reference-filter-geometry-004.html	wpt-wrong	expects the bounding box of a `url()` filter to be the border box; both pinned browsers take in the positioned children too, and layout-paint does as they do (filter-effects-1, "FilterEffectsRegion")
 css/css-viewport/zoom/iframe-zoom.sub.html	frame-harness	the reference sets the scale of its frames by a script in the framed document, and a frame of the test is on another origin over HTTP; with the framed page written at scale 2 and that frame taken out of both, the pair is identical. It passed blank while frames were left empty
 mathml/relations/html5-tree/unique-identifier-1.html	frame-harness	each frame is to be scrolled to the element its URL names, which is not done. It passed while both frames were left empty, and ends in this way since the harness draws the documents frames name
+css/CSS2/bidi-text/unicode-bidi-applies-to-001.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/bidi-text/unicode-bidi-applies-to-002.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/bidi-text/unicode-bidi-applies-to-003.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/bidi-text/unicode-bidi-applies-to-004.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/bidi-text/unicode-bidi-applies-to-007.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/bidi-text/unicode-bidi-applies-to-012.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/bidi-text/unicode-bidi-applies-to-013.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/bidi-text/unicode-bidi-applies-to-014.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/bidi-text/unicode-bidi-applies-to-015.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/box-display/display-005.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/box-display/display-006.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/box-display/display-007.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/box-display/display-008.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/box-display/display-009.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/box-display/display-012.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/box-display/display-013.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/box-display/display-014.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/generated-content/after-content-display-005.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/generated-content/after-content-display-007.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/generated-content/before-content-display-005.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/generated-content/before-content-display-007.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/linebox/vertical-align-baseline-003.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/linebox/vertical-align-baseline-006.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-containing-block-001.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-containing-block-002.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-containing-block-003.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-containing-block-004.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-containing-block-005.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-containing-block-006.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-containing-block-007.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-containing-block-008.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-containing-block-009.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/positioning-float-001.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/positioning-float-002.xht	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/positioning/abspos-block-level-001.html	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/box/negative-margin-inline-001.html	text-fraction	the two pages place the same text under 1/64 px apart; with a font whose advances are whole pixels (Ahem) they are identical
+css/CSS2/css1/c5507-padn-r-000.xht	percentage-fraction	a padding of 45.3% of 106px is not on the 1/64 px grid, and the reference states the same place in whole pixels
+css/CSS2/css1/c5509-padn-l-000.xht	percentage-fraction	a padding of 45.3% of 106px is not on the 1/64 px grid, and the reference states the same place in whole pixels
+css/CSS2/css1/c5510-padn-000.xht	percentage-fraction	a padding of 17.391% of 138px is not on the 1/64 px grid, and the reference states the same place in whole pixels
+css/CSS2/cascade/html-precedence-004.xht	user-stylesheet	asks for a user style sheet that hides the instructions and sets colors
+css/CSS2/selectors/first-line-pseudo-013.xht	browsers-split	Firefox passes, Chromium fails: vertical-align on ::first-line, which the specifications leave optional; layout ignores it, and its picture of the test line is Chromium's
+css/CSS2/selectors/first-line-pseudo-016.xht	browsers-split	Firefox passes, Chromium fails: vertical-align on ::first-line, which the specifications leave optional; layout ignores it, and its picture of the test line is Chromium's
+css/CSS2/syntax/declarations-009.xht	wpt-wrong	Chromium, Firefox and Safari fail it: under CSS Nesting the declaration after the nested @media belongs to the rule, so the third line is red, as layout draws it
+css/css-text/hyphens/i18n/hyphens-i18n-auto-001.html	follows-browsers	wants a spelling change or a repeated hyphen at an automatic break, which css-text-3 leaves to the user agent and no browser makes
+css/css-text/hyphens/i18n/hyphens-i18n-auto-002.html	follows-browsers	wants a spelling change or a repeated hyphen at an automatic break, which css-text-3 leaves to the user agent and no browser makes
+css/css-text/hyphens/i18n/hyphens-i18n-auto-003.html	follows-browsers	wants a spelling change or a repeated hyphen at an automatic break, which css-text-3 leaves to the user agent and no browser makes
+css/css-text/hyphens/i18n/hyphens-i18n-auto-004.html	follows-browsers	wants a spelling change or a repeated hyphen at an automatic break, which css-text-3 leaves to the user agent and no browser makes
 css/css-display/run-in/height-applies-to-011.xht	browsers-against-text	a run-in box that no block box follows is an inline box (css-display-3, "Run-In Layout"), to which the property does not apply; the test sizes it as a block, as both browsers, which have no run-in, do
 css/css-display/run-in/max-height-applies-to-011.xht	browsers-against-text	a run-in box that no block box follows is an inline box (css-display-3, "Run-In Layout"), to which the property does not apply; the test sizes it as a block, as both browsers, which have no run-in, do
 css/css-display/run-in/max-width-applies-to-011.xht	browsers-against-text	a run-in box that no block box follows is an inline box (css-display-3, "Run-In Layout"), to which the property does not apply; the test sizes it as a block, as both browsers, which have no run-in, do
