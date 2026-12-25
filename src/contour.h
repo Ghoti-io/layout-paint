@@ -55,11 +55,12 @@ GSHGEOM_Result glaypaint__path_add_shaped(GSHGEOM_Path * path, double x, double 
  * The points of one corner's boundary, in the frame of the box the corner was cut from: `a` along the horizontal edge,
  * `b` along the vertical one, both from that box's corner and into it. `sr` and `er` are the radii along the two edges,
  * `(wx, wy)` is where the current box's own corner lies in that frame (zero for the box itself, a border's widths for its
- * inner edge). The points run from the horizontal edge to the vertical one and lie in the current box; they are the
- * border contour path of CSS Borders 4 (corner clip-out), clipped to it. A corner the curve does not reach is the one
- * point `(wx, wy)`. `out` holds at least `2 * GLAYPAINT_CONTOUR_MAX + 12` points. Returns the count.
+ * inner edge; negative for an edge outside the box). `coverage` is twice the lesser of each radius over the box's size in
+ * its direction, which an outset radius is adjusted by. The points run from the horizontal edge to the vertical one and lie
+ * in the current box; they are the border contour path of CSS Borders 4 (corner clip-out), clipped to it. A corner the curve
+ * does not reach is the one point `(wx, wy)`. `out` holds at least `2 * GLAYPAINT_CONTOUR_MAX + 12` points. Returns the count.
  */
-size_t glaypaint__corner_points(double K, double sr, double er, double wx, double wy, double (*out)[2]);
+size_t glaypaint__corner_points(double K, double sr, double er, double wx, double wy, double coverage, double (*out)[2]);
 
 /**
  * The factor (at most 1) every radius is scaled by so that the hulls of two opposite corners do not overlap, when some corner is

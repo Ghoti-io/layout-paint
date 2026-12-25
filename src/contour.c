@@ -20,6 +20,8 @@
 
 #include "contour.h"
 
+#include "clipmath.h"
+
 #include <ghoti.io/layout-paint/allocator.h>
 
 #include <ghoti.io/math/basic.h>
@@ -93,10 +95,18 @@ static size_t clip_segment(const double p[2], const double q[2], double wx, doub
   }
 }
 
-size_t glaypaint__corner_points(double K, double sr, double er, double wx, double wy, double (*out)[2]) {
-  double raw[2 * GLAYPAINT_CONTOUR_MAX + 8][2], adjS[2], adjE[2], sN[2], eN[2];
+size_t glaypaint__corner_points(double K, double sr, double er, double wx, double wy, double coverage, double (*out)[2]) {
+  double raw[2 * GLAYPAINT_CONTOUR_MAX + 12][2], adjS[2], adjE[2], sN[2], eN[2], miterS[2], miterE[2], cross[2];
   size_t m = 0, n = 0;
   double hc, cp, d, scp, ecp;
+  /* The edge's signed insets from the box the corner was cut from, and where the corner they start from lies. A round corner's
+     outsets are adjusted as a box shadow's radius is ("adjustedInset", CSS Borders 4, "border contour path"); Chromium, the
+     one browser with `corner-shape`, leaves the other shapes' as they are. */
+  const double ix = K == 1 && wx < 0 && sr > 0 ? sr - glaypaint__adjusted_radius(coverage, sr, -wx) : wx;
+  const double iy = K == 1 && wy < 0 && er > 0 ? er - glaypaint__adjusted_radius(coverage, er, -wy) : wy;
+  const double ox = wx - ix, oy = wy - iy;
+  const bool grown = ix < 0 || iy < 0;
+  bool crossed = false;
   if (sr <= 0 || er <= 0 || K >= INF_K) { /* square: the corner of the box itself */
     out[0][0] = wx;
     out[0][1] = wy;
@@ -110,7 +120,7 @@ size_t glaypaint__corner_points(double K, double sr, double er, double wx, doubl
     hc = K < 0 ? 1 - conv : conv;
   }
   cp = dclamp(1.0 / (1.4142135623730951 - 1.0) * hc - 0.7071067811865476, 0, 1);
-  d = dclamp(wy - wx, -sr, er);
+  d = dclamp(iy - ix, -sr, er);
   if (K <= 0 && (d == -sr || d == er)) {
     out[0][0] = wx;
     out[0][1] = wy;
@@ -130,14 +140,53 @@ size_t glaypaint__corner_points(double K, double sr, double er, double wx, doubl
     sN[0] = us[1]; sN[1] = us[0];
     eN[0] = ue[1]; eN[1] = ue[0];
   }
-  adjS[0] = sN[0] * wx;      adjS[1] = er + sN[1] * wx;
-  adjE[0] = sr + eN[0] * wy; adjE[1] = eN[1] * wy;
+  adjS[0] = sN[0] * ix;      adjS[1] = er + sN[1] * ix;
+  adjE[0] = sr + eN[0] * iy; adjE[1] = eN[1] * iy;
+  miterS[0] = adjS[0];       miterS[1] = adjS[1];
+  miterE[0] = adjE[0];       miterE[1] = adjE[1];
+  {
+    /* An edge grown outward: the curve's end is carried along its tangent to the new edge ("miterStart", "miterEnd"). */
+    double sT[2] = {sN[1], -sN[0]}, eT[2] = {-eN[1], eN[0]};
+    const double edge[2] = {ix, iy}, along[2][2] = {{0, 1}, {1, 0}};
+    if (ix < 0 && meet(adjS, sT, edge, along[0], miterS) && K >= 0) {
+      adjS[0] = miterS[0];
+      adjS[1] = miterS[1];
+    }
+    if (iy < 0 && meet(adjE, eT, edge, along[1], miterE) && K >= 0) {
+      adjE[0] = miterE[0];
+      adjE[1] = miterE[1];
+    }
+    /* A concave corner grown far outward: its two straight ends cross before they reach the curve ("selfIntersection"). */
+    if (K < 0 && ix < 0 && iy < 0) {
+      double sD[2] = {adjS[0] - miterS[0], adjS[1] - miterS[1]}, eD[2] = {adjE[0] - miterE[0], adjE[1] - miterE[1]};
+      if (meet(miterS, sD, miterE, eD, cross)) {
+        const bool on_s = (cross[0] - miterS[0]) * (cross[0] - adjS[0]) <= 0 && (cross[1] - miterS[1]) * (cross[1] - adjS[1]) <= 0;
+        const bool on_e = (cross[0] - miterE[0]) * (cross[0] - adjE[0]) <= 0 && (cross[1] - miterE[1]) * (cross[1] - adjE[1]) <= 0;
+        crossed = (-iy >= sr && on_s) || (-ix >= er && on_e);
+      }
+    }
+  }
+  if (grown && (!(adjE[0] > adjS[0]) || !(adjS[1] > adjE[1]))) { /* the insets have passed the curve's center */
+    out[0][0] = wx;
+    out[0][1] = wy;
+    return 1;
+  }
   {
     double h = adjE[0] - adjS[0];
     double outer[2] = {adjE[0] - h, adjE[1]}, center[2] = {adjS[0] + h, adjS[1]};
     /* The polyline from the start (on the vertical edge) to the end (on the horizontal one). */
-    raw[m][0] = adjS[0]; raw[m][1] = adjS[1]; m++;
-    if (K <= -INF_K) {
+    if (miterS[0] != adjS[0] || miterS[1] != adjS[1]) {
+      raw[m][0] = miterS[0]; raw[m][1] = miterS[1]; m++;
+    }
+    if (crossed) {
+      raw[m][0] = cross[0]; raw[m][1] = cross[1]; m++;
+    }
+    else {
+      raw[m][0] = adjS[0]; raw[m][1] = adjS[1]; m++;
+    }
+    if (crossed) {
+    }
+    else if (K <= -INF_K) {
       raw[m][0] = center[0]; raw[m][1] = center[1]; m++;
     }
     else if (K > 0 || K <= -1) {
@@ -171,7 +220,16 @@ size_t glaypaint__corner_points(double K, double sr, double er, double wx, doubl
         }
       }
     }
-    raw[m][0] = adjE[0]; raw[m][1] = adjE[1]; m++;
+    if (!crossed) {
+      raw[m][0] = adjE[0]; raw[m][1] = adjE[1]; m++;
+    }
+    if (crossed || miterE[0] != adjE[0] || miterE[1] != adjE[1]) {
+      raw[m][0] = miterE[0]; raw[m][1] = miterE[1]; m++;
+    }
+  }
+  for (size_t i = 0; i < m; i++) { /* into the frame of the box the corner was cut from */
+    raw[i][0] += ox;
+    raw[i][1] += oy;
   }
   /* Keep what is inside the box (a >= wx, b >= wy), walking from the horizontal edge to the vertical one. */
   for (size_t i = m - 1; i > 0; i--) {
@@ -375,7 +433,9 @@ GSHGEOM_Result glaypaint__path_add_shaped(GSHGEOM_Path * path, double x, double 
   for (int i = 0; i < 4; i++) {
     s.p[i] = all + (size_t)i * each;
     /* The box a corner was cut from, and how far inside it the current box's corner lies. */
-    s.n[i] = glaypaint__corner_points(k[i], c[i].rx, c[i].ry, sx[i] * (cx[i] - ax[i]), sy[i] * (cy[i] - ay[i]), s.p[i]);
+    const double bw = ax[1] - ax[0], bh = ay[3] - ay[0]; /* the border box, which the anchors are the corners of */
+    const double coverage = bw > 0 && bh > 0 ? 2 * dclamp(c[i].rx / bw, 0, c[i].ry / bh) : 2;
+    s.n[i] = glaypaint__corner_points(k[i], c[i].rx, c[i].ry, sx[i] * (cx[i] - ax[i]), sy[i] * (cy[i] - ay[i]), coverage, s.p[i]);
     for (size_t j = 0; j < s.n[i]; j++) {
       s.p[i][j][0] = ax[i] + sx[i] * s.p[i][j][0];
       s.p[i][j][1] = ay[i] + sy[i] * s.p[i][j][1];

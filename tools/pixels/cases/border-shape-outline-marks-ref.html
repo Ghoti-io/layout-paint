@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-shape-outline-marks reference</title>
+<meta name="spec" content="css-borders-4 §border-shape">
+<meta name="assert" content="The dashes the test page draws as boxes, and its dots as round caps a hundredth of a pixel short of 20 apart, as a border's are.">
+<meta name="pixel-viewport" content="320 170">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; }
+.d { background: #008000; }
+svg { position: absolute; left: 0; top: 0; }
+</style>
+<div class=d style="left:25px;top:20px;width:20px;height:10px"></div>
+<div class=d style="left:140px;top:25px;width:10px;height:20px"></div>
+<div class=d style="left:125px;top:140px;width:20px;height:10px"></div>
+<div class=d style="left:20px;top:125px;width:10px;height:20px"></div>
+<div class=d style="left:55px;top:20px;width:20px;height:10px"></div>
+<div class=d style="left:140px;top:55px;width:10px;height:20px"></div>
+<div class=d style="left:95px;top:140px;width:20px;height:10px"></div>
+<div class=d style="left:20px;top:95px;width:10px;height:20px"></div>
+<div class=d style="left:85px;top:20px;width:20px;height:10px"></div>
+<div class=d style="left:140px;top:85px;width:10px;height:20px"></div>
+<div class=d style="left:65px;top:140px;width:20px;height:10px"></div>
+<div class=d style="left:20px;top:65px;width:10px;height:20px"></div>
+<div class=d style="left:115px;top:20px;width:20px;height:10px"></div>
+<div class=d style="left:140px;top:115px;width:10px;height:20px"></div>
+<div class=d style="left:35px;top:140px;width:20px;height:10px"></div>
+<div class=d style="left:20px;top:35px;width:10px;height:20px"></div>
+<svg width="320" height="170"><path d="M165 25H285V145H165Z" fill="none" stroke="#0000c0" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 19.99"/></svg>

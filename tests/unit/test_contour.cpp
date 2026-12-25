@@ -19,7 +19,7 @@ namespace {
 
 std::vector<std::pair<double, double>> corner(double k, double sr, double er, double wx, double wy) {
   double pts[2 * GLAYPAINT_CONTOUR_MAX + 12][2];
-  size_t n = glaypaint__corner_points(k, sr, er, wx, wy, pts);
+  size_t n = glaypaint__corner_points(k, sr, er, wx, wy, 2 * std::fmin(sr, er) / 100, pts); /* a box 100 by 100 */
   std::vector<std::pair<double, double>> out;
   for (size_t i = 0; i < n; i++) {
     out.push_back({pts[i][0], pts[i][1]});
@@ -71,6 +71,18 @@ TEST(Contour, ANotchIsCutOutOfTheCornerAndItsInnerEdgeGrowsByTheBorder) {
   EXPECT_NEAR(p[0].second, 6, 1e-9);
   EXPECT_NEAR(p[1].first, 36, 1e-9);
   EXPECT_NEAR(p[1].second, 26, 1e-9);
+}
+
+TEST(Contour, ABevelGrownOutwardRunsOnAlongItsChordToTheNewEdges) {
+  /* The outset of the wpt test corner-shape-box-shadow-spread-bevel: radii 8 by 30, grown by 15. The chord moves 15 along its
+     normal and is carried on to the new edges at x = -15 and y = -15: the reference's points (123.524, 25) and (135, 68.034),
+     mirrored into the top-left corner of the box at (40, 40). */
+  auto p = corner(0, 8, 30, -15, -15);
+  ASSERT_GE(p.size(), 2u);
+  EXPECT_NEAR(p.front().first, 120 - 123.524, 0.001);
+  EXPECT_NEAR(p.front().second, -15, 1e-9);
+  EXPECT_NEAR(p.back().first, -15, 1e-9);
+  EXPECT_NEAR(p.back().second, 68.034 - 40, 0.001);
 }
 
 TEST(Contour, ASquareCornerOrNoRadiusIsTheCornerOfTheBox) {

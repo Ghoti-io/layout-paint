@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-shape-outline-marks</title>
+<meta name="spec" content="css-borders-4 §border-shape">
+<meta name="assert" content="A dashed and a dotted outline of a border shape are dashes and dots along the line half their width outside the shape.">
+<meta name="oracle" content="analytic a line 480 pixels round: 16 dashes of 20 with gaps of 10, and 24 dots 20 apart, from its top left corner">
+<meta name="reference" content="border-shape-outline-marks-ref">
+<meta name="pixel-viewport" content="320 170">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+div { position: absolute; top: 30px; width: 110px; height: 110px; border-shape: inset(0px); }
+</style>
+<div style="left: 30px; outline: 10px dashed #008000"></div>
+<div style="left: 170px; outline: 10px dotted #0000c0"></div>

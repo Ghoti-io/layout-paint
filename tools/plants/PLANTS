@@ -56,11 +56,11 @@ object-fit-contain-and-cover-swapped	object-fit-contain	src/layer.c	bool by_heig
 border-image-round-floors	border-image-round	src/borderimage.c	      double k = round_d(rl / t);	      double k = floor_d(rl / t);
 nearest-tie-goes-later	object-fit-fill	src/image.c	    m.e += 1.0 / 4096;\n    m.f += 1.0 / 4096;	    m.e -= 1.0 / 4096;\n    m.f -= 1.0 / 4096;
 corner-concave-centered-on-the-box	corner-shape-scoop	src/contour.c	const double * cc = K < 0 ? outer : center;	const double * cc = K < 0 ? center : outer;
-corner-inner-edge-ignores-the-border	corner-shape-border-double	src/contour.c	sx[i] * (cx[i] - ax[i]), sy[i] * (cy[i] - ay[i]), s.p[i]);	0 * sx[i] * (cx[i] - ax[i]), 0 * sy[i] * (cy[i] - ay[i]), s.p[i]);
+corner-inner-edge-ignores-the-border	corner-shape-border-double	src/contour.c	sx[i] * (cx[i] - ax[i]), sy[i] * (cy[i] - ay[i]), coverage, s.p[i]);	0 * sx[i] * (cx[i] - ax[i]), 0 * sy[i] * (cy[i] - ay[i]), coverage, s.p[i]);
 corner-opposite-scale-dropped	corner-shape-opposite	src/contour.c	return a < b ? a : b;	return 1 + 0 * (a < b ? a : b);
 corner-clip-edge-ignores-the-shape	corner-shape-overflow-bevel	src/clip.c	      memcpy(out->c, base, sizeof out->c);	memset(out->c, 0, sizeof out->c);
 corner-notch-and-square-swapped	corner-shape-notch	src/style.c	return a->text.data[0] == '-' ? -1e308 : 1e308;	return a->text.data[0] == '-' ? 1e308 : -1e308;
-corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[0] = sN[0] * wx;      adjS[1] = er + sN[1] * wx;	adjS[0] = wx;              adjS[1] = er;
+corner-bevel-offset-along-the-edge	corner-shape-bevel-border	src/contour.c	adjS[0] = sN[0] * ix;      adjS[1] = er + sN[1] * ix;	adjS[0] = ix;              adjS[1] = er;
 padding-percent-read-as-zero	background-clip-content-percent	src/lower.c	    exact[k] = unit_px(used[k]);	    exact[k] = 0 * unit_px(used[k]);
 slice-positioned-in-the-piece	bdb-slice-image	src/lower.c	whole->x = forward ? piece->x - offset	whole->x = forward ? piece->x - 0 * offset
 padding-percent-ignored-by-the-layers	background-origin-content-percent	src/layer.c	? g->pad[k] : 0);	? 0 * g->pad[k] : 0);
@@ -508,3 +508,4 @@ foreign-backdrop-without-the-canvas	backdrop-filter-foreign-object	src/lower.c	r
 block-ellipsis-not-hidden	golden:block-ellipsis-marks	src/marks.c	if (line->text_overflow && (r = glaypaint__text_skip(	if (0 && line->text_overflow && (r = glaypaint__text_skip(
 block-ellipsis-not-joined	golden:block-ellipsis-marks	src/marks.c	t->join_on = run.kind == GLAY_TEXT_RUN_BLOCK_ELLIPSIS && !t->mask_on;	t->join_on = false;
 border-area-shaped-box-as-a-rectangle	border-shape-border-area	src/lower.c	  if (c->area_shape) {\n    /* The border of a shaped box	  if (0) {\n    /* The border of a shaped box
+border-shape-outline-dashes-solid	golden:border-shape-outline-marks	src/lower.c	bs == BS_DASHED ? GLAYPAINT_OUTLINE_DASHED :	bs == BS_NONE ? GLAYPAINT_OUTLINE_DASHED :

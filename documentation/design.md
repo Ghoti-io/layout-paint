@@ -334,7 +334,10 @@ reorders: stacking is layout's, tested there.
   `squircle`, `superellipse(K)`) makes the outline of a box from the border contour path of CSS Borders 4: each corner is cut
   from the box its radii were measured in, the edge of a border or of the padding box is that box inset, and the corner
   follows the original shape moved in along its normals by the widths (src/contour.c), clipped to the inset box. Curves are
-  flattened to 1/256 pixel. Concave corners also scale the radii so that two opposite ones do not overlap (the hull test of
+  flattened to 1/256 pixel. An edge grown outward (an outline, a shadow's spread) takes the same path: the corner's curve is
+  offset outward and its ends run on along their tangents to the new edges, and two ends of a concave corner that cross meet
+  where they do. The draft adjusts the radius of every corner shape for an outset, as a shadow's radius is adjusted; here
+  that is done for `round` corners alone, as Chromium does and the draft's web-platform-tests references are drawn. Concave corners also scale the radii so that two opposite ones do not overlap (the hull test of
   the draft). Backgrounds, borders (`solid` and `double`), outlines and the overflow clip follow it. Dots and dashes
   are laid along the contour down the middle of the border; a dashed contour starts with a gap, has dashes half a pixel
   longer than a straight side's and is stroked at 2.2 times the width, and the stroke is cut to the border's area (fitted to
@@ -966,7 +969,8 @@ All three are built from the shape waist's paths, clips, soft masks and group op
 * **`border-shape`.** One shape is a stroke of the border width centered on the shape; two shapes are the area between them. The
   background is clipped to the outer shape and the box's own `border-radius` is ignored while a shape is given. The border is
   solid whatever its style, in the color and width of the first side that has one (block-start, inline-start, block-end,
-  inline-end). A box shadow is cast by the outer path (the stroke's outer edge, for one shape) and an inner one by what is outside
+  inline-end). A `dashed` or `dotted` outline is dashes or dots, laid out as a border's, along the line half the outline's width
+  outside the shape, which begins where the shape's path does, and cut to the outline's band. A box shadow is cast by the outer path (the stroke's outer edge, for one shape) and an inner one by what is outside
   the inner path; `overflow` clips to the inner path. The inner edge of one
   shape's stroke is no clip the scene has, so that clip is a masked group. A blend under it sees the page, and so does a backdrop filter.
   The picture of a replaced element is clipped by the inner shape too, where its `overflow` is not `visible`.

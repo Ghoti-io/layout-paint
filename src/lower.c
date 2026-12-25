@@ -4551,7 +4551,8 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
     GLAYPAINT_Surface surface;
     bool drawn = false;
     surface_make(c, c->map[o->node], &surface);
-    r = glaypaint__border_shape_outline(&surface, &o->geometry, offset, o->shape_width / 2, width, bs == BS_DOUBLE, rgba, &drawn);
+    r = glaypaint__border_shape_outline(&surface, &o->geometry, offset, o->shape_width / 2, width, bs == BS_DOUBLE,
+        bs == BS_DASHED ? GLAYPAINT_OUTLINE_DASHED : bs == BS_DOTTED ? GLAYPAINT_OUTLINE_DOTTED : GLAYPAINT_OUTLINE_SOLID, rgba, &drawn);
     if (r != GLAYPAINT_OK || drawn) {
       return r;
     }

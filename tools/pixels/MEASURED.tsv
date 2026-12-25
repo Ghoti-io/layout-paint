@@ -230,6 +230,7 @@ border-shaded-odd-radius	136	2160	43500	96
 border-shaded-odd-sides	136	4704	118400	96
 border-shape-border-area-ref	0	0	20000	0
 border-shape-empty-clips-ref	0	0	16000	0
+border-shape-outline-marks-ref	60	110	54400	15
 border-shape-outline-ref	0	0	40000	0
 border-shape-shadow-spread-corners-ref	0	0	19600	0
 border-solid	0	0	40000	0

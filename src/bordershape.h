@@ -75,13 +75,17 @@ bool glaypaint__border_shape_reach(const GLAYPAINT_Surface * s, const GLAYPAINT_
 GLAYPAINT_Result glaypaint__border_shape_overflow(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, unsigned * pushed,
     const GSHSCENE_Resource ** mask);
 
+/** What an outline's band is filled with: all of it, or the dashes or dots of its `outline-style` along its middle. */
+typedef enum GLAYPAINT_OutlinePattern { GLAYPAINT_OUTLINE_SOLID = 0, GLAYPAINT_OUTLINE_DASHED, GLAYPAINT_OUTLINE_DOTTED } GLAYPAINT_OutlinePattern;
+
 /**
  * The outline of a box with `border-shape`: a band `width` wide that follows the outer shape, its inner edge `from`
  * (`outline-offset`) outside the outer shape, or `from` and `half` of the border's stroke outside a single one. With `twin` the band is `double`: a third of the width at
- * each of its edges. `*drawn` is false when the value is not valid (the outline is then the rectangle's).
+ * each of its edges. A `pattern` other than solid draws dashes or dots along the middle of the band, from where the shape's
+ * path starts and in its direction. `*drawn` is false when the value is not valid (the outline is then the rectangle's).
  */
 GLAYPAINT_Result glaypaint__border_shape_outline(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, double from, double half, double width,
-    bool twin, const double rgba[4], bool * drawn);
+    bool twin, GLAYPAINT_OutlinePattern pattern, const double rgba[4], bool * drawn);
 
 /**
  * The box shadows of a box with `border-shape`, outer or `inset`: an outer one is cast by the outer path (the stroke's outer edge,

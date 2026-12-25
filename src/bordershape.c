@@ -30,11 +30,15 @@
 
 #include "bordershape.h"
 #include "clippath.h"
+#include "dash.h"
 #include "filter.h"
 #include "group.h"
 #include "mask.h"
 #include "shadow.h"
 
+#include <ghoti.io/math/basic.h>
+#include <ghoti.io/math/elementary.h>
+#include <ghoti.io/shape-geometry/along.h>
 #include <ghoti.io/shape-geometry/shapes.h>
 #include <ghoti.io/shape-scene/shape-scene.h>
 
@@ -377,8 +381,187 @@ static GLAYPAINT_Result grown(const GLAYPAINT_Surface * s, const GSHGEOM_Path * 
   return r;
 }
 
+/** How far apart the points of an offset line are taken, in device px, and how many at the most along one subpath. */
+#define OFFSET_STEP 1.5
+#define OFFSET_POINTS_MAX 4096
+
+/** A point of the offset line, and its direction there. */
+typedef struct OffsetPoint {
+  double x, y, tx, ty;
+} OffsetPoint;
+
+/**
+ * The line `d` outside subpath `[begin, end]` of a measured path, as a polyline: points taken along the path and moved out
+ * along its normal, and where it turns a corner the meeting of the two moved sides (a miter). `out` holds
+ * `2 * OFFSET_POINTS_MAX` points. Returns their count, 0 where the subpath has no length.
+ */
+static size_t offset_line(const GSHGEOM_Measured * measured, const GSHGEOM_Measured_Subpath * sub, double d, OffsetPoint * out) {
+  const double length = sub->end - sub->begin;
+  OffsetPoint at[2], first = {0, 0, 0, 0}, last = {0, 0, 0, 0};
+  double area = 0, sign, p0x = 0, p0y = 0, px = 0, py = 0;
+  size_t n, count = 0, taken = 0;
+  GSHGEOM_Measured_Frame f;
+  if (!(length > 0)) {
+    return 0;
+  }
+  n = length / OFFSET_STEP > OFFSET_POINTS_MAX ? OFFSET_POINTS_MAX : (size_t)gmath_ceil(length / OFFSET_STEP);
+  n = n < 8 ? 8 : n;
+  /* Which way the subpath winds (the shoelace sum), so that "out" is away from what it encloses. */
+  for (size_t i = 0; i < n; i++) {
+    if (gshgeom_measured_at_clamped(measured, sub->begin + length * (double)i / (double)n, &f) != GSHGEOM_OK) {
+      return 0;
+    }
+    if (i == 0) {
+      p0x = f.point.x;
+      p0y = f.point.y;
+    }
+    else {
+      area += (px - p0x) * (f.point.y - p0y) - (f.point.x - p0x) * (py - p0y);
+    }
+    px = f.point.x;
+    py = f.point.y;
+  }
+  sign = area < 0 ? -1 : 1;
+  for (size_t i = 0; i < n + (sub->closed ? 0 : 1); i++) {
+    /* Half a step in from the ends of the subpath, where a side of the path may end and another begin. */
+    const double s = sub->begin + length * (double)i / (double)n;
+    if (gshgeom_measured_at_clamped(measured, i == 0 ? s + length * 1e-9 : s, &f) != GSHGEOM_OK || !f.has_tangent) {
+      continue;
+    }
+    at[0].x = f.point.x + sign * f.tangent.y * d;
+    at[0].y = f.point.y - sign * f.tangent.x * d;
+    at[0].tx = f.tangent.x;
+    at[0].ty = f.tangent.y;
+    if (taken && last.tx * at[0].tx + last.ty * at[0].ty < 0.94) {
+      const double det = last.tx * at[0].ty - last.ty * at[0].tx;
+      if (det > 1e-9 || det < -1e-9) {
+        const double u = ((at[0].x - last.x) * at[0].ty - (at[0].y - last.y) * at[0].tx) / det;
+        at[1].x = last.x + u * last.tx;
+        at[1].y = last.y + u * last.ty;
+        if (gmath_hypot(at[1].x - last.x, at[1].y - last.y) <= 4 * d + 2 * OFFSET_STEP) {
+          at[1].tx = at[0].tx;
+          at[1].ty = at[0].ty;
+          out[count++] = at[1];
+        }
+      }
+    }
+    out[count++] = at[0];
+    if (!taken++) {
+      first = at[0];
+    }
+    last = at[0];
+  }
+  if (sub->closed && taken > 1 && last.tx * first.tx + last.ty * first.ty < 0.94) {
+    const double det = last.tx * first.ty - last.ty * first.tx;
+    if (det > 1e-9 || det < -1e-9) {
+      const double u = ((first.x - last.x) * first.ty - (first.y - last.y) * first.tx) / det;
+      const double x = last.x + u * last.tx, y = last.y + u * last.ty;
+      if (gmath_hypot(x - last.x, y - last.y) <= 4 * d + 2 * OFFSET_STEP) {
+        /* The line starts where the path does, at the corner, so that a dash begins there. */
+        memmove(out + 1, out, count * sizeof *out);
+        out[0].x = x;
+        out[0].y = y;
+        count++;
+      }
+    }
+  }
+  return count;
+}
+
+/** The dashes or dots of one offset line, `width` wide, laid out along its length. */
+static GLAYPAINT_Result stroke_marks(const GLAYPAINT_Surface * s, const OffsetPoint * p, size_t count, bool closed, double width, bool dotted,
+    const double rgba[4]) {
+  const GSHSCENE_Resource * line = NULL, * style_res = NULL;
+  GSHGEOM_Path * path = NULL;
+  GSHSCENE_Stroke_Style style;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map m = glaypaint__aff_map(s->map);
+  GLAYPAINT_DashPlan plan;
+  GSHGEOM_Result g;
+  GSHSCENE_Result sr;
+  GLAYPAINT_Result r;
+  double length = 0, dashes[2];
+  if (count < 2) {
+    return GLAYPAINT_OK;
+  }
+  for (size_t i = 1; i < count + (closed ? 1 : 0); i++) {
+    length += gmath_hypot(p[i % count].x - p[i - 1].x, p[i % count].y - p[i - 1].y);
+  }
+  plan = glaypaint__dash_plan(dotted, width, gmath_floor(length + 1.0e-9), closed);
+  if ((g = gshgeom_path_create(NULL, NULL, 2, &path)) != GSHGEOM_OK) {
+    return g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+  }
+  for (size_t i = 0; i < count && g == GSHGEOM_OK; i++) {
+    GSHGEOM_Point q = {p[i].x, p[i].y, 0};
+    g = i == 0 ? gshgeom_path_move_to(path, q) : gshgeom_path_line_to(path, q);
+  }
+  if (g == GSHGEOM_OK && closed) {
+    g = gshgeom_path_close(path);
+  }
+  if (g != GSHGEOM_OK) {
+    gshgeom_path_destroy(path);
+    return g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
+  }
+  gshscene_stroke_style_init(&style);
+  style.width = width;
+  style.cap = dotted && !plan.square ? GSHSCENE_STROKE_CAP_ROUND : GSHSCENE_STROKE_CAP_BUTT;
+  style.degenerate = GSHSCENE_STROKE_DEGENERATE_DRAW;
+  if (!plan.solid) {
+    /* The plan is for a whole number of pixels, as a box's is; along this line it is spread over all of its length, so that the
+       last dash ends where the first begins. */
+    const double fit = closed && !plan.square ? length / gmath_floor(length + 1.0e-9) : 1;
+    dashes[0] = plan.dash * fit;
+    dashes[1] = plan.gap * fit;
+    style.dash_count = 2;
+    style.dashes = dashes;
+  }
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_SOLID;
+  memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  glaypaint__label_paint(s->painter, paint.rgba, &paint.space);
+  sr = gshscene_store_intern_path(s->store, path, &line);
+  gshgeom_path_destroy(path);
+  if (sr == GSHSCENE_OK) {
+    sr = gshscene_store_intern_stroke_style(s->store, &style, &style_res);
+  }
+  r = from_scene(sr);
+  if (r == GLAYPAINT_OK && (r = s->count(s->ctx)) == GLAYPAINT_OK) {
+    r = from_scene(gshscene_list_stroke(s->list, line, style_res, &m, &paint, 0, 0.0));
+  }
+  gshscene_resource_release(line);
+  gshscene_resource_release(style_res);
+  return r;
+}
+
+/** The dashes or dots of an outline `width` wide whose middle is `d` outside `path`. */
+static GLAYPAINT_Result outline_marks(const GLAYPAINT_Surface * s, const GSHGEOM_Path * path, double d, double width, bool dotted,
+    const double rgba[4]) {
+  const GLAYPAINT_Allocator * a = &s->painter->allocator;
+  GSHGEOM_Measured * measured = NULL;
+  OffsetPoint * points;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  GSHGEOM_Result g = gshgeom_measured_create(NULL, NULL, path, 0, &measured);
+  if (g != GSHGEOM_OK) {
+    return g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : g == GSHGEOM_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : GLAYPAINT_ERR_INTERNAL;
+  }
+  if (!(points = a->malloc_fn(a->ctx, 2 * OFFSET_POINTS_MAX * sizeof *points + sizeof *points))) {
+    gshgeom_measured_destroy(measured);
+    return GLAYPAINT_ERR_OOM;
+  }
+  for (size_t i = 0; i < gshgeom_measured_subpath_count(measured) && r == GLAYPAINT_OK; i++) {
+    GSHGEOM_Measured_Subpath sub;
+    if (gshgeom_measured_subpath(measured, i, &sub) == GSHGEOM_OK) {
+      const size_t count = offset_line(measured, &sub, d, points);
+      r = stroke_marks(s, points, count, sub.closed != 0, width, dotted, rgba);
+    }
+  }
+  a->free_fn(a->ctx, points);
+  gshgeom_measured_destroy(measured);
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__border_shape_outline(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, double from, double half, double width,
-    bool twin, const double rgba[4], bool * drawn) {
+    bool twin, GLAYPAINT_OutlinePattern pattern, const double rgba[4], bool * drawn) {
   static const double opaque[4] = {0, 0, 0, 1};
   Shapes sh;
   GSHGEOM_Path * paths[2];
@@ -392,7 +575,32 @@ GLAYPAINT_Result glaypaint__border_shape_outline(const GLAYPAINT_Surface * s, co
   *drawn = true;
   from += sh.count == 1 ? half : 0;
   from = from > 0 ? from : 0;
-  for (int band = 0; band < (twin ? 2 : 1) && r == GLAYPAINT_OK && paths[0] && width > 0; band++) {
+  if (pattern != GLAYPAINT_OUTLINE_SOLID && paths[0] && width > 0) {
+    /* The marks along the middle of the band, kept inside it: where the path turns a concave corner the line moved out along
+       the normals loops past itself. */
+    GLAYPAINT_GroupEffect e;
+    memset(&e, 0, sizeof e);
+    e.opacity = 1.0;
+    e.blend = GSHSCENE_COMPOSITE_SRC_OVER;
+    if ((r = s->count(s->ctx)) == GLAYPAINT_OK && (r = glaypaint__group_push(s->list, &e)) == GLAYPAINT_OK) {
+      r = grown(s, paths[0], rules[0], from + width, opaque);
+      e.blend = GSHSCENE_COMPOSITE_DEST_OUT;
+      if (r == GLAYPAINT_OK && (r = s->count(s->ctx)) == GLAYPAINT_OK && (r = glaypaint__group_push(s->list, &e)) == GLAYPAINT_OK) {
+        r = grown(s, paths[0], rules[0], from, opaque);
+        q = glaypaint__group_pop(s->list);
+        r = r != GLAYPAINT_OK ? r : q;
+      }
+      e.blend = GSHSCENE_COMPOSITE_SRC_IN;
+      if (r == GLAYPAINT_OK && (r = s->count(s->ctx)) == GLAYPAINT_OK && (r = glaypaint__group_push(s->list, &e)) == GLAYPAINT_OK) {
+        r = outline_marks(s, paths[0], from + width / 2, width, pattern == GLAYPAINT_OUTLINE_DOTTED, rgba);
+        q = glaypaint__group_pop(s->list);
+        r = r != GLAYPAINT_OK ? r : q;
+      }
+      q = glaypaint__group_pop(s->list);
+      r = r != GLAYPAINT_OK ? r : q;
+    }
+  }
+  for (int band = 0; band < (twin ? 2 : 1) && r == GLAYPAINT_OK && pattern == GLAYPAINT_OUTLINE_SOLID && paths[0] && width > 0; band++) {
     const double inner = twin && band ? from + width * 2 / 3 : from;
     const double outer = twin && !band ? from + width / 3 : from + width;
     GLAYPAINT_GroupEffect e;
