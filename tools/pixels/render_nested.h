@@ -100,6 +100,7 @@ static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * 
   }
   g_rf_count++;
   memset(&error, 0, sizeof error);
+  bo.shadow_trees = true;
   g_rf[i].markup = markup;
   if (gmark_css_markup_adapter_new(g_rf[i].markup, NULL, &g_rf[i].css) != GMARK_CSS_OK) {
     die("a srcdoc cannot be read", NULL);
@@ -249,7 +250,8 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   if (gmark_tree_element_get_attribute((const GMARK_Tree_Node *)element, NULL, "srcdoc", &source)) {
     memset(&hr, 0, sizeof hr);
     {
-      const GMARK_HTML_Status status = gmark_html_parse(source.value, source.value_length, NULL, &markup, &hr);
+      const GMARK_HTML_Parse_Options po = page_parse_options();
+      const GMARK_HTML_Status status = gmark_html_parse(source.value, source.value_length, &po, &markup, &hr);
       gmark_html_result_free(&hr);
       if (status != GMARK_HTML_OK) {
         die("a srcdoc cannot be read", NULL);
@@ -281,7 +283,8 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
     }
     else {
       memset(&hr, 0, sizeof hr);
-      const GMARK_HTML_Status status = gmark_html_parse(text, length, NULL, &markup, &hr);
+      const GMARK_HTML_Parse_Options po = page_parse_options();
+      const GMARK_HTML_Status status = gmark_html_parse(text, length, &po, &markup, &hr);
       gmark_html_result_free(&hr);
       if (status != GMARK_HTML_OK) {
         die(path, "markup's HTML parser refused it");

@@ -256,6 +256,13 @@ static void wpt_read_base(GMARK_Tree_Document * markup) {
   }
 }
 
+/* A page's parse: a browser's, so with declarative shadow roots. */
+static GMARK_HTML_Parse_Options page_parse_options(void) {
+  GMARK_HTML_Parse_Options o = gmark_html_parse_options_default();
+  o.declarative_shadow_roots = true;
+  return o;
+}
+
 #include "render_sheets.h"
 #include "render_xhtml.h"
 
@@ -678,7 +685,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     g_rs_encoding = rx_sheet_encoding(pg->markup);
   }
   else {
-    const GMARK_HTML_Status status = gmark_html_parse(pg->html, pg->html_length, NULL, &pg->markup, &pg->hr);
+    const GMARK_HTML_Parse_Options po = page_parse_options();
+    const GMARK_HTML_Status status = gmark_html_parse(pg->html, pg->html_length, &po, &pg->markup, &pg->hr);
     g_rs_encoding = pg->hr.encoding ? gmark_encoding_for_label(pg->hr.encoding, strlen(pg->hr.encoding)) : GMARK_ENCODING_NONE;
     gmark_html_result_free(&pg->hr); /* a refusal keeps errors too */
     if (status != GMARK_HTML_OK) {
@@ -765,6 +773,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
        with the user agent sheets alone. */
     GMARK_CSSOM_Markup_Binding * ua_binding = NULL;
     GMARK_CSSOM_Markup_Options uo = gmark_cssom_markup_options_default();
+    uo.shadow_trees = true;
     uo.html = false; /* no author sheet: the user agent's own style */
     uo.svg = false;
     if (gmark_cssom_document_new(&pg->config, &g_ua_doc) != GMARK_CSS_OK ||
@@ -776,6 +785,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     }
   }
   pg->bo = gmark_cssom_markup_options_default();
+  pg->bo.shadow_trees = true;
   if (g_wpt_root) {
     const char * slash = strrchr(case_path, '/');
     snprintf(g_wpt_dir, sizeof g_wpt_dir, "%.*s", slash ? (int)(slash - case_path) : 1, slash ? case_path : ".");
