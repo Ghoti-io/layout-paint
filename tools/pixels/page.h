@@ -596,6 +596,11 @@ static uint64_t page_timeline_version(void * user) {
 static const GMARK_CSSOM_Layout_Interface g_page_layout = {
     .size = sizeof(GMARK_CSSOM_Layout_Interface), .animation_time = page_animation_time, .timeline_version = page_timeline_version};
 
+/* Where the scroll markers and buttons are (CSS Overflow 5) is layout's to say, through its adapter, which is made
+   after markup's (page_open()): these are defined where the page is. */
+static uint64_t page_state(void * user, const GMARK_Tree_Node * element);
+static uint64_t page_pseudo_state(void * user, const GMARK_Tree_Node * element, const GMARK_CSS_Selector_List * pseudo, size_t links);
+
 /** One page, from its HTML to the layout the painter lowers. Every object the page owns is here or in the headers' globals, so that
     page_close() frees it all, after a failure too. One page at a time: the headers above keep the page's state in globals. */
 typedef struct Page {
@@ -630,6 +635,16 @@ typedef struct Page {
   GLAYPAINT_Content content;
   GMARK_CSS_Sheet * sheet; /* a printed page's margins, as the user agent's style */
 } Page;
+
+static uint64_t page_state(void * user, const GMARK_Tree_Node * element) {
+  const Page * pg = user;
+  return top_state(NULL, element) | glay_markup_tree_state(pg->adapter, element);
+}
+
+static uint64_t page_pseudo_state(void * user, const GMARK_Tree_Node * element, const GMARK_CSS_Selector_List * pseudo, size_t links) {
+  const Page * pg = user;
+  return glay_markup_tree_pseudo_state(pg->adapter, element, pseudo, links);
+}
 
 /** Whether the next page_open() is of a document that is printed: `width` by `height` is then the size of its pages, their margins are
     half an inch where it has no `@page` rule of its own, the medium is `print`, and nothing is laid out: page_print() does that. */
@@ -706,7 +721,9 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   if (!plain) {
     read_top_layer(pg->markup, case_path);
   }
-  pg->shown.state = top_state;
+  pg->shown.state = page_state;
+  pg->shown.pseudo_state = page_pseudo_state;
+  pg->shown.user = pg;
   if (gmark_css_registry_new(NULL, &pg->registry) != GMARK_CSS_OK || gmark_css_markup_adapter_new(pg->markup, &pg->shown, &pg->css) != GMARK_CSS_OK) {
     die(case_path, "the CSS adapter");
   }
