@@ -849,7 +849,6 @@ css/css-text/word-space-transform/word-space-transform-003.html	wpt-wrong	both l
 css/css-text/word-space-transform/word-space-transform-009.html	wpt-wrong	wants collapsible spaces made U+3000 by text-transform: full-width, which css-text-3 does to preserved ones only
 css/css-text/word-space-transform/word-space-transform-017.html	wpt-wrong	the test spells the property word-space-transfor, so nothing transforms
 css/css-text/word-space-transform/word-space-transform-018.html	follows-browsers	wants phrase boundaries in Thai, whose languages css-text-4 leaves to the user agent; neither pinned browser has them, and layout finds Japanese phrases only
-css/css-text/word-space-transform/word-space-transform-019.html	owed	a virtual word separator where inline boxes meet takes the box of the text after it here, and css-text-4 puts it in the outermost element of that boundary
 css/css-text/hyphens/hyphens-auto-004.html	browsers-split	Chromium passes and Firefox fails; layout hangs the ideographic space as css-text-3 says, as Firefox
 css/css-text/line-breaking/line-breaking-atomic-016.html	wpt-wrong	COMBINING GRAPHEME JOINER is of line breaking class CM in the Unicode data, not GL, so a line may end beside an atomic inline; both pinned browsers fail it too, as layout does
 css/css-text/line-breaking/line-breaking-atomic-017.html	wpt-wrong	COMBINING GRAPHEME JOINER is of line breaking class CM in the Unicode data, not GL, so a line may end beside an atomic inline; both pinned browsers fail it too, as layout does
@@ -1128,7 +1127,6 @@ css/css-overflow/text-overflow-in-textarea.html	caller-replaced	the harness supp
 css/css-overflow/text-overflow-string-in-input.html	caller-replaced	the harness supplies no text control, so the control is laid out as the box the reference has and the pictures, which should differ, do not
 css/css-overflow/text-overflow-string-in-textarea-field-sizing-content.html	caller-replaced	the harness supplies no text control, so the control is laid out as the box the reference has and the pictures, which should differ, do not
 css/css-overflow/text-overflow-string-in-textarea-multiline.html	caller-replaced	the harness supplies no text control, so the control is laid out as the box the reference has and the pictures, which should differ, do not
-css/css-position/position-absolute-in-inline-004.html	owed	an inline containing block whose first fragment holds only an absolutely positioned box at a line's end starts on the next line
 css/css-shadow/has-slotted-functional-001.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
 css/css-shadow/has-slotted-functional-004.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
 css/css-shadow/has-slotted-functional-006.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
