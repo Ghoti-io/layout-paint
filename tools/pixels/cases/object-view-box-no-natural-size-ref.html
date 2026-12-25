@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-view-box-no-natural-size-ref</title>
+<meta name="spec" content="css-images-5 §the-object-view-box">
+<meta name="assert" content="The picture object-view-box-no-natural-size must draw.">
+<meta name="pixel-viewport" content="430 170">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; width: 25px; }
+</style>
+<div style="left: 10px; top: 10px; width: 300px; height: 150px; background: gray"></div>
+<div style="left: 10px; top: 10px; height: 50px; background: blue"></div>
+<div style="left: 35px; top: 10px; height: 50px; background: green"></div>
+<div style="left: 10px; top: 60px; height: 50px; background: red"></div>
+<div style="left: 35px; top: 60px; height: 50px; background: yellow"></div>
+<div style="left: 320px; top: 10px; width: 100px; height: 100px; background: gray"></div>
+<div style="left: 320px; top: 10px; height: 100px; background: red"></div>
+<div style="left: 345px; top: 10px; height: 100px; background: yellow"></div>

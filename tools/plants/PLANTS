@@ -355,7 +355,7 @@ grid-item-under-the-one-before-it	grid-item-paint-order	src/lower.c	r = outside(
 collapsed-flex-item-drawn	flex-collapsed-items	src/lower.c	  return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");	  return !glaypaint__is_keyword(v, "hidden");
 collapsed-grid-item-drawn	grid-collapsed-items	src/lower.c	  return !glaypaint__is_keyword(v, "hidden") && !glaypaint__is_keyword(v, "collapse");	  return !glaypaint__is_keyword(v, "hidden");
 content-edge-between-pixels	percentage-padding-content-edge	src/lower.c	    pad[k] = dmax(0, in * (glaypaint__snap(from + in * (bw[k] + exact[k])) - drawn[k]) - bw[k]);	    pad[k] = dmax(0, in * (from + in * (bw[k] + exact[k]) - drawn[k]) - bw[k]);
-svg-image-lowered-at-the-rounded-size	image-svg-fractional-size	src/layer.c	    pic.view_w = vb_ok ? 0 : ow;	    pic.view_w = 0;
+svg-image-lowered-at-the-rounded-size	image-svg-fractional-size	src/layer.c	    pic.view_w = vb_ok ? pic.w : ow;	    pic.view_w = 0;
 layer-of-an-area-with-no-height-dropped	background-size-no-area	src/layer.c	  if (!(tw > 0 && th > 0)) {	  if (!(tw > 0 && th > 0 && aw > 0 && ah > 0)) {
 gama-of-srgb-converted	image-gama-srgb	src/image.c	info->gamma_value > 2.2 * 0.95 &&	info->gamma_value > 2.2 * 1.04 &&
 filter-region-of-the-first-piece	filter-url-broken-inline	src/lower.c	    Rect border = device_bounding_box(c, it);	    Rect border = device_bounding_box(c, it);\n    border = device_border_box(c, it);
@@ -416,7 +416,7 @@ boundary-of-one-piece	border-boundary-inline	src/lower.c	r == GLAYPAINT_OK; i = 
 boundary-at-the-border-edge	border-boundary-parent	src/lower.c	    *out = rrect_inset(out, bw);	    (void)bw;
 foreign-object-mathml-not-claimed	foreign-object-required-extensions	src/svgdoc.c	sizeof extensions / sizeof extensions[0]	1
 foreign-object-zoomed-twice	foreign-object-zoom	src/svgdoc.c	  zoom = glaypaint__used_zoom(style) / s->ratio;	  zoom = 1;
-iframe-document-not-zoomed	iframe-zoom	src/svgdoc.c	box->r.h / unit, unit, &frame	box->r.h / unit, s->ratio, &frame
+iframe-document-not-zoomed	iframe-zoom	src/svgdoc.c	unit, &frame, &found	s->ratio, &frame, &found
 scroll-between-pixels	scroll-half-pixel-dpr15	src/scroll.c	if (!glay_fragment_scroll_position(fragment, &state, &state)) {	if (!glay_fragment_scroll_range(fragment, &range)) {
 math-token-hinted	math-token-outline	src/text.c	return glay_box_math_text(box) ||	return (box && false) ||
 column-rule-where-no-column-follows	column-rule	src/gaps.c	return (flags & GLAY_GAP_BEFORE) && (flags & GLAY_GAP_AFTER);	return (flags & GLAY_GAP_BEFORE) && !(flags & GLAY_GAP_AFTER);

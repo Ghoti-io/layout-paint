@@ -1092,6 +1092,135 @@ static bool read_view_box(const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_Image
 }
 
 /**
+ * The concrete object size of an SVG document with one natural side or none (`width` alone, a `viewBox` alone), by CSS Images 3, 5.3:
+ * a natural side with a ratio gives the other; a ratio alone is the default object size (the content box) contained by the ratio;
+ * nothing at all is the default object size. The element's box was sized by layout from the same data, so the two agree.
+ */
+static void concrete_size(const GLAYPAINT_RoundRect * box, double * w, double * h, double * natural_ratio, bool has_ratio) {
+  const bool ratio = has_ratio && *natural_ratio > 0;
+  if (*w > 0 && *h > 0) {
+    return;
+  }
+  if (*w > 0 && ratio) {
+    *h = *w / *natural_ratio;
+  }
+  else if (*h > 0 && ratio) {
+    *w = *h * *natural_ratio;
+  }
+  else if (ratio) {
+    const bool by_height = box->r.w > box->r.h * *natural_ratio;
+    *h = by_height ? box->r.h : box->r.w / *natural_ratio;
+    *w = by_height ? box->r.h * *natural_ratio : box->r.w;
+  }
+  else {
+    *w = *w > 0 ? *w : box->r.w;
+    *h = *h > 0 ? *h : box->r.h;
+    *natural_ratio = *w / *h;
+  }
+  if (!(*natural_ratio > 0)) {
+    *natural_ratio = *w / *h;
+  }
+}
+
+/** Where `object-fit` and `object-position` put an object of a natural size in the content box `box`, before its edges are snapped. */
+static GLAYPAINT_Result place_object(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_ImageProps * P,
+    const GLAYPAINT_RoundRect * box, double nat_w, double nat_h, double nat_ratio, double * ox, double * oy, double * ow, double * oh) {
+  GLAYPAINT_Rect real = box->r;
+  GLAYPAINT_Tok * toks = NULL;
+  GLAYPAINT_Axis posn[2];
+  GLAYPAINT_Result r;
+  size_t n = 0, at = 0;
+  double basis[2];
+  int fit = read_fit(gmark_css_computed_root(g->style, P->object_fit));
+  /* The object is sized and placed in the content box as laid out; only its own edges are then rounded, once. */
+  if (g->unsnapped.w > 0 && g->unsnapped.h > 0) {
+    const double * exact = g->pad_exact;
+    real.x += g->unsnapped.x - g->border.r.x + exact[GLAYPAINT_LEFT] - g->pad[GLAYPAINT_LEFT];
+    real.y += g->unsnapped.y - g->border.r.y + exact[GLAYPAINT_TOP] - g->pad[GLAYPAINT_TOP];
+    real.w += g->unsnapped.w - g->border.r.w - (exact[GLAYPAINT_LEFT] + exact[GLAYPAINT_RIGHT] - g->pad[GLAYPAINT_LEFT] - g->pad[GLAYPAINT_RIGHT]);
+    real.h += g->unsnapped.h - g->border.r.h - (exact[GLAYPAINT_TOP] + exact[GLAYPAINT_BOTTOM] - g->pad[GLAYPAINT_TOP] - g->pad[GLAYPAINT_BOTTOM]);
+  }
+  if (fit == FIT_SCALE_DOWN) {
+    /* The smaller of `none` and `contain`. */
+    fit = nat_w <= real.w && nat_h <= real.h ? FIT_NONE : FIT_CONTAIN;
+  }
+  switch (fit) {
+    case FIT_NONE:
+      *ow = nat_w;
+      *oh = nat_h;
+      break;
+    case FIT_CONTAIN:
+    case FIT_COVER: {
+      bool by_height = (real.w > real.h * nat_ratio) == (fit == FIT_CONTAIN);
+      if (by_height) {
+        *oh = real.h;
+        *ow = *oh * nat_ratio;
+      }
+      else {
+        *ow = real.w;
+        *oh = *ow / nat_ratio;
+      }
+      break;
+    }
+    default:
+      *ow = real.w;
+      *oh = real.h;
+      break;
+  }
+  basis[0] = real.w - *ow;
+  basis[1] = real.h - *oh;
+  posn[0].pct = posn[1].pct = 0.5;
+  posn[0].len = posn[1].len = 0;
+  if (!gmark_css_computed_is_initial(g->style, P->object_position)) {
+    if ((r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->object_position), &toks, &n)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (!glaypaint__read_position(toks, n, &at, g->zoom, basis, posn)) {
+      glaypaint__toks_free(s->painter, toks);
+      return glaypaint_report_refuse(s->report, "object-position", "5.4.2");
+    }
+    glaypaint__toks_free(s->painter, toks);
+  }
+  *ox = real.x + basis[0] * posn[0].pct + posn[0].len;
+  *oy = real.y + basis[1] * posn[1].pct + posn[1].len;
+  return GLAYPAINT_OK;
+}
+
+/**
+ * The SVG document of an `object` or `embed` in the content box `box`: `object-fit` and `object-position` give its viewport as they give
+ * a picture its rectangle, the document's natural size being the object's, and the content box clips it.
+ */
+static GLAYPAINT_Result draw_embedded(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, const GLAYPAINT_ImageProps * P,
+    GLAY_Node element, const GLAYPAINT_RoundRect * box) {
+  GLAYPAINT_RoundRect object = *box;
+  GLAYPAINT_Result r;
+  double w = 0, h = 0, ratio = 0, ox, oy, ow, oh, x1, y1;
+  bool found = false;
+  if ((r = glaypaint__embedded_natural(s, g->style, element, box, g->zoom, &w, &h, &ratio, &found)) != GLAYPAINT_OK) {
+    return r;
+  }
+  if (!found || !(box->r.w > 0 && box->r.h > 0)) {
+    return glaypaint__draw_nested(s, g, element, box, box, g->zoom);
+  }
+  w *= g->zoom;
+  h *= g->zoom;
+  concrete_size(box, &w, &h, &ratio, ratio > 0);
+  if (!(w > 0 && h > 0)) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = place_object(s, g, P, box, w, h, ratio > 0 ? ratio : w / h, &ox, &oy, &ow, &oh)) != GLAYPAINT_OK) {
+    return r;
+  }
+  x1 = glaypaint__snap(ox + ow);
+  y1 = glaypaint__snap(oy + oh);
+  object.r.x = glaypaint__snap(ox);
+  object.r.y = glaypaint__snap(oy);
+  object.r.w = x1 - object.r.x;
+  object.r.h = y1 - object.r.y;
+  return glaypaint__draw_nested(s, g, element, &object, box, g->zoom);
+}
+
+/**
  * A replaced element's picture (CSS Images 3, 5.5): the concrete object size from `object-fit`, the object placed in the content
  * box by `object-position`, and everything outside the content box clipped.
  */
@@ -1103,16 +1232,11 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   GLAYPAINT_ContentImage ci;
   GLAYPAINT_Picture pic;
   GLAYPAINT_RoundRect box;
-  GLAYPAINT_Rect real;
-  GLAYPAINT_Tok * toks = NULL;
-  GLAYPAINT_Axis posn[2];
   GLAYPAINT_Result r;
   bool found = false, clipped = false;
-  size_t n = 0, at = 0;
-  double ow, oh, basis[2], ox, oy, view[4] = {0, 0, 0, 0}, nat_w, nat_h, nat_ratio;
+  double ow, oh, ox, oy, view[4] = {0, 0, 0, 0}, nat_w, nat_h, nat_ratio;
   bool vb_ok;
   const GMARK_CSS_Value * generated;
-  int fit;
   if (!P) {
     return GLAYPAINT_ERR_INVALID;
   }
@@ -1124,7 +1248,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   memset(&pic, 0, sizeof pic);
   if (pseudo == 0 && glaypaint__nested_replaced(s, element)) {
     area_of(s, g, AREA_CONTENT, false, &box);
-    return glaypaint__draw_nested(s, g, element, &box, g->zoom);
+    return draw_embedded(s, g, P, element, &box);
   }
   generated = glaypaint__generated_image(P, content_style, pseudo, content_image);
   if (generated) {
@@ -1152,6 +1276,8 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   if (pic.kind == GLAYPAINT_PIC_NONE) {
     return GLAYPAINT_OK;
   }
+  /* A view box has no effect on a picture that lacks a natural width or a natural height (CSS Images 5, 4). */
+  const bool natural_sides = pic.w > 0 && pic.h > 0;
   area_of(s, g, AREA_CONTENT, false, &box);
   if (!(pic.w > 0 && pic.h > 0) && glaypaint__picture_source(&pic)->kind == GLAYPAINT_PIC_GRADIENT && box.r.w > 0 && box.r.h > 0) {
     /* A gradient has no natural size, so its concrete object size is the default object size, which layout set to the box (the marker
@@ -1164,30 +1290,8 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     glaypaint__picture_release(s, &pic);
     return GLAYPAINT_OK;
   }
-  if (pic.kind == GLAYPAINT_PIC_SVG && !(pic.w > 0 && pic.h > 0)) {
-    /* An SVG image with one natural side or none (`width` alone, a `viewBox` alone) has a concrete object size by CSS Images 3, 5.3:
-       a natural side with a ratio gives the other; a ratio alone is the default object size (the content box) contained by the
-       ratio; nothing at all is the default object size. The element's box was sized by layout from the same data, so the two agree. */
-    const bool ratio = pic.has_ratio && pic.ratio > 0;
-    if (pic.w > 0 && ratio) {
-      pic.h = pic.w / pic.ratio;
-    }
-    else if (pic.h > 0 && ratio) {
-      pic.w = pic.h * pic.ratio;
-    }
-    else if (ratio) {
-      const bool by_height = box.r.w > box.r.h * pic.ratio;
-      pic.h = by_height ? box.r.h : box.r.w / pic.ratio;
-      pic.w = by_height ? box.r.h * pic.ratio : box.r.w;
-    }
-    else {
-      pic.w = pic.w > 0 ? pic.w : box.r.w;
-      pic.h = pic.h > 0 ? pic.h : box.r.h;
-      pic.ratio = pic.w / pic.h;
-    }
-    if (!(pic.ratio > 0)) {
-      pic.ratio = pic.w / pic.h;
-    }
+  if (pic.kind == GLAYPAINT_PIC_SVG) {
+    concrete_size(&box, &pic.w, &pic.h, &pic.ratio, pic.has_ratio);
   }
   if (!(pic.w > 0 && pic.h > 0)) {
     glaypaint__picture_release(s, &pic);
@@ -1195,7 +1299,7 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
   }
   /* The view box replaces the picture's natural size and ratio for object-fit and object-position; the whole picture is then drawn
      scaled so that the view box fills the object rectangle (CSS Images 5, 4). */
-  vb_ok = !gmark_css_computed_is_initial(g->style, P->object_view_box) && read_view_box(g, P, &pic, view);
+  vb_ok = natural_sides && !gmark_css_computed_is_initial(g->style, P->object_view_box) && read_view_box(g, P, &pic, view);
   if (vb_ok) {
     nat_w = view[2];
     nat_h = view[3];
@@ -1206,68 +1310,19 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     nat_h = pic.h;
     nat_ratio = pic.ratio;
   }
-  fit = read_fit(gmark_css_computed_root(g->style, P->object_fit));
-  /* The object is sized and placed in the content box as laid out; only its own edges are then rounded, once. */
-  real = box.r;
-  if (g->unsnapped.w > 0 && g->unsnapped.h > 0) {
-    const double * exact = g->pad_exact;
-    real.x += g->unsnapped.x - g->border.r.x + exact[GLAYPAINT_LEFT] - g->pad[GLAYPAINT_LEFT];
-    real.y += g->unsnapped.y - g->border.r.y + exact[GLAYPAINT_TOP] - g->pad[GLAYPAINT_TOP];
-    real.w += g->unsnapped.w - g->border.r.w - (exact[GLAYPAINT_LEFT] + exact[GLAYPAINT_RIGHT] - g->pad[GLAYPAINT_LEFT] - g->pad[GLAYPAINT_RIGHT]);
-    real.h += g->unsnapped.h - g->border.r.h - (exact[GLAYPAINT_TOP] + exact[GLAYPAINT_BOTTOM] - g->pad[GLAYPAINT_TOP] - g->pad[GLAYPAINT_BOTTOM]);
+  if ((r = place_object(s, g, P, &box, nat_w, nat_h, nat_ratio, &ox, &oy, &ow, &oh)) != GLAYPAINT_OK) {
+    glaypaint__picture_release(s, &pic);
+    return r;
   }
-  if (fit == FIT_SCALE_DOWN) {
-    /* The smaller of `none` and `contain`. */
-    fit = nat_w <= real.w && nat_h <= real.h ? FIT_NONE : FIT_CONTAIN;
-  }
-  switch (fit) {
-    case FIT_NONE:
-      ow = nat_w;
-      oh = nat_h;
-      break;
-    case FIT_CONTAIN:
-    case FIT_COVER: {
-      bool by_height = (real.w > real.h * nat_ratio) == (fit == FIT_CONTAIN);
-      if (by_height) {
-        oh = real.h;
-        ow = oh * nat_ratio;
-      }
-      else {
-        ow = real.w;
-        oh = ow / nat_ratio;
-      }
-      break;
-    }
-    default:
-      ow = real.w;
-      oh = real.h;
-      break;
-  }
-  basis[0] = real.w - ow;
-  basis[1] = real.h - oh;
-  posn[0].pct = posn[1].pct = 0.5;
-  posn[0].len = posn[1].len = 0;
-  if (!gmark_css_computed_is_initial(g->style, P->object_position)) {
-    if ((r = glaypaint__toks_make(s->painter, gmark_css_computed_root(g->style, P->object_position), &toks, &n)) != GLAYPAINT_OK) {
-      glaypaint__picture_release(s, &pic);
-      return r;
-    }
-    if (!glaypaint__read_position(toks, n, &at, g->zoom, basis, posn)) {
-      glaypaint__toks_free(s->painter, toks);
-      glaypaint__picture_release(s, &pic);
-      return glaypaint_report_refuse(s->report, "object-position", "5.4.2");
-    }
-    glaypaint__toks_free(s->painter, toks);
-  }
-  ox = real.x + basis[0] * posn[0].pct + posn[0].len;
-  oy = real.y + basis[1] * posn[1].pct + posn[1].len;
   /* The object's edges are put on device pixels, as the boxes' are: it covers the pixels its edges round to. */
   {
     double x1 = glaypaint__snap(ox + ow), y1 = glaypaint__snap(oy + oh);
     /* An SVG image is drawn at the size the object has and then fitted to those pixels, so that its `preserveAspectRatio` leaves
        no strip at an edge that rounding alone made. */
-    pic.view_w = vb_ok ? 0 : ow;
-    pic.view_h = vb_ok ? 0 : oh;
+    /* Under a view box the document keeps the viewport of its concrete object size and what is drawn is scaled: it is the picture that
+       the view box is a part of, and lowering it at the scaled size would move what is placed in the viewport. */
+    pic.view_w = vb_ok ? pic.w : ow;
+    pic.view_h = vb_ok ? pic.h : oh;
     ox = glaypaint__snap(ox);
     oy = glaypaint__snap(oy);
     ow = x1 - ox;

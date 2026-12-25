@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-fit-document</title>
+<meta name="spec" content="css-images-3 §the-object-fit">
+<meta name="assert" content="The SVG document of an object or embed has for its viewport the rectangle object-fit and object-position give an object of its natural size, clipped to the content box.">
+<meta name="pixel-viewport" content="400 70">
+<meta name="oracle" content="analytic the rectangles follow from the text; Firefox draws them, Chromium applies object-fit to no document">
+<meta name="reference" content="object-fit-document-ref">
+<style>
+html, body { margin: 0; background: #fff; }
+object, embed { position: absolute; top: 10px; width: 60px; height: 40px; background: #ccc; }
+</style>
+<object style="left: 10px; object-fit: contain; object-position: 50% 50%" type="image/svg+xml" data="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10' preserveAspectRatio='none'><rect width='10' height='10' fill='green'/><rect x='10' width='10' height='10' fill='blue'/></svg>"></object>
+<embed style="left: 80px; object-fit: none; object-position: 0 0" type="image/svg+xml" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10' preserveAspectRatio='none'><rect width='10' height='10' fill='green'/><rect x='10' width='10' height='10' fill='blue'/></svg>">
+<object style="left: 150px; object-fit: cover; object-position: 50% 50%" type="image/svg+xml" data="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10' preserveAspectRatio='none'><rect width='10' height='10' fill='green'/><rect x='10' width='10' height='10' fill='blue'/></svg>"></object>
+<embed style="left: 220px; object-fit: fill; object-position: 10px 5px" type="image/svg+xml" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10' preserveAspectRatio='none'><rect width='10' height='10' fill='green'/><rect x='10' width='10' height='10' fill='blue'/></svg>">
+<object style="left: 290px; object-fit: scale-down; object-position: 100% 100%" type="image/svg+xml" data="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10' preserveAspectRatio='none'><rect width='10' height='10' fill='green'/><rect x='10' width='10' height='10' fill='blue'/></svg>"></object>

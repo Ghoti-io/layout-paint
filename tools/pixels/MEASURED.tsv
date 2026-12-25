@@ -840,6 +840,7 @@ object-fit-contain-tall	0	0	40000	0
 object-fit-content-box	0	0	40000	0
 object-fit-cover	255	75	40000	4
 object-fit-cover-tall	0	0	40000	0
+object-fit-document-ref	0	0	28000	0
 object-fit-dpr2	0	0	160000	0
 object-fit-fill	0	0	40000	0
 object-fit-filter-fill	0	0	40000	0
@@ -847,8 +848,10 @@ object-fit-none	0	0	40000	0
 object-fit-orientation	0	0	40000	0
 object-fit-orientation-none	0	0	40000	0
 object-fit-radius-clip	39	217	40000	1
+object-fit-raster-ref	0	0	33600	0
 object-fit-scale-down	0	0	40000	0
 object-fit-scale-down-small	0	0	40000	0
+object-fit-zero-height-ref	0	0	28800	0
 object-position-cut	0	0	40000	0
 object-position-edge-offset	0	0	40000	0
 object-position-keywords	0	0	40000	0
@@ -856,6 +859,7 @@ object-position-length	0	0	40000	0
 object-position-percent	0	0	40000	0
 object-view-box-empty-natural-ref	0	0	40000	0
 object-view-box-empty-ref	0	0	40000	0
+object-view-box-no-natural-size-ref	0	0	73100	0
 offset-anchor	11	15	40000	1
 offset-none	0	0	40000	0
 offset-path-path	0	0	40000	0

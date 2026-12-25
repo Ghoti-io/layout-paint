@@ -1152,6 +1152,8 @@ object-fit-contain-tall	ac5686f0fdb7375f	983b1d312f1055a3
 object-fit-content-box	f95a0b1ec9a3864e	b7d890083d5b0c41
 object-fit-cover	e98463962ac19c82	bfb82e5bd04ed6b5
 object-fit-cover-tall	20e5c5e4bf5a3a59	59ec96402ef3a185
+object-fit-document	2a4729a65aa0ad4e	49dec9d355095fb5
+object-fit-document-ref	55ffe7bd868dc56c	49dec9d355095fb5
 object-fit-dpr2	7c7fe819b7b82393	a4c5e0ca5f787d9d
 object-fit-fill	993a85a2fc3a2f52	bbe406f6c6885675
 object-fit-filter-fill	63c69fad061c8f69	001e46ea7fe86e77
@@ -1159,8 +1161,12 @@ object-fit-none	ed76e59e89c14a59	f0183394c0bd0fd3
 object-fit-orientation	cfa7d00e4db60000	3c1af2a31e009b2b
 object-fit-orientation-none	f1397081be11693b	03842a21ee1173fb
 object-fit-radius-clip	537c7ed7d7a9a2ee	ab0bbdfd129f64e7
+object-fit-raster	3c43b29409b67320	c9744d22859769ff
+object-fit-raster-ref	3c43b29409b67320	c9744d22859769ff
 object-fit-scale-down	ed76e59e89c14a59	f0183394c0bd0fd3
 object-fit-scale-down-small	fb9c2aeb18018478	3a7595b783678ad2
+object-fit-zero-height	19eec1c7631fc592	92148cb98afaa9e5
+object-fit-zero-height-ref	9417a0c5eb74a579	92148cb98afaa9e5
 object-position-cut	71a4297cb70542e9	f26650f4d7ae10b5
 object-position-edge-offset	b5a60e1f576b4bcf	16b074916d2ff4b3
 object-position-keywords	4f042ffc52da5ed6	f120978ae1986753
@@ -1174,6 +1180,8 @@ object-view-box-empty-natural	ad17d6eef6a962b3	5ae135fb44be0a93
 object-view-box-empty-natural-ref	ad17d6eef6a962b3	5ae135fb44be0a93
 object-view-box-empty-ref	2d2d5289186dda86	05f9f116a2b8361d
 object-view-box-inset-fill	2258233eadb7ee9e	5bb523ec5f09bd95
+object-view-box-no-natural-size	b0e2a325c863c878	483fabaa1739b299
+object-view-box-no-natural-size-ref	822a1f7f4016cd76	483fabaa1739b299
 object-view-box-none	995830fedbc4504b	5b6cd7a6cb06389d
 object-view-box-outside	3a7d7288c8b5ea6f	3bf64fc0be14e41d
 object-view-box-percent	18358423a372d05a	7ba442bb9e0a2de5

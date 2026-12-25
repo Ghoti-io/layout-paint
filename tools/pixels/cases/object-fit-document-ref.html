@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-fit-document-ref</title>
+<meta name="spec" content="css-images-3 §the-object-fit">
+<meta name="assert" content="The picture object-fit-document must draw.">
+<meta name="pixel-viewport" content="400 70">
+<style>
+html, body { margin: 0; background: #fff; }
+.b { position: absolute; top: 10px; width: 60px; height: 40px; background: #ccc; overflow: hidden; }
+.b div { position: absolute; background: linear-gradient(to right, green 50%, blue 50%); }
+</style>
+<div class=b style="left: 10px"><div style="left: 0px; top: 5px; width: 60px; height: 30px"></div></div>
+<div class=b style="left: 80px"><div style="left: 0px; top: 0px; width: 20px; height: 10px"></div></div>
+<div class=b style="left: 150px"><div style="left: -10px; top: 0px; width: 80px; height: 40px"></div></div>
+<div class=b style="left: 220px"><div style="left: 10px; top: 5px; width: 60px; height: 40px"></div></div>
+<div class=b style="left: 290px"><div style="left: 40px; top: 30px; width: 20px; height: 10px"></div></div>

@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-fit-raster-ref</title>
+<meta name="spec" content="css-images-3 §the-object-fit">
+<meta name="assert" content="The picture object-fit-raster must draw.">
+<meta name="pixel-viewport" content="480 70">
+<meta name="pixel-image" content="quad-8x6.png ce8335f9fc679dc862bd453218df57266fabec1dacf635b2784a64f59e4b8e82">
+<style>
+html, body { margin: 0; background: #fff; }
+object, embed, img { position: absolute; top: 10px; width: 80px; height: 48px; background: #ccc; image-rendering: pixelated; }
+</style>
+<img style="left: 10px; object-fit: contain; object-position: 50% 50%" src="/images/quad-8x6.png">
+<img style="left: 100px; object-fit: none; object-position: 0 0" src="/images/quad-8x6.png">
+<img style="left: 190px; object-fit: cover; object-position: 50% 50%" src="/images/quad-8x6.png">
+<img style="left: 280px; object-fit: fill; object-position: 10px 5px" src="/images/quad-8x6.png">
+<img style="left: 370px; object-fit: scale-down; object-position: 100% 100%" src="/images/quad-8x6.png">
+<img style="left: 460px; width: auto; height: auto" src="/images/quad-8x6.png">

@@ -93,8 +93,14 @@ bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element);
 /** Whether `element` is an inline `svg` with an element in it whose `mix-blend-mode` is not `normal`: the stacking context the picture is in is then a group. */
 bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element);
 
-/** Draw an inline `svg` or an `iframe` in the content box `box` (device px, `unit` device px per CSS px), clipped to it where asked. */
+/** The natural dimensions in CSS px (0: none) of the SVG document an `object` or `embed` whose content box is `box` shows; `*found` false
+ *  for every other element. */
+GLAYPAINT_Result glaypaint__embedded_natural(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, GLAY_Node element,
+    const GLAYPAINT_RoundRect * box, double unit, double * width, double * height, double * ratio, bool * found);
+
+/** Draw an inline `svg`, or the document of an `iframe`, `object` or `embed`, with `box` as its viewport (device px, `zoom` device px
+ *  per CSS px). A document is clipped to `clip`, the element's content box, which `object-fit` may make another rectangle than `box`. */
 GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element,
-    const GLAYPAINT_RoundRect * box, double zoom);
+    const GLAYPAINT_RoundRect * box, const GLAYPAINT_RoundRect * clip, double zoom);
 
 #endif // GHOTI_IO_GLAYPAINT_SVGDOC_H

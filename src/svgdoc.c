@@ -675,8 +675,53 @@ static GLAYPAINT_Result place(const GLAYPAINT_Surface * s, const GSHSCENE_Resour
   return r;
 }
 
+GLAYPAINT_Result glaypaint__embedded_natural(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, GLAY_Node element,
+    const GLAYPAINT_RoundRect * box, double unit, double * width, double * height, double * ratio, bool * found) {
+  const GLAYPAINT_Content * content = s->painter->content;
+  const GLAY_StyledTree * tree = s->painter->tree;
+  const char * name = tree && tree->html_name ? tree->html_name(tree->user, element) : NULL;
+  GLAYPAINT_Frame frame;
+  GVEC_Load_Options load;
+  GVEC_Natural_Size size;
+  GVEC_Stream * stream = NULL;
+  GVEC_Doc * doc = NULL;
+  GLAYPAINT_Result r;
+  GVEC_Result v;
+  bool framed = false;
+  *found = false;
+  if (!name || (strcmp(name, "object") != 0 && strcmp(name, "embed") != 0) || !is_frame(s, element) || !(box->r.w > 0 && box->r.h > 0) ||
+      !(unit > 0)) {
+    return GLAYPAINT_OK;
+  }
+  memset(&frame, 0, sizeof frame);
+  frame.size = sizeof frame;
+  if ((r = content->frame(content->user, element, box->r.w / unit, box->r.h / unit, unit, &frame, &framed)) != GLAYPAINT_OK || !framed ||
+      !frame.svg) {
+    return r;
+  }
+  load_options(style, box->r.w / unit, box->r.h / unit, &load);
+  load.fragment = frame.svg_fragment;
+  if (gvec_stream_create_memory(frame.svg, frame.svg_length, &stream) != GVEC_OK) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  /* A document that cannot be read has no natural size; drawing it says what is wrong with it. */
+  v = gvec_doc_load(stream, &load, NULL, &doc);
+  if (v == GVEC_OK) {
+    v = gvec_doc_natural_size(doc, &size);
+  }
+  if (v == GVEC_OK) {
+    *width = size.has_width ? size.width : 0;
+    *height = size.has_height ? size.height : 0;
+    *ratio = size.ratio;
+    *found = true;
+  }
+  gvec_doc_free(doc);
+  gvec_stream_destroy(stream);
+  return v == GVEC_ERR_OOM || v == GVEC_ERR_LIMIT ? from_vector(v) : GLAYPAINT_OK;
+}
+
 static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, GLAY_Node element,
-    const GLAYPAINT_RoundRect * box, double unit) {
+    const GLAYPAINT_RoundRect * box, const GLAYPAINT_RoundRect * clip, double unit) {
   const GLAYPAINT_Content * content = s->painter->content;
   const GSHSCENE_Resource * picture = NULL;
   GLAYPAINT_Frame frame;
@@ -697,7 +742,7 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_
     r = place(s, picture,
         glaypaint__aff_compose(s->map,
             glaypaint__aff_compose(glaypaint__aff_translate(box->r.x, box->r.y), glaypaint__aff_scale(unit, unit))),
-        box, true);
+        clip, true);
     gshscene_resource_release(picture);
     return r;
   }
@@ -707,13 +752,13 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_
   if ((r = paint_layout(s, frame.tree, false, frame.context, frame.result, frame.environment, &picture)) != GLAYPAINT_OK || !picture) {
     return r;
   }
-  r = place(s, picture, glaypaint__aff_compose(s->map, glaypaint__aff_translate(box->r.x, box->r.y)), box, true);
+  r = place(s, picture, glaypaint__aff_compose(s->map, glaypaint__aff_translate(box->r.x, box->r.y)), clip, true);
   gshscene_resource_release(picture);
   return r;
 }
 
 GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYPAINT_BoxGeometry * g, GLAY_Node element,
-    const GLAYPAINT_RoundRect * box, double zoom) {
+    const GLAYPAINT_RoundRect * box, const GLAYPAINT_RoundRect * clip_box, double zoom) {
   const GMARK_Tree_Node * node = node_of(s, element);
   double unit = zoom;
   GVEC_Load_Options load;
@@ -730,7 +775,7 @@ GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYP
     return GLAYPAINT_OK;
   }
   if (!node || !is_svg(node, "svg")) {
-    return draw_frame(s, g->style, element, box, unit);
+    return draw_frame(s, g->style, element, box, clip_box, unit);
   }
   load_options(g->style, box->r.w / unit, box->r.h / unit, &load);
   memset(&lower, 0, sizeof lower);

@@ -449,6 +449,20 @@ static RiImage * ri_embedded_svg(const GMARK_Tree_Node * element) {
   return ri && ri->svg ? ri : NULL;
 }
 
+/** The raster picture an `object` or `embed` shows, or NULL: "the object element represents an image" (HTML), replaced content of the
+    image's natural size. */
+static RiImage * ri_embedded_raster(const GMARK_Tree_Node * element) {
+  const char * local = gmark_tree_element_local_name(element);
+  size_t length = 0;
+  const char * src;
+  RiImage * ri;
+  if (!local || (strcmp(local, "object") != 0 && strcmp(local, "embed") != 0) || !(src = ri_source(element, &length))) {
+    return NULL;
+  }
+  ri = ri_find(src, length);
+  return ri && !ri->svg ? ri : NULL;
+}
+
 /** layout-paint's `shows_document`: an `object` or `embed` is replaced here only for an SVG document. */
 static bool ri_shows_document(void * user, GLAY_Node element) {
   (void)user;
@@ -538,7 +552,8 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
     out->has_natural_ratio = false;
     return GLAY_OK;
   }
-  if (local && (strcmp(local, "object") == 0 || strcmp(local, "embed") == 0) && (ri = ri_embedded_svg(element))) {
+  if (local && (strcmp(local, "object") == 0 || strcmp(local, "embed") == 0) &&
+      ((ri = ri_embedded_svg(element)) || (ri = ri_embedded_raster(element)))) {
     *is_replaced = true;
     ri_describe(ri, out);
     return GLAY_OK;
@@ -753,9 +768,14 @@ static GLAYPAINT_Result ri_content_replaced(void * user, GLAY_Node element, int 
   *found = false;
   const char * local = gmark_tree_element_local_name((const GMARK_Tree_Node *)element);
   const bool video = local && strcmp(local, "video") == 0;
+  const bool embedded = local && (strcmp(local, "object") == 0 || strcmp(local, "embed") == 0);
   double density = 1;
-  src = video ? ri_attribute((const GMARK_Tree_Node *)element, "poster", &length) : ri_img_source((const GMARK_Tree_Node *)element, &length, &density);
-  if (!src || !(ri = ri_find(src, length)) || ri->empty) {
+  src = video ? ri_attribute((const GMARK_Tree_Node *)element, "poster", &length)
+      : embedded ? ri_source((const GMARK_Tree_Node *)element, &length)
+      : ri_img_source((const GMARK_Tree_Node *)element, &length, &density);
+  /* A picture with a natural size of nothing but a ratio is drawn at the size the ratio gives its object (object-fit): neither browser is
+     empty in both of an `img` and an `object` of one. */
+  if (!src || !(ri = ri_find(src, length)) || (ri->empty && !(ri->ratio > 0))) {
     return GLAYPAINT_OK;
   }
   ri_fill(ri, out);

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>object-view-box-no-natural-size</title>
+<meta name="spec" content="css-images-5 §the-object-view-box">
+<meta name="assert" content="A view box has no effect on an image with no natural size; on one with a natural size the picture of that size is scaled, what is placed in pixels with it.">
+<meta name="pixel-viewport" content="430 170">
+<meta name="oracle" content="analytic the second view box is the lower half of a picture of 100 by 100, filled into 100 by 100">
+<meta name="reference" content="object-view-box-no-natural-size-ref">
+<style>
+html, body { margin: 0; background: #fff; }
+img { position: absolute; top: 10px; object-view-box: inset(50px 0 0 0); }
+</style>
+<img style="left: 10px" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><rect width='100%' height='100%' fill='gray'/><rect width='25' height='50' fill='blue'/><rect x='25' width='25' height='50' fill='green'/><rect y='50' width='25' height='50' fill='red'/><rect x='25' y='50' width='25' height='50' fill='yellow'/></svg>">
+<img style="left: 320px; width: 100px; height: 100px" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='100%' height='100%' fill='gray'/><rect width='25' height='50' fill='blue'/><rect x='25' width='25' height='50' fill='green'/><rect y='50' width='25' height='50' fill='red'/><rect x='25' y='50' width='25' height='50' fill='yellow'/></svg>">
