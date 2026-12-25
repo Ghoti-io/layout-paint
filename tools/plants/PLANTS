@@ -496,3 +496,6 @@ table-outline-round-the-grid	outline-table-caption	src/lower.c	|| !c->frame_coun
 filter-reach-without-the-page	filter-past-the-edge	tools/pixels/page.h	gshscene_filter_reach(list, NULL, &extent,	gshscene_filter_reach(list, NULL, extent.x1 < 0 ? &extent : NULL,
 later-root-box-with-the-canvas	background-canvas-root-fragments	src/lower.c	  return box_or_grid(box, of) || (box && of && glay_box_node(of)	  return box_or_grid(box, of) || (box && !box && of && glay_box_node(of)
 body-not-found-in-root-fragments	background-canvas-body-fragments	src/lower.c	glay_box_first_child(content ? content : root);	glay_box_first_child(content && !root ? content : root);
+embedded-object-fit-ignored	object-fit-document	src/layer.c	  return glaypaint__draw_nested(s, g, element, &object, box, g->zoom);	  return glaypaint__draw_nested(s, g, element, box, box, g->zoom);
+view-box-without-natural-size	object-view-box-no-natural-size	src/layer.c	  vb_ok = natural_sides && 	  vb_ok = (natural_sides || true) && 
+backdrop-source-not-tainted	backdrop-filter-displacement-taint	src/filter.c	tainted || backdrop, &effect	tainted, &effect
