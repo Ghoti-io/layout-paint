@@ -1,3 +1,7 @@
 # file	sha256	licence (from the pattern file's own header, at the pinned commit)
 hyph-en-us.pat.txt	0f57318b878b132547ae92db39a6e1d1cf2a05d9008874955d6ecb910007a463	permissive notice-preserving (Kuiken, Knuth/Liang)
 hyph-en-us.hyp.txt	5e785c27e151f878c312991d937b5582615b77737ab30bac413d5967d6aa21da	permissive notice-preserving (Kuiken, Knuth/Liang)
+hyph-nl.pat.txt	ac5795c1d6cd7027e6ec3a9e58e173789f999669e40ffd81755a4db7d3214165	MIT (Tutelaers)
+hyph-nl.hyp.txt	5902ba4d760815a51a972b6d05f514dde1842c16fa2859b907e2d299edbb3299	MIT (Tutelaers)
+hyph-hu.pat.txt	7e0f87d5409c19a1aa772caa51bdfbdb8d1ac8850289783a53aae10ff31dbab1	MPL 1.1, GPL 2.0 or LGPL 2.1, at the reader's choice (Nagy)
+hyph-zh-latn-pinyin.pat.txt	33cb4ef6f14ae339f1454a5e8a34ab751517862e98c52e9a4f0adeecda0f3fc7	MIT (Lemberg)

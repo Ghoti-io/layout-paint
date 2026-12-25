@@ -472,20 +472,28 @@ static void load_cjk(const char * root) {
 }
 
 /* The hyphenation patterns given to layout's context: none until load_hyphenation(). */
-static GLAY_HyphenationPatterns g_hyphenation;
+#define PAGE_HYPHENATION_LANGUAGES 4
+static GLAY_HyphenationPatterns g_hyphenation[PAGE_HYPHENATION_LANGUAGES];
+static size_t g_hyphenation_count;
 
-/* The American English patterns of `dir`, for text in `en` (tools/hyphen/fetch.sh puts them there). A directory without them
-   is an error, so that a score is never taken without them. */
+/* The patterns of `dir` (tools/hyphen/fetch.sh puts them there): American English for text in `en`, and Dutch, Hungarian and
+   pinyin, which the pages of css-text/hyphens/i18n are in. TeX's distribution has none for the other two of their languages,
+   Uyghur and Cree. A directory without a file named here is an error, so that a score is never taken without it. */
 static void load_hyphenation(const char * dir) {
-  char path[4096];
-  size_t patterns = 0, exceptions = 0;
-  snprintf(path, sizeof path, "%s/hyph-en-us.pat.txt", dir);
-  g_hyphenation.patterns = read_file(path, &patterns);
-  snprintf(path, sizeof path, "%s/hyph-en-us.hyp.txt", dir);
-  g_hyphenation.exceptions = read_file(path, &exceptions);
-  g_hyphenation.patterns_length = patterns;
-  g_hyphenation.exceptions_length = exceptions;
-  g_hyphenation.language = "en";
+  static const struct { const char * language, * file; bool exceptions; } table[PAGE_HYPHENATION_LANGUAGES] = {
+      {"en", "en-us", true}, {"nl", "nl", true}, {"hu", "hu", false}, {"zh-Latn-pinyin", "zh-latn-pinyin", false}};
+  for (size_t i = 0; i < PAGE_HYPHENATION_LANGUAGES; i++) {
+    GLAY_HyphenationPatterns * p = &g_hyphenation[i];
+    char path[4096];
+    snprintf(path, sizeof path, "%s/hyph-%s.pat.txt", dir, table[i].file);
+    p->patterns = read_file(path, &p->patterns_length);
+    if (table[i].exceptions) {
+      snprintf(path, sizeof path, "%s/hyph-%s.hyp.txt", dir, table[i].file);
+      p->exceptions = read_file(path, &p->exceptions_length);
+    }
+    p->language = table[i].language;
+  }
+  g_hyphenation_count = PAGE_HYPHENATION_LANGUAGES;
 }
 
 static void load_fonts(const char * table, const char * dir) {
@@ -800,8 +808,8 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->co.math_extensions = g_ro.math_extensions;
   pg->co.refused = &layout_refused;
   pg->co.fonts = &pg->fonts;
-  pg->co.hyphenation = g_hyphenation.language ? &g_hyphenation : NULL;
-  pg->co.hyphenation_count = g_hyphenation.language ? 1 : 0;
+  pg->co.hyphenation = g_hyphenation_count ? g_hyphenation : NULL;
+  pg->co.hyphenation_count = g_hyphenation_count;
   pg->co.font_metrics = pg->metrics;
   pg->co.mode = pg->mode == GMARK_TREE_MODE_QUIRKS           ? GLAY_DOCUMENT_QUIRKS
       : pg->mode == GMARK_TREE_MODE_LIMITED_QUIRKS ? GLAY_DOCUMENT_LIMITED_QUIRKS
