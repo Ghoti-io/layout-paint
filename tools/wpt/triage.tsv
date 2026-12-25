@@ -408,7 +408,6 @@ css/CSS2/tables/table-anonymous-objects-084.xht	default-font	three columns of te
 css/css-text-decor/text-decoration-inset-svg-fragment-001.html	text-fraction	the underline of two pieces of text and that of one meet a pixel's edge by different sums of advances that are not whole, 3 pixels by up to 41 levels, where the page allows 40; with whole advances the two are identical
 css/CSS2/bidi-text/bidi-001.xht	default-font	the padded edge between F and G breaks shaping in the test, as css-text-3 has it, and has no padding in the reference, where the pair is kerned; in Ahem the pair is identical; set in Lato both browsers fail it too, and both pass it in their own default font
 css/CSS2/bidi-text/bidi-002.xht	default-font	as bidi-001: in Ahem the pair is identical; set in Lato both browsers fail it too; in its own default font Chromium fails it and Firefox passes
-css/css-display/run-in/run-in-breaking-002.xht	default-font	a bordered edge breaks shaping in one of the pair only; in Ahem the pair is identical; neither browser has display: run-in, and both fail it
 css/css-fonts/italic-oblique-fallback.html	browsers-split	wants what Firefox does and Chromium does not; css-fonts-4 #font-style-matching decides as layout has it
 css/css-fonts/font-variant-emoji-003.html	browsers-split	wants an emoji presentation of a character that has no emoji presentation sequence, as Chromium does and Firefox does not
 css/css-fonts/font-variant-emoji-004.html	browsers-split	as font-variant-emoji-003: Chromium passes it and Firefox fails
