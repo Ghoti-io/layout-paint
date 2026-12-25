@@ -231,7 +231,7 @@ shadow-offset-in-the-page-axes	box-shadow-rotated-parent	src/shadow.c	GLAYPAINT_
 foreign-object-origin-as-the-roots	foreign-object-boxes	src/svgdoc.c	if (clamped[1]) result->y = values[1];	result->x = 0;\n  result->y = 0;\n  if (clamped[1]) result->y = values[1];
 foreign-object-effects-twice	foreign-object-opacity	src/lower.c	if (c->painter->embedded_root && it->box == c->painter->embedded_root) {\n    /* The effects	if (0 && it->box == c->painter->embedded_root) {\n    /* The effects
 foreign-object-clipped-twice	foreign-object-clip-path-offset	src/lower.c	if (c->painter->embedded_root && it->box == c->painter->embedded_root) {\n    return GLAYPAINT_OK; /* (that	if (0 && it->box == c->painter->embedded_root) {\n    return GLAYPAINT_OK; /* (that
-inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	clip = !(gmark_css_computed_specified	clip = false && !(gmark_css_computed_specified
+inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	&cut, clip);	&cut, false && clip);
 inline-svg-of-the-numbers-that-are-shown	inline-svg-digits-of-a-number	src/svgdoc.c	  options.numbers = GMARK_CSS_NUMBERS_EXACT;	  options.numbers = GMARK_CSS_NUMBERS_CSSOM;
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
 inline-svg-text-shadow-not-inherited	inline-svg-page-text-style	src/svgdoc.c	if (!(inherits && p->inherited) && !specified) {	if ((!(inherits && p->inherited) && !specified) || strcmp(p->name, "text-shadow") == 0) {
@@ -448,7 +448,7 @@ inline-svg-animation-never-begins	inline-svg-animation-at-its-begin	src/svgdoc.c
 svg-document-loaded-as-an-image	svg-document-in-a-frame	src/svgdoc.c	frame.svg_fragment, NULL, shown, box->r.w	frame.svg_fragment, NULL, shown == SHOWN_FRAMED ? SHOWN_IMAGE : shown, box->r.w
 fill-of-an-svg-taken-for-a-texts	inline-svg-paint-on-the-outermost	src/lower.c	if (it->box && !holds_document(c, it->box) && (r = sweep(	if (it->box && (r = sweep(
 svg-document-of-an-object-at-its-own-size	svg-document-in-a-frame	src/svgdoc.c	"iframe") == 0 ? SHOWN_FRAMED : SHOWN_FILLING;	"iframe") == 0 ? SHOWN_FRAMED : SHOWN_FRAMED;
-background-of-an-inline-svg-painted-twice	inline-svg-paint-on-the-outermost	src/svgdoc.c	"background-color:transparent!important;background-image:none!important;"	""
+background-of-an-inline-svg-painted-twice	inline-svg-paint-on-the-outermost	src/svgdoc.c	"background-color:transparent!important;background-image:none!important;overflow:visible!important;"	"overflow:visible!important;"
 svg-reference-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/svgjoin.c	|| glaypaint__svg_off(roots->painter, target)) {	|| (0 && glaypaint__svg_off(roots->painter, target))) {
 effect-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/effects.c	  if (page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {	  if (0 && page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {
 effect-document-without-link-parameters	svg-effect-link-parameters	src/effects.c	  if (!page && (r = glaypaint__link_parameters(	  if (0 && !page && (r = glaypaint__link_parameters(
