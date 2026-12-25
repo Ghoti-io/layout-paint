@@ -1287,8 +1287,13 @@ GLAYPAINT_Result glaypaint__draw_replaced(const GLAYPAINT_Surface * s, const GLA
     pic.ratio = box.r.w / box.r.h;
   }
   if (!(box.r.w > 0 && box.r.h > 0)) {
+    /* A cross-fade has the weighted natural size of its images, which layout asks the caller for: an empty box for one with a size is a caller
+       whose `image` callback does not measure it, and nothing drawn would hide that. */
+    r = generated && pic.kind == GLAYPAINT_PIC_CROSSFADE && (pic.has_w || pic.has_h)
+        ? glaypaint_report_refuse(s->report, "content: cross-fade() without a size from layout's image callback", "5.4.2")
+        : GLAYPAINT_OK;
     glaypaint__picture_release(s, &pic);
-    return GLAYPAINT_OK;
+    return r;
   }
   if (pic.kind == GLAYPAINT_PIC_SVG) {
     concrete_size(&box, &pic.w, &pic.h, &pic.ratio, pic.has_ratio);

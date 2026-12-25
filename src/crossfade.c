@@ -168,7 +168,7 @@ GLAYPAINT_Result glaypaint__crossfade_resolve(const GLAYPAINT_Surface * s, const
     for (size_t i = 0; i < x->count; i++) {
       const GLAYPAINT_Picture * p = &x->kids[i];
       double pw = p->w, ph = p->h;
-      if (p->kind != GLAYPAINT_PIC_RASTER || w[i] <= 0) {
+      if (w[i] <= 0) {
         continue;
       }
       if (p->has_w && !p->has_h && p->has_ratio && p->ratio > 0) {

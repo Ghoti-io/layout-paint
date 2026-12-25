@@ -744,8 +744,73 @@ static const GMARK_CSS_Value * ri_filtered(const GMARK_CSS_Value * v) {
   return v;
 }
 
-/** layout's `image`: a url() in generated content or a marker image is measured, alone, in a filter() or the one option of an image-set(); any
-    other image function has no size. */
+/** The natural size in CSS px of a `url()` or a `cross-fade()` of them (CSS Images 4, "cross-fade() Sizing": the average of the sizes of the images
+    that have one, by their normalized weights); false for one with none. */
+static bool ri_natural(const GMARK_CSS_Value * image, int depth, double * w, double * h) {
+  const char * url;
+  size_t length;
+  if (ri_value_url(image, &url, &length)) {
+    const RiImage * ri = ri_find_value(image, url, length);
+    if (!ri) {
+      return false;
+    }
+    if (ri->svg) {
+      *w = ri->natural_w > 0 ? ri->natural_w : ri->natural_h * ri->ratio;
+      *h = ri->natural_h > 0 ? ri->natural_h : ri->ratio > 0 ? ri->natural_w / ri->ratio : 0;
+    }
+    else {
+      const bool swaps = ri->orientation >= 5 && ri->orientation <= 8;
+      *w = swaps ? gimg_raster_height(ri->raster) : gimg_raster_width(ri->raster);
+      *h = swaps ? gimg_raster_width(ri->raster) : gimg_raster_height(ri->raster);
+    }
+    return *w > 0 && *h > 0;
+  }
+  if (!image || image->kind != GMARK_CSS_VAL_FUNCTION || image->text.length != 10 || memcmp(image->text.data, "cross-fade", 10) != 0 || depth > 6) {
+    return false;
+  }
+  const GMARK_CSS_Value * args = image->children;
+  size_t count = image->child_count;
+  if (count == 1 && args->kind == GMARK_CSS_VAL_LIST && args->separator == GMARK_CSS_SEP_COMMA) {
+    count = args->child_count;
+    args = args->children;
+  }
+  double given = 0, omitted = 0, sum = 0, sw = 0, sh = 0;
+  for (int pass = 0; pass < 2; pass++) {
+    const double share = omitted > 0 && given < 100 ? (100 - given) / omitted : 0;
+    for (size_t i = 0; i < count; i++) {
+      const bool list = args[i].kind == GMARK_CSS_VAL_LIST;
+      const GMARK_CSS_Value * part = list ? args[i].children : &args[i], * item = NULL;
+      double percent = -1, iw, ih;
+      for (size_t j = 0; j < (list ? args[i].child_count : 1); j++) {
+        if (part[j].kind == GMARK_CSS_VAL_PERCENTAGE) {
+          percent = part[j].number;
+        }
+        else {
+          item = &part[j];
+        }
+      }
+      if (pass == 0) {
+        given += percent < 0 ? 0 : percent;
+        omitted += percent < 0 ? 1 : 0;
+      }
+      else if (item && ri_natural(item, depth + 1, &iw, &ih)) {
+        const double weight = percent < 0 ? share : percent;
+        sum += weight;
+        sw += weight * iw;
+        sh += weight * ih;
+      }
+    }
+  }
+  if (!(sum > 0)) {
+    return false;
+  }
+  *w = sw / sum;
+  *h = sh / sum;
+  return true;
+}
+
+/** layout's `image`: a url() in generated content or a marker image is measured, alone, in a filter() or the one option of an image-set(), and a
+    cross-fade() by its images; any other image function has no size. */
 static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_Pseudo pseudo, const GMARK_CSS_Value * image, bool * valid,
     GLAY_Replaced * out, GLAY_Error * error) {
   const char * url;
@@ -758,6 +823,13 @@ static GLAY_Result ri_image(void * user, const GMARK_Tree_Node * element, GLAY_P
   double resolution = 0;
   *valid = true;
   image = ri_filtered(image);
+  {
+    double w, h;
+    if (image->kind == GMARK_CSS_VAL_FUNCTION && image->text.length == 10 && memcmp(image->text.data, "cross-fade", 10) == 0 && ri_natural(image, 0, &w, &h)) {
+      ri_describe_natural(w, h, w / h, out);
+      return GLAY_OK;
+    }
+  }
   if (ri_value_url(image, &url, &length) || ri_image_set(image, &url, &length, &resolution)) {
     if ((ri = ri_find_value(image, url, length))) {
       ri_describe(ri, out);

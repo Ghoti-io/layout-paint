@@ -520,6 +520,8 @@ contain-content-clips	f4245f4991b54b47	e83140f689a7e225
 contain-paint-clips	224fad5812ce6152	381add22344e4141
 contain-paint-margin	85f33964b3b4b36b	8de7f5e62b32f325
 contain-strict-clips	f4245f4991b54b47	e83140f689a7e225
+content-cross-fade	dfa10b7949bd0015	31250b0c99ee0e25
+content-cross-fade-reference	94316da20afd87b4	31250b0c99ee0e25
 content-image-flex-items	0547aa30b0ef4f64	5ea024bce4eac281
 content-image-list	fd58ed75d3768234	50b65eaf56f89336
 content-url-after-with-text	b4a6fe3e081b43c9	9638508feaed5f53

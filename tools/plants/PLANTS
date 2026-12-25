@@ -499,3 +499,4 @@ body-not-found-in-root-fragments	background-canvas-body-fragments	src/lower.c	gl
 embedded-object-fit-ignored	object-fit-document	src/layer.c	  return glaypaint__draw_nested(s, g, element, &object, box, g->zoom);	  return glaypaint__draw_nested(s, g, element, box, box, g->zoom);
 view-box-without-natural-size	object-view-box-no-natural-size	src/layer.c	  vb_ok = natural_sides && 	  vb_ok = (natural_sides || true) && 
 backdrop-source-not-tainted	backdrop-filter-displacement-taint	src/filter.c	tainted || backdrop, &effect	tainted, &effect
+crossfade-size-of-rasters-alone	content-cross-fade	src/crossfade.c	if (w[i] <= 0) {	if (p->kind != GLAYPAINT_PIC_RASTER || w[i] <= 0) {

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>content-cross-fade</title>
+<meta name="spec" content="css-images-4 §cross-fade-sizing">
+<meta name="assert" content="cross-fade() as generated content has the weighted average of its images' natural sizes, 87.5 by 80 px of 100x100 and 50x20, and draws the mix there.">
+<meta name="oracle" content="analytic Neither pinned browser reads the unprefixed cross-fade(); the reference case is a box of that size with the same mix as a background">
+<meta name="reference" content="content-cross-fade-reference">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; font: 0/0 Ahem; }
+div::before { content: cross-fade(75% url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='1000' height='1000' fill='%23c00000'/></svg>"), 25% url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='50' height='20'><rect width='1000' height='1000' fill='%23c00000'/></svg>")); }
+</style>
+<div></div>
