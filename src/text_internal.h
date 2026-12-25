@@ -91,6 +91,7 @@ typedef struct TextWaiting {
   double rgba[4];
   size_t node;
   const void * line;
+  double embolden; ///< The width of a synthetic bold's stroke over the fill, or 0.
 } TextWaiting;
 
 struct GLAYPAINT_Text {

@@ -511,10 +511,9 @@ static GLAYPAINT_Result morphed_run(GLAYPAINT_Text * t, const TextFace * face, d
   return morph_pop(t, r);
 }
 
-/** One run of glyphs of one scale, filled (and stroked, for a synthetic bold) in `rgba`. */
-/** Fill `count` glyphs in one solid color. */
+/** Fill `count` glyphs in one solid color, and stroke their outlines by `embolden` where that is not 0 (a synthetic bold). */
 static GLAYPAINT_Result fill_glyphs(GLAYPAINT_Text * t, const GSHSCENE_Resource * face, double size, uint32_t hint, const GSHSCENE_Glyph * glyphs,
-    size_t count, TAff map, const double rgba[4]) {
+    size_t count, TAff map, const double rgba[4], double embolden) {
   GSHSCENE_Glyph_Run run;
   const GSHSCENE_Resource * res = NULL;
   GSHSCENE_Paint paint;
@@ -535,6 +534,21 @@ static GLAYPAINT_Result fill_glyphs(GLAYPAINT_Text * t, const GSHSCENE_Resource 
   if ((r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
     r = from_scene(gshscene_list_fill(t->h.list, res, &m, GSHGEOM_FILL_NONZERO, &paint, 0, 0.0));
   }
+  if (r == GLAYPAINT_OK && embolden > 0) {
+    GSHSCENE_Stroke_Style style;
+    const GSHSCENE_Resource * sres = NULL;
+    gshscene_stroke_style_init(&style);
+    style.width = embolden;
+    if ((s = gshscene_store_intern_stroke_style(t->h.store, &style, &sres)) != GSHSCENE_OK) {
+      r = from_scene(s);
+    }
+    else {
+      if ((r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
+        r = from_scene(gshscene_list_stroke(t->h.list, res, sres, &m, &paint, 0, 0.0));
+      }
+      gshscene_resource_release(sres);
+    }
+  }
   gshscene_resource_release(res);
   return r;
 }
@@ -546,7 +560,7 @@ GLAYPAINT_Result glaypaint__text_settle(GLAYPAINT_Text * t) {
   }
   count = t->waiting.count;
   t->waiting.count = 0; /* counting the item settles, and there is nothing then */
-  return fill_glyphs(t, t->waiting.face, t->waiting.size, t->waiting.hint, t->waiting.glyphs, count, t->waiting.map, t->waiting.rgba);
+  return fill_glyphs(t, t->waiting.face, t->waiting.size, t->waiting.hint, t->waiting.glyphs, count, t->waiting.map, t->waiting.rgba, t->waiting.embolden);
 }
 
 GLAYPAINT_Result glaypaint__text_settle_before(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
@@ -562,12 +576,12 @@ GLAYPAINT_Result glaypaint__text_settle_at(GLAYPAINT_Text * t, size_t node) {
 
 /** Add glyphs to the fill that waits where they are of the same face, size, color and place, else draw that one and let these wait. */
 static GLAYPAINT_Result wait_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count, TAff map,
-    const double rgba[4], const TextGlyphs * g) {
+    const double rgba[4], double embolden, const TextGlyphs * g) {
   TextWaiting * w = &t->waiting;
   const double det = map.a * map.d - map.b * map.c;
   double dx = 0, dy = 0;
   GLAYPAINT_Result r;
-  if (w->count && w->face == face->resource && w->size == size && w->hint == g->hint && w->node == g->node && w->line == g->line &&
+  if (w->count && w->face == face->resource && w->size == size && w->hint == g->hint && w->node == g->node && w->line == g->line && w->embolden == embolden &&
       !memcmp(w->rgba, rgba, sizeof w->rgba) && w->map.a == map.a && w->map.b == map.b && w->map.c == map.c && w->map.d == map.d && det != 0) {
     const double ex = map.e - w->map.e, ey = map.f - w->map.f;
     dx = (map.d * ex - map.c * ey) / det;
@@ -583,6 +597,7 @@ static GLAYPAINT_Result wait_run(GLAYPAINT_Text * t, const TextFace * face, doub
     w->node = g->node;
     w->line = g->line;
     w->map = map;
+    w->embolden = embolden;
     memcpy(w->rgba, rgba, sizeof w->rgba);
   }
   if (count > w->cap - w->count) {
@@ -626,8 +641,13 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
   if (!(size > 0) || !(size - size == 0.0)) {
     return GLAYPAINT_OK; /* text of no size (`font-size: 0`, an initial letter of it) has no ink */
   }
-  if (t->join_on && !bold && !t->shadow_on && !t->measure_on && !paints->active) {
-    return wait_run(t, face, size, glyphs, count, map, rgba, g);
+  if (bold) {
+    double size16 = size * 65536.0;
+    embolden = (double)gfnt_fontsynthesis_embolden(size16 > 2147483647.0 ? 2147483647 : (GFNT_F16Dot16)size16) / 65536.0;
+  }
+  /* A translucent bold draws its fill and stroke in a group of its own, so it does not wait. */
+  if (t->join_on && !(bold && rgba[3] < 1.0) && !t->shadow_on && !t->measure_on && !paints->active) {
+    return wait_run(t, face, size, glyphs, count, map, rgba, embolden > 0 ? embolden : 0, g);
   }
   memset(&run, 0, sizeof run);
   run.source = GSHSCENE_GLYPHS_FROM_FONT;
@@ -638,10 +658,6 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
   run.glyphs = glyphs;
   if ((s = gshscene_store_intern_glyph_run(t->h.store, &run, &res)) != GSHSCENE_OK) {
     return from_scene(s);
-  }
-  if (bold) {
-    double size16 = size * 65536.0;
-    embolden = (double)gfnt_fontsynthesis_embolden(size16 > 2147483647.0 ? 2147483647 : (GFNT_F16Dot16)size16) / 65536.0;
   }
   /* Measuring draws nothing, so it leaves the clips as they are. */
   if (!t->measure_on && (r = t->h.activate(t->h.user, node)) != GLAYPAINT_OK) {

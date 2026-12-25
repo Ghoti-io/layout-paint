@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bold-across-elements-ref</title>
+<meta name="assert" content="Text made bold is drawn alike whether an element ends inside it or not: the fills of its runs are one item of the list, and so are the strokes that embolden them.">
+<style>
+@page { size: 200px 100px; margin: 0; }
+html, body { margin: 0; background: #fff; }
+div { font: bold 16px/100px LatoRegular; height: 100px; white-space: nowrap; }
+</style>
+<div>Run-in header</div>
+<div>Run-in header again</div>
