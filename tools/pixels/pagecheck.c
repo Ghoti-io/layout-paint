@@ -44,6 +44,7 @@
 #define _DEFAULT_SOURCE /* mkdtemp() and setenv() */
 #endif
 
+#define PAGE_RESTYLES
 #include "page.h"
 
 #include <locale.h>
@@ -151,6 +152,21 @@ static void page_of(char * out, size_t size, const Change * c, const char * styl
   snprintf(out, size, HEAD "%s", body);
 }
 
+/* The elements an edit restyles, as markup tells them, for the layout context. */
+typedef struct Restyled {
+  GLAY_Change changes[8];
+  size_t count;
+} Restyled;
+
+static void restyled(void * user, GMARK_CSS_Element_Handle element) {
+  Restyled * r = user;
+  if (r->count < sizeof r->changes / sizeof r->changes[0]) {
+    r->changes[r->count].node = element;
+    r->changes[r->count].reasons = GLAY_CHANGE_STYLE;
+  }
+  r->count++;
+}
+
 static void determinism_and_repaint(void) {
   for (size_t i = 0; i < sizeof CHANGES / sizeof CHANGES[0]; i++) {
     const Change * c = &CHANGES[i];
@@ -162,7 +178,10 @@ static void determinism_and_repaint(void) {
     GIMG_Raster * rb = NULL, * rf = NULL;
     uint64_t one = 1, two = 2, list_b, pixels_b, list_f, pixels_f;
     GMARK_Tree_Node * m;
-    GLAY_Change change;
+    Restyled told = {0};
+    const GMARK_CSS_Rule_Index * index = NULL;
+    GMARK_CSS_Edit edit = {0};
+    bool all = false;
     page_of(before, sizeof before, c, c->before);
     page_of(after, sizeof after, c, c->after);
     CHECK(paint_once(before, NULL, NULL, &one) == GLAYPAINT_OK && paint_once(before, NULL, NULL, &two) == GLAYPAINT_OK && one == two,
@@ -173,10 +192,18 @@ static void determinism_and_repaint(void) {
     }
     CHECK(paint(&pg, painter, store, &a) == GLAYPAINT_OK, "%s: the first painting", c->name);
     m = element_by_id(pg.markup, "m", 1);
-    change.node = m;
-    change.reasons = GLAY_CHANGE_STYLE;
+    edit.kind = GMARK_CSS_EDIT_ATTRIBUTE;
+    edit.element = m;
+    edit.name.data = "style";
+    edit.name.length = 5;
     if (!m || gmark_tree_element_set_attribute(m, NULL, NULL, "style", c->after, strlen(c->after)) != GMARK_TREE_OK ||
-        gmark_cssom_markup_sync(pg.binding, NULL) != GMARK_CSS_OK || glay_context_changed(pg.context, &change, 1, NULL) != GLAY_OK) {
+        gmark_cssom_markup_sync(pg.binding, NULL) != GMARK_CSS_OK || gmark_cssom_document_index(pg.doc, &index) != GMARK_CSS_OK ||
+        gmark_css_rule_index_restyles(index, &pg.elements, &edit, restyled, &told, &all) != GMARK_CSS_OK) {
+      die("the change", c->name);
+    }
+    /* (A style attribute is the element's own: its subtree and no more.) */
+    CHECK(!all && told.count == 1 && told.changes[0].node == m, "%s: %zu elements restyled, all %d", c->name, told.count, (int)all);
+    if (glay_context_changed(pg.context, told.changes, told.count, NULL) != GLAY_OK) {
       die("the change", c->name);
     }
     glay_layout_result_unref(pg.result);

@@ -767,6 +767,11 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   g_rn.context = pg->co;
   g_rn_env = &pg->env;
   g_rf_template.config = pg->config;
+#ifdef PAGE_RESTYLES
+  /* The program reports every element an edit restyles, and has the context check it. */
+  pg->co.restyles_reported = true;
+  pg->co.check_restyles = true;
+#endif
   if (glay_context_create(&pg->co, &pg->context, &pg->error) != GLAY_OK) {
     die(case_path, pg->error.message);
   }
