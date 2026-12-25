@@ -116,9 +116,6 @@ css/css-ruby/break-within-bases/nowrap.html	browsers-split	wants a line broken w
 css/css-sizing/range-percent-intrinsic-size-1.html	caller-replaced	a form control, which the caller sizes and draws
 css/css-sizing/range-percent-intrinsic-size-2.html	caller-replaced	a form control, which the caller sizes and draws
 css/css-sizing/range-percent-intrinsic-size-2a.html	caller-replaced	a form control, which the caller sizes and draws
-css/css-sizing/aspect-ratio/replaced-element-005.html	caller-replaced	an object, whose content the harness does not load
-css/css-sizing/aspect-ratio/replaced-element-018.html	caller-replaced	an embed, whose content the harness does not load
-css/css-sizing/aspect-ratio/replaced-element-019.html	caller-replaced	an embed, whose content the harness does not load
 css/css-sizing/aspect-ratio/replaced-element-012.html	caller-replaced	a picture element, whose source the caller selects; the harness reads the src of an img
 css/css-sizing/responsive-iframe/responsive-iframe.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
 css/css-sizing/responsive-iframe/responsive-iframe-meta-after-head.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
@@ -520,7 +517,6 @@ css/CSS2/bidi-text/bidi-009a.xht	default-font	the reference has "ef" side by sid
 css/CSS2/bidi-text/bidi-010a.xht	default-font	the reference has "ef" side by side, a kerned pair of the harness's font, and in the test the two letters meet only by reordering, unkerned: what follows is half a pixel on. Set in Lato, Chromium fails it too, and passes without kerning; both browsers pass in their own fonts
 svg/embedded/image-preserveaspectratio-ignores-svg-root-viewbox.html	follows-browsers	the test wants the `preserveAspectRatio` of an `image` to place an SVG document by its size and not by its `viewBox`; both pinned browsers fail it
 svg/linking/reftests/url-processing-fetch-properties-001.sub.svg	follows-browsers	a `use` of another origin: neither pinned browser draws it, and a page from a file has no other origin
-svg/linking/reftests/use-keyframes.html	css-animation	the clone of a `use` is animated by the `@keyframes` of the page
 svg/painting/marker-005.svg	edge-coverage	20 pixels at up to 9 levels on the curves
 svg/painting/marker-006.svg	edge-coverage	52 pixels at up to 40 levels on the curves
 svg/painting/reftests/display-none-mask.html	follows-browsers	the CSS Working Group resolved that a `mask` element of `display: none` masks nothing (fxtf-drafts issue 245); both pinned browsers leave an HTML box with one blank, as a mask that is not found, and draw an SVG element
@@ -558,8 +554,6 @@ css/printing/input-password-print.html	caller-replaced	a form control, which the
 css/printing/number-input-link-crash-print.html	caller-replaced	a form control, which the caller sizes and draws
 css/printing/select-combobox-print.html	caller-replaced	a form control, which the caller sizes and draws
 css/css-page/media-queries-002-print.html	caller-replaced	the square is a nested document, which the harness does not load
-css/printing/animations-print.html	no-animation	without animations the text is olive, as the page itself says
-css/printing/pseudo-animations-print.html	no-animation	without animations the text is olive, as the page itself says
 css/css-cascade/scope-implicit-005-print.html	needs-markup	@scope without a prelude in a shadow tree, whose root is the host
 css/css-color-adjust/rendering/dark-color-scheme/prefers-color-scheme-meta-only-dark-print.tentative.html	needs-markup	<meta name=color-scheme> decides what prefers-color-scheme matches
 css/css-page/page-margin-auto-negative-print.tentative.html	browsers-split	an over-constrained page box: css-page-3 7.1.2 sizes the page to the margin edges, auto margins being 0; Chromium keeps the page and centers the area; Firefox reads no width of a page
