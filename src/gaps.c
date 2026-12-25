@@ -153,7 +153,8 @@ const GMARK_CSS_Value * glaypaint__rule_list_at(const GLAYPAINT_RuleList * list,
 }
 
 const GMARK_CSS_Value * glaypaint__rule_value(const GLAYPAINT_RuleList * list, const GLAY_FragmentGaps * gaps, GLAY_GapAxis axis, size_t index) {
-  return glaypaint__rule_list_at(list, gaps->gaps[axis][index].number, gaps->total[axis]);
+  const GLAY_Gap * gap = &gaps->gaps[axis][index];
+  return glaypaint__rule_list_at(list, gap->number, gap->among ? gap->among : gaps->total[axis]);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -175,6 +176,11 @@ static unsigned flags_at(const GLAY_Gap * gap, size_t at) {
   return gap->runs[low].flags;
 }
 
+/* The gaps of a grid lanes container's stacking axis, each in one track: `rule-visibility-items` has "no effect" on them. */
+static bool within_track(const GLAYPAINT_RuleInput * in, int axis) {
+  return in->gaps->container == GLAY_GAPS_LANES && axis == (int)in->gaps->stacking;
+}
+
 static GLAYPAINT_RuleBreak used_break(const GLAYPAINT_RuleInput * in, int axis) {
   if (in->spec[axis].brk == GLAYPAINT_BREAK_NORMAL && in->gaps->container == GLAY_GAPS_MULTICOL) {
     return axis == GLAY_GAP_COLUMN ? GLAYPAINT_BREAK_INTERSECTION : GLAYPAINT_BREAK_NONE;
@@ -185,11 +191,14 @@ static GLAYPAINT_RuleBreak used_break(const GLAYPAINT_RuleInput * in, int axis) 
 /* Whether a rule is painted beside `flags`: whether its color or style shows is another matter. */
 static bool painted(const GLAYPAINT_RuleInput * in, int axis, unsigned flags) {
   GLAYPAINT_RuleItems items = in->spec[axis].items;
-  if (in->gaps->container == GLAY_GAPS_FLEX) {
+  if (in->gaps->container == GLAY_GAPS_FLEX || within_track(in, axis)) {
     return true; /* `rule-visibility-items` does not apply, and no item lies across a gap */
   }
   if ((flags & GLAY_GAP_CROSSED) && used_break(in, axis) != GLAYPAINT_BREAK_NONE) {
     return false;
+  }
+  if (in->gaps->container == GLAY_GAPS_LANES && items != GLAYPAINT_ITEMS_AROUND) {
+    return true; /* `between` is by position there: stretch() cuts to where both sides have items */
   }
   if (items == GLAYPAINT_ITEMS_NORMAL) {
     items = in->gaps->container == GLAY_GAPS_MULTICOL && axis == GLAY_GAP_COLUMN ? GLAYPAINT_ITEMS_BETWEEN : GLAYPAINT_ITEMS_ALL;
@@ -208,8 +217,8 @@ static bool painted(const GLAYPAINT_RuleInput * in, int axis, unsigned flags) {
    nothing to break at. */
 static bool flanked(const GLAYPAINT_RuleInput * in, int axis, size_t index, size_t k) {
   const size_t crossing = in->gaps->gaps[axis][index].junctions[k].crossing;
-  if (crossing == GLAY_GAP_NONE) {
-    return false; /* (between flex lines: the gap that meets it has no item across it) */
+  if (crossing == GLAY_GAP_NONE || in->gaps->container == GLAY_GAPS_LANES) {
+    return false; /* (between flex lines, or the tracks of grid lanes: the gap that meets it has no item across it) */
   }
   const GLAY_Gap * other = &in->gaps->gaps[1 - axis][crossing];
   return (flags_at(other, index) & GLAY_GAP_CROSSED) && (flags_at(other, index + 1) & GLAY_GAP_CROSSED);
@@ -231,7 +240,10 @@ static GLAYPAINT_Result endpoint(const GLAYPAINT_RuleInput * in, int axis, size_
   else {
     /* Another segment that is painted touches the junction: this gap's own past it, or one of the gap that crosses.
        What spans the columns of a multi-column container is no gap. */
-    junction = painted(in, axis, flags_at(gap, end ? at + 1 : at - 1)) || (j->crossing == GLAY_GAP_NONE && in->gaps->container != GLAY_GAPS_MULTICOL);
+    /* In grid lanes a junction is where the gutters of the tracks beside are, or would be, and stays one whatever is
+       painted past it. */
+    junction = in->gaps->container == GLAY_GAPS_LANES || painted(in, axis, flags_at(gap, end ? at + 1 : at - 1)) ||
+               (j->crossing == GLAY_GAP_NONE && in->gaps->container != GLAY_GAPS_MULTICOL);
     if (!junction && j->crossing != GLAY_GAP_NONE) {
       const GLAY_Gap * other = &in->gaps->gaps[1 - axis][j->crossing];
       junction = painted(in, 1 - axis, flags_at(other, index)) || painted(in, 1 - axis, flags_at(other, index + 1));
@@ -253,13 +265,42 @@ static GLAYPAINT_Result endpoint(const GLAYPAINT_RuleInput * in, int axis, size_
 }
 
 static GLAYPAINT_Result stretch(const GLAYPAINT_RuleInput * in, int axis, size_t index, size_t first, size_t last,
-    GLAYPAINT_RuleStretchFn fn, void * ctx) {
+    uint64_t limit, uint64_t * work, GLAYPAINT_RuleStretchFn fn, void * ctx) {
+  const GLAY_Gap * gap = &in->gaps->gaps[axis][index];
+  const GLAYPAINT_RuleItems items = in->spec[axis].items;
   double start = 0, end = 0;
   GLAYPAINT_Result r;
   if ((r = endpoint(in, axis, index, first, 0, &start)) != GLAYPAINT_OK || (r = endpoint(in, axis, index, last, 1, &end)) != GLAYPAINT_OK) {
     return r;
   }
-  return end > start ? fn(ctx, start, end) : GLAYPAINT_OK;
+  if (in->gaps->container != GLAY_GAPS_LANES || within_track(in, axis) || items != GLAYPAINT_ITEMS_BETWEEN) {
+    return end > start ? fn(ctx, start, end) : GLAYPAINT_OK;
+  }
+  /* The grid axis of grid lanes: "only at positions along the gap" where an item is on each side (CSS Gap Decorations
+     1, "between"). */
+  const GLAY_GapStretch * at = gap->both;
+  const size_t count = gap->both_count;
+  size_t low = 0, high = count;
+  while (low < high) { /* the first that ends past the start */
+    const size_t mid = low + (high - low) / 2;
+    if (glay_unit_to_px(at[mid].end) <= start) {
+      low = mid + 1;
+    }
+    else {
+      high = mid;
+    }
+  }
+  for (size_t i = low; i < count && glay_unit_to_px(at[i].start) < end; i++) {
+    const double from = glay_unit_to_px(at[i].start), to = glay_unit_to_px(at[i].end);
+    const double a = from > start ? from : start, b = to < end ? to : end;
+    if (++*work > limit) {
+      return GLAYPAINT_ERR_LIMIT;
+    }
+    if (b > a && (r = fn(ctx, a, b)) != GLAYPAINT_OK) {
+      return r;
+    }
+  }
+  return GLAYPAINT_OK;
 }
 
 GLAYPAINT_Result glaypaint__rule_stretches(const GLAYPAINT_RuleInput * in, GLAY_GapAxis axis, size_t index, uint64_t limit,
@@ -275,7 +316,7 @@ GLAYPAINT_Result glaypaint__rule_stretches(const GLAYPAINT_RuleInput * in, GLAY_
       return GLAYPAINT_ERR_LIMIT;
     }
     if (!painted(in, axis, gap->runs[i].flags)) {
-      if (drawing && (r = stretch(in, axis, index, open, at - 1, fn, ctx)) != GLAYPAINT_OK) {
+      if (drawing && (r = stretch(in, axis, index, open, at - 1, limit, work, fn, ctx)) != GLAYPAINT_OK) {
         return r;
       }
       drawing = false;
@@ -291,7 +332,7 @@ GLAYPAINT_Result glaypaint__rule_stretches(const GLAYPAINT_RuleInput * in, GLAY_
         return GLAYPAINT_ERR_LIMIT;
       }
       if (!flanked(in, axis, index, at - 1)) {
-        if ((r = stretch(in, axis, index, open, at - 1, fn, ctx)) != GLAYPAINT_OK) {
+        if ((r = stretch(in, axis, index, open, at - 1, limit, work, fn, ctx)) != GLAYPAINT_OK) {
           return r;
         }
         open = at;
@@ -299,5 +340,5 @@ GLAYPAINT_Result glaypaint__rule_stretches(const GLAYPAINT_RuleInput * in, GLAY_
     }
     at = end;
   }
-  return drawing ? stretch(in, axis, index, open, at - 1, fn, ctx) : GLAYPAINT_OK;
+  return drawing ? stretch(in, axis, index, open, at - 1, limit, work, fn, ctx) : GLAYPAINT_OK;
 }

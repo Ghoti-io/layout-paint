@@ -195,6 +195,9 @@ TEST(Gaps, AFragmentsGapsTakeTheValuesOfTheirNumbers) {
   EXPECT_EQ(taken(v.letters("abcdefg")), "ce");
   EXPECT_EQ(taken(v.letters("ab")), "aa");
   EXPECT_EQ(taken(v.list({v.key("a"), v.repeat(0, "xyz"), v.key("b"), v.key("c"), v.key("d")})), "yb"); // of a, xyz, bcd
+  /* A gap of one track of grid lanes counts among its track's. */
+  in[1].among = 5;
+  EXPECT_EQ(taken(v.list({v.key("a"), v.repeat(0, "xyz"), v.key("b"), v.key("c"), v.key("d")})), "yd");
 }
 
 TEST(Gaps, ACommaKeptAsATokenIsNoValue) {
@@ -253,6 +256,32 @@ TEST(Gaps, ACrossingNoOtherRuleTouchesIsACap) {
   EXPECT_EQ(c.column(), "5-95 ");
   c.in.spec[1].items = GLAYPAINT_ITEMS_AROUND;
   EXPECT_EQ(c.column(), "5-97 ");
+}
+
+// Grid lanes, the grid axis: items lie at their own places along the gap, and the record says where.
+TEST(Gaps, GridLanesCutsTheGridAxisToWhereItemsAre) {
+  Cross c;
+  const GLAY_GapStretch both[] = {{glay_unit_from_px_int(0, nullptr), glay_unit_from_px_int(40, nullptr)},
+      {glay_unit_from_px_int(90, nullptr), glay_unit_from_px_int(150, nullptr)}};
+  c.gaps.container = GLAY_GAPS_LANES;
+  c.gaps.stacking = GLAY_GAP_ROW;
+  c.gap[0].both = both;
+  c.gap[0].both_count = 2;
+  EXPECT_EQ(c.column(), "0-220 ") << "normal is all";
+  c.in.spec[0].items = GLAYPAINT_ITEMS_BETWEEN;
+  EXPECT_EQ(c.column(), "0-40 90-150 ");
+  c.in.spec[0].brk = GLAYPAINT_BREAK_INTERSECTION;
+  EXPECT_EQ(c.column(), "0-40 90-100 120-150 ");
+  c.in.spec[0].items = GLAYPAINT_ITEMS_AROUND;
+  EXPECT_EQ(c.column(), "0-100 120-220 ") << "a segment's flags say it for `around`, not the positions";
+  c.runs[0] = {{1, GLAY_GAP_AFTER}, {2, 0}};
+  EXPECT_EQ(c.column(), "0-100 ");
+  /* The stacking axis: the property does nothing there. */
+  c.in.spec[1].items = GLAYPAINT_ITEMS_BETWEEN;
+  c.runs[1] = {{2, 0}};
+  std::string s;
+  EXPECT_EQ(c.run(GLAY_GAP_ROW, 100, &s), GLAYPAINT_OK);
+  EXPECT_EQ(s, "0-220 ");
 }
 
 TEST(Gaps, ItemsDecideWhereARuleShows) {
