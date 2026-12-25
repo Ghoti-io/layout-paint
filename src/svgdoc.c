@@ -623,12 +623,13 @@ bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element) 
   return (node && is_svg(node, "svg")) || is_frame(s, element);
 }
 
-bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element) {
+/** Whether `element` is an inline `svg` with an element in it whose `name` is not the keyword `without`. */
+static bool svg_holds(const GLAYPAINT_Painter * painter, GLAY_Node element, const char * name, const char * without) {
   const GLAYPAINT_Content * content = painter->content;
   const GLAY_StyledTree * tree = painter->tree;
-  const GMARK_CSS_Property_Id blend = gmark_css_registry_find_property(painter->registry, "mix-blend-mode", strlen("mix-blend-mode"));
+  const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(painter->registry, name, strlen(name));
   const GMARK_Tree_Node * root;
-  if (!blend || !tree || !tree->style || !HAS(content, element_node)) {
+  if (!id || !tree || !tree->style || !HAS(content, element_node)) {
     return false;
   }
   root = content->element_node(content->user, element);
@@ -639,7 +640,7 @@ bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element)
     GMARK_CSS_Computed_Style * style = NULL;
     GLAY_Error error;
     uint64_t version;
-    bool blends;
+    bool holds;
     if (gmark_tree_node_kind(n) != GMARK_TREE_KIND_ELEMENT) {
       continue;
     }
@@ -647,13 +648,23 @@ bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element)
     if (tree->style(tree->user, (GLAY_Node)n, GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
       continue;
     }
-    blends = gmark_css_computed_root(style, blend) && !glaypaint__is_keyword(gmark_css_computed_root(style, blend), "normal");
+    bool initial = true;
+    holds = gmark_css_computed_is_initial_status(style, id, &initial) == GMARK_CSS_OK && !initial &&
+        !glaypaint__is_keyword(gmark_css_computed_root(style, id), without);
     gmark_css_computed_free(style);
-    if (blends) {
+    if (holds) {
       return true;
     }
   }
   return false;
+}
+
+bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element) {
+  return svg_holds(painter, element, "mix-blend-mode", "normal");
+}
+
+bool glaypaint__svg_backdrops(const GLAYPAINT_Painter * painter, GLAY_Node element) {
+  return svg_holds(painter, element, "backdrop-filter", "none");
 }
 
 /** Instance `picture` under `map` into the surface, inside `box`'s rounded edge when `clip`. */

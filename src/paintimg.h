@@ -97,6 +97,8 @@ typedef struct GLAYPAINT_Surface {
   const GMARK_CSS_Computed_Style * animation_style;
   struct GLAYPAINT_Effects * effects; ///< The `url()` effects of boxes (effects.h).
   const GLAY_Environment * env;       ///< The environment the layout was made in, which the documents nested in the page share.
+  /** The bounding box of a `url()` filter where it is more than the box the effect is asked for, or NULL: the box. */
+  const GLAYPAINT_Rect * ink;
 } GLAYPAINT_Surface;
 
 /** What is known of the box whose background and border image are drawn. */

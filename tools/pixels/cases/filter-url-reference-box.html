@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-url-reference-box</title>
+<meta name="spec" content="filter-effects-1 §FilterEffectsRegion">
+<meta name="assert" content="The units of a url() filter of an HTML box are of all that the box draws (descendants, outlines, shadows, overflowing text), cut by overflow clips: a flood over the object bounding box shows that box.">
+<meta name="pixel-viewport" content="800 420">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>html,body{margin:0;background:#fff}</style>
+<svg width=0 height=0 style="position:absolute"><filter id=f x=0 y=0 width=1 height=1 color-interpolation-filters=sRGB><feFlood flood-color="#0a0"/></filter></svg>
+<div style="position:absolute;left:40px;top:30px"><div style="width:60px;height:40px;filter:url(#f);"><div style="width:100px;height:10px"></div></div></div>
+<div style="position:absolute;left:230px;top:30px"><div style="width:60px;height:40px;filter:url(#f);"><div style="position:relative;left:80px;width:30px;height:30px;background:#000"></div></div></div>
+<div style="position:absolute;left:420px;top:30px"><div style="width:60px;height:40px;filter:url(#f);"><div style="position:absolute;left:100px;top:10px;width:20px;height:20px"></div></div></div>
+<div style="position:absolute;left:610px;top:30px"><div style="width:60px;height:40px;filter:url(#f);"><div style="transform:translate(80px,0);width:30px;height:30px;background:#000"></div></div></div>
+<div style="position:absolute;left:40px;top:170px"><div style="width:60px;height:40px;filter:url(#f);"><div style="float:left;width:100px;height:60px"></div></div></div>
+<div style="position:absolute;left:230px;top:170px"><div style="width:60px;height:40px;filter:url(#f);"><div style="position:relative;left:80px;width:30px;height:10px;box-shadow:20px 20px #000;outline:5px solid #000"></div></div></div>
+<div style="position:absolute;left:420px;top:170px"><div style="width:60px;height:40px;filter:url(#f);box-shadow:80px 0 #000"></div></div>
+<div style="position:absolute;left:610px;top:170px"><div style="width:60px;height:40px;filter:url(#f);outline:10px solid #000;outline-offset:5px"></div></div>
+<div style="position:absolute;left:40px;top:310px"><div style="width:60px;height:40px;filter:url(#f);"><div style="width:60px;height:40px;filter:drop-shadow(30px 0 0 #000)"></div></div></div>
+<div style="position:absolute;left:230px;top:310px"><div style="width:60px;height:40px;filter:url(#f);"><div style="position:absolute;left:80px;top:10px;width:20px;height:20px;overflow:hidden"><div style="width:60px;height:60px"></div></div></div></div>
+<div style="position:absolute;left:420px;top:310px"><div style="width:60px;height:40px;filter:url(#f);overflow:hidden"><div style="position:absolute;left:100px;top:10px;width:20px;height:20px;background:#000"></div></div></div>
+<div style="position:absolute;left:610px;top:310px"><div style="width:60px;height:40px;filter:url(#f);white-space:nowrap;font:20px/20px Ahem">XXXXX</div></div>

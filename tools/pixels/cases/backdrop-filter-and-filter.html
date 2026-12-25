@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-and-filter</title>
+<meta name="spec" content="filter-effects-2 §BackdropFilterProperty">
+<meta name="assert" content="A box's filter applies to its filtered backdrop too: the inverted red behind the box is then made gray.">
+<meta name="oracle" content="chromium Firefox does not apply the filter to the filtered backdrop">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.under { position: absolute; left: 20px; top: 20px; width: 160px; height: 160px; background: #f00; }
+.box { position: absolute; left: 50px; top: 50px; width: 100px; height: 100px; backdrop-filter: invert(1); filter: grayscale(1); }
+</style>
+<div class="under"></div>
+<div class="box"></div>

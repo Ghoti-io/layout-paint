@@ -493,6 +493,49 @@ typedef struct {
   size_t count;
 } functions;
 
+bool glaypaint__filter_refers(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style) {
+  const GMARK_CSS_Value * v = root_of(painter, style, false);
+  const size_t n = !v ? 0 : v->kind == GMARK_CSS_VAL_LIST ? v->child_count : 1;
+  for (size_t i = 0; i < n; i++) {
+    if (glaypaint__is_url(v->kind == GMARK_CSS_VAL_LIST ? &v->children[i] : v)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+GLAYPAINT_Result glaypaint__filter_outsets(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, double out[4]) {
+  const GMARK_CSS_Value * v = root_of(s->painter, style, false);
+  const size_t n = !v ? 0 : v->kind == GMARK_CSS_VAL_LIST ? v->child_count : 1;
+  out[0] = out[1] = out[2] = out[3] = 0;
+  for (size_t i = 0; i < n; i++) {
+    const GMARK_CSS_Value * f = v->kind == GMARK_CSS_VAL_LIST ? &v->children[i] : v;
+    double rgba[4], dx = 0, dy = 0, sd = 0;
+    bool current, ok = false;
+    if (f->kind != GMARK_CSS_VAL_FUNCTION) {
+      continue;
+    }
+    if (is(f, "blur")) {
+      ok = !f->child_count || glaypaint__read_length(&f->children[0], zoom, 0, &sd);
+    }
+    else if (is(f, "drop-shadow")) {
+      const GLAYPAINT_Result r = drop_shadow_args(s, style, f, zoom, rgba, &dx, &dy, &sd, &current, &ok);
+      if (r != GLAYPAINT_OK) {
+        return r;
+      }
+    }
+    if (ok) {
+      /* A Gaussian reaches three deviations; a shadow adds what its offset puts past the picture it is of. */
+      const double reach = 3 * sd;
+      const double grow[4] = {reach - dx, reach - dy, reach + dx, reach + dy};
+      for (int k = 0; k < 4; k++) {
+        out[k] += grow[k] > 0 ? grow[k] : 0;
+      }
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
 /** Read `fns` into `chain`: the `filter` of an element, its `backdrop-filter`, or with `region` an image's (glaypaint__filter_read_image()). */
 static GLAYPAINT_Result read_functions(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, bool backdrop,
     functions fns, const GLAYPAINT_Rect * box, const GLAYPAINT_Rect * region, GLAYPAINT_FilterChain * chain) {
@@ -735,6 +778,53 @@ done:
   return r;
 }
 
+/** Whether `f` changes each pixel by itself, so that filtering two layers and putting one on the other is filtering what they make together. */
+static bool is_color_function(const GMARK_CSS_Value * f) {
+  static const char * const names[] = {"grayscale", "sepia", "saturate", "hue-rotate", "invert", "opacity", "brightness", "contrast"};
+  for (size_t i = 0; f->kind == GMARK_CSS_VAL_FUNCTION && i < sizeof names / sizeof *names; i++) {
+    if (is(f, names[i])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The backdrop filter of a box that has a `filter` too, which is applied to the filtered backdrop as well as to the box (Filter Effects 2; Chromium does,
+ * Firefox does not). The backdrop is a group of its own under the box's, so the `filter` follows the backdrop's functions there, which is the same as
+ * filtering the two together for a function of a pixel by itself. A blur, a shadow or a `url()` is not, and is refused by name.
+ */
+static GLAYPAINT_Result read_backdrop(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, functions behind,
+    const GLAYPAINT_Rect * box, GLAYPAINT_FilterChain * chain) {
+  const GLAYPAINT_Allocator * al = &s->painter->allocator;
+  const GMARK_CSS_Value * own = root_of(s->painter, style, false);
+  const size_t n = own->kind == GMARK_CSS_VAL_LIST ? own->child_count : 1;
+  GLAYPAINT_Tok * toks = al->calloc_fn(al->ctx, behind.count + n, sizeof *toks);
+  size_t count = 0;
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  if (!toks) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  for (size_t i = 0; i < behind.count; i++) {
+    toks[count++].v = behind.value->kind == GMARK_CSS_VAL_LIST ? &behind.value->children[i] : behind.value;
+  }
+  for (size_t i = 0; r == GLAYPAINT_OK && i < n; i++) {
+    const GMARK_CSS_Value * f = own->kind == GMARK_CSS_VAL_LIST ? &own->children[i] : own;
+    if (is_color_function(f)) {
+      toks[count++].v = f;
+    }
+    else {
+      r = glaypaint_report_refuse(s->report, "a blur, a shadow or a url() filter on a box with backdrop-filter", "5.9.2");
+    }
+  }
+  if (r == GLAYPAINT_OK) {
+    const functions both = {NULL, toks, count};
+    r = read_functions(s, style, zoom, true, both, box, NULL, chain);
+  }
+  al->free_fn(al->ctx, toks);
+  return r;
+}
+
 GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, bool backdrop,
     const GLAYPAINT_Rect * box, GLAYPAINT_FilterChain * chain) {
   functions fns = {root_of(s->painter, style, backdrop), NULL, 0};
@@ -743,6 +833,9 @@ GLAYPAINT_Result glaypaint__filter_read(const GLAYPAINT_Surface * s, const GMARK
     return GLAYPAINT_OK;
   }
   fns.count = fns.value->kind == GMARK_CSS_VAL_LIST ? fns.value->child_count : 1;
+  if (backdrop && glaypaint__filter_active(s->painter, style, false)) {
+    return read_backdrop(s, style, zoom, fns, box, chain);
+  }
   return read_functions(s, style, zoom, backdrop, fns, box, NULL, chain);
 }
 

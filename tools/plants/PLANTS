@@ -358,7 +358,7 @@ content-edge-between-pixels	percentage-padding-content-edge	src/lower.c	    pad[
 svg-image-lowered-at-the-rounded-size	image-svg-fractional-size	src/layer.c	    pic.view_w = vb_ok ? pic.w : ow;	    pic.view_w = 0;
 layer-of-an-area-with-no-height-dropped	background-size-no-area	src/layer.c	  if (!(tw > 0 && th > 0)) {	  if (!(tw > 0 && th > 0 && aw > 0 && ah > 0)) {
 gama-of-srgb-converted	image-gama-srgb	src/image.c	info->gamma_value > 2.2 * 0.95 &&	info->gamma_value > 2.2 * 1.04 &&
-filter-region-of-the-first-piece	filter-url-broken-inline	src/lower.c	    Rect border = device_bounding_box(c, it);	    Rect border = device_bounding_box(c, it);\n    border = device_border_box(c, it);
+filter-region-of-the-first-piece	filter-url-broken-inline	src/lower.c	    Rect border = device_bounding_box(c, it), ink = border;	    Rect border = device_bounding_box(c, it), ink = border;\n    ink = border = device_border_box(it);
 frameset-css-border-drawn	frameset-decorations	src/lower.c	sides[k].style = BS_NONE; /* a frameset has no border of CSS, as in both pinned browsers */	sides[k].style = sides[k].style;
 math-bar-as-a-box	math-fraction-bars	src/math.c	  *at = glaypaint__snap(p - w / 2);	  *at = glaypaint__snap(from);
 math-bar-may-vanish	math-fraction-bars	src/math.c	  *length = most(glaypaint__snap(p + w / 2) - *at, 1);	  *length = glaypaint__snap(p + w / 2) - *at;
@@ -440,7 +440,7 @@ cell-of-a-part-uncut	box-fragments-table	src/lower.c	cut ? of_cell.whole : box, 
 svg-tiles-between-pixels	background-svg-fraction	src/layer.c	(vector && (between_pixels(rep_x, tw, ox) ||	(0 && vector && (between_pixels(rep_x, tw, ox) ||
 link-parameters-not-passed	svg-image-link-parameters	src/svgdoc.c	  load->parameter_count = link->count;	  load->parameter_count = 0;
 url-modifiers-before-the-directive	svg-image-link-parameters	src/image.c	if (st == GMARK_CSS_OK && url) {	if (st == GMARK_CSS_OK && url && !length) {
-svg-blend-not-seen-by-its-group	inline-svg-blend-in-context	src/svgdoc.c	    if (blends) {\n      return true;	    if (blends) {\n      return false;
+svg-blend-not-seen-by-its-group	inline-svg-blend-in-context	src/svgdoc.c	    if (holds) {\n      return true;	    if (holds) {\n      return false;
 inline-svg-not-joined	inline-svg-reaching-outside	src/svgdoc.c	  v = gvec_doc_load_tree(joined ? gmark_tree_document_element(joined) : node,	  v = gvec_doc_load_tree(joined && 0 ? gmark_tree_document_element(joined) : node,
 inline-svg-own-id-before-the-pages-first	inline-svg-reaching-outside	src/svgjoin.c	      (leading && first ? gmark_tree_insert_before	      (leading && first && 0 ? gmark_tree_insert_before
 inline-svg-mask-without-its-ancestors	inline-svg-reaching-outside	src/svgdoc.c	    inherits = outer || copy->inherits;	    inherits = outer;
@@ -499,4 +499,9 @@ body-not-found-in-root-fragments	background-canvas-body-fragments	src/lower.c	gl
 embedded-object-fit-ignored	object-fit-document	src/layer.c	  return glaypaint__draw_nested(s, g, element, &object, box, g->zoom);	  return glaypaint__draw_nested(s, g, element, box, box, g->zoom);
 view-box-without-natural-size	object-view-box-no-natural-size	src/layer.c	  vb_ok = natural_sides && 	  vb_ok = (natural_sides || true) && 
 backdrop-source-not-tainted	backdrop-filter-displacement-taint	src/filter.c	tainted || backdrop, &effect	tainted, &effect
+url-filter-box-of-the-border	filter-url-reference-box	src/lower.c	!is_inline(c->painter, it->box) && c->frame_count > 1	is_inline(c->painter, it->box) && c->frame_count > 1
+backdrop-filtered-without-filter	backdrop-filter-and-filter	src/filter.c	if (backdrop && glaypaint__filter_active(s->painter, style, false)) {	if (0) {
+backdrop-under-perspective-in-its-plane	backdrop-filter-perspective	src/lower.c	apart ? backdrop_under_plane	apart && 0 ? backdrop_under_plane
 crossfade-size-of-rasters-alone	content-cross-fade	src/crossfade.c	if (w[i] <= 0) {	if (p->kind != GLAYPAINT_PIC_RASTER || w[i] <= 0) {
+url-filter-percentages-of-the-ink	filter-url-reference-box-units	src/effects.c	    request.viewport_width = request.width;	    request.viewport_width = s->ink->w / unit;
+foreign-backdrop-without-the-canvas	backdrop-filter-foreign-object	src/lower.c	reads = glaypaint__svg_backdrops(	reads = 0 && glaypaint__svg_backdrops(

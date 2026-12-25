@@ -93,6 +93,9 @@ bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element);
 /** Whether `element` is an inline `svg` with an element in it whose `mix-blend-mode` is not `normal`: the stacking context the picture is in is then a group. */
 bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element);
 
+/** Whether `element` is an inline `svg` with an element in it that has a `backdrop-filter`: the page's canvas is then read by it. */
+bool glaypaint__svg_backdrops(const GLAYPAINT_Painter * painter, GLAY_Node element);
+
 /** The natural dimensions in CSS px (0: none) of the SVG document an `object` or `embed` whose content box is `box` shows; `*found` false
  *  for every other element. */
 GLAYPAINT_Result glaypaint__embedded_natural(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, GLAY_Node element,

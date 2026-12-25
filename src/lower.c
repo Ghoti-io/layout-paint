@@ -4668,6 +4668,9 @@ static bool backdrop_reads_canvas(const Ctx * c) {
         !glaypaint__is_keyword(gmark_css_computed_root(style, backdrop), "none")) {
       reads = true;
     }
+    if (!reads && it->kind == GLAY_PAINT_CONTENT && !glay_box_pseudo(it->box) && glay_box_node(it->box)) {
+      reads = glaypaint__svg_backdrops(c->painter, glay_box_node(it->box));
+    }
   }
   return reads;
 }
@@ -5658,6 +5661,178 @@ static Rect device_bounding_box(Ctx * c, const GLAY_PaintItem * it) {
   return b;
 }
 
+/** How many stacking contexts inside one another a filter's reference box follows the spread of the filters of. */
+enum { GLAYPAINT_FILTER_NEST = 8 };
+
+/** What `style` draws past a box's border box on each side (left, top, right, bottom): outer `box-shadow`s or `text-shadow`s, and for a box its
+    outline and its border image. */
+static GLAYPAINT_Result ink_outsets(Ctx * c, const GMARK_CSS_Computed_Style * style, bool text, double out[4]) {
+  const GLAYPAINT_Props * P = &c->painter->props;
+  GLAYPAINT_Shadow * shadows = NULL;
+  size_t count = 0;
+  const double zoom = glaypaint__used_zoom(style);
+  GLAYPAINT_Result r = glaypaint__shadows_read(c->painter, style, zoom, text, c->report, NULL, NULL, &shadows, &count);
+  out[0] = out[1] = out[2] = out[3] = 0;
+  if (r != GLAYPAINT_OK) {
+    return r;
+  }
+  for (size_t i = 0; i < count; i++) {
+    const double all = shadows[i].spread + 1.5 * shadows[i].blur;
+    if (!shadows[i].inset) {
+      out[0] = dmax(out[0], all - shadows[i].dx);
+      out[1] = dmax(out[1], all - shadows[i].dy);
+      out[2] = dmax(out[2], all + shadows[i].dx);
+      out[3] = dmax(out[3], all + shadows[i].dy);
+    }
+  }
+  glaypaint__shadows_free(c->painter, shadows);
+  if (!text) {
+    double width = 0, offset = 0, reach = 0, border = 0, side = 0;
+    const GMARK_CSS_Value * os = gmark_css_computed_root(style, P->outline_style);
+    if (!glaypaint__is_keyword(os, "none") && !glaypaint__is_keyword(os, "hidden") &&
+        glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, 0, &width) &&
+        glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, 0, &offset)) {
+      reach = dmax(0, width + offset);
+    }
+    for (int k = 0; k < 4; k++) {
+      if (glaypaint__read_length(gmark_css_computed_root(style, P->border_width[k]), zoom, 0, &side)) {
+        border = dmax(border, side);
+      }
+    }
+    if ((r = glaypaint__border_image_reach(c->painter, style, zoom, border, &side)) != GLAYPAINT_OK) {
+      return r;
+    }
+    reach = dmax(reach, side);
+    for (int k = 0; k < 4; k++) {
+      out[k] = dmax(out[k], reach);
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+/** The rectangle of `from`'s content, mapped into the space of `to` (the smallest along its axes). */
+static void box_map(Aff into, const double at[4], double out[4]) {
+  for (int k = 0; k < 4; k++) {
+    const double x = at[k % 2 ? 2 : 0], y = at[k < 2 ? 1 : 3];
+    const double tx = into.a * x + into.c * y + into.e, ty = into.b * x + into.d * y + into.f;
+    out[0] = k ? dmin(out[0], tx) : tx;
+    out[1] = k ? dmin(out[1], ty) : ty;
+    out[2] = k ? dmax(out[2], tx) : tx;
+    out[3] = k ? dmax(out[3], ty) : ty;
+  }
+}
+
+/**
+ * What the units of a `url()` filter of an HTML box are of. Filter Effects 1 says the border box; both pinned browsers take in all that the box's group
+ * draws: the border boxes of what is in it, shown or transparent, their outlines, shadows and filters' spread, and text that overflows its line, each cut by
+ * the `overflow` clips it is under. What is `visibility: hidden` is left out (Chromium). `index` is the context's first item.
+ */
+static GLAYPAINT_Result filter_reference_box(Ctx * c, const GLAY_PaintItem * first, size_t index, Rect * box) {
+  Aff back;
+  double all[4] = {box->x, box->y, box->x + box->w, box->y + box->h};
+  double spread[GLAYPAINT_FILTER_NEST][4];
+  size_t depth = 0, filters = 0;
+  if (!aff_inverse(c->map[first->node], &back)) {
+    return GLAYPAINT_OK;
+  }
+  for (size_t i = index; i < glay_paint_list_count(c->plist); i++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
+    const GMARK_CSS_Computed_Style * style = it->box ? (const GMARK_CSS_Computed_Style *)glay_box_style(it->box) : NULL;
+    const bool text = it->kind == GLAY_PAINT_TEXT || it->kind == GLAY_PAINT_ANNOTATION;
+    double at[4] = {0, 0, 0, 0}, out[4] = {0, 0, 0, 0}, in[4];
+    GLAYPAINT_Result r;
+    if (it->kind == GLAY_PAINT_CONTEXT_BEGIN) {
+      depth++;
+      /* What a context in this one filters spreads; the first item is the filtered box itself, whose own filter is what is being asked about. */
+      if (style && i != index && filters < GLAYPAINT_FILTER_NEST) {
+        GLAYPAINT_Surface surface;
+        surface_make(c, c->map[it->node], &surface);
+        if ((r = glaypaint__filter_outsets(&surface, style, glaypaint__used_zoom(style), spread[filters])) != GLAYPAINT_OK) {
+          return r;
+        }
+      }
+      else if (filters < GLAYPAINT_FILTER_NEST) {
+        memset(spread[filters], 0, sizeof spread[filters]);
+      }
+      filters++;
+    }
+    else if (it->kind == GLAY_PAINT_CONTEXT_END) {
+      filters--;
+      if (--depth == 0) {
+        break;
+      }
+      continue;
+    }
+    if (!style || it->node >= c->node_count || it->kind == GLAY_PAINT_CANVAS || it->kind == GLAY_PAINT_CONTAINER_END || it->kind == GLAY_PAINT_OUTLINES ||
+        it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_TABLE_BORDERS ||
+        glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.visibility), "hidden")) {
+      continue;
+    }
+    if ((r = ink_outsets(c, style, text, out)) != GLAYPAINT_OK) {
+      return r;
+    }
+    const Rect border = device_border_box(it);
+    in[0] = border.x;
+    in[1] = border.y;
+    in[2] = border.x + border.w;
+    in[3] = border.y + border.h;
+    if (text && it->fragment) {
+      /* (a line's rectangle is the line box: text that runs past it is in its overflow) */
+      const GLAY_LogicalRect ink = glay_fragment_overflow(it->fragment);
+      GLAY_PhysicalRect over;
+      bool clamped = false;
+      if (glay_logical_to_physical(glay_fragment_flow(it->fragment), it->rect.width, it->rect.height, &ink, &over, &clamped) == GLAY_OK && over.width.raw > 0 &&
+          over.height.raw > 0) {
+        in[0] = dmin(in[0], border.x + unit_px(over.x));
+        in[1] = dmin(in[1], border.y + unit_px(over.y));
+        in[2] = dmax(in[2], border.x + unit_px(over.x) + unit_px(over.width));
+        in[3] = dmax(in[3], border.y + unit_px(over.y) + unit_px(over.height));
+      }
+    }
+    in[0] -= out[0];
+    in[1] -= out[1];
+    in[2] += out[2];
+    in[3] += out[3];
+    for (size_t k = 1; k < filters && k < GLAYPAINT_FILTER_NEST; k++) {
+      in[0] -= spread[k][0];
+      in[1] -= spread[k][1];
+      in[2] += spread[k][2];
+      in[3] += spread[k][3];
+    }
+    box_map(aff_compose(back, c->map[it->node]), in, at);
+    /* The overflow clips between the item and the filtered box, the box's own among them. */
+    for (size_t n = it->node; n != first->node && n != 0;) {
+      const GLAY_PaintNode * node = glay_paint_list_node(c->plist, n);
+      if (node->kind == GLAY_PAINT_NODE_CLIP || node->kind == GLAY_PAINT_NODE_CLIP_RECT || node->kind == GLAY_PAINT_NODE_SCROLL) {
+        const double x = unit_px(node->rect.x), y = unit_px(node->rect.y);
+        const double rect[4] = {x, y, x + unit_px(node->rect.width), y + unit_px(node->rect.height)};
+        double cut[4];
+        box_map(aff_compose(back, c->map[node->kind == GLAY_PAINT_NODE_CLIP_RECT ? node->space : node->parent]), rect, cut);
+        if (node->kind != GLAY_PAINT_NODE_CLIP || node->clip_x) {
+          at[0] = dmax(at[0], cut[0]);
+          at[2] = dmin(at[2], cut[2]);
+        }
+        if (node->kind != GLAY_PAINT_NODE_CLIP || node->clip_y) {
+          at[1] = dmax(at[1], cut[1]);
+          at[3] = dmin(at[3], cut[3]);
+        }
+      }
+      n = node->parent;
+    }
+    if (at[2] > at[0] && at[3] > at[1]) {
+      all[0] = dmin(all[0], at[0]);
+      all[1] = dmin(all[1], at[1]);
+      all[2] = dmax(all[2], at[2]);
+      all[3] = dmax(all[3], at[3]);
+    }
+  }
+  box->x = all[0];
+  box->y = all[1];
+  box->w = all[2] - all[0];
+  box->h = all[3] - all[1];
+  return GLAYPAINT_OK;
+}
+
 /** The surface and the geometry of the box `it` begins, for the files that draw what its `clip-path` and `mask` ask for. */
 static GLAYPAINT_Result box_surface(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, GLAYPAINT_Surface * surface,
     GLAYPAINT_BoxGeometry * geometry) {
@@ -5854,6 +6029,115 @@ static void plane_join(Plane * p, const double at[4]) {
   p->have_bb = true;
 }
 
+static void plane_enter(Ctx * c, size_t id);
+
+/**
+ * The backdrop filter of a box that is drawn in a plane of its own outside any 3D rendering context (turned under a perspective): what is behind it is
+ * what the plane above has, and the plane's own list holds nothing to filter. The filter is drawn there, within the quadrilateral that the box's
+ * border box is seen as, before the plane is placed. Chromium does so; Firefox filters nothing. The corners are not rounded.
+ */
+static GLAYPAINT_Result backdrop_under_plane(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Computed_Style * style, double opacity) {
+  const size_t own = c->cur, node = c->planes[own].node;
+  const size_t bnode = c->bpar[node], at = bnode == SIZE_MAX ? 0 : bnode;
+  const double x0 = unit_px(it->rect.x), y0 = unit_px(it->rect.y), x1 = x0 + unit_px(it->rect.width), y1 = y0 + unit_px(it->rect.height);
+  double up[16], rel[16], h[9], quad[4][2], bb[4] = {INFINITY, INFINITY, -INFINITY, -INFINITY};
+  GLAYPAINT_Surface surface;
+  GLAYPAINT_FilterChain chain;
+  const GSHSCENE_Resource * res = NULL, * mask = NULL;
+  GSHSCENE_List * outline = NULL, * outer;
+  GSHGEOM_Path * path = NULL;
+  static const double white[4] = {1, 1, 1, 1};
+  size_t host = 0;
+  GLAYPAINT_Result r;
+  if (bnode == SIZE_MAX) {
+    memcpy(up, c->raw4[node], sizeof up);
+  }
+  else {
+    aff_to_m4(&c->map[bnode], rel);
+    glaypaint__matrix_multiply(up, rel, c->raw4[node]);
+  }
+  if (glaypaint__is_keyword(gmark_css_computed_root(style, c->painter->props.backface_visibility), "hidden") && glaypaint__matrix_back_faces(c->raw4[node])) {
+    return GLAYPAINT_OK;
+  }
+  glaypaint__homography(up, h);
+  for (int k = 0; k < 4; k++) {
+    const double x = k == 1 || k == 2 ? x1 : x0, y = k > 1 ? y1 : y0;
+    const double w = h[6] * x + h[7] * y + h[8];
+    if (!(w > 1e-4)) {
+      return GLAYPAINT_OK; /* (a corner behind the viewer) */
+    }
+    quad[k][0] = (h[0] * x + h[1] * y + h[2]) / w;
+    quad[k][1] = (h[3] * x + h[4] * y + h[5]) / w;
+    bb[0] = dmin(bb[0], quad[k][0]);
+    bb[1] = dmin(bb[1], quad[k][1]);
+    bb[2] = dmax(bb[2], quad[k][0]);
+    bb[3] = dmax(bb[3], quad[k][1]);
+  }
+  double area = 0;
+  for (int k = 0; k < 4; k++) {
+    area += quad[k][0] * quad[(k + 1) % 4][1] - quad[(k + 1) % 4][0] * quad[k][1];
+  }
+  if (!(fabs(area) > 1e-6)) {
+    return GLAYPAINT_OK; /* (edge-on: nothing is seen through it) */
+  }
+  if ((r = plane_for(c, at, NULL, &host)) != GLAYPAINT_OK) {
+    return r;
+  }
+  plane_enter(c, host);
+  r = activate(c, at);
+  if (r == GLAYPAINT_OK) {
+    const GLAYPAINT_Rect box = {bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]};
+    surface_make(c, c->map[at], &surface);
+    r = glaypaint__filter_read(&surface, style, glaypaint__used_zoom(style), true, &box, &chain);
+    if (r == GLAYPAINT_OK) {
+      if (chain.count && !chain.hides) {
+        res = chain.step[0].filter;
+        chain.count = 0; /* the reference is `res`'s now */
+      }
+      glaypaint__filter_chain_release(&chain);
+    }
+  }
+  if (r == GLAYPAINT_OK && res) {
+    /* The quadrilateral as a mask, for the clip of a backdrop filter must not cut what the filter reads. */
+    if (gshscene_list_create(NULL, NULL, c->store, &outline) != GSHSCENE_OK) {
+      r = GLAYPAINT_ERR_OOM;
+    }
+    else if ((r = path_new(c, &path)) == GLAYPAINT_OK) {
+      GSHGEOM_Result g = GSHGEOM_OK;
+      for (int k = 0; k < 4 && g == GSHGEOM_OK; k++) {
+        const GSHGEOM_Point q = {quad[k][0], quad[k][1], 0};
+        g = k == 0 ? gshgeom_path_move_to(path, q) : gshgeom_path_line_to(path, q);
+      }
+      if ((r = from_geom(g == GSHGEOM_OK ? gshgeom_path_close(path) : g)) != GLAYPAINT_OK) {
+        gshgeom_path_destroy(path);
+      }
+      else {
+        outer = c->list;
+        c->list = outline;
+        r = fill_path(c, path, GSHGEOM_FILL_NONZERO, white, aff_identity());
+        c->list = outer;
+      }
+    }
+    if (r == GLAYPAINT_OK) {
+      r = glaypaint__alpha_mask(&surface, outline, &mask);
+    }
+    else {
+      gshscene_list_destroy(outline);
+    }
+    if (r == GLAYPAINT_OK && (r = count_item(c)) == GLAYPAINT_OK &&
+        (r = glaypaint__filter_group_push(c->list, res, mask, true /* of the backdrop */, opacity, (unsigned)GSHSCENE_COMPOSITE_SRC_OVER)) == GLAYPAINT_OK) {
+      r = glaypaint__group_pop(c->list);
+      if (r == GLAYPAINT_OK && host) {
+        plane_join(&c->planes[host], bb);
+      }
+    }
+  }
+  gshscene_resource_release(mask);
+  gshscene_resource_release(res);
+  plane_enter(c, own);
+  return r;
+}
+
 /** A stacking context begins: a scene group when the plan says so (group.c), else only a place in the stack of contexts. */
 static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t index) {
   GLAYPAINT_GroupEffect e;
@@ -5890,15 +6174,27 @@ static GLAYPAINT_Result group_begin(Ctx * c, const GLAY_PaintItem * it, size_t i
     /* Each fragment has the backdrop of its own place (CSS Fragmentation 3, 5.5: "graphical effects ... are applied per fragment"). */
     Slice slice;
     const bool sliced = slice_group(c, it, style, &slice);
-    if ((r = backdrop_draw(c, it, sliced ? &slice : NULL, style, e.opacity)) != GLAYPAINT_OK) {
+    const bool apart = c->planes && c->cur && c->planes[c->cur].node && c->planes[c->cur].face == it->box && !it->rendering_context && !c->mask_lock;
+    const Aff * m = &c->map[it->node];
+    /* A box seen edge-on shows nothing of what is behind it, and its filter is not asked for. */
+    const bool edge_on = !apart && fabs(m->a * m->d - m->b * m->c) < 1e-9;
+    if (!edge_on && (r = apart ? backdrop_under_plane(c, it, style, e.opacity) : backdrop_draw(c, it, sliced ? &slice : NULL, style, e.opacity)) != GLAYPAINT_OK) {
       return r;
     }
   }
   if (e.filtered) {
     GLAYPAINT_Surface surface;
-    Rect border = device_bounding_box(c, it);
+    Rect border = device_bounding_box(c, it), ink = border;
+    /* (The root's is left: what is far off the page would take its region past any number.) */
+    const bool refers = style && glaypaint__filter_refers(c->painter, style) && !is_inline(c->painter, it->box) && c->frame_count > 1;
+    if (refers && (r = filter_reference_box(c, it, index, &ink)) != GLAYPAINT_OK) {
+      gshscene_resource_release(mask);
+      return r;
+    }
     GLAYPAINT_Rect box = {border.x, border.y, border.w, border.h};
+    const GLAYPAINT_Rect reach = {ink.x, ink.y, ink.w, ink.h};
     surface_make(c, c->map[it->node], &surface);
+    surface.ink = refers ? &reach : NULL;
     if ((r = glaypaint__filter_read(&surface, style, glaypaint__used_zoom(style), false, &box, &chain)) != GLAYPAINT_OK) {
       gshscene_resource_release(mask);
       return r;

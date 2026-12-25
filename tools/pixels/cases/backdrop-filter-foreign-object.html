@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-foreign-object</title>
+<meta name="spec" content="filter-effects-2 §BackdropFilterProperty">
+<meta name="assert" content="The backdrop-filter of a foreignObject filters what is behind it within its svg element and behind the svg element.">
+<meta name="pixel-viewport" content="800 300">
+<meta name="oracle" content="chromium Firefox draws no backdrop-filter on a foreignObject, nor the foreignObject's backdrop">
+<style>html,body{margin:0}.g{position:absolute;background:green;width:100px;height:100px;top:40px}svg{position:absolute;width:200px;height:200px;top:90px}.f{width:100px;height:100px;backdrop-filter:invert(1)}</style>
+<div class=g style="left:10px"></div><svg style="left:60px"><foreignObject class=f></foreignObject></svg>
+<div class=g style="left:300px"></div><svg style="left:350px"><rect x=0 y=60 width=200 height=30 fill="#00f"/><foreignObject width=100 height=100 style="backdrop-filter:invert(1)"></foreignObject></svg>

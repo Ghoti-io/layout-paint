@@ -315,6 +315,15 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GMARK_CSS_
   request.id = id;
   request.width = unit > 0 ? box->w / unit : 0;
   request.height = unit > 0 ? box->h / unit : 0;
+  if (kind == GVEC_EFFECT_FILTER && s->ink && unit > 0) {
+    /* The units of the bounding box are of the ink, and user space stays that of the border box. */
+    request.viewport_width = request.width;
+    request.viewport_height = request.height;
+    request.x = (s->ink->x - box->x) / unit;
+    request.y = (s->ink->y - box->y) / unit;
+    request.width = s->ink->w / unit;
+    request.height = s->ink->h / unit;
+  }
   request.map = glaypaint__aff_map(*local);
   request.mask_mode = mask_mode;
   request.source_tainted = source_tainted;

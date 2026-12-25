@@ -60,6 +60,12 @@ typedef struct GLAYPAINT_FilterChain {
   GLAYPAINT_FilterStep step[GLAYPAINT_FILTER_STEPS];
 } GLAYPAINT_FilterChain;
 
+/** Whether the `filter` of `style` names a `filter` element with `url()`. */
+bool glaypaint__filter_refers(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style);
+
+/** How far the `blur()`s and `drop-shadow()`s of the `filter` of `style` draw past their source: `out` is left, top, right, bottom, in device px. */
+GLAYPAINT_Result glaypaint__filter_outsets(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, double zoom, double out[4]);
+
 /**
  * @brief How far past its content the filters of `chain` draw.
  *

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>filter-url-reference-box-units</title>
+<meta name="spec" content="filter-effects-1 §FilterEffectsRegion">
+<meta name="assert" content="Of a url() filter of an HTML box, objectBoundingBox fractions are of all that the box draws, and userSpaceOnUse percentages are of its border box, from the border box's corner.">
+<meta name="pixel-viewport" content="800 420">
+<style>html,body{margin:0;background:#fff}.box{position:relative;width:100px;height:60px;background:#063}.child{position:absolute;width:30px;height:30px;background:#063}.a{left:-50px;top:-40px}.b{left:120px;top:50px}</style>
+<svg width=0 height=0 style="position:absolute">
+<filter id=o x=0 y=0 width=1 height=1 primitiveUnits=objectBoundingBox color-interpolation-filters=sRGB><feFlood flood-color="#00f" flood-opacity=".2" result=w /><feFlood x=0 y=0 width=".2" height=".25" flood-color="#fa0" flood-opacity=".5" result=t /><feMerge><feMergeNode in=SourceGraphic /><feMergeNode in=w /><feMergeNode in=t /></feMerge></filter>
+<filter id=u x="-50%" y="-50%" width="300%" height="300%" filterUnits=userSpaceOnUse color-interpolation-filters=sRGB><feFlood x="10%" y="10%" width="80%" height="80%" flood-color="#fa0" flood-opacity=".5" result=t /><feMerge><feMergeNode in=SourceGraphic /><feMergeNode in=t /></feMerge></filter>
+</svg>
+<div style="position:absolute;left:100px;top:80px"><div class=box style="filter:url(#o)"><div class="child a"></div><div class="child b"></div></div></div>
+<div style="position:absolute;left:450px;top:80px"><div class=box style="filter:url(#u)"><div class="child a"></div><div class="child b"></div></div></div>
+<div style="position:absolute;left:450px;top:280px"><div class=box style="filter:url(#u)"></div></div>

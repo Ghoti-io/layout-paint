@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>backdrop-filter-perspective</title>
+<meta name="spec" content="filter-effects-2 §BackdropFilterProperty">
+<meta name="assert" content="A box turned in 3D under a perspective filters what is behind it, within the quadrilateral it is seen as.">
+<meta name="oracle" content="chromium Firefox filters nothing behind a box turned under a perspective">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.scene { position: absolute; left: 25px; top: 25px; width: 150px; height: 150px; background: #ff0; perspective: 300px; }
+.card { position: absolute; left: 25px; top: 25px; width: 100px; height: 100px; backdrop-filter: invert(1); transform: rotateY(45deg); }
+</style>
+<div class="scene"><div class="card"></div></div>

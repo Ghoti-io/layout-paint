@@ -459,6 +459,8 @@ filter-taint-displacement-ref	0	0	40000	0
 filter-url	2	3056	16800	10
 filter-url-broken-inline	54	4400	20000	135
 filter-url-missing-reference	0	0	14000	0
+filter-url-reference-box	0	0	336000	0
+filter-url-reference-box-units	255	15510	336000	48
 filter-url-transform	4	7327	33600	4
 filter-webkit-prefix	1	4000	12800	6
 first-letter-background	0	0	40000	0

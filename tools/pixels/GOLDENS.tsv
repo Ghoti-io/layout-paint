@@ -14,6 +14,7 @@ appearance-webkit-alias	227baf23d4e06696	c1a1802fc69f7695
 appearance-webkit-alias-ref	1867d489e68a9860	c1a1802fc69f7695
 appearance-widget-painter	227baf23d4e06696	c1a1802fc69f7695
 appearance-widget-painter-ref	1867d489e68a9860	c1a1802fc69f7695
+backdrop-filter-and-filter	534cab012cb5d695	308a24e559881a45
 backdrop-filter-blur	0f885d507d6814e1	a2c0c3a071baec25
 backdrop-filter-blur-huge	f8ec203237591b48	0d61759da68a489d
 backdrop-filter-blur-huge-ref	f8ec203237591b48	0d61759da68a489d
@@ -25,6 +26,7 @@ backdrop-filter-default-canvas	da7c15c234c3abc6	3a3edc4ed5998e25
 backdrop-filter-displacement-taint	6aba3a1c0696c698	451e533ad7b70de5
 backdrop-filter-displacement-taint-ref	fe23c98ce8e16812	451e533ad7b70de5
 backdrop-filter-dpr2	ea8f7c9b7a6f272f	a046d646f32fba25
+backdrop-filter-foreign-object	d75f65130a6028f5	9158bc950a426715
 backdrop-filter-grayscale	518f447bfe836a4e	be29b05a4459ef65
 backdrop-filter-hue-rotate	4171a824d1636e15	bc280c124eab0585
 backdrop-filter-invert	1131bcbb20712c5a	54edb568f1b32de5
@@ -32,6 +34,7 @@ backdrop-filter-list-order	b8ef1d0360d96745	ea69c0848aafaae5
 backdrop-filter-list-url	34400b8aacf13b2c	567f7aef377c4295
 backdrop-filter-opacity	627fdb0484454836	d913c70f4325f6e5
 backdrop-filter-overflow-clip	fdf812e03bf5164c	b68fd42b2c69ee25
+backdrop-filter-perspective	39a63b774949522b	94da7a0c4e137bed
 backdrop-filter-radius	bef56c8465a3c7e5	679266523128f784
 backdrop-filter-translucent-bg	711907d0015e1949	d82628bcec4cab75
 backdrop-filter-turned-in-border-shape	5b25137dded386a3	eb0338f16e9111db
@@ -654,6 +657,8 @@ filter-url	bcaac98b90b3fe82	7c18a7c8554d7365
 filter-url-broken-inline	6e68a49ef4ea917e	a8ada0fffe073585
 filter-url-missing	54e6208785353c36	d3d489cde8e16965
 filter-url-missing-reference	5ef4d0e6f254eff9	d3d489cde8e16965
+filter-url-reference-box	64b03198efd4cfeb	d08d56fa23bdb45d
+filter-url-reference-box-units	66ecaeff5943b7c2	a817dba288fc5575
 filter-url-transform	993047ecbfca852a	6039941134b71cc6
 filter-webkit-prefix	cfbcdba88667d42e	3442296c1465f625
 first-letter-background	c472ec4651dbfa2a	709c0e3b8c99ecdd
@@ -720,7 +725,7 @@ foreign-object-equals-html-reference	f9d0935de0fac2a5	aff55be0fd0c218d
 foreign-object-hidden-svg-style	51efbfd999832d9f	6015eb1cad198cb5
 foreign-object-image	2cac9b5b6f97c738	5c9c37832e415c05
 foreign-object-mask	cebfc903aee1cc6b	f3a932cb44d398e5
-foreign-object-nested	6ce272cb5d3d9390	fa25ba426bea9e05
+foreign-object-nested	fd53f9459b1a572e	fa25ba426bea9e05
 foreign-object-opacity	a131fc174967475a	fbb6fc0f7db03ea5
 foreign-object-overflow-visible	63d3e6caa9675278	638df933270d7745
 foreign-object-paragraph	ae3e95d00323ce5f	6e280349c4679425
@@ -1475,7 +1480,7 @@ svg-image-background	c925d4a2af0299a6	e6e370f31b11b1d5
 svg-image-background-ratio	fbc6bdce5fe029d8	7d8e6840d39a3505
 svg-image-background-size	dcea1d5733200f78	7d8e6840d39a3505
 svg-image-border-image	e3705c77470f8c02	088681a36ca19d85
-svg-image-foreign-object	f3df7e12580a77bf	1796ac5e88b50ee5
+svg-image-foreign-object	922699e0112ba6fd	1796ac5e88b50ee5
 svg-image-fragment-img	e77af738cbbc9181	8233f723911bb025
 svg-image-fragment-svgview	9db354f0b0809ca2	a6f345c1675e6fe5
 svg-image-fragment-target	5b42f796d5dbd04a	cce0b5e359791324
