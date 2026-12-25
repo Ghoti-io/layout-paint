@@ -71,8 +71,6 @@ css/css-break/grid/grid-lanes/column-multi-lane-fragmentation-037.html	refused
 css/css-break/grid/grid-lanes/column-multi-lane-fragmentation-038.tentative.html	refused
 css/css-break/grid/grid-lanes/column-subgrid-fragmentation-001.html	refused
 css/css-break/overflowed-abs-pos-with-percentage-height-print.html	pass-blank
-css/css-break/table/oof-static-pos-percentage-height-002.html	refused
-css/css-break/table/oof-static-pos-percentage-height-003.html	refused
 css/css-cascade/initial-background-color.html	pass-blank
 css/css-cascade/revert-layer-015.html	pass-blank
 css/css-cascade/scope-implicit-crash-print.html	pass-blank
