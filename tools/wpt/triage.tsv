@@ -554,7 +554,6 @@ css/css-break/flexbox/multi-line-row-flex-fragmentation-067.html	wpt-wrong	compa
 css/printing/input-password-print.html	caller-replaced	a form control, which the caller sizes and draws
 css/printing/number-input-link-crash-print.html	caller-replaced	a form control, which the caller sizes and draws
 css/printing/select-combobox-print.html	caller-replaced	a form control, which the caller sizes and draws
-css/css-cascade/scope-implicit-005-print.html	needs-markup	@scope without a prelude in a shadow tree, whose root is the host
 css/css-color-adjust/rendering/dark-color-scheme/prefers-color-scheme-meta-only-dark-print.tentative.html	needs-markup	<meta name=color-scheme> decides what prefers-color-scheme matches
 css/css-page/page-margin-auto-negative-print.tentative.html	browsers-split	an over-constrained page box: css-page-3 7.1.2 sizes the page to the margin edges, auto margins being 0; Chromium keeps the page and centers the area; Firefox reads no width of a page
 css/css-page/page-name-zero-height-001-print.html	browsers-split	the first child is of no height and names a page: its name is its parent's start page value (css-page-3 7.1), as in Chromium; the page has Firefox's

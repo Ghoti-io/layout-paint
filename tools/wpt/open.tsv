@@ -18,47 +18,21 @@ css/CSS2/css21-errata/s-11-1-1b-004.html	fail	overflow on a table
 css/CSS2/normal-flow/cross-domain-iframe-paint-order.sub.html	fail	harness: a page or an image in a frame or object
 css/CSS2/text/bidi-flag-emoji-02.html	fail	text at a fraction of a pixel
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html	fail	text at a fraction of a pixel
-css/css-align/content-distribution/baseline/grid-lanes-grid-item-content-baseline-001.html	fail	unsorted
 css/css-anchor-position/anchor-abspos-to-fixedpos-001.html	fail	anchor positioning
 css/css-anchor-position/anchor-position-inline-008.html	fail	anchor positioning
 css/css-anchor-position/position-anchor-match-parent-rendering.html	fail	anchor positioning
 css/css-anchor-position/position-anchor-match-parent-shadow.html	fail	shadow tree
 css/css-anchor-position/position-visibility-anchor-valid.tentative.html	fail	anchor positioning
-css/css-anchor-position/pseudo-element-with-slotted-anchor.html	fail	shadow tree
 css/css-animations/animation-important-002.html	fail	animation
-css/css-animations/animation-name-in-nested-shadow.html	fail	animation
-css/css-animations/animation-name-in-shadow-part-inner-match.html	fail	animation
-css/css-animations/animation-name-in-shadow-part-outer-match.html	fail	animation
-css/css-animations/animation-name-in-shadow-part.html	fail	animation
 css/css-animations/keyframes-tree-scoped-property-with-var.html	fail	animation
 css/css-animations/svg-transform-animation-zoom.html	fail	animation
 css/css-animations/svg-transform-animation.html	fail	animation
 css/css-backgrounds/background-334.html	fail	text at a fraction of a pixel
-css/css-backgrounds/background-clip/clip-border-area-border-shape-background-position.html	fail	unsorted
-css/css-backgrounds/background-clip/clip-border-area-border-shape-overflow.html	fail	unsorted
-css/css-backgrounds/background-clip/clip-border-area-border-shape.html	fail	unsorted
 css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	harness: form controls
 css/css-borders/border-shape/border-shape-polygon-miter-limit.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-semitransparent.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-transparent.html	fail	text at a fraction of a pixel
-css/css-borders/corner-shape/corner-shape-bevel-round-scoop-square-outset.html	fail	unsorted
-css/css-borders/corner-shape/corner-shape-box-shadow-spread-bevel.html	fail	unsorted
-css/css-borders/corner-shape/corner-shape-offset-path-coord-box-001.html	fail	unsorted
-css/css-borders/corner-shape/corner-shape-offset-path-coord-box-002.html	fail	unsorted
 css/css-borders/corner-shape/corner-shape-outline-auto-002.html	fail	svg in the page
-css/css-borders/corner-shape/corner-shape-outline-offset-bevel.html	fail	unsorted
-css/css-borders/corner-shape/corner-shape-outline-offset-elliptical.html	fail	unsorted
-css/css-break/grid/grid-lanes/box-decoration-break-clone-005.html	fail	unsorted
-css/css-break/grid/grid-lanes/column-fragmented-baselines-001.html	fail	unsorted
-css/css-break/grid/grid-lanes/column-fragmented-baselines-004.html	fail	unsorted
-css/css-break/grid/grid-lanes/column-grid-lanes-oof-fragmentation-011.html	fail	unsorted
-css/css-break/grid/grid-lanes/column-single-lane-fragmentation-006.html	fail	unsorted
-css/css-break/grid/grid-lanes/grid-lanes-container-fragmentation-007.tentative.html	fail	unsorted
-css/css-break/grid/grid-lanes/row-expansion-005.html	fail	unsorted
-css/css-break/grid/grid-lanes/row-expansion-006.html	fail	unsorted
-css/css-break/grid/grid-lanes/row-expansion-007.html	fail	unsorted
-css/css-break/grid/grid-lanes/row-grid-lanes-oof-fragmentation-006.html	fail	unsorted
-css/css-break/grid/grid-lanes/row-single-lane-fragmentation-006.html	fail	unsorted
 css/css-break/out-of-flow-in-multicolumn-057.html	fail	an inline box begins at the end of the line before a wrap, not on the next line (line layout, not breaks; the same without columns) (7.B4m)
 css/css-break/table/oof-in-cell-with-alignment-004.html	fail	a table that columns divide
 css/css-break/table/table-cell-expansion-002.html	fail	a table that columns divide
@@ -75,7 +49,6 @@ css/css-color/xyz-d50-004.html	fail	text at a fraction of a pixel
 css/css-contain/contain-layout-baseline-006.html	fail	text at a fraction of a pixel
 css/css-contain/contain-layout-button-001.tentative.html	fail	harness: form controls
 css/css-contain/contain-size-fieldset-002.html	fail	harness: form controls
-css/css-contain/contain-size-flexbox-002.html	fail	unsorted
 css/css-contain/content-visibility/content-visibility-auto-in-iframe.html	fail	harness: a page or an image in a frame or object
 css/css-content/element-replacement-root-canvas-bg-from-body.html	fail	svg in the page
 css/css-content/element-replacement-root-canvas-bg.html	fail	svg in the page
@@ -92,127 +65,7 @@ css/css-flexbox/flexbox-align-self-vert-004.xhtml	fail	harness: XHTML without a 
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-012.html	fail	gap rules of a flex container that columns divide
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-014.html	fail	gap rules of a flex container that columns divide
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-034.html	fail	rules beside flex items that are not in the later fragment (7.B5b)
-css/css-gaps/grid-lanes/column-gap-decorations-007.html	fail	unsorted
-css/css-gaps/grid-lanes/column-gap-decorations-017.html	fail	unsorted
-css/css-gaps/grid-lanes/column-gap-decorations-028.html	fail	unsorted
-css/css-gaps/grid-lanes/column-gap-decorations-033.html	fail	unsorted
-css/css-gaps/grid-lanes/column-gap-decorations-inset-overlap-join-multi-width.html	fail	unsorted
-css/css-gaps/grid-lanes/column-gap-decorations-inset-overlap-spanner.html	fail	unsorted
-css/css-gaps/grid-lanes/column-gap-decorations-spanner-collision-insets.html	fail	unsorted
-css/css-gaps/grid-lanes/row-gap-decorations-005.html	fail	unsorted
 css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	fail	text at a fraction of a pixel
-css/css-grid/grid-lanes/abspos/column-grid-lanes-oof-track-reverse-rtl-001.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/abspos/row-grid-lanes-oof-track-reverse-rtl-001.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-003.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-004.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-005.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-008.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-009.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-010.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-011.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-012.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-013.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-items-015.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-align-self-003.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-grid-lanes-justify-self-003.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/column-justify-items-center-001.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/grid-lanes-align-content-003.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/grid-lanes-align-content-004.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-003.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-004.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-dense-packing-justify-items-001.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-dense-packing-justify-items-002.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-dense-packing-justify-items-multi-span-001.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-dense-packing-justify-items-multi-span-002.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-fill-reverse-dense-packing-justify-items-multi-span-001.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-items-003.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-items-004.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-items-007.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-items-008.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-items-009.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-items-010.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-items-011.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-items-012.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-items-014.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-justify-self-003.html	fail	unsorted
-css/css-grid/grid-lanes/alignment/row-track-reverse-dense-packing-justify-items-multi-span-001.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-002a.html	fail	unsorted
-css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-003a.html	fail	unsorted
-css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-004a.html	fail	unsorted
-css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-005a.html	fail	unsorted
-css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-008.html	fail	unsorted
-css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-009.html	fail	unsorted
-css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-010.html	fail	unsorted
-css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-001-mix1.html	fail	unsorted
-css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-fr.html	fail	unsorted
-css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-mix1.html	fail	unsorted
-css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-003-mix2.html	fail	unsorted
-css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-004-mix2.html	fail	unsorted
-css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-005.html	fail	unsorted
-css/css-grid/grid-lanes/item-placement/column-negative-margin-004.html	fail	unsorted
-css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-fit-tolerance-001.html	fail	unsorted
-css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-010.html	fail	unsorted
-css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-012.html	fail	unsorted
-css/css-grid/grid-lanes/item-placement/dense-packing/column-track-reverse-dense-packing-fit-tolerance-001.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-fit-tolerance-001.html	fail	unsorted
-css/css-grid/grid-lanes/item-placement/dense-packing/row-track-reverse-dense-packing-fit-tolerance-001.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/item-placement/row-negative-margin-004.html	fail	unsorted
-css/css-grid/grid-lanes/items/row-item-minmax-img-002.html	fail	unsorted
-css/css-grid/grid-lanes/overflow/grid-lanes-overflow-reverse-003.tentative.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002a.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/row/grid-lanes-subgrid-005a.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/column-auto-placed-subgrid-standalone-rows-005.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/row-auto-placed-subgrid-standalone-columns-001.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/row-auto-placed-subgrid-standalone-columns-002.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/row-auto-placed-subgrid-standalone-columns-004.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/row-auto-placed-subgrid-standalone-columns-005.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/row-auto-placed-subgrid-standalone-columns-006.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/row-auto-placed-subgrid-standalone-columns-007.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/row-auto-placed-subgrid-standalone-columns-008.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-different-borders-padding-and-gaps-001.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-scrollbar-001.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/column/grid-lanes-subgrid-004.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/gap/column-subgrid-grid-gap-001.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/gap/column-subgrid-grid-gap-002.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/gap/column-subgrid-grid-gap-012.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/gap/column-subgrid-grid-gap-013.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/gap/row-subgrid-grid-gap-002.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/gap/row-subgrid-grid-gap-003.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/gap/row-subgrid-grid-gap-012.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/gap/row-subgrid-grid-gap-013.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/track-sizing/nested-subgrid-auto-and-explicit-placement.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/track-sizing/nested-subgrid-candidate-ranges.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid/track-sizing/nested-subgrid-extra-margins.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column-subgrid-orthogonal-writing-mode-001.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column-subgrid-orthogonal-writing-mode-002.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-013.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-015.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-013.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-015.html	fail	unsorted
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/line-names/row-line-names-008.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-definite-size-001.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-definite-size-002.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-indefinite-size-001.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-track-reverse-definite-size-001.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-track-reverse-indefinite-size-001.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-006.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-definite-size-001.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-definite-size-002.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-indefinite-size-001.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-track-reverse-definite-size-001.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-track-reverse-indefinite-size-001.html	fail	unsorted
-css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-001.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-021.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-022.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-012.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-017.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-018.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-012.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-017.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-018.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-019.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-020.html	fail	unsorted
-css/css-grid/grid-lanes/track-sizing/column-track-sizing-002.html	fail	unsorted
 css/css-grid/stretch-grid-item-text-input-overflow.html	fail	harness: form controls
 css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html	fail	harness: a page or an image in a frame or object
 css/css-inline/baseline-shift/baseline-shift-bottom-svg.html	fail	svg in the page
@@ -236,36 +89,11 @@ css/css-masking/mask-image/mask-clip-6.html	fail	svg in the page
 css/css-masking/mask-image/mask-composite-2d.html	fail	svg in the page
 css/css-masking/mask-image/mask-image-cross-site-iframe-offset.sub.html	fail	harness: a page or an image in a frame or object
 css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
-css/css-overflow/line-clamp/block-ellipsis-002.html	fail	line-clamp
-css/css-overflow/line-clamp/block-ellipsis-003.html	fail	line-clamp
-css/css-overflow/line-clamp/block-ellipsis-018.html	fail	line-clamp
-css/css-overflow/line-clamp/block-ellipsis-028.html	fail	line-clamp
-css/css-overflow/line-clamp/block-ellipsis-036.html	fail	line-clamp
-css/css-overflow/line-clamp/block-ellipsis-039.html	fail	line-clamp
-css/css-overflow/line-clamp/block-ellipsis-048.html	fail	line-clamp
-css/css-overflow/line-clamp/block-ellipsis-bidi-003.html	fail	line-clamp
-css/css-overflow/line-clamp/block-ellipsis-quirk-002.html	fail	line-clamp
 css/css-overflow/line-clamp/line-clamp-auto-063.html	fail	line-clamp
 css/css-overflow/line-clamp/line-clamp-balance-004.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-balance-005.html	fail	line-clamp
 css/css-overflow/line-clamp/line-clamp-balance-007.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-balance-008.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-balance-010.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-balance-011.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-balance-012.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-form-button-005.html	fail	harness: form controls
-css/css-overflow/line-clamp/line-clamp-form-button-006.tentative.html	fail	harness: form controls
-css/css-overflow/line-clamp/line-clamp-form-select-001.tentative.html	fail	harness: form controls
-css/css-overflow/line-clamp/line-clamp-form-textarea-001.tentative.html	fail	harness: form controls
-css/css-overflow/line-clamp/line-clamp-with-text-overflow-bidi-001.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-with-text-overflow-first-character-001.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-with-text-overflow-first-line-001.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-with-text-overflow-grapheme-001.html	fail	line-clamp
-css/css-overflow/line-clamp/line-clamp-with-text-overflow-hanging-punctuation-001.html	fail	line-clamp
-css/css-overflow/line-clamp/webkit-line-clamp-054.html	fail	line-clamp
 css/css-position/position-absolute-iframe-print-001.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
-css/css-position/position-absolute-in-inline-004.html	fail	unsorted
 css/css-position/sticky/position-sticky-table-pixel-rounding.html	fail	a sticky cell at a fraction of a pixel
 css/css-pseudo/file-selector-button-001.html	fail	harness: form controls
 css/css-pseudo/file-selector-button-float.html	fail	harness: form controls
@@ -304,40 +132,6 @@ css/css-scroll-snap/scroll-target-align-004.html	fail	harness: a page or an imag
 css/css-scroll-snap/scroll-target-margin-001.html	fail	harness: a page or an image in a frame or object
 css/css-scroll-snap/scroll-target-padding-001.html	fail	harness: a page or an image in a frame or object
 css/css-scroll-snap/scroll-target-snap-001.html	fail	harness: a page or an image in a frame or object
-css/css-shadow/has-slotted-001.html	fail	shadow tree
-css/css-shadow/has-slotted-002.html	fail	shadow tree
-css/css-shadow/has-slotted-003.html	fail	shadow tree
-css/css-shadow/has-slotted-flattened-001.html	fail	shadow tree
-css/css-shadow/has-slotted-flattened-002.html	fail	shadow tree
-css/css-shadow/has-slotted-flattened-003.html	fail	shadow tree
-css/css-shadow/has-slotted-flattened-004.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-001.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-002.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-003.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-004.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-005.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-006.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-007.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-flattened-001.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-flattened-002.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-flattened-003.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-flattened-004.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-flattened-005.tentative.html	fail	shadow tree
-css/css-shadow/has-slotted-functional-flattened-006.tentative.html	fail	shadow tree
-css/css-shadow/host-has-001.tentative.html	fail	shadow tree
-css/css-shadow/host-has-002.tentative.html	fail	shadow tree
-css/css-shadow/host-has-003.tentative.html	fail	shadow tree
-css/css-shadow/host-has-internal-001.html	fail	shadow tree
-css/css-shadow/host-has-internal-002.html	fail	shadow tree
-css/css-shadow/host-has-internal-003.html	fail	shadow tree
-css/css-shadow/host-has-internal-004.html	fail	shadow tree
-css/css-shadow/host-is-006.html	fail	shadow tree
-css/css-shadow/part/exportparts-layered.html	fail	shadow tree
-css/css-shadow/same-rules-bug-2044746.html	fail	shadow tree
-css/css-shadow/slotted-has-001.html	fail	shadow tree
-css/css-shadow/slotted-has-002.html	fail	shadow tree
-css/css-shadow/slotted-has-003.html	fail	shadow tree
-css/css-shadow/slotted-has-004.html	fail	shadow tree
 css/css-sizing/aspect-ratio/select-element-001.html	fail	harness: form controls
 css/css-text-decor/text-decoration-propagation-display-contents.html	fail	svg in the page
 css/css-text-decor/text-emphasis-punctuation-3.html	fail	text at a fraction of a pixel
@@ -350,8 +144,6 @@ css/css-ui/accent-color-radio-checked-001.html	fail	harness: form controls
 css/css-ui/appearance-invalidate-author-styling-001-ref.html	fail	harness: form controls
 css/css-ui/appearance-menulist-button-002.tentative.html	fail	harness: form controls
 css/css-ui/webkit-appearance-menulist-button-002.tentative.html	fail	harness: form controls
-css/css-values/attr-namespace-case-sensitivity.xhtml	fail	unsorted
-css/css-values/attr-namespace-valid.xhtml	fail	unsorted
 css/css-viewport/zoom/svg-font-relative-units.html	fail	svg in the page
 css/css-viewport/zoom/svg.html	fail	svg in the page
 css/css-viewport/zoom/translate-matrix-zoom-anim-accumulate.html	fail	animation
@@ -363,8 +155,3 @@ css/mediaqueries/scripting-print-noscript.html	fail	@media
 css/motion/offset-anchor-transform-box-fill-box-001.html	fail	motion of an svg element
 css/motion/offset-anchor-transform-box-fill-box-002.html	fail	motion of an svg element
 css/motion/offset-anchor-transform-box-fill-box-003.html	fail	motion of an svg element
-css/selectors/featureless-001.html	fail	shadow tree
-css/selectors/featureless-002.html	fail	shadow tree
-css/selectors/featureless-003.html	fail	shadow tree
-css/selectors/featureless-004.html	fail	shadow tree
-css/selectors/featureless-005.html	fail	shadow tree
