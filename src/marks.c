@@ -70,7 +70,7 @@ static const GMARK_CSS_Computed_Style * block_style(GLAYPAINT_Text * t, const GL
 
 /** One run of a line, or of a track or a mark, drawn in `style`'s font settings and the straight color `rgba`, `(x, y)` added to its glyphs. */
 static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineRun * run, double x,
-    double y, size_t node, const double rgba[4], bool shadows) {
+    double y, size_t node, const double rgba[4], bool shadows, const bool * skip) {
   TextGlyphs g;
   TextSynth synth;
   if (!run->glyph_count || !run->face || run->object) {
@@ -90,6 +90,7 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
   g.x = x;
   g.y = y;
   g.node = node;
+  g.skip = skip;
   g.paint_style = style;
   g.box = t->line_box;
   g.line = t->line_fragment;
@@ -140,7 +141,7 @@ static GLAYPAINT_Result draw_marks(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
     r = style_color(t, style, t->p.emphasis_color, rgba, &ok);
   }
   for (size_t i = 0; i < a->run_count && r == GLAYPAINT_OK && ok; i++) {
-    r = draw_run(t, style, &a->runs[i], x, y, node, rgba, false);
+    r = draw_run(t, style, &a->runs[i], x, y, node, rgba, false, NULL);
   }
   return r;
 }
@@ -166,7 +167,7 @@ static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_C
     if (!run->glyph_count) {
       continue;
     }
-    if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, true)) != GLAYPAINT_OK) {
+    if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, true, NULL)) != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -184,7 +185,7 @@ GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Com
   if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
     return r;
   }
-  return draw_run(t, style, run, x, y, node, rgba, true);
+  return draw_run(t, style, run, x, y, node, rgba, true, NULL);
 }
 
 /** Whether a run's glyphs of the cluster that begins at `byte` are left out (`text-overflow`). */
@@ -288,7 +289,18 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
       return r;
     }
-    if ((r = draw_run(t, style, run.run, tx, ty, item->node, rgba, true)) != GLAYPAINT_OK) {
+    /* What `text-overflow` hides of it, as of the content's text. */
+    bool * skip = NULL;
+    if (line->text_overflow && (r = glaypaint__text_skip(t, item->fragment, run.index, run.run->glyph_count, &skip)) != GLAYPAINT_OK) {
+      return r;
+    }
+    /* The block ellipsis is filled with the text of its line that is of its face, size and color, so that the two have no
+       seam where they meet at a fraction of a pixel. */
+    t->join_on = run.kind == GLAY_TEXT_RUN_BLOCK_ELLIPSIS && !t->mask_on;
+    r = run.hidden ? GLAYPAINT_OK : draw_run(t, style, run.run, tx, ty, item->node, rgba, true, skip);
+    t->join_on = false;
+    t->h.painter->allocator.free_fn(t->h.painter->allocator.ctx, skip);
+    if (r != GLAYPAINT_OK) {
       return r;
     }
   }

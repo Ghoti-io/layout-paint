@@ -133,6 +133,7 @@ bg-color-radius-clip	55	208	40000	1
 block-ellipsis-alone-ref	210	1339	105400	21
 block-ellipsis-anywhere	67	5661	155000	20
 block-ellipsis-line-clamp-ref	0	0	39000	0
+block-ellipsis-marks-ref	1	25	39600	1
 body-background-contained-body	0	0	10000	0
 body-background-contained-html	0	0	10000	0
 border-alpha	0	0	40000	0

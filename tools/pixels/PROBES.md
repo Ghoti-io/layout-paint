@@ -1105,6 +1105,10 @@ the first letter or inline block and let the mark run out of the box; the text h
 seen, so in a right-to-left block "incomprehensible" loses its beginning ("…ehensible"); the text displaces what is last in the content, and has the mark at the
 paragraph's embedding level ("…incompre").
 
+`block-ellipsis-marks` holds two things the painter does with the mark: `text-overflow` hides what of it passes the edge, and it is filled with the text
+of its line that is of its face, size and color, so there is no seam between the two at a fraction of a pixel. Its golden row is its reference's pixels.
+
+
 ## 40. Lengths at a ratio that is not whole
 
 `outline-offset-dpr15`: at 1.5 an `outline-offset` of 3px is 4.5 device pixels, and Chromium snaps it to 4 as it does a border width, a

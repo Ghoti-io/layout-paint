@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>block-ellipsis-marks</title>
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="assert" content="text-overflow hides what of a block ellipsis passes the edge, and a block ellipsis of the face, size and color of the text before it is filled with it, without a seam where they meet at a fraction of a pixel">
+<meta name="oracle" content="analytic neither browser draws a string block ellipsis; the reference is the same lines written out">
+<meta name="reference" content="block-ellipsis-marks-ref">
+<meta name="pixel-viewport" content="360 110">
+<style>
+</style>
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; width: 135px; font: 25px/1 Ahem; color: #222; }
+.o { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.j { width: 150.5px; text-align: center; }
+</style>
+<div class="o" style="left:10px;top:10px;line-clamp:1 'abcdefgh'">x<br>y</div>
+<div class="j" style="left:160px;top:10px;line-clamp:1">XX<br>YY</div>

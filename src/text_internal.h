@@ -291,6 +291,9 @@ void glaypaint__hl_free(GLAYPAINT_Text * t, HlPlan * plan);
 GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem * item);
 GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineRun * run, double x, double y,
     size_t node);
+/** The glyphs of run `index` of `line` that `text-overflow` hides, one flag for each of its `count`; NULL in `*skip` for none, else the
+    caller frees it with the painter's allocator. */
+GLAYPAINT_Result glaypaint__text_skip(GLAYPAINT_Text * t, const GLAY_Fragment * line, size_t index, size_t count, bool ** skip);
 GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty);
 
 /**

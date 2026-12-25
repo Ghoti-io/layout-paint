@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>block-ellipsis-marks-ref</title>
+<meta name="spec" content="css-overflow-4 §block-ellipsis">
+<meta name="assert" content="The reference of block-ellipsis-marks: its lines written out">
+<meta name="pixel-viewport" content="360 110">
+<style>
+</style>
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; width: 135px; font: 25px/1 Ahem; color: #222; }
+.o { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.j { width: 150.5px; text-align: center; }
+</style>
+<div class="o" style="left:10px;top:10px">abcdefgh</div>
+<div class="j" style="left:160px;top:10px">XX…</div>

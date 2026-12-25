@@ -1455,6 +1455,27 @@ void glaypaint__text_mask_end(GLAYPAINT_Text * t) {
   t->mask_root = NULL;
 }
 
+GLAYPAINT_Result glaypaint__text_skip(GLAYPAINT_Text * t, const GLAY_Fragment * line, size_t index, size_t count, bool ** skip) {
+  GLAY_TextOverflow ov;
+  *skip = NULL;
+  if (!glay_text_overflow(line, &ov)) {
+    return GLAYPAINT_OK;
+  }
+  for (size_t i = 0; i < ov.hidden_count; i++) {
+    const GLAYINLINE_HiddenCluster * h = &ov.hidden[i];
+    if (h->run != index) {
+      continue;
+    }
+    if (!*skip && !(*skip = mem_calloc(t, count, sizeof **skip))) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    for (size_t k = h->first_glyph; k < h->first_glyph + h->glyph_count && k < count; k++) {
+      (*skip)[k] = true;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
 /** One run of the text of `item`'s fragment, a line or an initial letter, whose top left corner is at `(x, y)` on the page: the fragment's own, or of the
     annotation that `t->annotation` says. */
 static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextRun * run, double x,
@@ -1501,26 +1522,8 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
   g.line = item->fragment;
   g.hint = glaypaint__text_hint(t, item->box, style);
   glaypaint__text_synthesis(t, style, run->run->face, &synth);
-  /* The clusters text-overflow hides. */
-  if (line->text_overflow && !t->annotation) {
-    GLAY_TextOverflow ov;
-    if (glay_text_overflow(item->fragment, &ov) && ov.hidden_count) {
-      for (size_t i = 0; i < ov.hidden_count; i++) {
-        const GLAYINLINE_HiddenCluster * h = &ov.hidden[i];
-        if (h->run != run->index) {
-          continue;
-        }
-        if (!skip) {
-          skip = mem_calloc(t, run->run->glyph_count, sizeof *skip);
-          if (!skip) {
-            return GLAYPAINT_ERR_OOM;
-          }
-        }
-        for (size_t k = h->first_glyph; k < h->first_glyph + h->glyph_count && k < run->run->glyph_count; k++) {
-          skip[k] = true;
-        }
-      }
-    }
+  if (line->text_overflow && !t->annotation && (r = glaypaint__text_skip(t, item->fragment, run->index, run->run->glyph_count, &skip)) != GLAYPAINT_OK) {
+    return r;
   }
   g.skip = skip;
   if (t->measure_on) {
