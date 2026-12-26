@@ -129,7 +129,6 @@ css/css-scroll-snap/scroll-target-margin-001.html	fail	harness: a page or an ima
 css/css-scroll-snap/scroll-target-padding-001.html	fail	harness: a page or an image in a frame or object
 css/css-scroll-snap/scroll-target-snap-001.html	fail	harness: a page or an image in a frame or object
 css/css-sizing/aspect-ratio/select-element-001.html	fail	harness: form controls
-css/css-text-decor/text-decoration-propagation-display-contents.html	fail	svg in the page
 css/css-text-decor/text-emphasis-punctuation-3.html	fail	text at a fraction of a pixel
 css/css-transforms/transform-box/svgbox-stroke-box-003.html	fail	svg in the page
 css/css-transforms/transform-box/svgbox-stroke-box-004.html	fail	svg in the page
