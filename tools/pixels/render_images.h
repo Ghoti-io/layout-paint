@@ -474,7 +474,7 @@ static bool ri_embedded_html(const GMARK_Tree_Node * element, char * path, size_
   FILE * f;
   bool html = false;
   if (!g_wpt_root || !local || (strcmp(local, "object") != 0 && strcmp(local, "embed") != 0 && strcmp(local, "iframe") != 0) ||
-      (strcmp(local, "iframe") == 0 && ri_attribute(element, "srcdoc", &n)) || !(src = ri_source(element, &length)) || !wpt_path(src, length, path, size)) {
+      (strcmp(local, "iframe") == 0 && ri_attribute(element, "srcdoc", &n)) || !(src = ri_source(element, &length)) || !wpt_frame_path(src, length, path, size)) {
     return false;
   }
   dot = strrchr(path, '.');

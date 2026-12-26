@@ -235,6 +235,34 @@ static bool wpt_path(const char * url, size_t length, char * out, size_t size) {
   return true;
 }
 
+/*
+ * As wpt_path(), for the document a frame navigates to, which may name the test server's hosts and ports by the templates of a `.sub.` page
+ * (web-platform-tests, "server features"). Every one of them is this one tree of files: the authority is taken off, and
+ * `{{location[path]}}/../` is the page's directory. A picture or a sheet named so stays unread: whether another origin may be read depends
+ * on the request and the answer's headers, which the harness has neither of.
+ */
+static bool wpt_frame_path(const char * url, size_t length, char * out, size_t size) {
+  static const char page[] = "{{location[path]}}/../";
+  const char * end = url + length;
+  const char * at = url;
+  if (length > 5 && memcmp(at, "http:", 5) == 0) {
+    at += 5;
+  }
+  else if (length > 6 && memcmp(at, "https:", 6) == 0) {
+    at += 6;
+  }
+  if ((size_t)(end - at) > 4 && memcmp(at, "//{{", 4) == 0) {
+    for (at += 2; at < end && *at != '/'; at++) {
+      if ((size_t)(end - at) >= sizeof page - 1 && memcmp(at, page, sizeof page - 1) == 0) {
+        at += sizeof page - 1;
+        break;
+      }
+    }
+    return wpt_path(at, (size_t)(end - at), out, size);
+  }
+  return wpt_path(url, length, out, size);
+}
+
 /** What the page's relative URLs are beside: the first `base` with a `href`, else the page (HTML, "document base URL"). */
 static void wpt_read_base(GMARK_Tree_Document * markup) {
   for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
