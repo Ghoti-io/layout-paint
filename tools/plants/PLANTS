@@ -41,7 +41,7 @@ thumb-length-of-the-track	scrollbar-thumb-long	src/scrollbar.c	avail * b->port /
 scrollbar-corner-unpainted	scrollbar-chromium-extent-both	src/scrollbar.c	    v.h = pad[3];	    v.h = pad[3] - h.thick;
 gutter-content-unclipped	scrollbar-thumb-clear-track	src/lower.c	        if (gutter[0] > 0 || gutter[1] > 0 || gutter[2] > 0 || gutter[3] > 0) {	        if (0 && (gutter[0] > 0 || gutter[1] > 0 || gutter[2] > 0 || gutter[3] > 0)) {
 focus-ring-wider-than-two-pixels	outline-auto-width	src/lower.c	return focus_band(c, map, &mid, u, u, rgba);	return focus_band(c, map, &mid, 3 * u, 3 * u, rgba);
-focus-ring-ignores-the-border	outline-auto-border	src/lower.c	expand = offset - dmin(thinnest, u);	expand = offset - dmin(thinnest, 4 * u);
+focus-ring-ignores-the-border	outline-auto-border	src/lower.c	: offset - dmin(thinnest, u);	: offset - dmin(thinnest, 4 * u);
 border-area-solid-whatever-the-style	bg-clip-border-area-styles	src/lower.c	          area_sides[k] = sides[k];\n	          area_sides[k] = sides[k];\n          area_sides[k].style = sides[k].style == BS_NONE ? BS_NONE : BS_SOLID;\n
 translucent-border-painted-per-side	bg-clip-border-area-dotted	src/lower.c	bool once = c->border_once || sides[first].rgba[3] < 1;	bool once = 0;
 round-and-space-swapped	background-repeat-round-both	src/layer.c	  if (rep_x == REPEAT_ROUND && tw > 0) {	  if (rep_x == REPEAT_SPACE && tw > 0) {
