@@ -138,20 +138,7 @@ css/css-sizing/responsive-iframe/responsive-iframe-request-resize.html	caller-re
 css/css-writing-modes/box-offsets-rel-pos-vlr-005.xht	default-font	the reference centers its image by the descent of the default font, which it takes to be 4px at 16px; with the harness's the image stands half a pixel lower
 css/css-writing-modes/box-offsets-rel-pos-vrl-004.xht	default-font	the reference centers its image by the descent of the default font, which it takes to be 4px at 16px; with the harness's the image stands half a pixel lower
 css/css-writing-modes/table-cell-align-006.html	default-font	the space between its tables is one of the default font, which is no whole number of px wide in the harness's: the edges of the glyphs then let through a little of the red behind them
-css/filter-effects/filter-function-cross-origin-iframe-001.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/filter-effects/filter-function/filter-function-008.html	wpt-wrong	it scales a mask of 20 by 10 pixels to 100 by 100 and wants a hard edge in the middle, without the `image-rendering: crisp-edges` that filter-function-007.html, the same picture as a background, has; the edge is smoothed as any scaled image is
-css/filter-effects/filter-url-cross-origin-iframe-001.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-002.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-003.tentative.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-004.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-005.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-006.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-008.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-009.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-010.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-012.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-iframe-015.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
-css/filter-effects/filter-url-cross-origin-object-001.tentative.sub.html	caller-replaced	the filtered content is a nested document, which the harness does not load
 css/css-borders/border-shape/border-shape-backdrop-filter.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
 css/css-borders/border-shape/border-shape-background-clip.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
 css/css-borders/border-shape/border-shape-background-extents.html	ahead-of-browsers	css-borders-4 does not say that a background reaches past the border box to the shape
@@ -589,24 +576,6 @@ css/WOFF2/tabledata-glyf-bbox-001.xht	wpt-wrong	the word PASS is drawn, a few pi
 css/WOFF2/tabledata-glyf-origlength-001.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
 css/WOFF2/tabledata-glyf-origlength-002.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
 css/WOFF2/tabledata-glyf-origlength-003.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
-css/css-color-hdr/rec2100-hlg-001.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-hlg-002.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-hlg-003.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-hlg-004.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-hlg-005.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-hlg-006.html	needs-markup	`color(rec2100-hlg ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-linear-001.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-linear-002.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-linear-003.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-linear-004.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-linear-005.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-linear-006.html	needs-markup	`color(rec2100-linear ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-pq-001.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-pq-002.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-pq-003.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-pq-004.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-pq-005.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
-css/css-color-hdr/rec2100-pq-006.html	needs-markup	`color(rec2100-pq ...)` is in no pinned text and the style engine does not take it; neither does either pinned browser
 css/css-navigation/tentative/link-to-002.html	needs-markup	`:link-to()` is not in the style engine, nor in either pinned browser
 css/css-navigation/tentative/link-to-003.html	needs-markup	`:link-to()` is not in the style engine, nor in either pinned browser
 css/css-multicol/moz-multicol3-column-balancing-break-inside-avoid-1.html	wpt-wrong	the reference breaks the paragraphs that have `page-break-inside: avoid`, which css-break-3 3.4 makes an alias of `break-inside: avoid`; both pinned browsers keep each whole in one column, and so does layout, at the same sizes
