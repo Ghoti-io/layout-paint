@@ -7125,6 +7125,7 @@ static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * plac
     bx1 = at[2];
     by1 = at[3];
   }
+  const bool past_one_picture = k > 8; /* (the most one picture is scaled by) */
   k = !(k > 0) ? 1 : dmin(dmax(k, 2.0), 8);
   k = floor(k * 64 + 0.5) / 64;
   {
@@ -7135,8 +7136,8 @@ static GLAYPAINT_Result plane_place(Ctx * c, size_t id, Placed * pl, bool * plac
       near = dmin(near, depth);
       far = dmax(far, depth);
     }
-    if (fit < dmin(k, 1) && near > 0 && far > 2 * near) {
-      /* It goes away from the viewer, to the horizon perhaps: no one scale is right for the near of it and the far. */
+    if ((fit < dmin(k, 1) || past_one_picture) && near > 0 && far > 2 * near) {
+      /* It goes away from the viewer, to the horizon perhaps, or comes near the eye: no one scale is right for the near of it and the far. */
       pl->deep = true;
       pl->k = 1;
       *placed = true;
