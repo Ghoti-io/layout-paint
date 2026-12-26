@@ -32,8 +32,6 @@ css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	harness: 
 css/css-borders/border-shape/border-shape-polygon-miter-limit.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-semitransparent.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-transparent.html	fail	text at a fraction of a pixel
-css/css-break/table/oof-in-cell-with-alignment-004.html	fail	a table that columns divide
-css/css-break/table/table-cell-expansion-002.html	fail	a table that columns divide
 css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-background-mismatch-opaque-cross-origin-001.sub.html	fail	harness: a page or an image in a frame or object
 css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-background.html	fail	harness: a page or an image in a frame or object
 css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-cross-origin.sub.html	fail	harness: a page or an image in a frame or object
@@ -60,9 +58,6 @@ css/css-flexbox/flexbox-align-self-vert-001.xhtml	fail	harness: XHTML without a 
 css/css-flexbox/flexbox-align-self-vert-002.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
 css/css-flexbox/flexbox-align-self-vert-003.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
 css/css-flexbox/flexbox-align-self-vert-004.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
-css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-012.html	fail	gap rules of a flex container that columns divide
-css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-014.html	fail	gap rules of a flex container that columns divide
-css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-034.html	fail	rules beside flex items that are not in the later fragment (7.B5b)
 css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	fail	text at a fraction of a pixel
 css/css-grid/stretch-grid-item-text-input-overflow.html	fail	harness: form controls
 css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html	fail	harness: a page or an image in a frame or object
