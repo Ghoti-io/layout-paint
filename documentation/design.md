@@ -1196,7 +1196,10 @@ Measured 2026-12-22 at commit `a3eba6b15a620643949764bbf404896b3cd5f2ce`, which 
 | painting, boxes and pages | 15505 | 9093 (58.6%) | 1607 | 3573 | 21 | 878 |
 | text, values and style | 10572 | 6357 (60.1%) | 2360 | 265 | 3 | 1491 |
 
-A Japanese face of the fetched checkout stands after whatever a page names, so that CJK text is not one missing glyph.
+What a browser would find on its system is stood for by pinned faces (`tools/pixels/page.h`): Lato for a name no pinned face has, its
+bold for a weight over 500, DejaVu Sans Mono for monospace, and STIX Two Math for `math`. After whatever a page names come a Japanese
+face of the fetched checkout, the geometric shapes of DejaVu Sans Mono and Noto Sans CJK KR, so that triangles, CJK and Hangul are not
+missing glyphs; the generic `system-ui` also has an Arabic face of the checkout. One face serves every language of a script.
 
 The pages are drawn without scrollbars, as in the screenshots a browser's own run compares. A test of `css-scrollbars`, and one whose `help`
 is the definition of classic scrollbars, is drawn with scrollbars that take room, and its references with it.

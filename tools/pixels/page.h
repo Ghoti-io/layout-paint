@@ -54,7 +54,7 @@
 #include <string.h>
 #include <strings.h>
 
-enum { EXIT_REFUSED = 3, MAX_FAMILIES = 24, MAX_LISTS = 16 };
+enum { EXIT_REFUSED = 3, MAX_FAMILIES = 32, MAX_LISTS = 16 };
 
 /* A harness that goes on after a page fails (the tests, the fuzz target) arms `g_die`; the renderer leaves it unarmed and exits. */
 static jmp_buf g_die;
@@ -336,6 +336,18 @@ static struct {
   GFNT_Blob * blob;
   GFNT_Face * face;
 } g_cjk;
+/* The Arabic face of the checkout, one of those a browser's `system-ui` falls back to. */
+static struct {
+  GFNT_Blob * blob;
+  GFNT_Face * face;
+} g_arabic;
+/* What a browser's system fallback would find, asked after everything a query lists: the geometric shapes the text faces
+   lack (the triangles of `disclosure-open`), then Hangul and the ideographs the Japanese face has not. The shapes are the
+   pinned monospace face's, held to their block: its other characters would draw text that no pinned face was meant for. */
+static struct {
+  const GFNT_Blob * blob; ///< Of g_fonts.
+  GFNT_Face * face;
+} g_shapes;
 static const GFNT_Face ** g_lists[MAX_LISTS];
 static size_t g_list_count;
 
@@ -383,6 +395,41 @@ static const char * stand_in(const WebFonts * wf, const GFNT_FontQuery * query) 
 /** The pinned family text is set in where no name of a query matches, as a browser has its default font; NULL: layout refuses. */
 static const char * g_default_family;
 
+/** Append the pinned face of `family` to the `n` of `found`, unless it is there. */
+static void add_pinned(const char * family, const GFNT_Face ** found, size_t * n) {
+  for (size_t k = 0; k < g_font_count; k++) {
+    if (*n == MAX_FAMILIES || strcasecmp(family, g_fonts[k].family) != 0) {
+      continue;
+    }
+    for (size_t m = 0; m < *n; m++) {
+      if (found[m] == g_fonts[k].face) {
+        return;
+      }
+    }
+    found[(*n)++] = g_fonts[k].face;
+  }
+}
+
+static void add_face(const GFNT_Face * face, const GFNT_Face ** found, size_t * n) {
+  for (size_t m = 0; m < *n; m++) {
+    if (found[m] == face) {
+      return;
+    }
+  }
+  if (face && *n < MAX_FAMILIES) {
+    found[(*n)++] = face;
+  }
+}
+
+/** add_pinned(), with the bold face of the family a browser's page is set in before its regular one where the query's weight is
+    over 500, as CSS Fonts 4 searches a family of the two weights. Only Lato has a second weight here. */
+static void add_weight(const GFNT_FontQuery * query, const char * family, const GFNT_Face ** found, size_t * n) {
+  if (g_wpt_root && query->weight > 500 * 65536 && strcasecmp(family, "Lato") == 0) {
+    add_pinned("LatoBold", found, n);
+  }
+  add_pinned(family, found, n);
+}
+
 /** What layout asks for fonts, `user` the WebFonts of the document it lays out: of each family the page's own faces, or else the pinned
     font of that name. */
 static GLAY_Result match_fonts(void * user, const GFNT_FontQuery * query, GLAY_FontMatch * out, GLAY_Error * error) {
@@ -412,34 +459,27 @@ static GLAY_Result match_fonts(void * user, const GFNT_FontQuery * query, GLAY_F
       }
       continue;
     }
-    for (size_t k = 0; k < g_font_count; k++) {
-      bool dup = false;
-      for (size_t m = 0; m < n; m++) {
-        dup = dup || found[m] == g_fonts[k].face;
-      }
-      if (!dup && n < MAX_FAMILIES && strcasecmp(query->families[i], g_fonts[k].family) == 0) {
-        found[n++] = g_fonts[k].face;
-      }
-    }
+    add_weight(query, query->families[i], found, &n);
     /* A name of the system's fonts before any the pinned ones have: what stands for it comes first. */
     const char * family = !n && g_wpt_root ? stand_in_for(wf, query, i) : NULL;
-    for (size_t k = 0; family && k < g_font_count; k++) {
-      if (n < MAX_FAMILIES && strcmp(g_fonts[k].family, family) == 0) {
-        found[n++] = g_fonts[k].face;
-      }
+    if (family) {
+      add_weight(query, family, found, &n);
+    }
+    /* The generic `system-ui` is a whole system's face, which has more scripts than the one that stands for it. */
+    if (g_wpt_root && strcasecmp(query->families[i], "system-ui") == 0 && !(query->family_named && query->family_named[i])) {
+      add_weight(query, "Lato", found, &n);
+      add_face(g_arabic.face, found, &n);
+      add_face(g_cjk.face, found, &n);
     }
   }
   if ((!n || of_page) && g_wpt_root) {
     /* (After the page's own faces too, which may lack a character.) A test names fonts a browser's system would have: a pinned face stands for them, in the test and its reference alike. */
-    const char * family = stand_in(wf, query);
-    for (size_t k = 0; k < g_font_count; k++) {
-      if (n < MAX_FAMILIES && strcmp(g_fonts[k].family, family) == 0) {
-        found[n++] = g_fonts[k].face;
-      }
-    }
+    add_weight(query, stand_in(wf, query), found, &n);
   }
-  if (g_wpt_root && g_cjk.face && n < MAX_FAMILIES) {
-    found[n++] = g_cjk.face;
+  if (g_wpt_root) {
+    add_face(g_cjk.face, found, &n);
+    add_face(g_shapes.face, found, &n);
+    add_pinned("NotoSansCJKkr", found, &n);
   }
   for (size_t k = 0; !n && g_default_family && k < g_font_count; k++) {
     if (strcmp(g_fonts[k].family, g_default_family) == 0) {
@@ -476,12 +516,17 @@ static GLAY_Result match_fonts(void * user, const GFNT_FontQuery * query, GLAY_F
 }
 
 /* Load every font of the table (tab-separated: file, family, ...; `-` a style sheet, `#` a comment) from `dir`. */
-/* The Japanese face of the checkout under `root`. A checkout without it is an error, so that a score is never taken without it. */
+/* The Japanese and Arabic faces of the checkout under `root`. A checkout without it is an error, so that a score is never taken without it. */
 static void load_cjk(const char * root) {
   char path[4096];
   snprintf(path, sizeof path, "%s/fonts/mplus-1p-regular.woff", root);
   if (gfnt_blob_create_file(path, NULL, NULL, &g_cjk.blob, NULL) != GFNT_OK ||
       gfnt_face_load(g_cjk.blob, 0, NULL, NULL, &g_cjk.face, NULL) != GFNT_OK) {
+    die(path, "cannot be loaded as a font (tools/wpt/fetch.sh puts it there)");
+  }
+  snprintf(path, sizeof path, "%s/fonts/noto/NotoNaskhArabic-regular.woff2", root);
+  if (gfnt_blob_create_file(path, NULL, NULL, &g_arabic.blob, NULL) != GFNT_OK ||
+      gfnt_face_load(g_arabic.blob, 0, NULL, NULL, &g_arabic.face, NULL) != GFNT_OK) {
     die(path, "cannot be loaded as a font (tools/wpt/fetch.sh puts it there)");
   }
 }
@@ -545,6 +590,16 @@ static void load_fonts(const char * table, const char * dir) {
   fclose(f);
   if (!g_font_count) {
     die(table, "no font");
+  }
+  for (size_t i = 0; i < g_font_count; i++) {
+    static GFNT_CodeRange shapes = {0x25A0, 0x25FF};
+    GFNT_FaceDescriptors described = {.ranges = &shapes, .range_count = 1};
+    if (strcmp(g_fonts[i].family, "DejaVuSansMono") == 0) {
+      g_shapes.blob = g_fonts[i].blob;
+      if (gfnt_face_load_described(g_shapes.blob, 0, &described, NULL, NULL, &g_shapes.face, NULL) != GFNT_OK) {
+        die(table, "the geometric shapes of DejaVuSansMono cannot be loaded");
+      }
+    }
   }
 }
 
@@ -923,8 +978,11 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
 }
 
 static void unload_fonts(void) {
+  gfnt_face_free(g_shapes.face);
   gfnt_face_free(g_cjk.face);
   gfnt_blob_destroy(g_cjk.blob);
+  gfnt_face_free(g_arabic.face);
+  gfnt_blob_destroy(g_arabic.blob);
   gfnt_fontset_free(g_wf_local);
   g_wf_local = NULL;
   for (size_t i = 0; i < g_font_count; i++) {
