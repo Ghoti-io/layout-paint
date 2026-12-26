@@ -3963,6 +3963,13 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     if (!style_has_width(sides[k].style)) {
       bw[k] = 0;
     }
+    const GMARK_CSS_Flow own = gmark_css_computed_flow(style);
+    if (it->fragment && box_cloned(c, style) &&
+        (((GMARK_CSS_Side)k == gmark_css_flow_block_side(&own, false) && glay_fragment_edge_unrepeated(it->fragment, false)) ||
+            ((GMARK_CSS_Side)k == gmark_css_flow_block_side(&own, true) && glay_fragment_edge_unrepeated(it->fragment, true)))) {
+      sides[k].style = BS_NONE; /* a break that a slice goes through repeats no edge */
+      bw[k] = 0;
+    }
     memset(sides[k].rgba, 0, sizeof sides[k].rgba);
     /* A side that is not drawn needs no color: the initial one is `currentcolor`, a system color to start with. */
     if (bw[k] > 0 && sides[k].style != BS_NONE && sides[k].style != BS_HIDDEN) {
