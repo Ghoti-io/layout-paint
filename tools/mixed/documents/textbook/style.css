@@ -75,7 +75,12 @@ nav a > i { flex: 1; margin: 0 8px; border-bottom: 1.5px dotted #888 }
   @page :first { @top-left { content: none } @top-right { content: none } }
   /*margin-boxes]*/
 }
-/*[target-counter*/
-a.page::after { content: target-counter(attr(href), page) }
-span.page::after { content: target-counter(attr(data-to), page) }
-/*target-counter]*/
+/* Only pages have numbers to show, and the words that lead to them go with them. */
+@media print {
+  /*[target-counter*/
+  a.page::after { content: target-counter(attr(href), page) }
+  span.page::after { content: target-counter(attr(data-to), page) }
+  .index a.page::before { content: ', ' }
+  a.page.on::before { content: ' on page ' }
+  /*target-counter]*/
+}
