@@ -500,7 +500,8 @@ knowing nothing of the one before it but its result:
   `rule-visibility-items` finds no item, and with `rule-break: intersection` at every junction but one that items lie across on
   both sides. Each end is then moved by the inset of its kind, *junction* where another painted segment touches the crossing and
   *cap* elsewhere. `overlap-join` reaches past the middle of the crossing by half the crossing rule's used width, which is zero
-  for a rule of style `none`, and is 0 at a cap. Between flex lines a crossing is made of the gaps of both lines, no one of which is
+  for a rule of style `none`, and is 0 at a cap. Where two tracks of grid lanes each have a gap that meets one junction, the
+  wider of their two rules is the one covered (CSS Gaps names one crossing gap). Between flex lines a crossing is made of the gaps of both lines, no one of which is
   *the* crossing gap: pieces of a line's rule meet at its middle. What is looked at counts against `max_items`, because a
   grid's rules broken at every crossing are as many as its cells.
 * **The rule** (`draw_rule()` in `src/lower.c`). A rectangle, a direction, a border style and a color, whatever laid it

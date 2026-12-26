@@ -96,7 +96,7 @@ std::string assigned(const GMARK_CSS_Value & value, size_t gaps) {
 constexpr unsigned kBoth = GLAY_GAP_BEFORE | GLAY_GAP_AFTER, kCrossed = kBoth | GLAY_GAP_CROSSED;
 
 GLAY_GapJunction at(int start, int end, size_t crossing) {
-  return {glay_unit_from_px_int(start, nullptr), glay_unit_from_px_int(end, nullptr), crossing};
+  return {glay_unit_from_px_int(start, nullptr), glay_unit_from_px_int(end, nullptr), crossing, GLAY_GAP_NONE};
 }
 
 /* Two columns and two rows of 100 with gaps of 20: one gap of each axis, each crossing the other from 100 to 120. The
@@ -225,6 +225,19 @@ TEST(Gaps, OverlapJoinReachesTheFarEdgeOfTheCrossingRule) {
   EXPECT_EQ(c.column(), "0-113 107-220 ") << "the middle of the crossing is 110, the row rule 6 wide; 0 at the container's edge";
   c.width[1] = 0;
   EXPECT_EQ(c.column(), "0-110 110-220 ");
+}
+
+TEST(Gaps, OverlapJoinCoversTheWiderOfTwoRulesAtOneJunction) {
+  Cross c;
+  double width[3] = {4, 6, 12};
+  c.in.spec[0].brk = GLAYPAINT_BREAK_INTERSECTION;
+  c.in.spec[1].width = width;
+  c.junction.beside = 2;
+  c.inset(0, c.v.key("overlap-join"), c.v.key("overlap-join"));
+  EXPECT_EQ(c.column(), "0-116 104-220 ") << "the second gap there has a rule 12 wide";
+  width[0] = 12;
+  width[2] = 6;
+  EXPECT_EQ(c.column(), "0-116 104-220 ") << "whichever of the two is the wider";
 }
 
 TEST(Gaps, InsetsArePercentagesOfTheCrossing) {

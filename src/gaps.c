@@ -252,6 +252,9 @@ static GLAYPAINT_Result endpoint(const GLAYPAINT_RuleInput * in, int axis, size_
   if (j->crossing != GLAY_GAP_NONE) {
     crossing = in->spec[1 - axis].width[j->crossing];
   }
+  if (j->beside != GLAY_GAP_NONE && in->spec[1 - axis].width[j->beside] > crossing) {
+    crossing = in->spec[1 - axis].width[j->beside]; /* two tracks of grid lanes, each with a rule there: the wider is covered */
+  }
   joined = glaypaint__is_keyword(in->spec[axis].inset[junction][end], "overlap-join");
   if (joined) {
     /* To the middle of the junction, and on over half of the rule that crosses there. */

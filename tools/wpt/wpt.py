@@ -91,11 +91,16 @@ def references(text):
     return out
 
 
+# Pages about a scrollbar's room that do not link its definition. contain-size-flexbox-002: a box of size containment is as large as its
+# border and its scrollbar, and only then is it as high as the line it is compared with; without the room both pinned browsers fail it.
+ROOM = ("css/css-contain/contain-size-flexbox-002.html",)
+
+
 def classic(path, text):
     """Whether a test is drawn with scrollbars that take room, and its references with it. The screenshots the other pages are compared in
     show none. The pages of css-scrollbars are about the look of a scrollbar, which has to take room to have any, and a page whose `help` is
-    the definition of classic scrollbars is about that room."""
-    return "css/css-scrollbars/" in path or any(
+    the definition of classic scrollbars is about that room. So is a page of ROOM, which says so only in its title."""
+    return "css/css-scrollbars/" in path or path in ROOM or any(
         a.get("rel") == "help" and a.get("href", "").endswith("#classic-scrollbars") for a in map(attributes, LINK.findall(text)))
 
 
