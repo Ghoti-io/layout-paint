@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>grid-lanes-broken-spanner</title>
+<meta name="spec" content="css-grid-2 §pagination">
+<meta name="spec" content="css-break-3 §breaking-rules">
+<meta name="assert" content="In grid lanes that columns divide, an item over two lanes goes to the next column for the lane that has no room, and what follows it in either lane follows it there.">
+<meta name="oracle" content="chromium the one pinned browser that passes web-platform-tests' broken grid lanes">
+<meta name="pixel-viewport" content="300 120">
+<style>
+body { margin: 0; }
+.m { position: absolute; left: 10px; top: 10px; width: 280px; height: 100px; columns: 2; column-gap: 20px; column-fill: auto; }
+.l { display: grid-lanes; grid-template-columns: repeat(3, 40px); row-gap: 10px; width: 120px; }
+.l > div { break-inside: avoid; }
+</style>
+<div class=m><div class=l>
+<div style="grid-column: 1; height: 90px; background: red"></div>
+<div style="grid-column: 2; height: 30px; background: lime"></div>
+<div style="grid-column: 1 / span 3; height: 30px; background: blue"></div>
+<div style="grid-column: 3; height: 20px; background: black"></div>
+<div style="grid-column: 1; height: 20px; background: gray"></div>
+</div></div>

@@ -510,3 +510,4 @@ block-ellipsis-not-joined	golden:block-ellipsis-marks	src/marks.c	t->join_on = r
 border-area-shaped-box-as-a-rectangle	border-shape-border-area	src/lower.c	  if (c->area_shape) {\n    /* The border of a shaped box	  if (0) {\n    /* The border of a shaped box
 border-shape-outline-dashes-solid	golden:border-shape-outline-marks	src/lower.c	bs == BS_DASHED ? GLAYPAINT_OUTLINE_DASHED :	bs == BS_NONE ? GLAYPAINT_OUTLINE_DASHED :
 rule-value-by-place-across-a-break	gap-rule-flex-broken	src/gaps.c	return glaypaint__rule_list_at(list, gap->number, gap->among ? gap->among : gaps->total[axis]);	return glaypaint__rule_list_at(list, index, gap->among ? gap->among : gaps->total[axis]);
+rule-value-by-the-container-in-a-lane	gap-rule-grid-lanes	src/gaps.c	return glaypaint__rule_list_at(list, gap->number, gap->among ? gap->among : gaps->total[axis]);	return glaypaint__rule_list_at(list, gap->number, gaps->total[axis]);

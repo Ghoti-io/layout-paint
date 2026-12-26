@@ -765,6 +765,7 @@ gap-rule-flex-broken	3cd0d07c38a14ffb	1bdbc883f82d7f05
 gap-rule-flow	4b7fe18a046e89a2	671474400c6db145
 gap-rule-forced-colors	dd4934f391e9f4ab	1a2b95eaaa2e4605
 gap-rule-fractions	d1d791fb565c73f6	4b32682c0f587b53
+gap-rule-grid-lanes	1d72dd949f291dca	7c3e250ebee1a0c5
 gap-rule-insets	a7fdc95268bedb03	a4b30af2294e8d9d
 gap-rule-lists	0e926cee4d307113	7d1daef70dc2395d
 gap-rule-overlap	740a33cd2217cb18	97cbcac1a2f3eb65
@@ -832,6 +833,7 @@ gradient-wide-stops	9e371f93f2828ee2	7d5586f8529d3225
 gradient-wide-stops-ref	5a9149eaac5d3fbc	c3d108c946a3ea2d
 grid-collapsed-items	16b0b7e1fb9c609d	c8e5e4598cf51e85
 grid-item-paint-order	4e5e0665ff80e889	9dce88affd24db35
+grid-lanes-broken-spanner	be44b8f6242a777b	ff1fd772f0c645e5
 group-bbm-body	598cafdeedcf457c	f4853608a6e4d965
 group-bbm-border	7ee2fa86f4cb1394	53a2f04634cb6925
 group-bbm-canvas	598cafdeedcf457c	f4853608a6e4d965

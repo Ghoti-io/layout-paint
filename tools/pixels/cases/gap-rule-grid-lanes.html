@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-grid-lanes</title>
+<meta name="spec" content="css-gaps-1 §assigning">
+<meta name="spec" content="css-gaps-1 §lists-repeat">
+<meta name="assert" content="In grid lanes, the rules between the items of a lane take their values by their place among the gaps of that lane.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in grid lanes">
+<meta name="pixel-viewport" content="200 220">
+<style>
+body { margin: 0; }
+.l { position: absolute; left: 10px; top: 10px; display: grid-lanes; grid-template-columns: repeat(3, 40px); gap: 20px; width: 160px;
+  column-rule: 4px solid black; row-rule: 6px solid; row-rule-color: red, repeat(auto, lime), blue; }
+.l > div { background: rgb(192, 192, 192); }
+</style>
+<div class=l>
+<div style="grid-column: 1; height: 20px"></div>
+<div style="grid-column: 2; height: 50px"></div>
+<div style="grid-column: 3; height: 70px"></div>
+<div style="grid-column: 1; height: 20px"></div>
+<div style="grid-column: 1; height: 30px"></div>
+<div style="grid-column: 1; height: 20px"></div>
+<div style="grid-column: 2; height: 40px"></div>
+<div style="grid-column: 3; height: 30px"></div>
+<div style="grid-column: 2; height: 30px"></div>
+</div>
