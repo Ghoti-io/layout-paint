@@ -475,6 +475,24 @@ $(PAGE_CHECK): tools/pixels/pagecheck.c $(PAGE_HEADERS) $(APP_DIR)/$(STATIC_TARG
 check-page: $(PAGE_CHECK) check-fonts ## Check determinism, repaint, the limits and allocation failure on whole pages
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" $(PAGE_CHECK) tools/fonts/FONTS $(FONTS_DIR)
 
+EDIT_CHECK := $(APP_DIR)/tools/editcheck$(EXE_EXTENSION)
+EDIT_STEPS ?= 30
+EDIT_SEED ?= 1
+EDIT_JOBS ?= 4
+
+$(EDIT_CHECK): tools/pixels/editcheck.c $(PAGE_HEADERS) $(APP_DIR)/$(STATIC_TARGET) $(FLAGS_STAMP) | $(APP_DIR)/$(TARGET) $(LIBVER_GEN)
+	@if [ -n "$(pixel_pc_missing)" ]; then printf '%s was not found by pkg-config. The edit check links image and shape-cpu; build and install them into the prefix.\n' "$(pixel_pc_missing)" >&2; exit 1; fi
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(INCLUDE) $(pixel_cflags) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(pixel_libs)
+
+# The log has a line to a page: `equal`, `skipped` (it does not open), `DIFFERS`, or `EXIT` for a crash or a time-out.
+check-edits: $(EDIT_CHECK) check-fonts ## Random edits of every pixel case: the layout that keeps results equals a fresh one
+	@ls tools/pixels/cases/*.html | LD_LIBRARY_PATH="$(TEST_LD_PATH)" xargs -P $(EDIT_JOBS) -n 1 sh -c \
+		'timeout 120 $(EDIT_CHECK) tools/fonts/FONTS $(FONTS_DIR) "$$1" $(EDIT_SEED) $(EDIT_STEPS) || echo "EXIT $$? $$1"' editcheck > $(APP_DIR)/edits.log 2>&1
+	@grep -v '^equal\|^skipped\|^ ' $(APP_DIR)/edits.log | head -60; \
+		printf 'equal %s, skipped %s, failed %s\n' $$(grep -c '^equal' $(APP_DIR)/edits.log) $$(grep -c '^skipped' $(APP_DIR)/edits.log) $$(grep -c '^DIFFERS\|^EXIT' $(APP_DIR)/edits.log); \
+		! grep -q '^DIFFERS\|^EXIT' $(APP_DIR)/edits.log
+
 LEDGER_DUMP := $(APP_DIR)/tools/ledger-dump$(EXE_EXTENSION)
 
 $(LEDGER_DUMP): tools/ledger/dump.c $(FLAGS_STAMP) | $(LIBVER_GEN)
