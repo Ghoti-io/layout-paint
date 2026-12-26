@@ -314,12 +314,6 @@ css/css-counter-styles/japanese-informal/counter-japanese-informal-extended.html
 css/css-counter-styles/korean-hangul-formal/counter-korean-hangul-formal-extended.html	default-font	it has ideographs past the range of the style, which no pinned font has
 css/css-counter-styles/korean-hanja-formal/counter-korean-hanja-formal-extended.html	default-font	it has ideographs past the range of the style, which no pinned font has
 css/css-counter-styles/korean-hanja-informal/counter-korean-hanja-informal-extended.html	default-font	it has ideographs past the range of the style, which no pinned font has
-css/css-ui/outline-offset-inset-001.html	needs-markup	`outline-offset: inset` is not in the style engine's registry
-css/css-ui/outline-offset-inset-002.html	needs-markup	`outline-offset: inset` is not in the style engine's registry
-css/css-ui/outline-offset-inset-003.html	needs-markup	`outline-offset: inset` is not in the style engine's registry
-css/css-ui/outline-offset-inset-004.html	needs-markup	`outline-offset: inset` is not in the style engine's registry
-css/css-ui/outline-offset-inset-005.html	needs-markup	`outline-offset: inset` is not in the style engine's registry
-css/css-ui/outline-offset-inset-006.html	needs-markup	`outline-offset: inset` is not in the style engine's registry
 css/css-text-decor/text-emphasis-position-auto-001.html	needs-markup	`text-emphasis-position: auto` is in no pinned text, and the style engine takes none: Firefox passes, Chromium fails
 css/css-text-decor/text-emphasis-position-auto-002.html	needs-markup	`text-emphasis-position: auto` is in no pinned text, and the style engine takes none: Firefox passes, Chromium fails
 css/css-text/text-autospace/text-autospace-size-001.html	needs-markup	`text-autospace` has no size: both browsers fail it too (Chromium 18140 pixels, Firefox 17246)
@@ -860,7 +854,6 @@ css/css-text/text-align/text-align-last-justify-rtl.html	text-fraction	justified
 css/css-text/text-align/text-align-last-justify.html	text-fraction	justified glyphs fall between pixels; the pictures differ only at glyph edges, by at most 5 levels, and both pinned browsers pass
 css/css-text/text-justify/text-justify-inter-word-001.html	text-fraction	justified glyphs fall between pixels; the pictures differ only at glyph edges, by at most 5 levels, and both pinned browsers pass
 css/css-text/text-transform/text-transform-multiple-001.html	browsers-split	a collapsible space is not made U+3000 by full-width, as css-text-3 orders the transform and white-space processing
-css/css-text/white-space/textarea-always-preserves-spaces-001.tentative.html	caller-replaced	a textarea is a form control the caller draws; the harness draws no text in it
 css/css-text/white-space/trailing-space-and-text-alignment-rtl-002.html	caller-replaced	the textarea's box is the harness's stand-in for the caller's form control; the pictures differ only in one column of its edge, by 11 levels
 css/css-text/word-break/word-break-break-all-023.html	browsers-split	Chromium passes and Firefox fails; UAX 14 lets a line end between two prefix symbols, and layout does, as Firefox
 css/css-text/word-break/word-break-break-all-inline-004.tentative.html	browsers-split	Firefox passes and Chromium fails; css-text-3 leaves the box's edge undefined, and layout breaks as Chromium

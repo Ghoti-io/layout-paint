@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>outline-offset-inset</title>
+<meta name="assert" content="outline-offset: inset is the negative of the outline's width, and the ring of outline-style: auto is inside the border box.">
+<style>
+@page { size: 200px 100px; margin: 0; }
+html, body { margin: 0; background: #fff; }
+.page { height: 100px; overflow: hidden; }
+div div { float: left; width: 60px; height: 60px; margin: 20px; background: #9cf; outline-offset: inset; }
+</style>
+<div class=page><div style="outline: 6px solid blue; border-radius: 16px"></div><div style="outline: 9px dashed blue"></div></div>
+<div class=page style="break-before: page"><div style="outline: auto blue"></div><div style="outline: 3px solid red; zoom: 1"></div></div>

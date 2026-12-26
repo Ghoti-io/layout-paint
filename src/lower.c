@@ -4456,12 +4456,23 @@ static GLAYPAINT_Result focus_band(Ctx * c, Aff map, const RRect * mid, double o
   return fill_path(c, path, rule, rgba, map);
 }
 
+/** The used `outline-offset`, device pixels. `inset` is the negative of the outline's width (CSS UI 4). */
+static bool read_outline_offset(const GMARK_CSS_Computed_Style * style, const GLAYPAINT_Props * P, double zoom, double width, double * offset) {
+  const GMARK_CSS_Value * v = gmark_css_computed_root(style, P->outline_offset);
+  if (glaypaint__is_keyword(v, "inset")) {
+    *offset = -width;
+    return true;
+  }
+  return glaypaint__read_length(v, zoom, 0, offset);
+}
+
 /**
  * The ring of `outline-style: auto`, which CSS UI 4 leaves to the user agent: Chromium's, as measured on the recordings
  * (tools/pixels/PROBES.md section 11). Its width is not the outline's: a band 2 CSS pixels wide down the border edge, grown by
  * the offset and, where all four sides have a border, pulled in by one pixel (or the width of the thinnest border, if less);
  * under it a white band of 1 pixel outside the band (and as far in as the middle of it), so that it shows on a dark page. Its corners are
- * the box's, or 3 pixels at the middle of the band where the box has none.
+ * the box's, or 3 pixels at the middle of the band where the box has none. With `outline-offset: inset` the outside of the white band is on
+ * the border edge, so that all of it is inside the box (CSS UI 4).
  */
 static GLAYPAINT_Result draw_focus_ring(Ctx * c, const Outline * o, const GMARK_CSS_Computed_Style * style, const Rect * border,
     const RRect * base, double offset, const double rgba[4]) {
@@ -4481,7 +4492,7 @@ static GLAYPAINT_Result draw_focus_ring(Ctx * c, const Outline * o, const GMARK_
     }
     thinnest = k == 0 || bw < thinnest ? bw : thinnest;
   }
-  expand = offset - dmin(thinnest, u);
+  expand = glaypaint__is_keyword(gmark_css_computed_root(style, P->outline_offset), "inset") ? -2 * u : offset - dmin(thinnest, u);
   mid = *base;
   mid.r.x = border->x - expand;
   mid.r.y = border->y - expand;
@@ -4525,7 +4536,7 @@ static GLAYPAINT_Result draw_outline(Ctx * c, const Outline * o) {
   bs = focus ? BS_SOLID : read_border_style(gmark_css_computed_root(style, P->outline_style));
   zoom = glaypaint__used_zoom(style);
   if (!glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, 0, &width) ||
-      !glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, 0, &offset)) {
+      !read_outline_offset(style, P, zoom, width, &offset)) {
     return GLAYPAINT_ERR_INTERNAL;
   }
   {
@@ -5739,7 +5750,7 @@ static GLAYPAINT_Result ink_outsets(Ctx * c, const GMARK_CSS_Computed_Style * st
     const GMARK_CSS_Value * os = gmark_css_computed_root(style, P->outline_style);
     if (!glaypaint__is_keyword(os, "none") && !glaypaint__is_keyword(os, "hidden") &&
         glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, 0, &width) &&
-        glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, 0, &offset)) {
+        read_outline_offset(style, P, zoom, width, &offset)) {
       reach = dmax(0, width + offset);
     }
     for (int k = 0; k < 4; k++) {
@@ -6776,7 +6787,7 @@ static GLAYPAINT_Result ink_reach(Ctx * c, const GMARK_CSS_Computed_Style * styl
     const GMARK_CSS_Value * os = gmark_css_computed_root(style, P->outline_style);
     if (!glaypaint__is_keyword(os, "none") && !glaypaint__is_keyword(os, "hidden") &&
         glaypaint__read_length(gmark_css_computed_root(style, P->outline_width), zoom, 0, &width) &&
-        glaypaint__read_length(gmark_css_computed_root(style, P->outline_offset), zoom, 0, &offset)) {
+        read_outline_offset(style, P, zoom, width, &offset)) {
       *reach = dmax(*reach, width + dmax(offset, 0) + (glaypaint__is_keyword(os, "auto") ? 8 * zoom : 0));
     }
     {
