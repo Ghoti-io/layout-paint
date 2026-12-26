@@ -380,6 +380,9 @@ static const char * stand_in(const WebFonts * wf, const GFNT_FontQuery * query) 
   return "Lato";
 }
 
+/** The pinned family text is set in where no name of a query matches, as a browser has its default font; NULL: layout refuses. */
+static const char * g_default_family;
+
 /** What layout asks for fonts, `user` the WebFonts of the document it lays out: of each family the page's own faces, or else the pinned
     font of that name. */
 static GLAY_Result match_fonts(void * user, const GFNT_FontQuery * query, GLAY_FontMatch * out, GLAY_Error * error) {
@@ -437,6 +440,11 @@ static GLAY_Result match_fonts(void * user, const GFNT_FontQuery * query, GLAY_F
   }
   if (g_wpt_root && g_cjk.face && n < MAX_FAMILIES) {
     found[n++] = g_cjk.face;
+  }
+  for (size_t k = 0; !n && g_default_family && k < g_font_count; k++) {
+    if (strcmp(g_fonts[k].family, g_default_family) == 0) {
+      found[n++] = g_fonts[k].face;
+    }
   }
   if (!n) {
     return GLAY_OK;
@@ -551,10 +559,12 @@ static bool on_screen(void * user, const void * element, int pseudo) {
 
 /* Layout's refusals are not the painter's: a page that layout refuses is not a page to paint. */
 static unsigned g_layout_refusals;
+static char g_refused[128]; /* the feature of the last refusal */
 
 static void layout_refused(void * user, const GLAY_Refusal * r) {
   (void)user;
   g_layout_refusals++;
+  snprintf(g_refused, sizeof g_refused, "%s", r && r->feature ? r->feature : "(unnamed)");
   if (!g_die_quiet) fprintf(stderr, "render: layout refuses %s (step %s)\n", r && r->feature ? r->feature : "(unnamed)", r && r->step ? r->step : "?");
 }
 

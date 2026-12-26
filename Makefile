@@ -489,7 +489,7 @@ $(EDIT_CHECK): tools/pixels/editcheck.c $(PAGE_HEADERS) $(APP_DIR)/$(STATIC_TARG
 check-edits: $(EDIT_CHECK) check-fonts ## Random edits of every pixel case: the layout that keeps results equals a fresh one
 	@ls tools/pixels/cases/*.html | LD_LIBRARY_PATH="$(TEST_LD_PATH)" xargs -P $(EDIT_JOBS) -n 1 sh -c \
 		'timeout 120 $(EDIT_CHECK) tools/fonts/FONTS $(FONTS_DIR) "$$1" $(EDIT_SEED) $(EDIT_STEPS) || echo "EXIT $$? $$1"' editcheck > $(APP_DIR)/edits.log 2>&1
-	@grep -v '^equal\|^skipped\|^ ' $(APP_DIR)/edits.log | head -60; \
+	@grep -v '^equal\|^skipped\|^stopped\|^render\|^ ' $(APP_DIR)/edits.log | head -60; \
 		printf 'equal %s, skipped %s, failed %s\n' $$(grep -c '^equal' $(APP_DIR)/edits.log) $$(grep -c '^skipped' $(APP_DIR)/edits.log) $$(grep -c '^DIFFERS\|^EXIT' $(APP_DIR)/edits.log); \
 		! grep -q '^DIFFERS\|^EXIT' $(APP_DIR)/edits.log
 

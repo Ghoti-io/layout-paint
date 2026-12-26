@@ -281,9 +281,10 @@ static const char * edit(Page * pg, GMARK_Tree_Node * body, Told * t) {
   return KINDS[kind];
 }
 
+/* The body, or the frameset that stands in its place. */
 static GMARK_Tree_Node * body_of(GMARK_Tree_Document * markup) {
   for (GMARK_Tree_Node * n = gmark_tree_document_root(markup); n; n = next_in_document(n)) {
-    if (is_element(n) && !strcmp(gmark_tree_element_local_name(n), "body")) {
+    if (is_element(n) && (!strcmp(gmark_tree_element_local_name(n), "body") || !strcmp(gmark_tree_element_local_name(n), "frameset"))) {
       return n;
     }
   }
@@ -298,6 +299,8 @@ int main(int argc, char ** argv) {
     return 2;
   }
   load_fonts(argv[1], argv[2]);
+  /* Most cases name no font, having no text; the edits put some in. */
+  g_default_family = "Ahem";
   g_seed = strtoull(argv[4], NULL, 10);
   for (const char * p = argv[3]; *p; p++) {
     roll(1);
@@ -371,7 +374,9 @@ int main(int argc, char ** argv) {
     free(got.s);
     free(want.s);
     if (r != GLAY_OK || kept != refusals) {
-      break; /* a page layout refuses, or part of which it does */
+      /* A page layout refuses, or part of which it does. */
+      printf("stopped: %s: %zu layouts in, %s\n", argv[3], compared, r != GLAY_OK ? error.message : g_refused);
+      break;
     }
     compared++;
   }
