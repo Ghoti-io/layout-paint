@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gap-rule-flex-broken</title>
+<meta name="spec" content="css-gaps-1 §fragmentation">
+<meta name="spec" content="css-gaps-1 §lists-repeat">
+<meta name="assert" content="In a flex container that columns divide, a gap takes the value of its number in the whole container: the one a break takes out uses up a value.">
+<meta name="oracle" content="chromium the one pinned browser that draws gap decorations in flex and grid containers">
+<meta name="pixel-viewport" content="460 120">
+<style>
+body { margin: 0; }
+.m { position: absolute; left: 10px; top: 10px; width: 420px; height: 100px; columns: 2; column-gap: 20px; column-fill: auto; }
+.f { display: flex; flex-wrap: wrap; gap: 20px; width: 100px; row-rule: 6px solid; row-rule-color: red, lime, blue; column-rule: 4px solid black; }
+i { width: 40px; height: 40px; background: rgb(192, 192, 192); }
+</style>
+<div class=m><div class=f><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
