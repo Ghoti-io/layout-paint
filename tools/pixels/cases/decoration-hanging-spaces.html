@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>decoration-hanging-spaces</title>
+<meta name="spec" content="css-text-decor-4 §text-decoration-skip-spaces-property">
+<meta name="spec" content="css-text-3 §white-space-phase-2">
+<meta name="assert" content="Preserved spaces that hang at the end of a line are underlined and struck through, as text is.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<meta name="pixel-viewport" content="200 100">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { font: 20px/30px Ahem; width: 140px; margin: 10px; white-space: pre-wrap; text-decoration: underline line-through 4px #c00; text-decoration-skip-ink: none; }
+</style>
+<div>XX  XXXXXX</div>

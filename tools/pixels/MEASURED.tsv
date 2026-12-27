@@ -391,6 +391,7 @@ content-visibility-auto-relevant	43	157	40000	1
 content-visibility-hidden	0	0	40000	0
 corner-shape-notch-opposite-ref	0	0	67600	0
 corner-shape-opposite-ref	0	0	40000	0
+decoration-hanging-spaces	255	240	20000	44
 device-px-borders-dpr125	0	0	853875	0
 device-px-borders-dpr15	0	0	1229580	0
 device-px-borders-dpr3	0	0	4918320	0
@@ -904,6 +905,7 @@ outline-radius	50	471	40000	5
 outline-ridge	136	2664	40000	33
 outline-solid	0	0	40000	0
 outline-table-caption	0	0	78000	0
+outline-under-positioned	0	0	40000	0
 overflow-block-inline	0	0	40000	0
 overflow-clip-computes-hidden	47	164	40000	1
 overflow-clip-margin-border-box	57	232	40000	1

@@ -1245,6 +1245,21 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     }
     line_lo = ext0;
     line_hi = ext1;
+    /* A run of preserved spaces that hang has no segment of layout-inline's, which leaves out the spaces at a line's ends. Both browsers
+       decorate them. Removed spaces have no advance, and so nothing to decorate. */
+    if (run->run->hanging && !seg_count && ext1 > ext0) {
+      double * one = realloc(segs, 2 * sizeof *one);
+      if (!one) {
+        free(gaps.a);
+        free(spans);
+        free(segs);
+        return GLAYPAINT_ERR_OOM;
+      }
+      segs = one;
+      segs[0] = ext0;
+      segs[1] = ext1;
+      seg_count = 1;
+    }
     for (size_t i = 0; i < seg_count; i++) {
       double a, z;
       a = segs[i * 2];
@@ -1256,10 +1271,10 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
       double x0, x1, cursor;
       x0 = segs[i * 2];
       x1 = segs[i * 2 + 1];
-      if (x0 <= seg_lo + 1e-6 && ext0 < x0 && !run->run->hanging) {
+      if (x0 <= seg_lo + 1e-6 && ext0 < x0) {
         x0 = ext0;
       }
-      if (x1 >= seg_hi - 1e-6 && ext1 > x1 && !run->run->hanging) {
+      if (x1 >= seg_hi - 1e-6 && ext1 > x1) {
         x1 = ext1;
       }
       edge_lo = i == 0 || x0 < edge_lo ? x0 : edge_lo;

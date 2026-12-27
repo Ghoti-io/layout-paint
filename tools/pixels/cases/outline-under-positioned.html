@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>outline-under-positioned</title>
+<meta name="spec" content="css-position-4 §painting-order">
+<meta name="assert" content="An outline is under a later positioned box and a later box with opacity, and over a later block and a later float.">
+<meta name="pixel-viewport" content="200 200">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { height: 20px; width: 30px; margin: -20px 0 0; }
+#o { margin: 30px 10px 0; width: 180px; outline: 8px solid #c33; }
+#a { position: relative; margin-top: -10px; left: 20px; background: #06c; }
+#b { opacity: 0.999; margin-left: 60px; background: #093; }
+#d { margin-left: 100px; background: #639; }
+#c { float: left; margin-left: 140px; background: #fa0; }
+</style>
+<div id="o"></div><div id="a"></div><div id="b"></div><div id="d"></div><div id="c"></div>

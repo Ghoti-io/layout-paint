@@ -571,7 +571,7 @@ and overline) or over them (line-through). Layout says which stretches of a line
   is half the thickness at each end, one device pixel at least and two at most, as in Chromium; Firefox takes an amount from
   the font size. `text-decoration-skip-spaces` set to `all`,
   `start` or `end` leaves the spacers, and with `all` the word separators too, bare; the initial value, which the draft itself
-  questions, skips nothing, as in both pinned browsers. `text-decoration-skip-self` keeps an ancestor's line off the text of
+  questions, skips nothing, as in both pinned browsers: preserved spaces that hang at the end of a line are decorated. `text-decoration-skip-self` keeps an ancestor's line off the text of
   an element that says `skip-all` or the line's own `skip-` keyword. Both browsers leave a descendant inline box's margin,
   border and padding bare whatever `text-decoration-skip-box` says, which is what is drawn.
 * **`spelling-error` and `grammar-error`** are the user agent's own lines, whose look the draft leaves to it: Chromium's, a
