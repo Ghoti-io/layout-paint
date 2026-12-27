@@ -56,6 +56,7 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
                   for an analytic case
   forced-colors   "light" or "dark": forced colors mode with the emulation palette of that theme (Color Adjust 1; Chromium's
                   emulation, Firefox's document colors preference); `dark` has no Firefox recording
+  color-scheme       the color schemes the page supports, as HTML's own `color-scheme` meta says them
   color-scheme-pref  "dark": the user prefers a dark color scheme (prefers-color-scheme)
   print-economy   "yes": the output is a print without background graphics (an option of the painter); analytic cases only
   pixel-print     the case is printed: its one page, on a sheet of the size of the viewport that goes so many px past the page on each side
@@ -103,6 +104,7 @@ DECLARATIONS = {
     "highlight": re.compile(r"^((selection|target-text|search-text|spelling-error|grammar-error) [A-Za-z][A-Za-z0-9_-]* [0-9]+ [0-9]+|"
                             r"custom [A-Za-z][A-Za-z0-9-]* -?[0-9]+ [A-Za-z][A-Za-z0-9_-]* [0-9]+ [0-9]+)$"),
     "forced-colors": re.compile(r"^(light|dark)$"),
+    "color-scheme": re.compile(r"^(light|dark|light dark|dark light)$"),
     "color-scheme-pref": re.compile(r"^dark$"),
     "print-economy": re.compile(r"^yes$"),
     "pixel-print": re.compile(r"^[0-9]{1,3}( [1-9][0-9]?)?$"),
@@ -111,7 +113,7 @@ DECLARATIONS = {
     "user-agent-sheet": re.compile(r"^none$"),
     "math-extensions": re.compile(r"^(menclose|elementary|linebreak)$"),
 }
-SINGLE = ("math-extensions", "forced-colors", "color-scheme-pref", "print-economy", "pixel-print", "forced-backplate", "widget-painter", "user-agent-sheet", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
+SINGLE = ("math-extensions", "forced-colors", "color-scheme", "color-scheme-pref", "print-economy", "pixel-print", "forced-backplate", "widget-painter", "user-agent-sheet", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
 
 
 class PixCaseError(Exception):

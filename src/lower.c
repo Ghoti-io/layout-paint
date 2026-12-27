@@ -2489,7 +2489,8 @@ static bool is_inline(const GLAYPAINT_Painter * painter, const GLAY_Box * box) {
     marker is a box, though all of a container's are of one element (CSS Multi-column 2). */
 const void * glaypaint__piece_key(const GLAYPAINT_Painter * painter, const GLAY_Box * box, GLAY_Pseudo * pseudo) {
   const GLAY_Pseudo of = glay_box_pseudo(box);
-  const bool alone = glay_box_anonymous(box) || of == GLAY_PSEUDO_COLUMN_SCROLL_MARKER || of == GLAY_PSEUDO_DETAILS_CONTENT_COLUMN_SCROLL_MARKER;
+  /* (An image of a pseudo-element's content has the pseudo-element's node and is no piece of its box.) */
+  const bool alone = glay_box_anonymous(box) || of == GLAY_PSEUDO_COLUMN_SCROLL_MARKER || of == GLAY_PSEUDO_DETAILS_CONTENT_COLUMN_SCROLL_MARKER || glay_box_content_image(box) != 0;
   const void * node = alone || !is_inline(painter, box) ? NULL : glay_box_node(box);
   *pseudo = node ? of : GLAY_PSEUDO_NONE;
   return node ? node : box;

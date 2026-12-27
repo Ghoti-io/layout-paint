@@ -531,6 +531,7 @@ contain-paint-margin	85f33964b3b4b36b	8de7f5e62b32f325
 contain-strict-clips	f4245f4991b54b47	e83140f689a7e225
 content-cross-fade	dfa10b7949bd0015	31250b0c99ee0e25
 content-cross-fade-reference	94316da20afd87b4	31250b0c99ee0e25
+content-image-among-text-border	199d0b05e06de392	bccd8da576c22e8b
 content-image-flex-items	0547aa30b0ef4f64	5ea024bce4eac281
 content-image-list	fd58ed75d3768234	50b65eaf56f89336
 content-url-after-with-text	b4a6fe3e081b43c9	9638508feaed5f53
@@ -1315,8 +1316,10 @@ scheme-dark-canvas-ref	6168fa3b05add905	c5dc6cf671678fa5
 scheme-dark-explicit-root	43cfeeb3b833d663	c5dc6cf671678fa5
 scheme-dark-explicit-root-ref	6168fa3b05add905	c5dc6cf671678fa5
 scheme-font-palette-normal-dark	5bfa6d19906dcad9	5bd5f71b2c3a7ae5
+scheme-inherited-system-color	71ca407878e98898	9ab3de5e432d01a5
 scheme-light-dark-function	75da200a56c6ba97	af61827a29da93a5
 scheme-light-forced-by-element	9d352320598169d6	91f750b8a0e7fda5
+scheme-meta-canvas	43cfeeb3b833d663	c5dc6cf671678fa5
 scroll-abspos-contained	03fcdb4c278eb7c6	836212f836b6cdad
 scroll-block	50d7c18f0d9ddec3	3f1502664e8caa05
 scroll-both	91c684da6245fed8	b3cec6ddad80d85f

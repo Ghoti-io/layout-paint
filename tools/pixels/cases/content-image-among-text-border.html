@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>content-image-among-text-border</title>
+<meta name="spec" content="css-content-3 §content-property">
+<meta name="assert" content="An inline pseudo-element with text and an image in its content has all four of its borders.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; }
+body { font: 20px/1 Ahem; }
+div::before { content: "X" url(/images/quad-8x6.png); border: 5px solid blue; }
+div { margin: 20px; }
+</style>
+<div></div>

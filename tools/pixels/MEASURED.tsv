@@ -379,6 +379,7 @@ contain-paint-clips	48	250	40000	1
 contain-paint-margin	0	0	40000	0
 contain-strict-clips	0	0	40000	0
 content-cross-fade-reference	0	0	40000	0
+content-image-among-text-border	0	0	40000	0
 content-image-flex-items	2	96	3000	1
 content-image-list	0	0	6000	0
 content-url-after-with-text-reference	0	0	40000	0
@@ -962,6 +963,7 @@ ruby-text	0	0	36000	0
 scheme-dark-canvas-ref	0	0	30000	0
 scheme-dark-explicit-root-ref	0	0	30000	0
 scheme-font-palette-normal-dark	0	0	24000	0
+scheme-inherited-system-color	0	0	40000	0
 scheme-light-dark-function	0	0	30000	0
 scheme-light-forced-by-element	0	0	30000	0
 scroll-abspos-contained	0	0	40000	0

@@ -862,6 +862,11 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     pg->cenv.color_scheme = GMARK_CSS_SCHEME_DARK;
     pg->cenv.system_color_palette = true;
   }
+  /* HTML, `<meta name="color-scheme">`: what a root of `color-scheme: normal` supports. */
+  pg->cenv.page_color_schemes = gmark_css_markup_page_color_schemes(pg->css);
+  /* A system color is computed where it is named, so what inherits it keeps that color under a `color-scheme` of its own, as both
+     browsers have it (CSS Color 4: the computed value of a system color is the corresponding color). */
+  pg->cenv.system_color_palette = true;
   memset(&pg->error, 0, sizeof pg->error);
   if (glay_font_metrics_create(&pg->fonts, NULL, &pg->metrics, &pg->error) != GLAY_OK ||
       glay_font_metrics_environment(pg->metrics, &pg->cenv, &pg->error) != GLAY_OK) {

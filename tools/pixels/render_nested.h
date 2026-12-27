@@ -272,6 +272,7 @@ static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * 
   g_rf[i].cenv.small_viewport.width = g_rf[i].cenv.large_viewport.width = g_rf[i].cenv.dynamic_viewport.width = width;
   g_rf[i].cenv.small_viewport.height = g_rf[i].cenv.large_viewport.height = g_rf[i].cenv.dynamic_viewport.height = height;
   g_rf[i].cenv.user = NULL; /* the page's metrics */
+  g_rf[i].cenv.page_color_schemes = gmark_css_markup_page_color_schemes(g_rf[i].css); /* its own `meta`, not the page's */
   if (dark >= 0) { /* the embedding element's color scheme is the document's preferred one */
     g_rf[i].cenv.color_scheme = dark ? GMARK_CSS_SCHEME_DARK : GMARK_CSS_SCHEME_LIGHT;
     g_rf[i].cenv.system_color_palette = g_rf[i].cenv.system_color_palette || dark;
