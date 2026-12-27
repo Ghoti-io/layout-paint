@@ -729,6 +729,16 @@ typedef struct Page {
   GMARK_CSS_Sheet * sheet; /* a printed page's margins, as the user agent's style */
 } Page;
 
+/** The history a page is shown with: the page itself, which its own origin has seen, so a link of an empty `href` is visited and no other
+    (Selectors 4, "Example Privacy-Preserving :visited Restrictions": a visit is matched only by an origin that could have observed it). */
+static bool page_visited(void * user, const GMARK_Tree_Node * link) {
+  GMARK_Tree_Attribute href;
+  (void)user;
+  return (gmark_tree_element_get_attribute(link, NULL, "href", &href) ||
+             gmark_tree_element_get_attribute(link, GMARK_TREE_NS_XLINK, "href", &href)) &&
+      href.value_length == 0;
+}
+
 static uint64_t page_state(void * user, const GMARK_Tree_Node * element) {
   const Page * pg = user;
   return top_state(NULL, element) | glay_markup_tree_state(pg->adapter, element);
@@ -815,6 +825,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     read_top_layer(pg->markup, case_path);
   }
   pg->shown.state = page_state;
+  pg->shown.visited = plain ? NULL : page_visited;
   pg->shown.pseudo_state = page_pseudo_state;
   pg->shown.user = pg;
   if (gmark_css_registry_new(NULL, &pg->registry) != GMARK_CSS_OK || gmark_css_markup_adapter_new(pg->markup, &pg->shown, &pg->css) != GMARK_CSS_OK) {

@@ -23,7 +23,7 @@
 #   percentage-fraction  a percentage that is no multiple of 1/64 px puts content a fraction of a pixel from where the reference has it;
 #                     the painter draws it there, so an edge pixel differs by up to 2 levels
 #   user-stylesheet   the page asks its reader to set a user style sheet, which the harness does not
-#   no-history        the test wants a link of an empty href matched by :visited, and the harness has no history
+#   visited-restrictions  the test wants the restrictions both browsers put on the style of a visited link, which the library does not
 #   browsers-split    the pinned browsers disagree, the test follows one of them, and layout does what the specification says, or what its
 #                     words favor
 #   wpt-wrong         the page is at fault: both pinned browsers draw it as layout does, or the page's own text does not agree
@@ -105,10 +105,10 @@ css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-0
 css/css-gaps/flex/flex-gap-decorations-005.html	dots-rounding	156 pixels at up to 2 levels
 css/css-gaps/grid/grid-gap-decorations-016.html	dots-rounding	117 pixels at up to 2 levels
 css/css-gaps/grid/grid-gap-decorations-017.html	dots-rounding	377 pixels at up to 2 levels
-css/css-gaps/grid/grid-gap-decorations-024.html	no-history	yellow for a visited link; with :link in its place the pages are identical
-css/css-gaps/grid/grid-gap-decorations-025.html	no-history	the visited list is not used, and the text color is
-css/css-gaps/grid/grid-gap-decorations-027.html	no-history	currentcolor for a visited link; with :link in its place the pages are identical
-css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html	no-history	blue for a visited link
+css/css-gaps/grid/grid-gap-decorations-025.html	visited-restrictions	it wants a visited rule restricted as both browsers restrict it (color properties alone, with the unvisited alpha; `:has()` sees no visit), which Selectors 4 offers as one way to protect the history; the library takes its other way, a history only the page's origin could have observed, and restricts nothing
+css/css-cascade/all-prop-unset-visited.html	visited-restrictions	it wants a visited rule restricted as both browsers restrict it (color properties alone, with the unvisited alpha; `:has()` sees no visit), which Selectors 4 offers as one way to protect the history; the library takes its other way, a history only the page's origin could have observed, and restricts nothing
+css/selectors/has-visited.html	visited-restrictions	it wants a visited rule restricted as both browsers restrict it (color properties alone, with the unvisited alpha; `:has()` sees no visit), which Selectors 4 offers as one way to protect the history; the library takes its other way, a history only the page's origin could have observed, and restricts nothing
+css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html	visited-restrictions	it wants a visited rule restricted as both browsers restrict it (color properties alone, with the unvisited alpha; `:has()` sees no visit), which Selectors 4 offers as one way to protect the history; the library takes its other way, a history only the page's origin could have observed, and restricts nothing
 css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-017.html	browsers-split	an item after a row that a gap at a break made longer: Chromium, and the page, begin it over the gutter; here it begins at its row, which is after the gutter (css-grid-2 11)
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-008.html	browsers-split	its reference wants a rule in the gap of a divided flex line as long as the items, as Chromium draws it there; CSS Gaps 1 runs a gap to the edges of its flex line, as Chromium does itself where the container is not divided and layout does in both, and Firefox draws no gap rules
 css/css-grid/alignment/grid-baseline-justify-001.html	wpt-wrong	expects an absolutely positioned item with `justify-self: baseline` to stretch between its insets; css-position-3 stretches only `stretch` and `normal`, and both pinned browsers give it its fit-content width too
@@ -282,11 +282,6 @@ css/css-values/urls/cross-origin/url-image-set-cross-origin-anonymous.sub.html	w
 css/css-values/urls/integrity/url-image-integrity.sub.html	wpt-wrong	both pinned browsers fail it too (Chromium 10000 pixels at up to 255 levels, Firefox 10000 pixels at up to 255 levels), and with a browser's default fonts layout's picture of the test is both browsers'
 css/css-values/urls/referrer-policy/no-referrer/url-image-set-referrer-policy.sub.html	wpt-wrong	both pinned browsers fail it too (Chromium 10000 pixels at up to 255 levels, Firefox 10000 pixels at up to 255 levels), and with a browser's default fonts layout's picture of the test is both browsers'
 css/css-values/viewport-units-scrollbars-auto-vhw-001.html	wpt-wrong	both pinned browsers fail it too (Chromium 0 pixels at up to 0 levels, Firefox 0 pixels at up to 0 levels), and with a browser's default fonts layout's picture of the test is Firefox's
-css/css-color/color-mix-currentcolor-visited.html	no-history	it wants a visited link, and the harness has no history
-css/css-color/currentcolor-004.html	no-history	it wants a visited link, and the harness has no history
-css/css-cascade/all-prop-initial-visited.html	no-history	it wants a visited link, and the harness has no history
-css/css-color-adjust/rendering/dark-color-scheme/color-scheme-visited-link-initial.html	no-history	it wants a visited link, and the harness has no history
-css/selectors/is-where-visited.html	no-history	it wants a visited link, and the harness has no history
 css/CSS2/syntax/characters-0080-009F-001.xht	browsers-against-text	the C1 controls are drawn here as a visible glyph, as css-text-3 #white-space-processing has any control character, and by neither browser
 css/css-backgrounds/box-shadow-invalid-001.html	browsers-against-text	`none` in a list of shadows is kept as Backgrounds and Borders 4 has it (csswg-drafts 8567, 14621), and both browsers drop the declaration
 css/css-viewport/zoom/zoom-pseudo-image.html	browsers-against-text	whether `zoom` scales an image that `content` puts in a pseudo-element: it does, as the working group resolved (csswg-drafts 2889, 2026-10-07)
@@ -296,8 +291,6 @@ css/css-color/oklch-l-almost-1.html	browsers-against-text	a color outside sRGB i
 css/css-fonts/standard-font-family-11.html	default-font	it asks for a font family of the system or for a generic family by its own face, and the harness has the pinned fonts only
 css/css-fonts/standard-font-family-13.html	default-font	it asks for a font family of the system or for a generic family by its own face, and the harness has the pinned fonts only
 css/css-fonts/standard-font-family-19.html	default-font	it asks for a font family of the system or for a generic family by its own face, and the harness has the pinned fonts only
-css/css-text-decor/text-emphasis-position-auto-001.html	needs-markup	`text-emphasis-position: auto` is in no pinned text, and the style engine takes none: Firefox passes, Chromium fails
-css/css-text-decor/text-emphasis-position-auto-002.html	needs-markup	`text-emphasis-position: auto` is in no pinned text, and the style engine takes none: Firefox passes, Chromium fails
 css/css-text/text-autospace/text-autospace-size-001.html	needs-markup	`text-autospace` has no size: both browsers fail it too (Chromium 18140 pixels, Firefox 17246)
 css/css-text/text-autospace/text-autospace-zh-001.html	browsers-split	Chromium passes, Firefox fails (2454 pixels at up to 255 levels)
 css/css-text/text-align/text-align-match-parent-05.html	browsers-split	Firefox passes, Chromium fails (76 pixels at up to 255 levels)
@@ -485,7 +478,6 @@ svg/painting/reftests/paint-context-006.svg	default-font	a marker clips the text
 svg/painting/reftests/text-shadow-01.html	edge-coverage	the reference shadows the letters by a filter; both pinned browsers differ from it as much
 svg/painting/reftests/text-shadow-02.html	edge-coverage	the reference shadows the letters by a filter; both pinned browsers differ from it as much
 svg/painting/reftests/text-shadow-03.html	edge-coverage	the reference shadows the letters by a filter; both pinned browsers differ from it as much
-svg/pservers/reftests/css-color-visited-currentcolor-svg-fill.html	no-history	a link of an empty href matched by :visited
 svg/render/order/z-index.tentative.svg	follows-browsers	`z-index` on SVG elements, which neither pinned browser has
 svg/struct/reftests/use-external-html-resource-with-content-type-svg.html	follows-browsers	a `use` of an element in an HTML document, which neither pinned browser draws
 svg/struct/reftests/use-external-html-resource-with-doctype.html	follows-browsers	a `use` of an element in an HTML document, which neither pinned browser draws
@@ -573,8 +565,8 @@ css/WOFF2/tabledata-glyf-bbox-001.xht	wpt-wrong	the word PASS is drawn, a few pi
 css/WOFF2/tabledata-glyf-origlength-001.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
 css/WOFF2/tabledata-glyf-origlength-002.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
 css/WOFF2/tabledata-glyf-origlength-003.xht	wpt-wrong	the word PASS is drawn, a few pixels above the reference's, whose font has other line metrics: both pinned browsers fail it too (Chromium 12585 pixels at up to 255 levels, Firefox 25481)
-css/css-navigation/tentative/link-to-002.html	needs-markup	`:link-to()` is not in the style engine, nor in either pinned browser
-css/css-navigation/tentative/link-to-003.html	needs-markup	`:link-to()` is not in the style engine, nor in either pinned browser
+css/css-navigation/tentative/link-to-002.html	needs-markup	`:link-to()` needs URL Pattern matching and `@location`, which the style engine does not have; neither pinned browser has it
+css/css-navigation/tentative/link-to-003.html	needs-markup	`:link-to()` needs URL Pattern matching and `@location`, which the style engine does not have; neither pinned browser has it
 css/css-multicol/moz-multicol3-column-balancing-break-inside-avoid-1.html	wpt-wrong	the reference breaks the paragraphs that have `page-break-inside: avoid`, which css-break-3 3.4 makes an alias of `break-inside: avoid`; both pinned browsers keep each whole in one column, and so does layout, at the same sizes
 svg/text/reftests/text-inline-size-201.svg	default-font	the reference places the pieces of its first column by hand for the advances of another font; its last column has right-to-left text begin at the end of the area, and both pinned browsers, as vector does, have it end at the text's position; the two columns between are the reference's (one to the pixel, the other within 18 levels in 154 pixels)
 css/css-gaps/multicol/multicol-gap-decorations-026.html	browsers-split	Chromium passes, Firefox does not have the feature whole, and layout follows the text: the page `rule-visibility-items: all` has a rule in every gap, and the reference has none in the gaps of the row above the spanning box that have no item beside them; multicol-gap-decorations-032 wants them there
@@ -1027,13 +1019,7 @@ css/css-overflow/text-overflow-in-textarea.html	caller-replaced	the harness supp
 css/css-overflow/text-overflow-string-in-input.html	caller-replaced	the harness supplies no text control, so the control is laid out as the box the reference has and the pictures, which should differ, do not
 css/css-overflow/text-overflow-string-in-textarea-field-sizing-content.html	caller-replaced	the harness supplies no text control, so the control is laid out as the box the reference has and the pictures, which should differ, do not
 css/css-overflow/text-overflow-string-in-textarea-multiline.html	caller-replaced	the harness supplies no text control, so the control is laid out as the box the reference has and the pictures, which should differ, do not
-css/css-shadow/has-slotted-functional-001.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
-css/css-shadow/has-slotted-functional-004.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
-css/css-shadow/has-slotted-functional-006.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
-css/css-shadow/has-slotted-functional-007.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
-css/css-shadow/has-slotted-functional-flattened-001.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
-css/css-shadow/has-slotted-functional-flattened-004.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
-css/css-shadow/has-slotted-functional-flattened-006.tentative.html	needs-markup	the functional :has-slotted(), which css-shadow-1 only expects of a future version, is not matched: the rule is dropped as any unknown selector is
+css/css-shadow/has-slotted-functional-007.tentative.html	wpt-wrong	it gives `:has-slotted()` a selector with a combinator, where the proposal (csswg-drafts pull request 10586) takes a compound selector
 css/css-shadow/part/exportparts-layered.html	browsers-against-text	a part forwarded by `exportparts` from two hosts down: css-shadow-1's part element map holds it and the page asks for it, and both pinned browsers match only the parts of the sheet's own shadow tree, as the style engine does, so all three fail the page's background
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-034.html	browsers-split	in the next column it wants one rule, between two of the items left of a divided flex line, as Chromium draws it by no rule that holds for its other such lines; layout draws every gap of the line in each fragment of it (CSS Gaps 1: the gaps between adjacent items), and Firefox draws no gap rules
 css/css-ruby/collapse-trailing-whitespace.html	browsers-split	wants an annotation `n` hidden over a base `n `: css-ruby-1 compares the two before white space is collapsed, so they differ and layout shows it, as Firefox does; Chromium hides it
