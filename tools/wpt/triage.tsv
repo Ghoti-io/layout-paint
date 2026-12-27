@@ -1027,3 +1027,5 @@ css/css-viewport/zoom/svg-font-relative-units.html	owed	the SVG lengths know no 
 css/motion/offset-anchor-transform-box-fill-box-001.html	owed	CSS offset-path does not move elements inside an SVG
 css/motion/offset-anchor-transform-box-fill-box-002.html	owed	CSS offset-path does not move elements inside an SVG
 css/motion/offset-anchor-transform-box-fill-box-003.html	owed	CSS offset-path does not move elements inside an SVG
+css/css-sizing/range-percent-intrinsic-size-2.html	browsers-split	on the rows with a max-height percentage, min-height: min-content is the intrinsic size here, as in Chromium: css-sizing-3 compresses the min-content contribution and not the size, and the page follows Firefox (csswg-drafts 15140)
+css/css-sizing/range-percent-intrinsic-size-2a.html	browsers-split	on the rows with a max-height percentage, min-height: min-content is the intrinsic size here, as in Chromium: css-sizing-3 compresses the min-content contribution and not the size, and the page follows Firefox (csswg-drafts 15140)
