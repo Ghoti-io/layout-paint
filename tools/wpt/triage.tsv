@@ -998,3 +998,32 @@ css/css-writing-modes/forms/checkbox-appearance-native-vertical-rl-baseline.opti
 css/css-writing-modes/forms/radio-appearance-native-vertical-lr-baseline.optional.html	caller-replaced	the harness's toolkit leaves a few pixels of the control outside the label that should cover it; cause not proven
 css/css-writing-modes/forms/radio-appearance-native-vertical-rl-baseline.optional.html	caller-replaced	the harness's toolkit leaves a few pixels of the control outside the label that should cover it; cause not proven
 css/css-align/blocks/justify-self-widgets.html	caller-replaced	the harness's toolkit cannot make a block control fit its content under `justify-self: normal` and still stretch it in a grid
+css/css-flexbox/flexbox-align-self-vert-001.xhtml	text-fraction	the reference places the same text at a fraction of a px from where the flex lines do (up to 5 levels); identical in Ahem
+css/css-flexbox/flexbox-align-self-vert-002.xhtml	text-fraction	the reference places the same text at a fraction of a px from where the flex lines do (up to 5 levels); identical in Ahem
+css/css-flexbox/flexbox-align-self-vert-003.xhtml	text-fraction	the reference places the same text at a fraction of a px from where the flex lines do (up to 5 levels); identical in Ahem
+css/css-flexbox/flexbox-align-self-vert-004.xhtml	text-fraction	the reference places the same text at a fraction of a px from where the flex lines do (up to 5 levels); identical in Ahem
+css/css-contain/contain-layout-baseline-006.html	text-fraction	348 px by up to 4 levels, identical in Ahem
+css/css-lists/list-style-type-string-002.html	text-fraction	590 px by up to 4 levels, identical in Ahem
+css/css-lists/list-style-type-string-003.html	text-fraction	544 px by up to 5 levels, identical in Ahem
+css/css-counter-styles/counter-suffix.html	text-fraction	360 px by up to 4 levels at glyph edges; in Ahem only the glyphs of the fallback faces differ
+css/CSS2/text/bidi-flag-emoji-02.html	text-fraction	96 px by up to 4 levels at glyph edges
+css/css-flexbox/flex-lines/multi-line-wrap-reverse-column-reverse.html	text-fraction	96 px by up to 4 levels at glyph edges
+css/css-position/sticky/position-sticky-table-pixel-rounding.html	text-fraction	text at a fraction of a px; identical once cleared of text, and both pinned browsers fail it too
+css/css-flexbox/fieldset-baseline-alignment.html	text-fraction	the fieldset after an anonymous flex item begins a fraction of a px from where it does after inline text: its borders snap and its glyphs do not
+css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	vertical-text-fraction	336 px at the ends of glyphs; identical once cleared of text
+css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html	edge-coverage	one row of 120 px along the turned edge differs by up to 4 levels
+css/css-backgrounds/background-334.html	edge-coverage	64 px under the dots of the dotted border differ by 1 level
+css/css-borders/border-shape/border-shape-shadow-transparent.html	edge-coverage	a circle() against border-radius: 561 px of the arc by up to 8 levels, one over the page's allowance
+css/css-borders/border-shape/border-shape-shadow-semitransparent.html	edge-coverage	the shadow is composited by another route: 10900 px differ by 1 level
+css/css-masking/animations/clip-path-interpolation-shape-arc-direction-agnostic-radius.html	edge-coverage	450 px along the arcs by up to 22 levels, where the page allows 360
+css/css-color/xyz-d50-004.html	browsers-against-text	a color out of gamut is mapped into it here, as css-color-4 allows, and clipped by both pinned browsers; the mapped color and the reference's six-digit one are 1 level apart
+css/css-borders/border-shape/border-shape-polygon-miter-limit.html	wpt-wrong	csswg-drafts 14952 resolved the miter limit of a border-shape stroke to be the initial 4; the page wants a miter of any length
+css/css-masking/clip-path/clip-path-element-userSpaceOnUse-004.html	wpt-wrong	the reference's margin-top: 50% is of its containing block's width, which puts its square lower than the assert does
+css/CSS2/backgrounds/background-intrinsic-006.xht	follows-browsers	the percentage width and height of the root of an SVG image are not applied, as in both pinned browsers
+css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html	frame-harness	the framed document registers its highlight by script
+css/css-overflow/line-clamp/line-clamp-auto-063.html	wpt-wrong	css-overflow-4 takes the last clamp point that fits with all before it; after the third line the last margin collapses through and the box is higher than 4lh, so the point is after the second
+css/css-ruby/nested-ruby-pairing-001.html	owed	space-around's share goes whole to the trail of the first ruby unit, so a nested annotation column is 1 px off
+css/css-viewport/zoom/svg-font-relative-units.html	owed	the SVG lengths know no cap, ic, lh or root-relative font units in attributes
+css/motion/offset-anchor-transform-box-fill-box-001.html	owed	CSS offset-path does not move elements inside an SVG
+css/motion/offset-anchor-transform-box-fill-box-002.html	owed	CSS offset-path does not move elements inside an SVG
+css/motion/offset-anchor-transform-box-fill-box-003.html	owed	CSS offset-path does not move elements inside an SVG
