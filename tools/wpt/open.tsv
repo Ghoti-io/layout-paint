@@ -86,25 +86,7 @@ css/css-pseudo/slider/slider-thumb-001.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-001.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-002.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-003.html	fail	harness: form controls
-css/css-ruby/collapse-trailing-whitespace.html	fail	ruby
 css/css-ruby/nested-ruby-pairing-001.html	fail	ruby
-css/css-ruby/rt-text-indent-001.html	fail	ruby
-css/css-ruby/ruby-align-002.html	fail	ruby
-css/css-ruby/ruby-align-002a.html	fail	ruby
-css/css-ruby/ruby-align-space-around.html	fail	ruby
-css/css-ruby/ruby-bidi-003.html	fail	ruby
-css/css-ruby/ruby-box-generation-002.html	fail	ruby
-css/css-ruby/ruby-box-generation-003.html	fail	ruby
-css/css-ruby/ruby-box-generation-005.html	fail	ruby
-css/css-ruby/ruby-inlinize-recursive-simple.html	fail	ruby
-css/css-ruby/ruby-intra-level-whitespace-001.html	fail	ruby
-css/css-ruby/ruby-intra-level-whitespace-003.html	fail	ruby
-css/css-ruby/ruby-justification-001.html	fail	ruby
-css/css-ruby/ruby-overhang-spaces-019.html	fail	ruby
-css/css-ruby/ruby-overhang-spaces-vertical-004.html	fail	ruby
-css/css-ruby/ruby-overhang-spaces-vertical-005.html	fail	ruby
-css/css-ruby/ruby-whitespace-001.html	fail	ruby
-css/css-ruby/ruby-whitespace-002.html	fail	ruby
 css/css-scroll-snap/scroll-target-align-001.html	fail	harness: a page or an image in a frame or object
 css/css-scroll-snap/scroll-target-align-004.html	fail	harness: a page or an image in a frame or object
 css/css-scroll-snap/scroll-target-margin-001.html	fail	harness: a page or an image in a frame or object
