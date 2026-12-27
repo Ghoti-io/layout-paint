@@ -203,7 +203,8 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
     size_t mark = h->text_length;
     GMARK_CSS_Cascade_Entry won;
     const bool specified = gmark_css_computed_specified(style, p->id, &won);
-    if (!(inherits && p->inherited) && !specified) {
+    /* (An animation's value is no declaration of the cascade's winners, and is as much the element's.) */
+    if (!(inherits && p->inherited) && !specified && !gmark_css_computed_animation_applied(style, p->id)) {
       continue;
     }
     if (!text_add(h, p->name, p->length) || !text_add(h, ":", 1) ||

@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>svg-css-animation</title>
+<meta name="spec" content="css-animations-1 §animations">
+<meta name="assert" content="The value an animation gives a property of an element of an inline svg, which no declaration of the element gives it, is drawn: transform, translate and opacity, as the animation is when the page is first shown.">
+<meta name="pixel-viewport" content="200 60">
+<style>
+html, body { margin: 0; background: #fff; }
+svg { display: block; }
+rect { fill: green; }
+@keyframes move { from, to { transform: translate(60px, 10px); } }
+@keyframes shift { from, to { translate: 120px 10px; } }
+@keyframes fade { from, to { opacity: 0.5; } }
+#a { animation: move 100s linear; }
+#b { animation: shift 100s linear; }
+#c { animation: fade 100s linear; }
+</style>
+<svg width="200" height="60"><rect id="a" width="30" height="30"/><rect id="b" width="30" height="30"/><rect id="c" x="160" y="10" width="30" height="30"/></svg>
