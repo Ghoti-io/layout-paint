@@ -436,9 +436,10 @@ static GVEC_Result page_font(void * user, const GFNT_FontQuery * query, uint32_t
 
 /**
  * The declarations of the page's root element for its font properties (GVEC_Load_Options::host_root_style), which the `rem` and `rlh` units of
- * an inline `svg` are of; NULL when the page's styles cannot say. In memory of the painter's, which glaypaint__svg_host_clear() frees.
+ * an inline `svg` are of, in `h->root_style`; left NULL when the page's styles cannot say. In memory of the painter's, which
+ * glaypaint__svg_host_clear() frees. ::GLAYPAINT_ERR_OOM when there is none for it.
  */
-static const char * root_style(GLAYPAINT_SvgHost * h) {
+static GLAYPAINT_Result root_style(GLAYPAINT_SvgHost * h) {
   static const char * const names[] = {"font-family", "font-size", "font-weight", "font-style", "font-stretch", "line-height", "writing-mode", "text-orientation"};
   const GLAYPAINT_Painter * painter = h->surface.painter;
   const GLAY_StyledTree * tree = painter->tree;
@@ -447,34 +448,50 @@ static const char * root_style(GLAYPAINT_SvgHost * h) {
   GMARK_CSS_Serialize_Options options = gmark_css_serialize_options_default();
   GLAY_Error error;
   uint64_t version;
+  bool whole = true;
   options.numbers = GMARK_CSS_NUMBERS_EXACT;
   memset(&error, 0, sizeof error);
   h->text_length = 0;
-  if (!tree || !tree->style || !tree->root || tree->style(tree->user, tree->root(tree->user), GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
-    return NULL;
+  if (!tree || !tree->style || !tree->root) {
+    return GLAYPAINT_OK;
   }
-  for (size_t i = 0; i < painter->svg_prop_count; i++) {
+  const GLAY_Result styled = tree->style(tree->user, tree->root(tree->user), GLAY_PSEUDO_NONE, &style, &version, &error);
+  if (styled != GLAY_OK || !style) {
+    return styled == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_OK;
+  }
+  for (size_t i = 0; i < painter->svg_prop_count && whole; i++) {
     const GLAYPAINT_SvgProp * p = &painter->svg_props[i];
     size_t k = 0, mark = h->text_length;
     while (k < sizeof names / sizeof names[0] && !(strlen(names[k]) == p->length && !memcmp(names[k], p->name, p->length))) {
       k++;
     }
-    if (k < sizeof names / sizeof names[0] &&
-        (!text_add(h, p->name, p->length) || !text_add(h, ":", 1) || gmark_css_computed_serialize(style, p->id, &options, &sink) != GMARK_CSS_OK || !text_add(h, ";", 1))) {
-      h->text_length = mark;
+    if (k == sizeof names / sizeof names[0]) {
+      continue;
+    }
+    whole = text_add(h, p->name, p->length) && text_add(h, ":", 1);
+    const GMARK_CSS_Status said = whole ? gmark_css_computed_serialize(style, p->id, &options, &sink) : GMARK_CSS_E_OOM;
+    whole = whole && said != GMARK_CSS_E_OOM && text_add(h, ";", 1);
+    if (said != GMARK_CSS_OK) {
+      h->text_length = mark; /* a property with no serialization is not said */
     }
   }
   gmark_css_computed_free(style);
-  if (!h->text_length || !(h->root_style = painter->allocator.malloc_fn(painter->allocator.ctx, h->text_length + 1))) {
-    return NULL;
+  if (!whole) {
+    return GLAYPAINT_ERR_OOM;
+  }
+  if (!h->text_length) {
+    return GLAYPAINT_OK;
+  }
+  if (!(h->root_style = painter->allocator.malloc_fn(painter->allocator.ctx, h->text_length + 1))) {
+    return GLAYPAINT_ERR_OOM;
   }
   memcpy(h->root_style, h->text, h->text_length);
   h->root_style[h->text_length] = '\0';
-  return h->root_style;
+  return GLAYPAINT_OK;
 }
 
-void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower,
-    bool styled) {
+GLAYPAINT_Result glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load,
+    GVEC_Lower_Options * lower, bool styled) {
   /* What a foreignObject's content may be beyond SVG: MathML Core, "HTML and SVG", asks a user agent to claim the namespace of MathML, and both
      pinned browsers claim that of XHTML too and no other. */
   static const char * const extensions[] = {"http://www.w3.org/1999/xhtml", "http://www.w3.org/1998/Math/MathML"};
@@ -496,13 +513,18 @@ void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * 
   if (styled) {
     load->host_style = host_style;
     load->host_user = host;
-    load->host_root_style = root_style(host);
+    const GLAYPAINT_Result r = root_style(host);
+    if (r != GLAYPAINT_OK) {
+      return r;
+    }
+    load->host_root_style = host->root_style;
     host->context = s->painter->context;
     if (host->context) {
       lower->page_font = page_font;
       lower->page_font_user = host;
     }
   }
+  return GLAYPAINT_OK;
 }
 
 void glaypaint__svg_host_clear(GLAYPAINT_SvgHost * host) {
@@ -610,7 +632,7 @@ static GLAYPAINT_Result load_and_lower(const GLAYPAINT_Surface * s, const GMARK_
   load.image = shown == SHOWN_IMAGE;
   load.fills_viewport = shown == SHOWN_FILLING;
   memset(&lower, 0, sizeof lower);
-  glaypaint__svg_options(&host, s, &load, &lower, false);
+  (void)glaypaint__svg_options(&host, s, &load, &lower, false); /* with no host style there is nothing to fail */
   if (shown == SHOWN_IMAGE) {
     lower.resolver = no_resource; /* an image loads no resource: what it names draws nothing, and that is no refusal */
   }
@@ -878,11 +900,13 @@ GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYP
     return GLAYPAINT_OK;
   }
   if (!node || !is_svg(node, "svg")) {
-    return draw_frame(s, g->style, element, box, clip_box, unit);
   }
   load_options(g->style, box->r.w / unit, box->r.h / unit, &load);
   memset(&lower, 0, sizeof lower);
-  glaypaint__svg_options(&host, s, &load, &lower, true);
+  if ((r = glaypaint__svg_options(&host, s, &load, &lower, true)) != GLAYPAINT_OK) {
+    glaypaint__svg_host_clear(&host);
+    return r;
+  }
   if (s->env) {
     load.unit_viewport_width = glay_unit_to_px(s->env->viewport_width); /* `vw` in the drawing is the page's */
     load.unit_viewport_height = glay_unit_to_px(s->env->viewport_height);

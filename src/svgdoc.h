@@ -53,8 +53,9 @@ typedef struct GLAYPAINT_SvgHost {
   char * root_style; ///< The declarations of the page's root element (GVEC_Load_Options::host_root_style), for the document's life.
 } GLAYPAINT_SvgHost;
 
-/** Fill in the fonts, the host style (with `host_style`) and the foreignObject callback; `host` must outlive the document and its sessions. */
-void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower, bool host_style);
+/** Fill in the fonts, the host style (with `host_style`) and the foreignObject callback; `host` must outlive the document and its sessions, and is
+ *  to be cleared whatever is returned. ::GLAYPAINT_ERR_OOM only with `host_style`. */
+GLAYPAINT_Result glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower, bool host_style);
 
 /** The id a fragment names, its percent escapes decoded, NUL-terminated in `out`; false when it does not fit in `size` bytes. */
 bool glaypaint__decode_fragment(const char * text, size_t length, char * out, size_t size, size_t * out_length);

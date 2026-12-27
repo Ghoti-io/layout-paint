@@ -208,7 +208,11 @@ static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_
   memset(&load, 0, sizeof load);
   load.allocator = al;
   memset(&lower, 0, sizeof lower);
-  glaypaint__svg_options(&src->host, s, &load, &lower, page); /* the page's sheets do not reach another document */
+  const GLAYPAINT_Result said = glaypaint__svg_options(&src->host, s, &load, &lower, page); /* the page's sheets do not reach another document */
+  if (said != GLAYPAINT_OK) {
+    source_free(e->painter, src);
+    return said;
+  }
   if (page) {
     GLAYPAINT_Result q = glaypaint__svg_join(e->painter, &src->host, svg, &src->joined);
     if (q != GLAYPAINT_OK) {
