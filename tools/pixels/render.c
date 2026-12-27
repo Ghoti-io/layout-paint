@@ -63,6 +63,18 @@ static GLAY_Unit css_px(const char * text) {
   return u;
 }
 
+/** Clears what lies right of `w` or below `h` device pixels. */
+static void cut_to_document(GIMG_Raster * raster, double w, double h) {
+  const uint32_t across = gimg_raster_width(raster), down = gimg_raster_height(raster);
+  const uint32_t keep_w = w < (double)across ? (uint32_t)ceil(w) : across, keep_h = h < (double)down ? (uint32_t)ceil(h) : down;
+  const size_t stride = gimg_raster_stride_bytes(raster);
+  uint8_t * p = gimg_raster_pixels(raster);
+  for (uint32_t y = 0; y < down; y++) {
+    const uint32_t from = y < keep_h ? keep_w : 0;
+    memset(p + y * stride + (size_t)from * 4, 0, (size_t)(across - from) * 4);
+  }
+}
+
 /** The picture as a browser's window shows it: what the painter leaves clear is the white page, put under the finished picture. */
 static void on_white(GIMG_Raster * raster) {
   const uint32_t w = gimg_raster_width(raster), h = gimg_raster_height(raster);
@@ -173,6 +185,11 @@ static int render_svg(const char * path, int width, int height, double dpr, cons
   }
   page.dpr = dpr;
   if (!status && !(status = page_raster(&page, list, &raster))) {
+    /* A root smaller than the view ends at its own edges, whatever it draws past them, as in both browsers. */
+    double w = 0, h = 0;
+    if (gvec_doc_size(doc, &w, &h) == GVEC_OK) {
+      cut_to_document(raster, w * dpr, h * dpr);
+    }
     on_white(raster);
     write_pam(out, raster, false, 0);
   }
