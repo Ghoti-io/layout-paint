@@ -781,6 +781,7 @@ line-clamp-ellipsis	0	0	36000	0
 list-marker-content-image	0	0	12000	0
 list-marker-counter-style	0	0	54000	0
 list-marker-counters	0	0	81600	0
+list-marker-disc	221	1929	65000	-
 list-marker-dpr2	0	0	48000	0
 list-marker-inside	0	0	39000	0
 list-marker-lato	50	504	18000	24
@@ -794,6 +795,7 @@ list-style-image-gradient-reference	1	228	40000	1
 list-style-image-inside-reference	0	0	40000	0
 list-style-image-url-reference	0	0	40000	0
 longhands-of-outline-and-repeat	0	0	40000	0
+marker-symbols	255	467	28600	-
 marks-baseline	82	6115	78600	26
 marks-fraction-recorded	79	6175	291100	38
 marks-fraction-recorded-vertical	128	1800	262700	7

@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>marker-symbols</title>
+<meta name="spec" content="css-counter-styles-3 §simple-symbolic">
+<meta name="assert" content="disc and square markers are drawn as shapes, sized and placed from the font's ascent, not as glyphs of the font.">
+<meta name="pixel-viewport" content="220 130">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; overflow: hidden; }
+ul { margin: 0; padding: 0 0 0 60px; width: 100px; color: #000; font: 20px/26px Ahem }
+li { color: transparent } li::marker { color: #000 }
+</style>
+<ul style="list-style-type:disc"><li>x</ul>
+<ul style="list-style-type:square"><li>x</ul>
+<ul style="list-style-type:square;list-style-position:inside;font-size:32px"><li>x</ul>
+<ul dir=rtl style="padding:0 60px 0 0;list-style-type:disc;font-size:40px;line-height:40px"><li>x</ul>

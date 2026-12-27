@@ -1269,3 +1269,10 @@ takes a `url()` with the same modifier twice for invalid, which the CSS Working 
 `inline-svg-blend-in-context` has a `rect` of `mix-blend-mode: multiply` in an `svg` over a colored box. Chromium 159 blends it with the box, as
 Compositing 1 has it ("Everything in CSS that creates a stacking context" is an isolated group, and an `svg` in a page creates none), and not
 where a `g` around it is isolated, has an opacity, or says so by `will-change`. Firefox 162 blends within the `svg` alone.
+
+## 46. The shapes of disc, circle and square
+
+`marker-symbols` has disc and square markers, outside and inside and right to left. Chromium 159 and Firefox 162 both draw shapes, not the
+font's glyphs, at different sizes and places. Chromium's, from the font's ascent A in whole px: side (2A/3 + 1) / 2, top 3 (A - 2A/3) / 2
+below the ascent, the circle a 1px stroke on the square's edge.  The rasterizers differ in the antialiasing of the edges alone, by at most 41 levels (class TEXTINK). A circle is left out: Chromium's 1px ring on a 5px square covers 13.7 px² where the geometry and
+shape-cpu cover 15.7, which is the rasterizers' difference.

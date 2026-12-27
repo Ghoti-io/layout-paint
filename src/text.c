@@ -1476,6 +1476,33 @@ GLAYPAINT_Result glaypaint__text_skip(GLAYPAINT_Text * t, const GLAY_Fragment * 
   return GLAYPAINT_OK;
 }
 
+/* A list marker's shape (GLAY_TextRun::symbol), on whole px as the browsers put it; a circle is the ring between the ellipses half a px inside
+   and outside its square. */
+static GLAYPAINT_Result draw_symbol(GLAYPAINT_Text * t, size_t node, const GLAY_TextRun * run, double x, double y, const double rgba[4]) {
+  const double side = run->symbol_size, r = side / 2.0;
+  const double left = floor(x + run->symbol_x + 0.5), top = floor(y + run->symbol_y + 0.5);
+  const double half = run->zoom / 2.0;
+  GSHGEOM_Path * path = NULL;
+  GSHGEOM_Result g = gshgeom_path_create(NULL, NULL, 2, &path);
+  if (g == GSHGEOM_OK && run->symbol == GLAY_MARKER_SYMBOL_SQUARE) {
+    g = gshgeom_path_add_rect(path, left, top, side, side, 0, 0);
+  }
+  else if (g == GSHGEOM_OK && run->symbol == GLAY_MARKER_SYMBOL_DISC) {
+    g = gshgeom_path_add_ellipse(path, left + r, top + r, r, r, 0, 0);
+  }
+  else if (g == GSHGEOM_OK) {
+    g = gshgeom_path_add_ellipse(path, left + r, top + r, r + half, r + half, 0, 0);
+    if (g == GSHGEOM_OK && r > half) {
+      g = gshgeom_path_add_ellipse(path, left + r, top + r, r - half, r - half, 0, 0);
+    }
+  }
+  if (g != GSHGEOM_OK) {
+    gshgeom_path_destroy(path);
+    return g == GSHGEOM_ERR_OOM ? GLAYPAINT_ERR_OOM : g == GSHGEOM_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : GLAYPAINT_ERR_INTERNAL;
+  }
+  return glaypaint__text_fill_path(t, node, path, GSHGEOM_FILL_EVEN_ODD, rgba, 0.0, 0.0);
+}
+
 /** One run of the text of `item`'s fragment, a line or an initial letter, whose top left corner is at `(x, y)` on the page: the fragment's own, or of the
     annotation that `t->annotation` says. */
 static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextRun * run, double x,
@@ -1500,6 +1527,9 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
   }
   if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
     return r;
+  }
+  if (run->symbol != GLAY_MARKER_SYMBOL_NONE) {
+    return t->measure_on ? GLAYPAINT_OK : draw_symbol(t, item->node, run, x, y, rgba);
   }
   memset(&g, 0, sizeof g);
   g.face = run->run->face;

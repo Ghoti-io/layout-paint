@@ -1029,7 +1029,7 @@ image-svg-fractional-size	eb9b1df7b01c8e18	a84817a8da61c4a1
 initial-letter-decorations	5ed012b206c0a86d	016775aa8dc71faf
 initial-letter-first-line	2dad2bd980f7ec79	4e424bc84d0a30b5
 initial-letter-lato	f71f15e033d2e9eb	6e6b71e357e3d773
-initial-letter-lato-ref	2a2fd44c30cf3838	e24eadfda3e54470
+initial-letter-lato-ref	e8fd9d5ae079fe2b	25148f2925c61d4f
 initial-letter-sink	77cc392efb5ef843	915096f91e6f8f28
 initial-letter-text	f8755d4028bb6ab7	2622f01fc467cfa5
 initial-letter-text-boxes	63ef5f14ab24ec55	2622f01fc467cfa5
@@ -1073,7 +1073,7 @@ line-fragments-mask-unclipped-ref	91296114f8542257	71a404b8e41e6f15
 list-marker-content-image	2a9664db5f14fb4d	04614bf6e4cdb82f
 list-marker-counter-style	7e6aef6ff5eb4cbe	d9551948c4d77565
 list-marker-counters	d1ee3648bc5250b1	a4cfd608b2846025
-list-marker-disc	af27e216a14cb3eb	2d1c4578fb42bb3c
+list-marker-disc	f155f0b30bb058b9	09b51df582864b45
 list-marker-disc-reference	18d03ea92d86b2b1	c346b43f93ec9534
 list-marker-dpr2	50e02e7f38fa387e	830bef6fbd7897a5
 list-marker-inside	cb92cc1f8625a550	e0c92021bcccb345
@@ -1091,6 +1091,7 @@ list-style-image-inside-reference	f428cb3d378758be	07b52d2556acc013
 list-style-image-url	f2a51c97ce159ce7	0ea0cf93ae989241
 list-style-image-url-reference	c7548cc6971dcbaa	0ea0cf93ae989241
 longhands-of-outline-and-repeat	bb945a9a0eb6d2c2	1d1530e9c7617a55
+marker-symbols	13a9943a4c10c18d	78b0723504146bf5
 marks-baseline	6f1b295fb4c1ee52	21f1a50cab53dfc3
 marks-fraction	b1d50ca46357bd98	8bf5d07b30feba48
 marks-fraction-recorded	4cb3fe2c2112dfe1	01031ab69a97aaa2
@@ -1131,10 +1132,10 @@ math-operator-rtl	a1150d7b44e31e73	98abf7ce8d08468b
 math-operator-selection	3664dfa9c44bcaaf	c93387562476f763
 math-operator-stretched	8ce3f558846bff03	43c1f14ddfc472e3
 math-operator-transform	1072d4b261cf67be	38813b0ed955bb03
-math-radical	49cb8185d8553d21	f8b278abb5e43690
-math-radical-ref	3261155823b211d4	c434161343e9c4a5
-math-radical-turned	86ae43c11d6f442e	99b82ad4ba81661b
-math-radical-turned-ref	577e93a1168bb3e6	f48a867ed0f28597
+math-radical	95d2370fa9963166	fbd93cc63481bcf6
+math-radical-ref	1bb86cd4e9c255b9	49277dc6912f58dc
+math-radical-turned	b4f723acee83a3ff	1207dd85d3659b4f
+math-radical-turned-ref	00ffb39726e811c6	51c17cdee1c9cf19
 math-token-outline	7a921269d47c19d3	60c868459d377671
 math-token-outline-ref	7a921269d47c19d3	60c868459d377671
 media-queries-dpr2	cd428d04171294f4	5bdcc1347fee7025
@@ -1144,9 +1145,9 @@ menclose-angle	1bdcd20f322f135f	66a006a426374799
 menclose-angle-ref	0413ae9e6b894ba0	66a006a426374799
 menclose-arrows	635e1a8a26092a55	258de9b9b1a1cfed
 menclose-arrows-ref	9b624625eec21d19	7489780fb707b11d
-menclose-longdiv	24767e110e6ce7f3	7177f6cd87f189be
-menclose-longdiv-ref	46216f57ee1f8bc2	84e45a5957f19418
-menclose-radical	49cb8185d8553d21	f8b278abb5e43690
+menclose-longdiv	9abc76759b17f7e0	a9c8f3519dc5de4f
+menclose-longdiv-ref	24a772e182ec11d9	c5cc62221e0c2a5d
+menclose-radical	95d2370fa9963166	fbd93cc63481bcf6
 menclose-round	5aa181db46272467	e71469648eca57af
 menclose-round-ref	93c8e158745ce6f5	b5d2ec725d70680d
 menclose-rtl	28d28f8f728e3425	3a378705ea2893ef
@@ -1163,8 +1164,8 @@ menclose-transform	342c1bf421b003e7	d1b9f19d7f989361
 menclose-transform-ref	5ce699b84c58c135	aa4f082073000817
 mstack-bars	61d77023022ffd53	dcdb0b8feb5497d1
 mstack-bars-ref	d68cde22d19bd436	dcdb0b8feb5497d1
-mstack-signs	0fb1e6b6fe98a6e4	5b49ce1610ce86ab
-mstack-signs-ref	99c0134744b198d6	7186f815accfb6b7
+mstack-signs	1d6fc2fcdf90a916	16b2076ce1ee43b3
+mstack-signs-ref	8ba2b693ef9d641c	f70221869a689b47
 object-fit-alpha	5d767043b08a800e	ac4c124d58d34085
 object-fit-contain	6da1e41f7c55ee16	5d52c44d2173e897
 object-fit-contain-tall	ac5686f0fdb7375f	983b1d312f1055a3
