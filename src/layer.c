@@ -874,6 +874,12 @@ static GLAYPAINT_Result draw_one(const GLAYPAINT_Surface * s, const GLAYPAINT_Bo
           /* Drawn as one pattern, the tile is still a tile's length: `tile` is what it covers. */
           double pw = exact_x ? tw : tile.w, ph = exact_y ? th : tile.h;
           double px0 = exact_x ? xs[i].x : tile.x, py0 = exact_y ? ys[j].x : tile.y;
+          /* An SVG image is laid out in the tile as it is, not as it was rounded, and the picture of it is stretched to the pixels: at
+             the rounded size its `viewBox` would be fitted again, and leave a strip at two sides empty. */
+          if (pic.kind == GLAYPAINT_PIC_SVG && !pic.pattern) {
+            pic.view_w = tw;
+            pic.view_h = th;
+          }
           cut_long(&tile.x, &tile.w, c0x, c1x);
           cut_long(&tile.y, &tile.h, c0y, c1y);
           if (!clipped || port_moved) {

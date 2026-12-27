@@ -110,6 +110,7 @@ background-size-no-area	1	300	17600	0
 background-size-percent	0	0	40000	0
 background-size-percent-auto	0	0	40000	0
 background-size-zero	0	0	40000	0
+background-svg-contain-fraction	63	214	5200	24
 background-svg-fraction	0	0	5200	0
 background-svg-fraction-dpr15	0	0	11700	0
 background-svg-small	0	0	13000	0

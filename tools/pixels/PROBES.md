@@ -1276,3 +1276,10 @@ where a `g` around it is isolated, has an opacity, or says so by `will-change`. 
 font's glyphs, at different sizes and places. Chromium's, from the font's ascent A in whole px: side (2A/3 + 1) / 2, top 3 (A - 2A/3) / 2
 below the ascent, the circle a 1px stroke on the square's edge.  The rasterizers differ in the antialiasing of the edges alone, by at most 41 levels (class TEXTINK). A circle is left out: Chromium's 1px ring on a 5px square covers 13.7 px² where the geometry and
 shape-cpu cover 15.7, which is the rasterizers' difference.
+
+## 47. An SVG image of a ratio alone in a tile of a fraction of a pixel
+
+`background-svg-contain-fraction` has `contain` give an image with only a `viewBox` of 2:1 tiles of 33, 29 and 45 px by half that. Firefox 162 draws
+the picture from edge to edge of the pixels the tile rounds to, as this painter does by laying it out in the tile as it is and stretching the
+picture to those pixels. Chromium 159 draws it smeared across its edges, as a raster scaled up. The web-platform-tests
+`background-intrinsic-004` and `-005` want no strip of what is behind to show.

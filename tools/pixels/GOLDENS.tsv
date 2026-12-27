@@ -164,6 +164,7 @@ background-size-no-area	65d99bb253a66bc4	141736acf0d344c5
 background-size-percent	a83066b9fdefd315	9d75914288acf68f
 background-size-percent-auto	fcfde2bcfca11f00	d516122c8222d723
 background-size-zero	3185db8f7740b5fb	9d99bdea179d28c5
+background-svg-contain-fraction	e46dab5839bde05a	43cf7a3a9eaebfee
 background-svg-fraction	fd51d727d4c6139f	3037d4cbd08552e5
 background-svg-fraction-dpr15	f3918b8762c4e649	29e0da8ddb81bb55
 background-svg-lone-translate	fee6aa678271dd18	82e94f0a0f29d14b
