@@ -64,6 +64,7 @@
 #                     the caller's: the harness scrolls nothing. With `scroll-snap-type` taken out the page is what both pinned browsers draw
 #   frame-harness     the harness draws the document a frame names once, as it is parsed: it runs no script in it, does not scroll it to
 #                     the fragment of its URL, and serves nothing over HTTP
+#   scripting-off     the page wants `(scripting)` to match, and the harness runs no script and parses `noscript` as one that runs none does
 css/CSS2/floats-clear/float-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
 css/CSS2/normal-flow/inline-block-replaced-height-002.xht	default-font	the reference's images stand on a line of the default font, a pixel deeper above the baseline than they are tall
@@ -1035,3 +1036,4 @@ css/css-ruby/ruby-overhang-spaces-vertical-004.html	default-font	set in the font
 css/css-ruby/ruby-overhang-spaces-vertical-005.html	default-font	set in the font of this harness, which has no vertical metrics, both pinned browsers fail the pair too (2485 and 2860 pixels)
 css/CSS2/generated-content/content-counter-004.xht	browsers-split	counter(c, square) in content is the font's character, and a square marker is a drawn shape: Firefox draws the two alike, Chromium, as this does, does not
 css/css-page/margin-boxes/alignment-001-print.html	text-fraction	a face is set at whole 64ths of a px (11.1875px for 11.2px), and the letters of the margin boxes and of the reference's divs then fall a fraction of a pixel apart: 13 pixels differ by up to 5
+css/mediaqueries/scripting-print-script.html	scripting-off	`(scripting)` is `none` where no script runs (mediaqueries-5 `scripting`); scripting-print-noscript passes for it

@@ -234,8 +234,8 @@ foreign-object-clipped-twice	foreign-object-clip-path-offset	src/lower.c	if (c->
 inline-svg-unclipped	inline-svg-clip	src/svgdoc.c	&cut, clip);	&cut, false && clip);
 inline-svg-of-the-numbers-that-are-shown	inline-svg-digits-of-a-number	src/svgdoc.c	  options.numbers = GMARK_CSS_NUMBERS_EXACT;	  options.numbers = GMARK_CSS_NUMBERS_CSSOM;
 inline-svg-without-the-page-styles	inline-svg-page-style	src/svgdoc.c	load->host_style = host_style;	load->host_style = styled ? NULL : host_style;
-inline-svg-text-shadow-not-inherited	inline-svg-page-text-style	src/svgdoc.c	if (!(inherits && p->inherited) && !specified) {	if ((!(inherits && p->inherited) && !specified) || strcmp(p->name, "text-shadow") == 0) {
-inline-svg-text-properties-dropped	inline-svg-page-text-style	src/svgdoc.c	if (!(inherits && p->inherited) && !specified) {	if ((!(inherits && p->inherited) && !specified) || strcmp(p->name, "text-transform") == 0 || strcmp(p->name, "font-size-adjust") == 0) {
+inline-svg-text-shadow-not-inherited	inline-svg-page-text-style	src/svgdoc.c	if (!(inherits && p->inherited) && !specified && !gmark_css_computed_animation_applied(style, p->id)) {	if ((!(inherits && p->inherited) && !specified && !gmark_css_computed_animation_applied(style, p->id)) || strcmp(p->name, "text-shadow") == 0) {
+inline-svg-text-properties-dropped	inline-svg-page-text-style	src/svgdoc.c	if (!(inherits && p->inherited) && !specified && !gmark_css_computed_animation_applied(style, p->id)) {	if ((!(inherits && p->inherited) && !specified && !gmark_css_computed_animation_applied(style, p->id)) || strcmp(p->name, "text-transform") == 0 || strcmp(p->name, "font-size-adjust") == 0) {
 svg-image-without-viewbox-kept-unscaled	svg-image-img-no-viewbox-stretched	src/svgdoc.c	load.image = shown == SHOWN_IMAGE;	load.image = false;
 svg-border-image-sliced-at-the-area	svg-image-border-image	src/borderimage.c	source->kind != GLAYPAINT_PIC_RASTER && source->kind != GLAYPAINT_PIC_SVG	source->kind != GLAYPAINT_PIC_RASTER
 shaped-dash-starts-with-a-dash	corner-shape-dashed-bevel	src/lower.c	      plan.offset = plan.dash;\n	      plan.offset = 0;\n
