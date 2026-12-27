@@ -179,8 +179,10 @@ css/mediaqueries/at-custom-media-basic.html	pass-blank
 css/motion/offset-path-ray-022.html	pass-blank
 css/printing/text-shadow-blur-print.html	pass-blank
 css/selectors/is-default-ns-001.html	pass-blank
+css/selectors/is-default-ns-002.html	pass-blank
 css/selectors/is-default-ns-003.html	pass-blank
 css/selectors/not-default-ns-001.html	pass-blank
+css/selectors/not-default-ns-002.html	pass-blank
 css/selectors/not-default-ns-003.html	pass-blank
 css/selectors/selector-structural-pseudo-root.html	pass-blank
 svg/coordinate-systems/viewBox-zero-disables-rendering-001.svg	pass-blank

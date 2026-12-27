@@ -24,9 +24,8 @@ css/css-color-adjust/rendering/dark-color-scheme/prefers-color-scheme-meta-dark.
 css/css-color/xyz-d50-004.html	fail	text at a fraction of a pixel
 css/css-contain/contain-layout-baseline-006.html	fail	text at a fraction of a pixel
 css/css-contain/contain-layout-button-001.tentative.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
-css/css-contain/contain-size-fieldset-002.html	fail	layout does not set a fieldset's legend on its border
 css/css-counter-styles/counter-suffix.html	fail	text at a fraction of a pixel
-css/css-flexbox/fieldset-baseline-alignment.html	fail	layout does not set a fieldset's legend on its border
+css/css-flexbox/fieldset-baseline-alignment.html	fail	a flex item aligned by baseline and the inline box of the reference land at different subpixel positions (a plain block in place of the fieldset does the same)
 css/css-flexbox/flex-lines/multi-line-wrap-reverse-column-reverse.html	fail	text at a fraction of a pixel
 css/css-flexbox/flex-lines/multi-line-wrap-with-column-reverse.html	fail	text at a fraction of a pixel
 css/css-flexbox/flexbox-align-self-vert-001.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
@@ -58,6 +57,8 @@ css/css-pseudo/slider/slider-track-001.html	fail	the harness's toolkit of contro
 css/css-pseudo/slider/slider-track-002.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
 css/css-pseudo/slider/slider-track-003.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
 css/css-ruby/nested-ruby-pairing-001.html	fail	ruby
+css/css-sizing/range-percent-intrinsic-size-2.html	fail	differs on the rows with a `max-height`, where the pinned browsers disagree; not yet ruled
+css/css-sizing/range-percent-intrinsic-size-2a.html	fail	differs on the rows with a `max-height`, where the pinned browsers disagree; not yet ruled
 css/css-transforms/transform-fixed-bg-008.tentative.html	fail	svg in the page
 css/css-ui/appearance-invalidate-author-styling-001-ref.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
 css/css-ui/appearance-menulist-button-002.tentative.html	fail	the harness's toolkit draws `appearance: menulist-button` as `auto`
@@ -67,5 +68,3 @@ css/css-viewport/zoom/svg.html	fail	svg in the page
 css/motion/offset-anchor-transform-box-fill-box-001.html	fail	motion of an svg element
 css/motion/offset-anchor-transform-box-fill-box-002.html	fail	motion of an svg element
 css/motion/offset-anchor-transform-box-fill-box-003.html	fail	motion of an svg element
-css/selectors/is-default-ns-002.html	fail	a default namespace applies inside `:is()` and `:not()` where the compound has no type selector (Selectors 4, namespaces)
-css/selectors/not-default-ns-002.html	fail	a default namespace applies inside `:is()` and `:not()` where the compound has no type selector (Selectors 4, namespaces)
