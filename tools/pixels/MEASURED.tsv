@@ -52,6 +52,7 @@ background-clip-text	1	1940	28600	0
 background-clip-text-canvas	1	7466	20000	6
 background-clip-text-inline	1	988	18000	0
 background-clip-text-layers	1	1167	20000	0
+background-fixed-will-change	0	0	5200	0
 background-gradient-tiles-translate-dpr15	153	4537	90000	1
 background-image-16bit	0	0	40000	0
 background-image-alpha	0	0	40000	0

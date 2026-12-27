@@ -2864,6 +2864,8 @@ static void geometry_make(Ctx * c, const GLAY_PaintItem * it, const GMARK_CSS_Co
     }
     n = node->parent;
   }
+  /* csswg-drafts 6951: `will-change: transform` renders a fixed background as a transform would, which is to say as `scroll`. */
+  geometry->transformed = geometry->transformed || glaypaint__will_transform(c->painter, it->box);
   geometry->scroll_container = sc && sc->scroll_container;
   geometry->zoom = zoom;
   geometry->unsnapped.x = unit_px(it->rect.x);

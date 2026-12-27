@@ -183,6 +183,18 @@ static bool names_one_of(const GMARK_CSS_Value * v, const char * const * names, 
   return false;
 }
 
+bool glaypaint__will_transform(const GLAYPAINT_Painter * painter, const GLAY_Box * box) {
+  static const char * const names[] = {"transform", "translate", "rotate", "scale", "perspective", "transform-style", "-webkit-transform"};
+  const GMARK_CSS_Property_Id will = find(painter, "will-change");
+  for (; will && box; box = glay_box_parent(box)) {
+    const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(box);
+    if (style && names_one_of(gmark_css_computed_root(style, will), names, sizeof names / sizeof names[0])) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /* Filter Effects 2, "Backdrop Root": beside the elements that are drawn as a group for an effect of their own, one with a clip path, and
    one whose `will-change` names a property that would make a root. */
 static bool backdrop_root(const GLAYPAINT_Painter * painter, const GMARK_CSS_Computed_Style * style) {

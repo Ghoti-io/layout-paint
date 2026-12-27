@@ -84,6 +84,8 @@ typedef struct GLAYPAINT_GroupPlan {
  * `foreignObject` is a stacking context whole (SVG 2, 3.4), so there the outermost context is a group for its children too.
  */
 GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const GLAY_Context * context, const GLAY_PaintList * list, GLAYPAINT_GroupPlan * out);
+/** Whether `box`, or a box around it, says by `will-change` that it will be transformed: rendered as transforms render it (CSS Will Change 1). */
+bool glaypaint__will_transform(const GLAYPAINT_Painter * painter, const GLAY_Box * box);
 void glaypaint__group_plan_free(const GLAYPAINT_Painter * painter, GLAYPAINT_GroupPlan * plan);
 
 /** Begin a scene group of `e`'s opacity and operator (isolated, as every stacking context is). */

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>background-fixed-will-change</title>
+<meta name="spec" content="css-transforms-1 §transform-rendering">
+<meta name="assert" content="A fixed background of a box whose will-change names transform, or of a box inside one, is placed as a scrolling one.">
+<meta name="pixel-viewport" content="130 40">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; width: 30px; height: 30px; }
+.bg { background: linear-gradient(to right, #c00 50%, #00c 50%) fixed 0 0 / 20px 10px no-repeat; }
+</style>
+<div class="bg" style="left:5px;top:5px;will-change:transform"></div>
+<div style="left:50px;top:5px;will-change:translate"><div class="bg"></div></div>
+<div class="bg" style="left:95px;top:5px"></div>
