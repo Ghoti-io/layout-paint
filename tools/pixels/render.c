@@ -186,9 +186,9 @@ static int render_svg(const char * path, int width, int height, double dpr, cons
   page.dpr = dpr;
   if (!status && !(status = page_raster(&page, list, &raster))) {
     /* A root smaller than the view ends at its own edges, whatever it draws past them, as in both browsers. */
-    double w = 0, h = 0;
-    if (gvec_doc_size(doc, &w, &h) == GVEC_OK) {
-      cut_to_document(raster, w * dpr, h * dpr);
+    GVEC_Natural_Size natural;
+    if (gvec_doc_natural_size(doc, &natural) == GVEC_OK) {
+      cut_to_document(raster, natural.has_width ? natural.width * dpr : width * dpr, natural.has_height ? natural.height * dpr : height * dpr);
     }
     on_white(raster);
     write_pam(out, raster, false, 0);
