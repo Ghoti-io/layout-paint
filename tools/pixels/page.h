@@ -756,12 +756,17 @@ static uint64_t page_pseudo_state(void * user, const GMARK_Tree_Node * element, 
 static bool g_print;
 
 /** What `@media` rules are evaluated in where pages `width` by `height` are printed: `width` and `height` are those of the page's area
-    inside its default margins, whatever its `@page` rules say (both browsers). */
-static GMARK_CSS_Conditions * print_conditions(const GMARK_CSS_Registry * registry, const GMARK_CSS_Environment * env, int width, int height) {
+    inside its default margins, whatever its `@page` rules say (both browsers). Printing is light whatever scheme the page names (both
+    browsers), the user agent's override that `only` forbids (CSS Color Adjust 1): then the page's scheme is what is matched. */
+static GMARK_CSS_Conditions * print_conditions(const GMARK_CSS_Registry * registry, const GMARK_CSS_Environment * env, bool only,
+    int width, int height) {
   GMARK_CSS_Media_Environment media = gmark_css_media_environment_default(env);
   GMARK_CSS_Conditions_Options options = gmark_css_conditions_options_default();
   GMARK_CSS_Conditions * conditions = NULL;
   media.medium = GMARK_CSS_MEDIUM_PRINT;
+  if (!only && media.forced_colors == GMARK_CSS_FORCED_COLORS_NONE) {
+    media.prefers_color_scheme = GMARK_CSS_MQ_SCHEME_LIGHT;
+  }
   media.scripting = GMARK_CSS_MQ_SCRIPTING_NONE;
   media.viewport.width = width - 96;
   media.viewport.height = height - 96;
@@ -875,7 +880,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     die(case_path, pg->error.message);
   }
   pg->config.environment = &pg->cenv;
-  pg->conditions = g_print ? print_conditions(pg->config.registry, &pg->cenv, width, height) : rn_conditions(pg->config.registry, &pg->cenv);
+  pg->conditions = g_print ? print_conditions(pg->config.registry, &pg->cenv, gmark_css_markup_page_color_schemes_only(pg->css), width, height) : rn_conditions(pg->config.registry, &pg->cenv);
   pg->config.conditions = pg->conditions;
   if (gmark_cssom_document_new(&pg->config, &pg->doc) != GMARK_CSS_OK ||
       (!g_ro.no_ua && (gmark_cssom_document_register_html_ua_sheet(pg->doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
