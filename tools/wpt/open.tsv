@@ -58,10 +58,6 @@ css/css-flexbox/flexbox-align-self-vert-004.xhtml	fail	harness: XHTML without a 
 css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	fail	text at a fraction of a pixel
 css/css-grid/stretch-grid-item-text-input-overflow.html	fail	harness: form controls
 css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html	fail	harness: a page or an image in a frame or object
-css/css-inline/baseline-shift/baseline-shift-bottom-svg.html	fail	svg in the page
-css/css-inline/baseline-shift/baseline-shift-center-svg.html	fail	svg in the page
-css/css-inline/baseline-shift/baseline-shift-length-percentage-svg.html	fail	svg in the page
-css/css-inline/baseline-shift/baseline-shift-top-svg.html	fail	svg in the page
 css/css-inline/text-box-trim/out-of-flow-002.html	fail	for 5.16: text-box-trim
 css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-003.html	fail	for 5.16: text-box-trim
 css/css-inline/text-box-trim/text-box-trim-on-input.html	fail	for 5.16: harness: form controls
@@ -73,10 +69,6 @@ css/css-masking/animations/clip-path-interpolation-shape-arc-direction-agnostic-
 css/css-masking/clip-path-svg-content/clip-path-on-svg-005.svg	fail	svg in the page
 css/css-masking/clip-path/animations/clip-path-path-interpolation-with-zoom.html	fail	animation
 css/css-masking/clip-path/clip-path-element-userSpaceOnUse-004.html	fail	svg in the page
-css/css-masking/mask-image/bad-mask-image-svg-2.html	fail	svg in the page
-css/css-masking/mask-image/bad-mask-image-svg-3.html	fail	svg in the page
-css/css-masking/mask-image/mask-clip-6.html	fail	svg in the page
-css/css-masking/mask-image/mask-composite-2d.html	fail	svg in the page
 css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
 css/css-overflow/line-clamp/line-clamp-auto-063.html	fail	for 5.16: line-clamp
 css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
@@ -119,9 +111,6 @@ css/css-scroll-snap/scroll-target-margin-001.html	fail	harness: a page or an ima
 css/css-scroll-snap/scroll-target-padding-001.html	fail	harness: a page or an image in a frame or object
 css/css-scroll-snap/scroll-target-snap-001.html	fail	harness: a page or an image in a frame or object
 css/css-sizing/aspect-ratio/select-element-001.html	fail	harness: form controls
-css/css-transforms/transform-box/svgbox-stroke-box-003.html	fail	svg in the page
-css/css-transforms/transform-box/svgbox-stroke-box-004.html	fail	svg in the page
-css/css-transforms/transform-box/svgbox-stroke-box-005.html	fail	svg in the page
 css/css-transforms/transform-fixed-bg-008.tentative.html	fail	svg in the page
 css/css-ui/accent-color-checkbox-checked-001.html	fail	harness: form controls
 css/css-ui/accent-color-radio-checked-001.html	fail	harness: form controls

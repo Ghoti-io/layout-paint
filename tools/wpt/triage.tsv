@@ -483,8 +483,6 @@ svg/painting/marker-005.svg	edge-coverage	20 pixels at up to 9 levels on the cur
 svg/painting/marker-006.svg	edge-coverage	52 pixels at up to 40 levels on the curves
 svg/painting/reftests/display-none-mask.html	follows-browsers	the CSS Working Group resolved that a `mask` element of `display: none` masks nothing (fxtf-drafts issue 245); both pinned browsers leave an HTML box with one blank, as a mask that is not found, and draw an SVG element
 svg/painting/reftests/paint-context-006.svg	default-font	a marker clips the text it holds, whose glyphs in the harness's font reach out of it; the gradient of the page is right
-svg/painting/reftests/paint-fill-attr-rec2020.svg	wpt-wrong	a fill of `color(rec2020 ...)` is 34 levels off the reference's color in both pinned browsers as here
-svg/painting/reftests/paint-fill-rec2020.svg	wpt-wrong	a fill of `color(rec2020 ...)` is 34 levels off the reference's color in both pinned browsers as here
 svg/painting/reftests/text-shadow-01.html	edge-coverage	the reference shadows the letters by a filter; both pinned browsers differ from it as much
 svg/painting/reftests/text-shadow-02.html	edge-coverage	the reference shadows the letters by a filter; both pinned browsers differ from it as much
 svg/painting/reftests/text-shadow-03.html	edge-coverage	the reference shadows the letters by a filter; both pinned browsers differ from it as much

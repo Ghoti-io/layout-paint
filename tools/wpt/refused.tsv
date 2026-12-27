@@ -29,7 +29,6 @@ css/css-backgrounds/background-color-body-propagation-004.html	pass-blank
 css/css-backgrounds/background-color-body-propagation-005.html	pass-blank
 css/css-backgrounds/background-color-body-propagation-007.html	pass-blank
 css/css-backgrounds/background-color-root-propagation-001.html	pass-blank
-css/css-borders/border-shape/border-shape-double-shape-default.html	refused
 css/css-break/overflowed-abs-pos-with-percentage-height-print.html	pass-blank
 css/css-cascade/initial-background-color.html	pass-blank
 css/css-cascade/revert-layer-015.html	pass-blank
@@ -129,11 +128,7 @@ css/css-masking/clip-path-svg-content/clip-path-no-content-001.svg	pass-blank
 css/css-masking/clip-path-svg-content/clip-path-no-content-002.svg	pass-blank
 css/css-masking/clip-path-svg-content/clip-path-no-content-003.svg	pass-blank
 css/css-masking/clip-path-svg-content/clip-path-no-content-004.svg	pass-blank
-css/css-masking/clip-path-svg-content/clip-path-on-g-002.svg	refused
 css/css-masking/clip-path-svg-content/clip-path-recursion-001.svg	pass-blank
-css/css-masking/clip-path/clip-path-fillBox-1b.html	refused
-css/css-masking/clip-path/clip-path-viewBox-1b.html	refused
-css/css-masking/clip-path/clip-path-viewBox-1d.html	refused
 css/css-masking/mask-image/mask-image-4a.html	pass-blank
 css/css-masking/mask-image/mask-image-4b.html	pass-blank
 css/css-masking/mask-image/mask-image-on-themed-element.html	pass-blank
@@ -146,8 +141,6 @@ css/css-overflow/max-content-with-float-scrollable-descendant.html	pass-blank
 css/css-overflow/overflow-body-propagation-002.html	pass-blank
 css/css-overflow/overflow-body-propagation-003.html	pass-blank
 css/css-overflow/overflow-no-frameset-propagation.html	pass-blank
-css/css-overflow/rounded-overflow-clip-visible.html	refused
-css/css-overflow/rounded-overflow-visible-clip.html	refused
 css/css-overflow/scroll-markers/scroll-button-on-object.html	pass-blank
 css/css-overflow/scrollbar-empty-001.html	pass-blank
 css/css-overflow/scrollbar-empty-002.html	pass-blank
@@ -197,9 +190,6 @@ css/css-values/vh-support-transform-translate.html	pass-blank
 css/css-values/vh-support.html	pass-blank
 css/css-values/vh-zero-support.html	pass-blank
 css/css-values/viewport-page-print.html	pass-blank
-css/css-viewport/zoom/stroke.html	refused
-css/filter-effects/feturbulence-seed-clamped-boundary.html	refused
-css/filter-effects/feturbulence-seed-clamped.html	refused
 css/filter-effects/filter-outsets-clipped-by-document-edge.html	pass-blank
 css/filter-effects/filter-target-offscreen-below-viewport-001.html	pass-blank
 css/filter-effects/filter-target-offscreen-below-viewport-002.html	pass-blank
@@ -208,8 +198,6 @@ css/filter-effects/fixed-pos-filter-clip-001.html	pass-blank
 css/filter-effects/fixed-pos-filter-clip-002.html	pass-blank
 css/filter-effects/hidpi-invert-filter-background.html	pass-blank
 css/filter-effects/svg-empty-element-with-filter-001.html	pass-blank
-css/filter-effects/svg-filter-filter-units-user-space.html	refused
-css/filter-effects/svg-filter-primitive-units-user-space.html	refused
 css/motion/offset-path-ray-022.html	pass-blank
 css/printing/text-shadow-blur-print.html	pass-blank
 css/selectors/is-default-ns-001.html	pass-blank
