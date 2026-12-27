@@ -1127,6 +1127,22 @@ an `embed` is one when the content table's `shows_document` says that it shows a
 instead of a layout. That is not an SVG image: it is loaded at the content box as its viewport, has its own size there in an `iframe`
 and fills the frame of an `object` or an `embed` whatever its `width` and `height` say, as in both pinned browsers, and what it names is asked of `resource`. The scrollbars of a document larger than its frame are not drawn.
 
+**The pixels of a framed document.** A page may not read the pixels of a document of another origin that it shows, and a filter
+reads pixels: `feDisplacementMap` and `feColorMatrix` make what is painted, or how long painting takes, depend on them. So a
+reference filter (a `filter` element named by `url()`, on the frame's element, an ancestor or the root, in SVG, or of what is behind,
+through `backdrop-filter`) is not applied to them (Filter Effects 1, "Clickjacking Attacks"). `GLAYPAINT_Frame::same_origin` says
+which documents may be read, and is false unless the caller sets it. CSS filter functions are applied. After the lowering,
+`shield.c` takes the finished list apart: a group with a reference filter gives it to a new group round each run of what is not the
+framed document's, so that the rest of its content is filtered and the frame is painted where it stood, under the same clips and
+transforms. A backdrop filter with any of a framed document painted before it is dropped. A group divided so has its filter applied
+to each part by itself, and its opacity and blend mode to the whole.
+
+**A frame's color scheme and canvas** (CSS Color Adjust 1, "color-scheme"). `GLAYPAINT_Frame::dark` tells the caller the embedding
+element's used color scheme, which is the preferred one of the framed document. Its canvas is transparent where no background
+covers it, unless the used scheme of its root element is not the element's, when the content box is first filled with the root
+scheme's `Canvas` color. A frame given as SVG bytes is not filled. Where a document is scrolled to (the fragment of its URL, say) is
+the caller's, through the view of its layout, as is which of its `content-visibility: auto` boxes are relevant.
+
 **SVG images.** A content picture may be an SVG document's bytes with its natural dimensions. It is lowered at the size it is
 drawn at (once per size), so it stays sharp; `GVEC_Load_Options::image` has the root take that size, and scales a root with a size and no
 `viewBox` to it, as both pinned browsers do. A border image of one is sliced at its natural size.

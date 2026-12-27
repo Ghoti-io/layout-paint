@@ -26,6 +26,7 @@
 
 #include "bounds.h"
 #include "far.h"
+#include "shield.h"
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "internal.h"
@@ -139,6 +140,7 @@ GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * con
     GLAYPAINT_Error * error) {
   GSHSCENE_List * made = NULL;
   GLAYPAINT_Report * noted = NULL;
+  GLAYPAINT_Shield shield;
   GLAYPAINT_Result r;
   if (!painter) {
     return fail(error, GLAYPAINT_ERR_INVALID, "painter", "no painter");
@@ -169,8 +171,12 @@ GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * con
     glaypaint_report_destroy(noted);
     return fail(error, GLAYPAINT_ERR_OOM, NULL, "out of memory making the list");
   }
+  memset(&shield, 0, sizeof shield);
+  painter->shield = &shield;
   r = glaypaint__lower(painter, context, result, environment, store, made, noted, error);
+  painter->shield = NULL;
   if (r != GLAYPAINT_OK) {
+    glaypaint__shield_free(&painter->allocator, &shield);
     gshscene_list_destroy(made);
     glaypaint_report_destroy(noted);
     return r;
@@ -178,6 +184,7 @@ GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * con
   if (painter->strict && glaypaint_report_refusal_count(noted) > 0) {
     const GLAYPAINT_Refusal * first = glaypaint_report_refusal(noted, 0);
     gshscene_list_destroy(made);
+    glaypaint__shield_free(&painter->allocator, &shield);
     if (report) {
       *report = noted;
     } else {
@@ -187,8 +194,16 @@ GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * con
   }
   if (gshscene_list_close(made) != GSHSCENE_OK) {
     gshscene_list_destroy(made);
+    glaypaint__shield_free(&painter->allocator, &shield);
     glaypaint_report_destroy(noted);
     return fail(error, GLAYPAINT_ERR_INTERNAL, NULL, "the scene refused to close the list");
+  }
+  r = glaypaint__shield_apply(&painter->allocator, store, &shield, painter->limits.max_items, &made);
+  glaypaint__shield_free(&painter->allocator, &shield);
+  if (r != GLAYPAINT_OK) {
+    gshscene_list_destroy(made);
+    glaypaint_report_destroy(noted);
+    return fail(error, r, NULL, r == GLAYPAINT_ERR_LIMIT ? "the painting is past a limit" : "a filter could not be kept off a frame");
   }
   if ((r = glaypaint__far_trim(&painter->allocator, store, &made)) != GLAYPAINT_OK) {
     gshscene_list_destroy(made);

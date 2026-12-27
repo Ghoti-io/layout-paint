@@ -25,6 +25,7 @@
  */
 
 #include "filter.h"
+#include "shield.h"
 
 #include "effects.h"
 #include "shadow.h"
@@ -190,9 +191,13 @@ static GLAYPAINT_Result flush(const GLAYPAINT_Surface * s, const GSHSCENE_Filter
   if ((r = from_scene(gshscene_store_intern_filter(s->store, &filter, &step->filter))) != GLAYPAINT_OK) {
     return r;
   }
+  chain->count++;
+  /* A filter of CSS functions may read the pixels of any document (shield.h). */
+  if (s->painter->shield && (r = glaypaint__shield_function(&s->painter->allocator, s->painter->shield, step->filter)) != GLAYPAINT_OK) {
+    return r;
+  }
   step->skew = skew;
   step->map = s->map;
-  chain->count++;
   *used = 0;
   return GLAYPAINT_OK;
 }

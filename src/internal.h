@@ -106,6 +106,8 @@ struct GLAYPAINT_Painter {
   bool embedded;                           ///< Painting the content of a `foreignObject` (svgdoc.c): no canvas of its own.
   const GLAY_Box * embedded_root;          ///< Then the root's box, whose effects the SVG element already applies.
   int nesting;                             ///< How many documents deep this painting is (`foreignObject`, `iframe`).
+  bool framed;                             ///< Painting the document of a frame, whose canvas is transparent where it has no color.
+  struct GLAYPAINT_Shield * shield;        ///< What the painting in progress keeps from reference filters (shield.h).
   GLAY_Context * context;                  ///< The layout being painted, for `element()`; set by glaypaint__lower().
   const GLAY_LayoutResult * result;
   const GLAY_Environment * environment;

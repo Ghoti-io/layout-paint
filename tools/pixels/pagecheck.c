@@ -326,6 +326,159 @@ static void prefixed_image_sets(void) {
   }
 }
 
+/* ---- the pixels of a framed document of another origin ---- */
+
+/** The pixels of `html`, 120 by 100, RGBA; false when the page is not drawn whole. */
+static bool viewport_pixels(const char * html, uint8_t * out) {
+  Page pg;
+  GLAYPAINT_Options base = glaypaint_options_default();
+  GLAYPAINT_Painter * painter;
+  GSHSCENE_Store * store = NULL;
+  GSHSCENE_List * list = NULL;
+  GIMG_Raster * raster = NULL;
+  GLAYPAINT_Result r = GLAYPAINT_ERR_INTERNAL;
+  open_html(&pg, html);
+  if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK) {
+    die("the scene store", NULL);
+  }
+  painter = page_painter(&pg, &base, g_fonts_dir, &r);
+  if (painter) {
+    r = paint(&pg, painter, store, &list);
+  }
+  if (r == GLAYPAINT_OK && page_raster(&pg, list, &raster) == 0) {
+    for (uint32_t y = 0; y < 100; y++) {
+      memcpy(out + (size_t)y * 480, (const uint8_t *)gimg_raster_pixels(raster) + (size_t)y * gimg_raster_stride_bytes(raster), 480);
+    }
+  }
+  else {
+    r = GLAYPAINT_ERR_INTERNAL;
+  }
+  gshscene_list_destroy(list);
+  glaypaint_painter_destroy(painter);
+  gshscene_store_destroy(store);
+  page_close(&pg);
+  return r == GLAYPAINT_OK;
+}
+
+#define FRAMED_HEAD                                                                                                    \
+  "<!doctype html><style>html,body{margin:0;background:#fff}"                                                          \
+  "iframe{display:block;border:0;width:40px;height:30px;margin:20px}p{margin:10px 0 0;width:30px;height:30px;background:#0f0}" \
+  "svg{display:block}svg.defs{position:absolute}</style>"                                                              \
+  "<svg class=defs width=0 height=0><filter id=o x=-3 y=-3 width=7 height=7><feOffset dx=40 dy=10 /></filter></svg>"
+/** A frame of one color; `%s` is `sandbox` (another origin) or nothing, then the color. */
+#define FRAME "<iframe %s srcdoc='<body style=margin:0;background:%s>'></iframe>"
+
+/*
+ * A reference filter is not applied to the pixels of a framed document of another origin (Filter Effects 1, "Clickjacking Attacks"):
+ * drawing the page with the frame red and then blue, the two differ only where the frame itself is, and there by the frame's own
+ * color. The filter moves what it reads, so a pixel of the frame that it read would show elsewhere.
+ */
+static void framed_pixels_are_kept(void) {
+  static const struct {
+    const char * name;
+    const char * page; /**< Two `%s` for the frame's sandbox and color. */
+    bool backdrop;     /**< The filter is one of what is behind. */
+  } FORMS[] = {
+      {"a filter on the frame", "<style>iframe{filter:url(#o)}</style>" FRAME, false},
+      {"a filter on an ancestor", "<div style=filter:url(#o)>" FRAME "<p></p></div>", false},
+      {"a filter on the root", "<style>html{filter:url(#o)}</style>" FRAME "<p></p>", false},
+      {"a filter in a filter", "<div style=filter:url(#o)><div style=isolation:isolate;filter:url(#o)>" FRAME "</div></div>", false},
+      {"a filter after a function", "<div style='filter:brightness(1) url(#o)'>" FRAME "</div>", false},
+      {"a filter in SVG",
+          "<svg width=120 height=100><g filter=url(#o)><foreignObject x=0 y=0 width=80 height=70>" FRAME "</foreignObject></g></svg>",
+          false},
+      {"a backdrop filter", FRAME "<div style=position:absolute;left:0;top:0;width:120px;height:100px;backdrop-filter:url(#o)></div>", true},
+  };
+  static uint8_t red[48000], blue[48000];
+  for (size_t i = 0; i < sizeof FORMS / sizeof FORMS[0]; i++) {
+    for (int cross = 1; cross >= 0; cross--) {
+      char a[2048], b[2048];
+      unsigned outside = 0, inside = 0;
+      snprintf(a, sizeof a, "%s", FRAMED_HEAD);
+      snprintf(b, sizeof b, "%s", FRAMED_HEAD);
+      snprintf(a + strlen(a), sizeof a - strlen(a), FORMS[i].page, cross ? "sandbox" : "", "#f00");
+      snprintf(b + strlen(b), sizeof b - strlen(b), FORMS[i].page, cross ? "sandbox" : "", "#00f");
+      if (!viewport_pixels(a, red) || !viewport_pixels(b, blue)) {
+        CHECK(false, "%s: not drawn", FORMS[i].name);
+        continue;
+      }
+      for (uint32_t y = 0; y < 100; y++) {
+        for (uint32_t x = 0; x < 120; x++) {
+          const uint8_t * p = red + (y * 120 + x) * 4, * q = blue + (y * 120 + x) * 4;
+          if (x >= 20 && x < 60 && y >= 20 && y < 50) {
+            inside += p[0] == 255 && p[1] == 0 && p[2] == 0 && q[0] == 0 && q[1] == 0 && q[2] == 255;
+          }
+          else {
+            outside += memcmp(p, q, 4) != 0;
+          }
+        }
+      }
+      if (cross) {
+        CHECK(outside == 0 && inside == 1200, "%s: the frame's pixels reach %u others, and %u of its 1200 are its own", FORMS[i].name,
+            outside, inside);
+      }
+      else if (!FORMS[i].backdrop) {
+        /* The control: the same page with a frame of its own origin is filtered, which is what the check above would see. */
+        CHECK(outside > 0, "%s: a frame of this origin is not filtered", FORMS[i].name);
+      }
+    }
+  }
+  { /* What is painted round a frame is still filtered, and a CSS filter function still reads the frame. */
+    char a[2048];
+    snprintf(a, sizeof a, FRAMED_HEAD "<div style=filter:url(#o)>" FRAME "<p></p></div>", "sandbox", "#f00");
+    CHECK(viewport_pixels(a, red) && red[(85 * 120 + 50) * 4] == 0 && red[(85 * 120 + 50) * 4 + 1] == 255 && red[(85 * 120 + 10) * 4] == 255,
+        "the content after a cross-origin frame is not filtered");
+    snprintf(a, sizeof a, FRAMED_HEAD "<div style=filter:invert(1)>" FRAME "</div>", "sandbox", "#f00");
+    CHECK(viewport_pixels(a, red) && red[(30 * 120 + 30) * 4] == 0 && red[(30 * 120 + 30) * 4 + 1] == 255,
+        "a filter function does not read a cross-origin frame");
+    /* A frame in a frame: of this origin round one of another. */
+    for (int color = 0; color < 2; color++) {
+      snprintf(a, sizeof a,
+          FRAMED_HEAD "<div style=filter:url(#o)><iframe srcdoc=\"<style>body{margin:0}iframe{display:block;border:0;width:20px;height:30px}</style>"
+                      "<iframe sandbox srcdoc='<body style=margin:0;background:%s>'></iframe>\"></iframe></div>",
+          color ? "blue" : "red");
+      CHECK(viewport_pixels(a, color ? blue : red), "a frame in a frame: not drawn");
+    }
+    {
+      unsigned outside = 0, inside = 0;
+      for (uint32_t y = 0; y < 100; y++) {
+        for (uint32_t x = 0; x < 120; x++) {
+          const size_t at = (y * 120 + x) * 4;
+          if (x >= 20 && x < 40 && y >= 20 && y < 50) {
+            inside += red[at] == 255 && blue[at + 2] == 255 && red[at + 2] == 0;
+          }
+          else {
+            outside += memcmp(red + at, blue + at, 4) != 0;
+          }
+        }
+      }
+      CHECK(outside == 0 && inside == 600, "a frame in a frame: the inner pixels reach %u others, and %u of 600 are its own", outside, inside);
+    }
+  }
+}
+
+/* A frame's preferred color scheme is its element's used one, and its canvas is opaque where its root's scheme is another. */
+static void the_color_scheme_of_a_frame(void) {
+  static const struct {
+    const char * element, * document;
+    uint8_t r, g, b; /**< What a pixel of the frame is, over an element whose background is red. */
+  } FORMS[] = {
+      {"", "", 255, 0, 0},
+      {"", "<style>:root{color-scheme:dark}</style>", 28, 27, 34},
+      {"color-scheme:dark", "<style>:root{color-scheme:dark}</style>", 255, 0, 0},
+      {"", "<style>:root{color-scheme:dark;background:#00800080}</style>", 14, 78, 17}, /* half green over the canvas */
+      {"color-scheme:dark", "<style>@media(prefers-color-scheme:dark){body{margin:0;background:#00f}}</style>", 0, 0, 255},
+  };
+  static uint8_t pixels[48000];
+  for (size_t i = 0; i < sizeof FORMS / sizeof FORMS[0]; i++) {
+    char html[1024];
+    const uint8_t * p = pixels + (30 * 120 + 30) * 4;
+    snprintf(html, sizeof html, FRAMED_HEAD "<iframe style='background:#f00;%s' srcdoc='%s'></iframe>", FORMS[i].element, FORMS[i].document);
+    CHECK(viewport_pixels(html, pixels) && abs(p[0] - FORMS[i].r) <= 1 && abs(p[1] - FORMS[i].g) <= 1 && abs(p[2] - FORMS[i].b) <= 1,
+        "frame color scheme %zu: %u %u %u", i, p[0], p[1], p[2]);
+  }
+}
+
 /* ---- far things ---- */
 
 /** The pixels of `form` with `length` for each `@`; false when the page is not drawn whole. */
@@ -874,6 +1027,8 @@ static const char * const ALLOCATING[] = {
     HEAD "<div style=\"transform-style:preserve-3d\"><div style=\"transform:rotateY(40deg)\"></div></div><img src=\"/images/alpha-8x8.png\">",
     HEAD "<div style=\"overflow:hidden;backdrop-filter:blur(2px);transform:skewX(9deg);background:linear-gradient(#f00,#00f)\">"
          "<div style=\"clip-path:circle(40%);text-shadow:1px 1px 2px;text-decoration:underline wavy\">abc</div></div>",
+    HEAD "<div style=\"filter:url(#f);mask-image:linear-gradient(#000,#000)\"><iframe sandbox srcdoc='x<p style=opacity:.5>y'></iframe><div></div></div>"
+         "<svg width=0 height=0><filter id=f><feOffset dx=\"1\"/></filter></svg>",
 };
 
 static void allocation_failure(void) {
@@ -921,6 +1076,8 @@ int main(int argc, char ** argv) {
   wave_over_runs();
   decorated_shifts();
   far_things();
+  framed_pixels_are_kept();
+  the_color_scheme_of_a_frame();
   the_locale_of_the_caller();
   the_files_of_a_test();
   limits_hold();

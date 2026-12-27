@@ -4753,7 +4753,8 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
   if (r != GLAYPAINT_OK || *have || !style) {
     return r;
   }
-  if (glaypaint__system_color(c->painter, style, "Canvas", glaypaint__dark(style), rgba)) {
+  /* A frame's document lies on what is behind the frame: where its canvas is to be opaque the frame is filled first (svgdoc.c). */
+  if (!c->painter->framed && glaypaint__system_color(c->painter, style, "Canvas", glaypaint__dark(style), rgba)) {
     double raw[4] = {rgba[0] * 255.0, rgba[1] * 255.0, rgba[2] * 255.0, rgba[3]};
     glaypaint__quantize_color(raw, rgba);
     /* A white canvas is the page the scene is composited on: it is left to the sink, so that a blend with nothing behind it stays so. */
@@ -4943,6 +4944,26 @@ static GLAYPAINT_Result draw_canvas(Ctx * c, const GLAY_PaintItem * it) {
     }
     path = NULL;
     have = false;
+  }
+  else if (have && rgba[3] < 1 && !c->painter->framed && it->box) {
+    /* A root color that lets through lies on the dark scheme's `Canvas`, as on the white of the sink in the light one. */
+    const GMARK_CSS_Computed_Style * root = (const GMARK_CSS_Computed_Style *)glay_box_style(it->box);
+    double under[4];
+    if (root && glaypaint__dark(root) && glaypaint__system_color(c->painter, root, "Canvas", true, under)) {
+      double raw[4] = {under[0] * 255.0, under[1] * 255.0, under[2] * 255.0, under[3]};
+      glaypaint__quantize_color(raw, under);
+      if ((r = activate(c, 0)) != GLAYPAINT_OK || (r = path_new(c, &path)) != GLAYPAINT_OK) {
+        return r;
+      }
+      if ((r = path_add_rrect(path, &c->canvas)) != GLAYPAINT_OK) {
+        gshgeom_path_destroy(path);
+        return r;
+      }
+      if ((r = fill_path(c, path, GSHGEOM_FILL_NONZERO, under, aff_identity())) != GLAYPAINT_OK) {
+        return r;
+      }
+      path = NULL;
+    }
   }
   /* `background-blend-mode` on the canvas: the color and the layers blend with each other and with nothing else. */
   if (c->canvas_style && glaypaint__bbm_active(c->painter, c->canvas_style)) {

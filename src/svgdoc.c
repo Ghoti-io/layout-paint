@@ -29,6 +29,7 @@
 #include "scale.h"
 #include "svgdoc.h"
 #include "internal.h"
+#include "shield.h"
 #include "number.h"
 
 #include <ghoti.io/markup/css/css_computed.h>
@@ -251,6 +252,7 @@ static GLAYPAINT_Result paint_layout(const GLAYPAINT_Surface * s, const GLAY_Sty
   child.tree = tree;
   child.embedded = embedded;
   child.embedded_root = NULL;
+  child.framed = !embedded;
   if (embedded) {
     const GLAY_Fragment * root = glay_layout_result_fragment(result);
     const GLAY_Box * box = root ? glay_fragment_box(root) : NULL;
@@ -731,6 +733,45 @@ GLAYPAINT_Result glaypaint__embedded_natural(const GLAYPAINT_Surface * s, const 
   return v == GVEC_ERR_OOM || v == GVEC_ERR_LIMIT ? from_vector(v) : GLAYPAINT_OK;
 }
 
+/** Note the picture of a document that is not of this one's origin: no reference filter is to read it (shield.h). */
+static GLAYPAINT_Result keep_foreign(const GLAYPAINT_Surface * s, const GLAYPAINT_Frame * frame, const GSHSCENE_Resource * picture) {
+  return frame->same_origin || !s->painter->shield ? GLAYPAINT_OK : glaypaint__shield_foreign(&s->painter->allocator, s->painter->shield, picture);
+}
+
+/**
+ * Where the color scheme of a frame's root element is not the embedding element's, the frame's canvas is opaque, of the `Canvas`
+ * color of the root's (CSS Color Adjust 1, "Color Scheme Effects"): fill the content box with it, under the document.
+ */
+static GLAYPAINT_Result frame_canvas(const GLAYPAINT_Surface * s, const GLAYPAINT_Frame * frame, bool dark, const GLAYPAINT_RoundRect * box,
+    const GLAYPAINT_RoundRect * clip) {
+  const GLAY_StyledTree * tree = frame->tree;
+  GMARK_CSS_Computed_Style * style = NULL;
+  GLAY_Error error;
+  uint64_t version;
+  double rgba[4];
+  bool root_dark, found;
+  GLAYPAINT_Result r;
+  memset(&error, 0, sizeof error);
+  if (!tree || !tree->style || !tree->root ||
+      tree->style(tree->user, tree->root(tree->user), GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
+    return GLAYPAINT_OK;
+  }
+  root_dark = glaypaint__dark(style);
+  found = root_dark != dark && glaypaint__system_color(s->painter, style, "Canvas", root_dark, rgba);
+  gmark_css_computed_free(style);
+  if (!found) {
+    return GLAYPAINT_OK;
+  }
+  if ((r = glaypaint__clip_round_rect(s, s->map, clip)) != GLAYPAINT_OK) {
+    return r;
+  }
+  r = glaypaint__fill_rect(s, s->map, box->r, rgba);
+  {
+    const GLAYPAINT_Result q = glaypaint__clip_pop(s);
+    return r != GLAYPAINT_OK ? r : q;
+  }
+}
+
 static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, GLAY_Node element,
     const GLAYPAINT_RoundRect * box, const GLAYPAINT_RoundRect * clip, double unit) {
   const GLAYPAINT_Content * content = s->painter->content;
@@ -740,6 +781,8 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_
   bool found = false;
   memset(&frame, 0, sizeof frame);
   frame.size = sizeof frame;
+  frame.dark = style && glaypaint__dark(style);
+  const bool dark = frame.dark; /* the embedding element's color scheme */
   if ((r = content->frame(content->user, element, box->r.w / unit, box->r.h / unit, unit, &frame, &found)) != GLAYPAINT_OK) {
     return r;
   }
@@ -750,10 +793,12 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_
             GLAYPAINT_OK || !picture) {
       return r;
     }
-    r = place(s, picture,
-        glaypaint__aff_compose(s->map,
-            glaypaint__aff_compose(glaypaint__aff_translate(box->r.x, box->r.y), glaypaint__aff_scale(unit, unit))),
-        clip, true);
+    if ((r = keep_foreign(s, &frame, picture)) == GLAYPAINT_OK) {
+      r = place(s, picture,
+          glaypaint__aff_compose(s->map,
+              glaypaint__aff_compose(glaypaint__aff_translate(box->r.x, box->r.y), glaypaint__aff_scale(unit, unit))),
+          clip, true);
+    }
     gshscene_resource_release(picture);
     return r;
   }
@@ -763,7 +808,9 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_
   if ((r = paint_layout(s, frame.tree, false, frame.context, frame.result, frame.environment, &picture)) != GLAYPAINT_OK || !picture) {
     return r;
   }
-  r = place(s, picture, glaypaint__aff_compose(s->map, glaypaint__aff_translate(box->r.x, box->r.y)), clip, true);
+  if ((r = keep_foreign(s, &frame, picture)) == GLAYPAINT_OK && (r = frame_canvas(s, &frame, dark, box, clip)) == GLAYPAINT_OK) {
+    r = place(s, picture, glaypaint__aff_compose(s->map, glaypaint__aff_translate(box->r.x, box->r.y)), clip, true);
+  }
   gshscene_resource_release(picture);
   return r;
 }

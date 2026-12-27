@@ -386,8 +386,8 @@ static GLAYPAINT_Result brought_in(Trim * t, const GSHSCENE_Item * it, bool beyo
   return from_scene(s);
 }
 
-/** Record `it` in `list` with `resource` for its own. */
-static GSHSCENE_Result record(GSHSCENE_List * list, const GSHSCENE_Item * it, const GSHSCENE_Resource * resource) {
+/* (far.h) */
+GSHSCENE_Result glaypaint__record(GSHSCENE_List * list, const GSHSCENE_Item * it, const GSHSCENE_Resource * resource) {
   const GSHSCENE_Projective * p = &it->projective;
   switch (it->kind) {
     case GSHSCENE_ITEM_FILL:
@@ -443,11 +443,11 @@ GLAYPAINT_Result glaypaint__far_trim(const GLAYPAINT_Allocator * al, GSHSCENE_St
       r = from_scene(gshscene_list_create(NULL, NULL, store, &made));
       for (size_t k = 0; r == GLAYPAINT_OK && k < i; k++) {
         const GSHSCENE_Item * before = NULL;
-        r = gshscene_list_item(*list, k, &before) == GSHSCENE_OK ? from_scene(record(made, before, before->resource)) : GLAYPAINT_ERR_INTERNAL;
+        r = gshscene_list_item(*list, k, &before) == GSHSCENE_OK ? from_scene(glaypaint__record(made, before, before->resource)) : GLAYPAINT_ERR_INTERNAL;
       }
     }
     if (r == GLAYPAINT_OK && made && (reach != BEYOND || it->kind == GSHSCENE_ITEM_CLIP_PUSH)) {
-      r = from_scene(record(made, it, instead ? instead : it->resource));
+      r = from_scene(glaypaint__record(made, it, instead ? instead : it->resource));
     }
     gshscene_resource_release(instead);
   }

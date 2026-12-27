@@ -75,6 +75,10 @@ static struct {
   GLAY_FontMetrics * metrics;
   GMARK_CSS_Environment cenv;
   GLAY_ContextOptions options;
+  GLAY_ViewSource view;
+  const void * scrolled; ///< The root element, when the document is scrolled to what its URL names; else NULL.
+  GLAY_Unit scroll;      ///< How far, down.
+  char dir[sizeof g_wpt_dir]; ///< What the document's relative URLs are beside.
 } g_rf[RN_MAX];
 static size_t g_rf_count;
 
@@ -82,10 +86,164 @@ static struct {
   GMARK_CSSOM_Config config;
 } g_rf_template;
 
+/* Every element of a framed document is on the screen, as on_screen() has those of the page. */
+static bool rn_relevant(void * user, const void * element, int pseudo) {
+  (void)user;
+  (void)element;
+  (void)pseudo;
+  return true;
+}
+
+static bool rn_scrolled(void * user, const void * element, int pseudo, GLAY_ScrollState * out) {
+  const size_t i = (size_t)((char *)user - (char *)0) - 1;
+  if (pseudo != GLAY_PSEUDO_NONE || element != g_rf[i].scrolled) {
+    return false;
+  }
+  out->inline_offset = glay_unit_from_raw(0, NULL);
+  out->block_offset = g_rf[i].scroll;
+  return true;
+}
+
+/** Whether the URL of a frame is of the page's own origin, as the web platform tests' server has it: one with no authority, or with the main
+    host and the main port. */
+static bool rn_same_url(const char * url, size_t length) {
+  static const char * const hosts[] = {"{{host}}", "{{hosts[][]}}", "{{location[host]}}", "{{location[hostname]}}"};
+  static const char * const ports[] = {"", ":{{ports[http][0]}}", ":{{ports[https][0]}}", ":{{location[port]}}"};
+  size_t at = 0;
+  if (length >= 5 && memcmp(url, "data:", 5) == 0) {
+    return false;
+  }
+  if (length >= 5 && memcmp(url, "http:", 5) == 0) {
+    at = 5;
+  }
+  else if (length >= 6 && memcmp(url, "https:", 6) == 0) {
+    at = 6;
+  }
+  if (length - at < 2 || url[at] != '/' || url[at + 1] != '/') {
+    return true;
+  }
+  at += 2;
+  for (size_t h = 0; h < sizeof hosts / sizeof *hosts; h++) {
+    const size_t n = strlen(hosts[h]);
+    if (length - at < n || memcmp(url + at, hosts[h], n) != 0) {
+      continue;
+    }
+    for (size_t p = 0; p < sizeof ports / sizeof *ports; p++) {
+      const size_t m = strlen(ports[p]), end = at + n + m;
+      if (end <= length && memcmp(url + at + n, ports[p], m) == 0 &&
+          (end == length || url[end] == '/' || (end + 2 <= length && memcmp(url + end, "{{", 2) == 0))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Whether the document `element` shows may be read by the one that holds it: not sandboxed away from its origin, nor from another. */
+static bool rn_same_origin(const GMARK_Tree_Node * element) {
+  GMARK_Tree_Attribute a;
+  const char * url;
+  size_t length = 0;
+  if (gmark_tree_element_get_attribute(element, NULL, "sandbox", &a)) {
+    static const char word[] = "allow-same-origin";
+    bool allowed = false;
+    for (size_t i = 0; i + sizeof word - 1 <= a.value_length; i++) {
+      allowed = allowed || memcmp(a.value + i, word, sizeof word - 1) == 0;
+    }
+    if (!allowed) {
+      return false;
+    }
+  }
+  if (gmark_tree_element_get_attribute(element, NULL, "srcdoc", &a) && strcmp(gmark_tree_element_local_name(element), "iframe") == 0) {
+    return true;
+  }
+  url = ri_source(element, &length);
+  return !url || rn_same_url(url, length);
+}
+
+bool glaypaint__read_length(const GMARK_CSS_Value * v, double zoom, double basis, double * out);
+bool glaypaint__is_keyword(const GMARK_CSS_Value * v, const char * word);
+
+/** A side's `scroll-margin` or `scroll-padding` of `element` in framed document `i`, in px; a percentage is of `basis`. */
+static double rn_length(size_t i, GLAY_Node element, const char * name, double basis) {
+  const GLAY_StyledTree * tree = g_rf[i].options.tree;
+  GMARK_CSS_Computed_Style * style = NULL;
+  GLAY_Error error;
+  uint64_t version;
+  double px = 0;
+  const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(g_rf_template.config.registry, name, strlen(name));
+  memset(&error, 0, sizeof error);
+  if (id && tree->style(tree->user, element, GLAY_PSEUDO_NONE, &style, &version, &error) == GLAY_OK && style) {
+    if (!glaypaint__read_length(gmark_css_computed_root(style, id), 1, basis, &px)) {
+      px = 0; /* `auto` */
+    }
+    gmark_css_computed_free(style);
+  }
+  return px;
+}
+
+/** `scroll-snap-align` of `element` in the block axis: the first keyword. */
+static int rn_align(size_t i, GLAY_Node element) {
+  const GLAY_StyledTree * tree = g_rf[i].options.tree;
+  GMARK_CSS_Computed_Style * style = NULL;
+  GLAY_Error error;
+  uint64_t version;
+  int align = 0;
+  const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(g_rf_template.config.registry, "scroll-snap-align", 17);
+  memset(&error, 0, sizeof error);
+  if (id && tree->style(tree->user, element, GLAY_PSEUDO_NONE, &style, &version, &error) == GLAY_OK && style) {
+    const GMARK_CSS_Value * v = gmark_css_computed_root(style, id);
+    if (v && v->kind == GMARK_CSS_VAL_LIST && v->child_count) {
+      v = &v->children[0];
+    }
+    if (v) {
+      align = glaypaint__is_keyword(v, "center") ? 1 : glaypaint__is_keyword(v, "end") ? 2 : 0;
+    }
+    gmark_css_computed_free(style);
+  }
+  return align;
+}
+
+/**
+ * Scroll framed document `i` to the element whose id is its URL's fragment, as a browser does when it loads it (CSSOM View,
+ * "scroll a target into view", in a horizontal writing mode's block axis; CSS Scroll Snap 1 gives the margins, the padding and the alignment).
+ */
+static void rn_scroll_to(size_t i, const char * id, size_t length, double height) {
+  GMARK_Tree_Node * target = rv_element_by_id(g_rf[i].markup, id, length), * root = rv_root_element(g_rf[i].markup);
+  GLAY_PaintList * list = NULL;
+  GLAY_Error error;
+  memset(&error, 0, sizeof error);
+  if (!target || !root || glay_context_paint_list(g_rf[i].context, g_rf[i].result, &list, &error) != GLAY_OK) {
+    return;
+  }
+  for (size_t k = 0; k < glay_paint_list_count(list); k++) {
+    const GLAY_PaintItem * it = glay_paint_list_item(list, k);
+    GLAY_Node element = NULL;
+    double top, bottom, from, to, at;
+    bool clamped = false;
+    int align;
+    if (!it->box || glay_context_box_element(g_rf[i].context, it->box, &element) != GLAY_OK || element != (GLAY_Node)target) {
+      continue;
+    }
+    top = glay_unit_to_px(it->rect.y) - rn_length(i, element, "scroll-margin-top", height);
+    bottom = glay_unit_to_px(it->rect.y) + glay_unit_to_px(it->rect.height) + rn_length(i, element, "scroll-margin-bottom", height);
+    from = rn_length(i, (GLAY_Node)root, "scroll-padding-top", height);
+    to = height - rn_length(i, (GLAY_Node)root, "scroll-padding-bottom", height);
+    align = rn_align(i, element);
+    at = align == 1 ? (top + bottom - from - to) / 2 : align == 2 ? bottom - to : top - from;
+    if (at > 0) {
+      g_rf[i].scrolled = root;
+      g_rf[i].scroll = glay_unit_from_css_px(at, 1.0, &clamped);
+    }
+    break;
+  }
+  glay_paint_list_destroy(list);
+}
+
 /** Styles a document of its own, in a viewport of its own, whose tree this owns from here on; `root` is the element its layout starts at, or NULL;
     `base` is the file it was read from, which its relative URLs are beside, or NULL. The index in `g_rf`. */
 static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * root, const char * base, double width, double height, double ratio,
-    GLAY_ContextOptions * out) {
+    int dark, GLAY_ContextOptions * out) {
   GMARK_CSS_Selector_Match_Options mo;
   GMARK_CSSOM_Config config = g_rf_template.config;
   GMARK_CSSOM_Markup_Options bo = gmark_cssom_markup_options_default();
@@ -113,6 +271,11 @@ static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * 
   g_rf[i].cenv.small_viewport.width = g_rf[i].cenv.large_viewport.width = g_rf[i].cenv.dynamic_viewport.width = width;
   g_rf[i].cenv.small_viewport.height = g_rf[i].cenv.large_viewport.height = g_rf[i].cenv.dynamic_viewport.height = height;
   g_rf[i].cenv.user = NULL; /* the page's metrics */
+  if (dark >= 0) { /* the embedding element's color scheme is the document's preferred one */
+    g_rf[i].cenv.color_scheme = dark ? GMARK_CSS_SCHEME_DARK : GMARK_CSS_SCHEME_LIGHT;
+    g_rf[i].cenv.system_color_palette = g_rf[i].cenv.system_color_palette || dark;
+  }
+  memcpy(g_rf[i].dir, g_wpt_dir, sizeof g_rf[i].dir);
   if (base) {
     g_rf[i].cenv.base_url = base;
     bo.base_url = base;
@@ -159,7 +322,12 @@ static size_t rn_document(GMARK_Tree_Document * markup, const GMARK_Tree_Node * 
   co.tree = glay_markup_tree_interface(g_rf[i].adapter);
   memset(&g_rf[i].env, 0, sizeof g_rf[i].env);
   g_rf[i].env = *g_rn_env;
-  g_rf[i].env.view = NULL;
+  g_rf[i].view.size = sizeof g_rf[i].view;
+  g_rf[i].view.user = (char *)0 + i + 1;
+  g_rf[i].view.relevant = rn_relevant;
+  g_rf[i].view.state = rn_scrolled;
+  g_rf[i].scrolled = NULL;
+  g_rf[i].env.view = &g_rf[i].view;
   g_rf[i].env.device_pixel_ratio = ratio;
   g_rf[i].env.viewport_width = glay_unit_from_raw((int64_t)(width * 64), &clamped);
   g_rf[i].env.viewport_height = glay_unit_from_raw((int64_t)(height * 64), &clamped);
@@ -202,7 +370,7 @@ static GLAYPAINT_Result rn_foreign(void * user, const GMARK_Tree_Node * element,
       c = gmark_tree_node_next_in_order(root, c, false);
     }
     (void)rn_document(copy, c, NULL, g_rf_template.config.environment->small_viewport.width, g_rf_template.config.environment->small_viewport.height,
-        g_rf_template.config.environment->device_pixel_ratio, out);
+        g_rf_template.config.environment->device_pixel_ratio, -1, out);
     return GLAYPAINT_OK;
   }
   i = 0;
@@ -227,7 +395,7 @@ static GLAYPAINT_Result rn_foreign(void * user, const GMARK_Tree_Node * element,
   return GLAYPAINT_OK;
 }
 
-static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, double height, double ratio, GLAYPAINT_Frame * out, bool * found) {
+static GLAYPAINT_Result rn_frame_here(void * user, GLAY_Node element, double width, double height, double ratio, GLAYPAINT_Frame * out, bool * found) {
   GMARK_Tree_Attribute source;
   GMARK_Tree_Document * markup = NULL;
   GMARK_HTML_Result hr;
@@ -236,6 +404,7 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   size_t i;
   (void)user;
   *found = false;
+  out->same_origin = rn_same_origin((const GMARK_Tree_Node *)element);
   {
     RiImage * ri = ri_embedded_svg((const GMARK_Tree_Node *)element);
     if (ri) {
@@ -257,7 +426,7 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
         die("a srcdoc cannot be read", NULL);
       }
     }
-    i = rn_document(markup, NULL, NULL, width, height, ratio, &co);
+    i = rn_document(markup, NULL, NULL, width, height, ratio, out->dark, &co);
     if (glay_context_create(&co, &g_rf[i].context, &error) != GLAY_OK ||
         glay_context_layout(g_rf[i].context, &g_rf[i].env, &g_rf[i].result, &error) != GLAY_OK) {
       die("the layout of a srcdoc", error.message);
@@ -298,10 +467,18 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
       snprintf(g_wpt_dir, sizeof g_wpt_dir, "%s", path);
     }
     g_rs_quirks = gmark_tree_document_mode(markup) == GMARK_TREE_MODE_QUIRKS;
-    i = rn_document(markup, NULL, bases[frame], width, height, ratio, &co);
+    i = rn_document(markup, NULL, bases[frame], width, height, ratio, out->dark, &co);
     if (glay_context_create(&co, &g_rf[i].context, &error) != GLAY_OK ||
         glay_context_layout(g_rf[i].context, &g_rf[i].env, &g_rf[i].result, &error) != GLAY_OK) {
       die("the layout of a framed document", error.message);
+    }
+    {
+      size_t n = 0;
+      const char * url = ri_source((const GMARK_Tree_Node *)element, &n);
+      const char * hash = url ? memchr(url, '#', n) : NULL;
+      if (hash) {
+        rn_scroll_to(i, hash + 1, n - (size_t)(hash + 1 - url), height);
+      }
     }
     memcpy(g_wpt_dir, beside, sizeof beside);
     g_rs_quirks = quirks;
@@ -312,6 +489,22 @@ static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, d
   out->tree = co.tree;
   *found = true;
   return GLAYPAINT_OK;
+}
+
+static GLAYPAINT_Result rn_frame(void * user, GLAY_Node element, double width, double height, double ratio, GLAYPAINT_Frame * out, bool * found) {
+  char page[sizeof g_wpt_dir];
+  GLAYPAINT_Result r;
+  size_t i = 0;
+  while (i < g_rf_count && g_rf[i].markup != gmark_tree_node_document((const GMARK_Tree_Node *)element)) {
+    i++;
+  }
+  memcpy(page, g_wpt_dir, sizeof page);
+  if (i < g_rf_count) { /* a frame in a frame names what it shows from where that one's document is */
+    memcpy(g_wpt_dir, g_rf[i].dir, sizeof g_wpt_dir);
+  }
+  r = rn_frame_here(user, element, width, height, ratio, out, found);
+  memcpy(g_wpt_dir, page, sizeof g_wpt_dir);
+  return r;
 }
 
 /** The fonts SVG text is drawn with: the pinned directory's faces. */

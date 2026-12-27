@@ -47,6 +47,9 @@ extern "C" {
  */
 #define GLAYPAINT_FAR 8388608.0
 
+/** Record `it`, an item read back from a list, in `list` with `resource` for its own. */
+GSHSCENE_Result glaypaint__record(GSHSCENE_List * list, const GSHSCENE_Item * it, const GSHSCENE_Resource * resource);
+
 /**
  * Take what is more than GLAYPAINT_FAR from the origin out of the closed list `*list`: an item that is wholly that far is left out, and the
  * straight and the far parts of an outline that reaches that far are brought in to it. What is nearer is drawn as it was, to the bit. `*list` is

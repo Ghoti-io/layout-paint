@@ -179,6 +179,19 @@ typedef struct GLAYPAINT_Frame {
   const void * svg;
   size_t svg_length;         ///< The bytes of `svg`.
   const char * svg_fragment; ///< The fragment of the document's URL without its `#`, NUL-terminated, or NULL; valid as `svg` is.
+  /**
+   * Whether the document is of the origin of the one whose element shows it, and not restricted (sandboxed without
+   * `allow-same-origin`, or a plugin's). False, as the painter passes it, is the safe answer: an SVG reference filter (a `filter` element named
+   * by `url()`, on an ancestor, on the element, behind it through `backdrop-filter`, or in SVG) is then not applied to the document's
+   * pixels, though it is to what is painted around them (Filter Effects 1, "Clickjacking Attacks"). CSS filter functions still are. Set it
+   * true only where the embedding document may read the framed one.
+   */
+  bool same_origin;
+  /**
+   * Set by the painter before the call: the embedding element's used color scheme is dark. It is the framed document's preferred color
+   * scheme, in place of the user's (CSS Color Adjust 1, "color-scheme"): style the document with it.
+   */
+  bool dark;
 } GLAYPAINT_Frame;
 
 /**
