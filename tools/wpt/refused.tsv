@@ -139,11 +139,8 @@ css/css-text/hyphens/i18n/hyphens-i18n-auto-006.html	refused
 css/css-text/text-indent/text-indent-caret-001.html	pass-blank
 css/css-text/text-indent/text-indent-caret-hanging-001.html	pass-blank
 css/css-text/zwnj-renders-invisible.html	pass-blank
-css/css-transforms/3dtransform-and-filter-no-perspective-001.html	refused
 css/css-transforms/backface-visibility-hidden-006.html	pass-blank
 css/css-transforms/backface-visibility-with-sibling-001.html	pass-blank
-css/css-transforms/perspective-svg-child-001.html	refused
-css/css-transforms/perspective-svg-child-002.html	refused
 css/css-transforms/transform-singular-001.html	pass-blank
 css/css-transforms/transform-translate-background-001.html	pass-blank
 css/css-ui/pointer-events-no-scrollbars-001.html	pass-blank
