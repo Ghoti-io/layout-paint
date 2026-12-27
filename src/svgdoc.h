@@ -50,6 +50,7 @@ typedef struct GLAYPAINT_SvgHost {
   GLAY_Context * context; ///< The layout the document is inline in, whose fonts its text is in.
   GLAYPAINT_SvgCopy * copies; ///< Where the document is a copy of parts of the page, sorted by `copy`; else NULL.
   size_t copy_count, copy_capacity;
+  char * root_style; ///< The declarations of the page's root element (GVEC_Load_Options::host_root_style), for the document's life.
 } GLAYPAINT_SvgHost;
 
 /** Fill in the fonts, the host style (with `host_style`) and the foreignObject callback; `host` must outlive the document and its sessions. */

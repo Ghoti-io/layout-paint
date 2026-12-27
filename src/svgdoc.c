@@ -434,6 +434,45 @@ static GVEC_Result page_font(void * user, const GFNT_FontQuery * query, uint32_t
   return GVEC_OK;
 }
 
+/**
+ * The declarations of the page's root element for its font properties (GVEC_Load_Options::host_root_style), which the `rem` and `rlh` units of
+ * an inline `svg` are of; NULL when the page's styles cannot say. In memory of the painter's, which glaypaint__svg_host_clear() frees.
+ */
+static const char * root_style(GLAYPAINT_SvgHost * h) {
+  static const char * const names[] = {"font-family", "font-size", "font-weight", "font-style", "font-stretch", "line-height", "writing-mode", "text-orientation"};
+  const GLAYPAINT_Painter * painter = h->surface.painter;
+  const GLAY_StyledTree * tree = painter->tree;
+  GMARK_CSS_Computed_Style * style = NULL;
+  GMARK_Tree_Sink sink = {text_write, h};
+  GMARK_CSS_Serialize_Options options = gmark_css_serialize_options_default();
+  GLAY_Error error;
+  uint64_t version;
+  options.numbers = GMARK_CSS_NUMBERS_EXACT;
+  memset(&error, 0, sizeof error);
+  h->text_length = 0;
+  if (!tree || !tree->style || !tree->root || tree->style(tree->user, tree->root(tree->user), GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
+    return NULL;
+  }
+  for (size_t i = 0; i < painter->svg_prop_count; i++) {
+    const GLAYPAINT_SvgProp * p = &painter->svg_props[i];
+    size_t k = 0, mark = h->text_length;
+    while (k < sizeof names / sizeof names[0] && !(strlen(names[k]) == p->length && !memcmp(names[k], p->name, p->length))) {
+      k++;
+    }
+    if (k < sizeof names / sizeof names[0] &&
+        (!text_add(h, p->name, p->length) || !text_add(h, ":", 1) || gmark_css_computed_serialize(style, p->id, &options, &sink) != GMARK_CSS_OK || !text_add(h, ";", 1))) {
+      h->text_length = mark;
+    }
+  }
+  gmark_css_computed_free(style);
+  if (!h->text_length || !(h->root_style = painter->allocator.malloc_fn(painter->allocator.ctx, h->text_length + 1))) {
+    return NULL;
+  }
+  memcpy(h->root_style, h->text, h->text_length);
+  h->root_style[h->text_length] = '\0';
+  return h->root_style;
+}
+
 void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * s, GVEC_Load_Options * load, GVEC_Lower_Options * lower,
     bool styled) {
   /* What a foreignObject's content may be beyond SVG: MathML Core, "HTML and SVG", asks a user agent to claim the namespace of MathML, and both
@@ -457,6 +496,7 @@ void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * 
   if (styled) {
     load->host_style = host_style;
     load->host_user = host;
+    load->host_root_style = root_style(host);
     host->context = s->painter->context;
     if (host->context) {
       lower->page_font = page_font;
@@ -466,6 +506,10 @@ void glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAINT_Surface * 
 }
 
 void glaypaint__svg_host_clear(GLAYPAINT_SvgHost * host) {
+  if (host->root_style) {
+    host->surface.painter->allocator.free_fn(host->surface.painter->allocator.ctx, host->root_style);
+    host->root_style = NULL;
+  }
   if (host->text) {
     host->surface.painter->allocator.free_fn(host->surface.painter->allocator.ctx, host->text);
     host->text = NULL;
