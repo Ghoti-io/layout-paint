@@ -12,17 +12,8 @@
 css/CSS2/backgrounds/background-intrinsic-004.xht	fail	svg in the page
 css/CSS2/backgrounds/background-intrinsic-005.xht	fail	svg in the page
 css/CSS2/backgrounds/background-intrinsic-006.xht	fail	svg in the page
-css/CSS2/css21-errata/s-11-1-1b-002.html	fail	for 5.16: overflow on a table
-css/CSS2/css21-errata/s-11-1-1b-003.html	fail	for 5.16: overflow on a table
-css/CSS2/css21-errata/s-11-1-1b-004.html	fail	for 5.16: overflow on a table
 css/CSS2/text/bidi-flag-emoji-02.html	fail	text at a fraction of a pixel
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html	fail	text at a fraction of a pixel
-css/css-anchor-position/anchor-abspos-to-fixedpos-001.html	fail	anchor positioning
-css/css-anchor-position/anchor-position-inline-008.html	fail	anchor positioning
-css/css-anchor-position/position-anchor-match-parent-rendering.html	fail	anchor positioning
-css/css-anchor-position/position-anchor-match-parent-shadow.html	fail	shadow tree
-css/css-anchor-position/position-visibility-anchor-valid.tentative.html	fail	anchor positioning
-css/css-animations/animation-important-002.html	fail	animation
 css/css-animations/keyframes-tree-scoped-property-with-var.html	fail	animation
 css/css-animations/svg-transform-animation-zoom.html	fail	animation
 css/css-animations/svg-transform-animation.html	fail	animation
@@ -31,22 +22,11 @@ css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	harness: 
 css/css-borders/border-shape/border-shape-polygon-miter-limit.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-semitransparent.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-transparent.html	fail	text at a fraction of a pixel
-css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-background.html	fail	harness: a page or an image in a frame or object
-css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-cross-origin.sub.html	fail	harness: a page or an image in a frame or object
-css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-page-dark-cross-origin.sub.html	fail	harness: a page or an image in a frame or object
-css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-page-dark.html	fail	harness: a page or an image in a frame or object
-css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred.html	fail	harness: a page or an image in a frame or object
 css/css-color-adjust/rendering/dark-color-scheme/prefers-color-scheme-meta-dark.html	fail	@media
-css/css-color/color-svg-visited.html	fail	svg in the page
 css/css-color/xyz-d50-004.html	fail	text at a fraction of a pixel
 css/css-contain/contain-layout-baseline-006.html	fail	text at a fraction of a pixel
 css/css-contain/contain-layout-button-001.tentative.html	fail	harness: form controls
 css/css-contain/contain-size-fieldset-002.html	fail	harness: form controls
-css/css-contain/content-visibility/content-visibility-auto-in-iframe.html	fail	harness: a page or an image in a frame or object
-css/css-content/element-replacement-root-canvas-bg-from-body.html	fail	svg in the page
-css/css-content/element-replacement-root-canvas-bg.html	fail	svg in the page
-css/css-content/element-replacement-root.html	fail	svg in the page
-css/css-content/pseudo-element-inline-box.html	fail	svg in the page
 css/css-counter-styles/counter-suffix.html	fail	text at a fraction of a pixel
 css/css-flexbox/fieldset-baseline-alignment.html	fail	harness: form controls
 css/css-flexbox/flex-lines/multi-line-wrap-reverse-column-reverse.html	fail	text at a fraction of a pixel
@@ -61,23 +41,19 @@ css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html	fail	ha
 css/css-inline/text-box-trim/out-of-flow-002.html	fail	for 5.16: text-box-trim
 css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-003.html	fail	for 5.16: text-box-trim
 css/css-inline/text-box-trim/text-box-trim-on-input.html	fail	for 5.16: harness: form controls
-css/css-lists/list-marker-symbol-bidi.html	fail	text at a fraction of a pixel
 css/css-lists/list-style-type-string-002.html	fail	text at a fraction of a pixel
 css/css-lists/list-style-type-string-003.html	fail	text at a fraction of a pixel
-css/css-lists/outside-marker-taller-than-content.html	fail	svg in the page
 css/css-masking/animations/clip-path-interpolation-shape-arc-direction-agnostic-radius.html	fail	animation
 css/css-masking/clip-path-svg-content/clip-path-on-svg-005.svg	fail	svg in the page
 css/css-masking/clip-path/animations/clip-path-path-interpolation-with-zoom.html	fail	animation
 css/css-masking/clip-path/clip-path-element-userSpaceOnUse-004.html	fail	svg in the page
 css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
 css/css-overflow/line-clamp/line-clamp-auto-063.html	fail	for 5.16: line-clamp
-css/css-position/position-absolute-iframe-print-002.sub.html	fail	harness: a page or an image in a frame or object
 css/css-position/sticky/position-sticky-table-pixel-rounding.html	fail	for 5.16: a sticky cell at a fraction of a pixel
 css/css-pseudo/file-selector-button-001.html	fail	harness: form controls
 css/css-pseudo/file-selector-button-float.html	fail	harness: form controls
 css/css-pseudo/first-letter-input-textarea.tentative.html	fail	harness: form controls
 css/css-pseudo/first-line-input-textarea.tentative.html	fail	harness: form controls
-css/css-pseudo/marker-content-012.html	fail	svg in the page
 css/css-pseudo/placeholder-input-number.html	fail	harness: form controls
 css/css-pseudo/slider/slider-fill-001.html	fail	harness: form controls
 css/css-pseudo/slider/slider-fill-002.html	fail	harness: form controls
@@ -87,11 +63,6 @@ css/css-pseudo/slider/slider-track-001.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-002.html	fail	harness: form controls
 css/css-pseudo/slider/slider-track-003.html	fail	harness: form controls
 css/css-ruby/nested-ruby-pairing-001.html	fail	ruby
-css/css-scroll-snap/scroll-target-align-001.html	fail	harness: a page or an image in a frame or object
-css/css-scroll-snap/scroll-target-align-004.html	fail	harness: a page or an image in a frame or object
-css/css-scroll-snap/scroll-target-margin-001.html	fail	harness: a page or an image in a frame or object
-css/css-scroll-snap/scroll-target-padding-001.html	fail	harness: a page or an image in a frame or object
-css/css-scroll-snap/scroll-target-snap-001.html	fail	harness: a page or an image in a frame or object
 css/css-sizing/aspect-ratio/select-element-001.html	fail	harness: form controls
 css/css-transforms/transform-fixed-bg-008.tentative.html	fail	svg in the page
 css/css-ui/accent-color-checkbox-checked-001.html	fail	harness: form controls
@@ -102,23 +73,9 @@ css/css-ui/webkit-appearance-menulist-button-002.tentative.html	fail	harness: fo
 css/css-viewport/zoom/svg-font-relative-units.html	fail	svg in the page
 css/css-viewport/zoom/svg.html	fail	svg in the page
 css/css-viewport/zoom/translate-matrix-zoom-anim-accumulate.html	fail	animation
-css/filter-effects/filter-url-cross-origin-iframe-001.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-002.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-003.tentative.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-004.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-005.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-006.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-007.tentative.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-008.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-009.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-010.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-012.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-iframe-015.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
-css/filter-effects/filter-url-cross-origin-object-001.tentative.sub.html	fail	for 5.16: filter url() reaches the pixels of a cross-origin frame
 css/mediaqueries/aspect-ratio-004.html	fail	@media
 css/mediaqueries/at-custom-media-basic.html	fail	@media
 css/mediaqueries/device-aspect-ratio-002.html	fail	@media
-css/mediaqueries/prefers-color-scheme-svg-image-normal-with-meta-dark.html	fail	svg in the page
 css/mediaqueries/scripting-print-noscript.html	fail	@media
 css/motion/offset-anchor-transform-box-fill-box-001.html	fail	motion of an svg element
 css/motion/offset-anchor-transform-box-fill-box-002.html	fail	motion of an svg element
