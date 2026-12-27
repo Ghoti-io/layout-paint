@@ -675,7 +675,7 @@ static const GMARK_Tree_Node * node_of(const GLAYPAINT_Surface * s, GLAY_Node el
   return HAS(content, element_node) ? content->element_node(content->user, element) : NULL;
 }
 
-/** Whether an element shows a document of its own: an `iframe`, or an `object` or `embed` whose resource is one. */
+/** Whether an element shows a document of its own: an `iframe` or a frameset's `frame`, or an `object` or `embed` whose resource is one. */
 static bool is_frame(const GLAYPAINT_Surface * s, GLAY_Node element) {
   const GLAY_StyledTree * tree = s->painter->tree;
   const GLAYPAINT_Content * content = s->painter->content;
@@ -683,7 +683,7 @@ static bool is_frame(const GLAYPAINT_Surface * s, GLAY_Node element) {
   if (!name || !HAS(content, frame)) {
     return false;
   }
-  return strcmp(name, "iframe") == 0 ||
+  return strcmp(name, "iframe") == 0 || strcmp(name, "frame") == 0 ||
       ((strcmp(name, "object") == 0 || strcmp(name, "embed") == 0) && HAS(content, shows_document) && content->shows_document(content->user, element));
 }
 
@@ -855,7 +855,8 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_
   }
   if (found && frame.svg) {
     const GLAY_StyledTree * tree = s->painter->tree;
-    const Shown shown = strcmp(tree->html_name(tree->user, element), "iframe") == 0 ? SHOWN_FRAMED : SHOWN_FILLING; /* is_frame() asked for the name */
+    const char * const name = tree->html_name(tree->user, element); /* is_frame() asked for it */
+    const Shown shown = strcmp(name, "iframe") == 0 || strcmp(name, "frame") == 0 ? SHOWN_FRAMED : SHOWN_FILLING;
     if ((r = load_and_lower(s, style, frame.svg, frame.svg_length, frame.svg_fragment, NULL, shown, box->r.w / unit, box->r.h / unit, &picture)) !=
             GLAYPAINT_OK || !picture) {
       return r;
@@ -900,6 +901,14 @@ GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYP
     return GLAYPAINT_OK;
   }
   if (!node || !is_svg(node, "svg")) {
+    const char * const name = s->painter->tree && s->painter->tree->html_name ? s->painter->tree->html_name(s->painter->tree->user, element) : NULL;
+    if (name && strcmp(name, "frame") == 0) {
+      /* "A frame's document fits the whole cell", whatever its CSS borders and padding (HTML, "Frames and framesets"). */
+      GLAYPAINT_RoundRect cell;
+      glaypaint__box_edge(s, g, 0, &cell);
+      return draw_frame(s, g->style, element, &cell, &cell, unit);
+    }
+    return draw_frame(s, g->style, element, box, clip_box, unit);
   }
   load_options(g->style, box->r.w / unit, box->r.h / unit, &load);
   memset(&lower, 0, sizeof lower);

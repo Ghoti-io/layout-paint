@@ -457,6 +457,21 @@ static void framed_pixels_are_kept(void) {
   }
 }
 
+/* A frameset's frames show their documents, each over its whole cell (HTML, "Frames and framesets"). */
+static void framesets_frames_are_drawn(void) {
+  static uint8_t pixels[48000];
+  const char * const root = g_wpt_root;
+  g_wpt_root = "."; /* a framed document is read in a test of the web platform's only */
+  CHECK(viewport_pixels("<!doctype html><frameset cols='60,*' border=0>"
+                        "<frame src='data:text/html,<body style=margin:0;background:red>' style='border:4px solid;padding:4px'>"
+                        "<frame src='data:text/html,<body style=margin:0;background:blue>'></frameset>",
+            pixels) &&
+          pixels[(1 * 120 + 1) * 4] == 255 && pixels[(1 * 120 + 1) * 4 + 2] == 0 && pixels[(50 * 120 + 90) * 4] == 0 &&
+          pixels[(50 * 120 + 90) * 4 + 2] == 255,
+      "a frameset's frames are not drawn");
+  g_wpt_root = root;
+}
+
 /* A frame's preferred color scheme is its element's used one, and its canvas is opaque where its root's scheme is another. */
 static void the_color_scheme_of_a_frame(void) {
   static const struct {
@@ -1076,6 +1091,7 @@ int main(int argc, char ** argv) {
   wave_over_runs();
   decorated_shifts();
   far_things();
+  framesets_frames_are_drawn();
   framed_pixels_are_kept();
   the_color_scheme_of_a_frame();
   the_locale_of_the_caller();

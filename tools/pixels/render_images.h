@@ -221,8 +221,9 @@ static bool ri_data_file(const char * url, size_t length, char * name, size_t na
   }
   base64 = comma - url >= 7 && memcmp(comma - 7, ";base64", 7) == 0;
   svg = length > 18 && memcmp(url, "data:image/svg+xml", 18) == 0;
+  const bool html = length > 14 && memcmp(url, "data:text/html", 14) == 0;
   snprintf(name, name_size, "data:%016llx", (unsigned long long)hash);
-  snprintf(path, path_size, "/tmp/wpt-data-%016llx%s", (unsigned long long)hash, svg ? ".svg" : "");
+  snprintf(path, path_size, "/tmp/wpt-data-%016llx%s", (unsigned long long)hash, svg ? ".svg" : html ? ".html" : "");
   snprintf(part, sizeof part, "%s.%ld", path, (long)getpid());
   if (!(f = fopen(part, "wb"))) {
     return false;
@@ -441,7 +442,7 @@ static RiImage * ri_embedded_svg(const GMARK_Tree_Node * element) {
   size_t length = 0;
   const char * src;
   RiImage * ri;
-  if (!local || (strcmp(local, "object") != 0 && strcmp(local, "embed") != 0 && strcmp(local, "iframe") != 0) ||
+  if (!local || (strcmp(local, "object") != 0 && strcmp(local, "embed") != 0 && strcmp(local, "iframe") != 0 && strcmp(local, "frame") != 0) ||
       (strcmp(local, "iframe") == 0 && ri_attribute(element, "srcdoc", &length)) || !(src = ri_source(element, &length))) {
     return NULL;
   }
@@ -473,8 +474,17 @@ static bool ri_embedded_html(const GMARK_Tree_Node * element, char * path, size_
   const char * dot;
   FILE * f;
   bool html = false;
-  if (!g_wpt_root || !local || (strcmp(local, "object") != 0 && strcmp(local, "embed") != 0 && strcmp(local, "iframe") != 0) ||
-      (strcmp(local, "iframe") == 0 && ri_attribute(element, "srcdoc", &n)) || !(src = ri_source(element, &length)) || !wpt_frame_path(src, length, path, size)) {
+  if (!g_wpt_root || !local || (strcmp(local, "object") != 0 && strcmp(local, "embed") != 0 && strcmp(local, "iframe") != 0 && strcmp(local, "frame") != 0) ||
+      (strcmp(local, "iframe") == 0 && ri_attribute(element, "srcdoc", &n)) || !(src = ri_source(element, &length))) {
+    return false;
+  }
+  if (length > 14 && memcmp(src, "data:text/html", 14) == 0) {
+    char name[64];
+    if (!ri_data_file(src, length, name, sizeof name, path, size)) {
+      return false;
+    }
+  }
+  else if (!wpt_frame_path(src, length, path, size)) {
     return false;
   }
   dot = strrchr(path, '.');
@@ -572,7 +582,7 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
     }
     return GLAY_OK;
   }
-  if (local && strcmp(local, "iframe") == 0) {
+  if (local && (strcmp(local, "iframe") == 0 || strcmp(local, "frame") == 0)) {
     *is_replaced = true;
     ri_describe_natural(300, 150, 0, out);
     out->has_natural_ratio = false;
