@@ -760,6 +760,7 @@ static GMARK_CSS_Conditions * print_conditions(const GMARK_CSS_Registry * regist
   GMARK_CSS_Conditions_Options options = gmark_css_conditions_options_default();
   GMARK_CSS_Conditions * conditions = NULL;
   media.medium = GMARK_CSS_MEDIUM_PRINT;
+  media.scripting = GMARK_CSS_MQ_SCRIPTING_NONE;
   media.viewport.width = width - 96;
   media.viewport.height = height - 96;
   media.device.width = width;
