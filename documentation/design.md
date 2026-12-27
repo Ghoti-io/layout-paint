@@ -1088,8 +1088,9 @@ for bevel" with "a filled arc tangent to the truncated stroke edges", and this r
 text has it for an omitted first word. `arcs` follows the curvature of the two segments at the vertex, and is a miter where
 both are straight. A dashed stroke has a corner only where a dash passes through the vertex.
 
-**Refused, slice 5.12.1:** the `fill` and `stroke` shorthands (markup computes them as the SVG properties and does not expand them
-into the longhands), but on an inline `svg`, whose content they are the paint of (section 21).
+**The `fill` and `stroke` properties** paint SVG content (section 21) and nothing of a box of HTML, whose text is not touched by them.
+The draft makes them shorthands of `fill-color`, `fill-image` and the rest; neither pinned browser does, so that a page that sets
+`fill` for its icons keeps its text, and this follows them. The longhands are read as above.
 
 ## 21. SVG content, foreignObject and embedded documents
 

@@ -128,7 +128,7 @@ corner-top-left-shape	5	drawn	-
 corner-top-right-shape	5	drawn	-
 dynamic-range-limit	5b	drawn	-
 empty-cells	7.PT2	drawn	-
-fill	5b	refused	5.12.1
+fill	5b	drawn	-
 fill-break	5b	drawn	-
 fill-color	5b	drawn	-
 fill-image	5b	drawn	-
@@ -211,7 +211,7 @@ scrollbar-color	5	drawn	-
 scrollbar-gutter	5	drawn	-
 scrollbar-width	5	drawn	-
 shape-rendering	5b	drawn	-
-stroke	5b	refused	5.12.1
+stroke	5b	drawn	-
 stroke-align	5b	drawn	-
 stroke-break	5b	drawn	-
 stroke-color	5b	drawn	-

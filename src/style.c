@@ -41,10 +41,11 @@ static const struct {
   const char * owner;
 } g_refused[] = {
 #include "refused.inc"
+  {NULL, NULL} /* the end: the table may be empty */
 };
 
 size_t glaypaint__refused_table_count(void) {
-  return sizeof g_refused / sizeof g_refused[0];
+  return sizeof g_refused / sizeof g_refused[0] - 1;
 }
 
 bool glaypaint__refused_table_at(size_t index, const char ** property, const char ** owner) {

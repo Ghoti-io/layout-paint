@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fill-shorthand-html</title>
+<meta name="spec" content="fill-stroke-3 §fill-shorthand">
+<meta name="assert" content="fill and stroke paint nothing of an HTML box, whose text is its own color; both browsers have them as properties of SVG and not as the draft's shorthands.">
+<meta name="pixel-viewport" content="200 100">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { font: 20px/1 Ahem; width: 100px; margin: 10px; background: silver; color: #000; }
+#a { fill: red; }
+#b { stroke: red; stroke-width: 6px; }
+#c { fill: red; stroke: lime; -webkit-text-fill-color: blue; }
+</style>
+<div id="a">XX</div>
+<div id="b">XX</div>
+<div id="c">XX</div>

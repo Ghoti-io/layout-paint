@@ -414,6 +414,7 @@ fill-image-transformed-text-ref	0	0	24000	0
 fill-opacity-ref	0	0	10000	0
 fill-rule-text-ref	0	0	10000	0
 fill-shape-rendering-text-ref	0	0	10000	0
+fill-shorthand-html	0	0	20000	0
 filter-blur	0	0	13000	0
 filter-blur-dpr2	0	0	32000	0
 filter-blur-large	0	0	15400	0
