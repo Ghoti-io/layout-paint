@@ -1021,9 +1021,6 @@ css/CSS2/backgrounds/background-intrinsic-006.xht	follows-browsers	the percentag
 css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html	frame-harness	the framed document registers its highlight by script
 css/css-overflow/line-clamp/line-clamp-auto-063.html	wpt-wrong	css-overflow-4 takes the last clamp point that fits with all before it; after the third line the last margin collapses through and the box is higher than 4lh, so the point is after the second
 css/css-ruby/nested-ruby-pairing-001.html	owed	space-around's share goes whole to the trail of the first ruby unit, so a nested annotation column is 1 px off
-css/motion/offset-anchor-transform-box-fill-box-001.html	owed	CSS offset-path does not move elements inside an SVG
-css/motion/offset-anchor-transform-box-fill-box-002.html	owed	CSS offset-path does not move elements inside an SVG
-css/motion/offset-anchor-transform-box-fill-box-003.html	owed	CSS offset-path does not move elements inside an SVG
 css/css-sizing/range-percent-intrinsic-size-2.html	browsers-split	on the rows with a max-height percentage, min-height: min-content is the intrinsic size here, as in Chromium: css-sizing-3 compresses the min-content contribution and not the size, and the page follows Firefox (csswg-drafts 15140)
 css/css-sizing/range-percent-intrinsic-size-2a.html	browsers-split	on the rows with a max-height percentage, min-height: min-content is the intrinsic size here, as in Chromium: css-sizing-3 compresses the min-content contribution and not the size, and the page follows Firefox (csswg-drafts 15140)
 css/css-masking/clip-path/clip-path-element-userSpaceOnUse-003.html	follows-browsers	the clipPath's percentages are of the 300 by 150 svg that holds it, as both pinned browsers take them; the reference is of the window, which both fail to draw (fxtf-drafts 249, open, asks what userSpaceOnUse is on a non-SVG element)
