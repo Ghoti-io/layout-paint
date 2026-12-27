@@ -291,7 +291,7 @@ css/css-color/oklch-l-almost-1.html	browsers-against-text	a color outside sRGB i
 css/css-fonts/standard-font-family-11.html	default-font	it asks for a font family of the system or for a generic family by its own face, and the harness has the pinned fonts only
 css/css-fonts/standard-font-family-13.html	default-font	it asks for a font family of the system or for a generic family by its own face, and the harness has the pinned fonts only
 css/css-fonts/standard-font-family-19.html	default-font	it asks for a font family of the system or for a generic family by its own face, and the harness has the pinned fonts only
-css/css-text/text-autospace/text-autospace-size-001.html	needs-markup	`text-autospace` has no size: both browsers fail it too (Chromium 18140 pixels, Firefox 17246)
+css/css-text/text-autospace/text-autospace-size-001.html	wpt-wrong	its third block sets `text-autospace-size: -0.25` and wants a space of -0.25ic; the property takes `<number [0,∞]>` (CSS Text 4), so the declaration is dropped. The other two blocks are as the reference; both browsers lack the property
 css/css-text/text-autospace/text-autospace-zh-001.html	browsers-split	Chromium passes, Firefox fails (2454 pixels at up to 255 levels)
 css/css-text/text-align/text-align-match-parent-05.html	browsers-split	Firefox passes, Chromium fails (76 pixels at up to 255 levels)
 css/CSS2/colors/color-applies-to-005.xht	browsers-split	Firefox passes, Chromium fails (288 pixels at up to 64 levels), the text at a fraction of a pixel in the test alone
