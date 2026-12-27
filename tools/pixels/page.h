@@ -296,6 +296,8 @@ static GMARK_HTML_Parse_Options page_parse_options(void) {
 
 #include "render_view.h"
 
+#include "render_forms.h"
+
 #include "render_images.h"
 
 /* render_alpha.h, which draws pages itself and so comes last. */
@@ -895,6 +897,12 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     gmark_css_tree_free(tree);
   }
   g_rp_doc = pg->doc;
+  g_fm_doc = pg->doc;
+  g_fm_registry = pg->registry;
+  g_fm_on = g_ro.forms || g_wpt_root;
+  if (g_fm_on && !g_ro.no_ua && !fm_register(pg->doc, pg->registry)) {
+    die(case_path, "the style of the form controls");
+  }
   if (g_ro.forced) {
     /* The user agent's own style of an element (a link's color, a button's) for forced colors mode: a second document over the same tree
        with the user agent sheets alone. */
@@ -906,6 +914,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     if (gmark_cssom_document_new(&pg->config, &g_ua_doc) != GMARK_CSS_OK ||
         gmark_cssom_document_register_html_ua_sheet(g_ua_doc, GMARK_CSS_HTML_UA_STANDARD, NULL, NULL) != GMARK_CSS_OK ||
         gmark_cssom_document_register_html_ua_sheet(g_ua_doc, GMARK_CSS_HTML_UA_CSS_MODULES, NULL, NULL) != GMARK_CSS_OK ||
+        (g_fm_on && !fm_register(g_ua_doc, pg->registry)) ||
         gmark_cssom_markup_binding_new(g_ua_doc, gmark_cssom_document_scope(g_ua_doc), pg->markup, &uo, &ua_binding) != GMARK_CSS_OK ||
         gmark_cssom_markup_sync(ua_binding, NULL) != GMARK_CSS_OK) {
       die(case_path, "the user agent style document");
@@ -1069,7 +1078,7 @@ static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * bas
       po.highlights = &g_ro.highlights;
     }
     po.platform = &g_platform;
-    if (g_ro.widget) {
+    if (g_ro.widget || g_fm_on) {
       po.widgets = &g_widgets;
     }
     po.tree = glay_markup_tree_interface(pg->adapter);

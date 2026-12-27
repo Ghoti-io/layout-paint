@@ -1,0 +1,297 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 Corey Pennycuff
+ *
+ * This file is part of Ghoti.io Layout Paint.
+ *
+ * Ghoti.io Layout Paint is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * Ghoti.io Layout Paint is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * @file
+ *
+ * The harness's toolkit of form controls, on for web-platform-tests pages and for a case that says `form-controls`. A control's native
+ * look and size are the user agent's (CSS Basic UI 4, "appearance"), which here is the caller: this file adds the style a toolkit
+ * gives the controls, at user-agent origin, and the painter asks it for their pictures. The sizes are the HTML Standard's where its rendering section gives one (`meter`, `progress`) and else near the
+ * pinned Chromium's. The shapes are plain; nothing here claims to look like a browser's.
+ *
+ * Not here: an editable value apart from the `value` attribute, the control's own pseudo-elements (`::placeholder`,
+ * `::file-selector-button`, `::slider-track`), and a fieldset's legend on its border.
+ */
+
+/* What the page's style is asked of; set where the page is made. */
+static GMARK_CSSOM_Document * g_fm_doc;
+static const GMARK_CSS_Registry * g_fm_registry;
+static bool g_fm_on;
+
+#define FM_BUTTON_FACE "rgb(239, 239, 239)"
+#define FM_FIELD "rgb(255, 255, 255)"
+
+/* The text controls show their value as generated content: what a browser draws from its own tree inside the control. */
+static const char fm_sheet_text[] =
+    "@namespace \"http://www.w3.org/1999/xhtml\";\n"
+    "input, textarea, select { margin: 0; border: 2px inset rgb(118, 118, 118); padding-block: 1px; padding-inline: 2px; background-color: " FM_FIELD "; color: black;"
+    " font-size: 13.333px; font-family: sans-serif }\n"
+    "textarea, select { display: inline-block }\n"
+    "input::before { content: attr(value) \"\\200B\"; white-space: pre }\n"
+    "input[placeholder]:not([value])::before { content: attr(placeholder) \"\\200B\"; color: darkgray }\n"
+    "input:not([type]), input[type=text i], input[type=search i], input[type=tel i], input[type=url i], input[type=email i],"
+    " input[type=password i], input[type=number i] { contain: inline-size; contain-intrinsic-inline-size: 20ch }\n"
+    "input[size] { contain-intrinsic-inline-size: calc(attr(size type(<integer>), 20) * 1ch) }\n"
+    "input[type=password i][value]::before { content: \"\\2022\\2022\\2022\" }\n"
+    "input[type=date i]::before { content: \"mm/dd/yyyy\" }\n"
+    "input[type=month i]::before { content: \"--------- ----\" }\n"
+    "input[type=week i]::before { content: \"Week --, ----\" }\n"
+    "input[type=time i]::before { content: \"--:-- --\" }\n"
+    "input[type=datetime-local i]::before { content: \"mm/dd/yyyy, --:-- --\" }\n"
+    "button, input[type=button i], input[type=submit i], input[type=reset i] { margin: 0; padding-block: 1px; padding-inline: 6px; border: 2px outset rgb(118, 118, 118);"
+    " background-color: " FM_BUTTON_FACE "; color: black; font-size: 13.333px; font-family: sans-serif }\n"
+    "input[type=submit i]:not([value])::before { content: \"Submit\" }\n"
+    "input[type=reset i]:not([value])::before { content: \"Reset\" }\n"
+    "input[type=file i] { border: none; padding: 0; background-color: transparent }\n"
+    "input[type=file i]::before { content: \"Choose File No file chosen\" }\n"
+    "input[type=checkbox i], input[type=radio i], input[type=range i], input[type=color i] { border: none; padding: 0; background-color: transparent }\n"
+    "input[type=checkbox i] { margin: 3px 3px 3px 4px }\n"
+    "input[type=radio i] { margin: 3px 3px 0 5px }\n"
+    "input[type=range i] { margin: 2px }\n"
+    "input[type=range i], input[type=color i], meter, progress { background-color: " FM_BUTTON_FACE " }\n"
+    "input[type=checkbox i]::before, input[type=radio i]::before, input[type=range i]::before, input[type=color i]::before,"
+    " input[type=image i]::before, input[type=hidden i]::before { content: none }\n"
+    "meter, progress { display: inline-block; vertical-align: -0.2em; color: transparent }\n"
+    "meter > *, progress > * { display: none }\n"
+    /* The controls that are only a picture: ordinary boxes of a size of their own, which rotates with the writing mode and which
+       `stretch` still stretches. */
+    "input[type=checkbox i], input[type=radio i], input[type=range i], input[type=color i], meter, progress { contain: size }\n"
+    "input[type=checkbox i], input[type=radio i] { contain-intrinsic-size: 13px }\n"
+    "input[type=range i] { display: inline-block; contain-intrinsic-inline-size: 129px; contain-intrinsic-block-size: 16px }\n"
+    "input[type=color i] { contain-intrinsic-inline-size: 50px; contain-intrinsic-block-size: 27px }\n"
+    "meter { contain-intrinsic-inline-size: 5em; contain-intrinsic-block-size: 1em }\n"
+    "progress { contain-intrinsic-inline-size: 10em; contain-intrinsic-block-size: 1em }\n"
+    "textarea { overflow: auto; contain: size; contain-intrinsic-inline-size: calc(20ch + 15px); contain-intrinsic-block-size: 2lh }\n"
+    "textarea[cols] { contain-intrinsic-inline-size: calc(attr(cols type(<integer>), 20) * 1ch + 15px) }\n"
+    "textarea[rows] { contain-intrinsic-block-size: calc(attr(rows type(<integer>), 2) * 1lh) }\n"
+    "textarea[wrap=off i] { white-space: pre }\n"
+    "select { padding-inline-end: 18px; white-space: nowrap }\n"
+    "select option { display: block }\n"
+    "select:not([multiple], [size]):has(option[selected]) option:not([selected]),"
+    " select:not([multiple], [size], :has(option[selected])) option:not(:first-of-type) { block-size: 0; overflow: hidden; visibility: hidden }\n"
+    "select:is([multiple], [size]:not([size=\"1\"])) { padding-inline-end: 2px; overflow: auto; block-size: 4lh }\n"
+    "select[size]:not([size=\"1\"]) { block-size: calc(attr(size type(<integer>), 4) * 1lh) }\n";
+
+/** Registers the toolkit's style in `doc`; false when it cannot. The sheet lives as long as the program. */
+static bool fm_register(GMARK_CSSOM_Document * doc, const GMARK_CSS_Registry * registry) {
+  GMARK_CSS_Tree * tree = NULL;
+  GMARK_CSS_Sheet * sheet = NULL;
+  const bool ok = gmark_css_parse_stylesheet(fm_sheet_text, sizeof fm_sheet_text - 1, NULL, &tree, NULL) == GMARK_CSS_OK &&
+      gmark_css_sheet_compile(tree, registry, NULL, &sheet, NULL) == GMARK_CSS_OK &&
+      gmark_cssom_document_register_sheet(doc, GMARK_CSS_ORIGIN_USER_AGENT, sheet, NULL) == GMARK_CSS_OK;
+  gmark_css_tree_free(tree);
+  return ok;
+}
+
+static bool fm_attribute_is(const GMARK_Tree_Node * e, const char * name, const char * value) {
+  GMARK_Tree_Attribute a;
+  return gmark_tree_element_get_attribute(e, NULL, name, &a) && a.value_length == strlen(value) && strncasecmp(a.value, value, a.value_length) == 0;
+}
+
+static double fm_number(const GMARK_Tree_Node * e, const char * name, double otherwise) {
+  GMARK_Tree_Attribute a;
+  char text[64];
+  char * end;
+  double v;
+  if (!gmark_tree_element_get_attribute(e, NULL, name, &a) || !a.value_length || a.value_length >= sizeof text) {
+    return otherwise;
+  }
+  memcpy(text, a.value, a.value_length);
+  text[a.value_length] = '\0';
+  v = strtod(text, &end);
+  return *end == '\0' && v - v == 0 ? v : otherwise;
+}
+
+/** The kinds of control this toolkit draws itself. */
+typedef enum FmKind { FM_NONE, FM_CHECKBOX, FM_RADIO, FM_RANGE, FM_COLOR, FM_METER, FM_PROGRESS, FM_SELECT, FM_BUTTON } FmKind;
+
+static FmKind fm_kind(const GMARK_Tree_Node * e) {
+  const char * local = gmark_tree_element_local_name(e);
+  if (!local) {
+    return FM_NONE;
+  }
+  if (strcmp(local, "input") == 0) {
+    return fm_attribute_is(e, "type", "checkbox") ? FM_CHECKBOX
+        : fm_attribute_is(e, "type", "radio")     ? FM_RADIO
+        : fm_attribute_is(e, "type", "range")     ? FM_RANGE
+        : fm_attribute_is(e, "type", "color")     ? FM_COLOR
+        : fm_attribute_is(e, "type", "button") || fm_attribute_is(e, "type", "submit") || fm_attribute_is(e, "type", "reset") ? FM_BUTTON
+                                                                                                                             : FM_NONE;
+  }
+  return strcmp(local, "meter") == 0 ? FM_METER
+      : strcmp(local, "progress") == 0 ? FM_PROGRESS
+      : strcmp(local, "select") == 0   ? FM_SELECT
+      : strcmp(local, "button") == 0   ? FM_BUTTON
+                                       : FM_NONE;
+}
+
+static const GMARK_CSS_Value * fm_value(const GMARK_CSS_Computed_Style * style, const char * property) {
+  return gmark_css_computed_root(style, gmark_css_registry_find_property(g_fm_registry, property, strlen(property)));
+}
+
+static bool fm_keyword_starts(const GMARK_CSS_Value * v, const char * prefix) {
+  return v && v->kind == GMARK_CSS_VAL_KEYWORD && v->text.length >= strlen(prefix) && memcmp(v->text.data, prefix, strlen(prefix)) == 0;
+}
+
+/** Whether the control's inline axis is vertical, and whether it runs against the axis (rtl, and `sideways-lr` whose lines go up). */
+static void fm_axis(const GMARK_CSS_Computed_Style * style, bool * vertical, bool * reversed) {
+  const GMARK_CSS_Value * mode = fm_value(style, "writing-mode");
+  *vertical = fm_keyword_starts(mode, "vertical") || fm_keyword_starts(mode, "sideways");
+  *reversed = fm_keyword_starts(fm_value(style, "direction"), "rtl") != fm_keyword_starts(mode, "sideways-lr");
+}
+
+typedef struct FmCanvas {
+  GSHSCENE_Store * store;
+  GSHSCENE_List * list;
+  bool failed;
+} FmCanvas;
+
+static void fm_rect(FmCanvas * c, double x, double y, double w, double h, double radius, const double rgba[4]) {
+  GSHGEOM_Path * path = NULL;
+  const GSHSCENE_Resource * shape = NULL;
+  GSHSCENE_Paint paint;
+  GSHGEOM_Map map;
+  const double limit = fmin(radius, fmin(w, h) / 2);
+  const GSHGEOM_Corner corner = {limit, limit};
+  const GSHGEOM_Corner corners[4] = {corner, corner, corner, corner};
+  if (c->failed || w <= 0 || h <= 0) {
+    return;
+  }
+  memset(&paint, 0, sizeof paint);
+  paint.kind = GSHSCENE_PAINT_SOLID;
+  memcpy(paint.rgba, rgba, sizeof paint.rgba);
+  c->failed = gshgeom_map_identity(2, &map) != GSHGEOM_OK || gshgeom_path_create(NULL, NULL, 2, &path) != GSHGEOM_OK ||
+      gshgeom_path_add_rounded_rect(path, x, y, w, h, corners, 0, 0) != GSHGEOM_OK || gshscene_store_intern_path(c->store, path, &shape) != GSHSCENE_OK ||
+      gshscene_list_fill(c->list, shape, &map, GSHGEOM_FILL_NONZERO, &paint, 0, 0.0) != GSHSCENE_OK;
+  gshscene_resource_release(shape);
+  gshgeom_path_destroy(path);
+}
+
+/** A bar of the part from `from` to `to` (fractions from the inline start), `share` of the control across. */
+static void fm_bar(FmCanvas * c, const GLAYPAINT_WidgetRequest * r, bool vertical, bool reversed, double from, double to, double share,
+    double radius, const double rgba[4]) {
+  const double length = vertical ? r->height : r->width, across = vertical ? r->width : r->height;
+  const double start = (reversed ? 1 - to : from) * length, size = (to - from) * length, side = across * (1 - share) / 2;
+  fm_rect(c, vertical ? side : start, vertical ? start : side, vertical ? across * share : size, vertical ? size : across * share, radius, rgba);
+}
+
+/** Whether a button or select still has the toolkit's border and face: a page's own disables the native look (CSS Basic UI 4). */
+static bool fm_own_border(const GMARK_CSS_Computed_Style * style, FmKind kind) {
+  const GMARK_CSS_Value * line = fm_value(style, "border-top-style");
+  const GMARK_CSS_Value * back = fm_value(style, "background-color");
+  const char * own = kind == FM_SELECT ? FM_FIELD : FM_BUTTON_FACE;
+  return fm_keyword_starts(line, kind == FM_SELECT ? "inset" : "outset") && back && back->text.length == strlen(own) &&
+      memcmp(back->text.data, own, back->text.length) == 0;
+}
+
+/** The painter's widget for the toolkit's controls: a picture, or none for one that is drawn from its style (a text control). */
+static GLAYPAINT_Result fm_paint(const GLAYPAINT_WidgetRequest * r, GSHSCENE_Store * store, const GSHSCENE_Resource ** picture) {
+  static const double edge[4] = {118.0 / 255, 118.0 / 255, 118.0 / 255, 1}, face[4] = {239.0 / 255, 239.0 / 255, 239.0 / 255, 1},
+                      white[4] = {1, 1, 1, 1};
+  const GMARK_Tree_Node * e = (const GMARK_Tree_Node *)r->element;
+  const FmKind kind = fm_kind(e);
+  const double px = r->device_pixel_ratio * r->zoom, w = r->width, h = r->height, round = (w < h ? w : h) / 2;
+  double accent[4] = {0, 117.0 / 255, 1, 1};
+  GMARK_CSS_Computed_Style * style = NULL;
+  GMARK_Tree_Attribute a;
+  FmCanvas c = {store, NULL, false};
+  bool vertical, reversed, checked;
+  if (kind == FM_NONE || gmark_cssom_document_computed_style(g_fm_doc, e, NULL, 0, &style) != GMARK_CSS_OK) {
+    return GLAYPAINT_OK;
+  }
+  fm_axis(style, &vertical, &reversed);
+  if ((kind == FM_BUTTON || kind == FM_SELECT) && !fm_own_border(style, kind)) {
+    gmark_css_computed_free(style);
+    return GLAYPAINT_OK;
+  }
+  gmark_css_computed_free(style);
+  if (!r->accent_auto) {
+    memcpy(accent, r->accent, sizeof accent);
+  }
+  checked = gmark_tree_element_get_attribute(e, NULL, "checked", &a);
+  if (gshscene_list_create(NULL, NULL, store, &c.list) != GSHSCENE_OK) {
+    return GLAYPAINT_ERR_INTERNAL;
+  }
+  switch (kind) {
+    case FM_CHECKBOX:
+    case FM_RADIO: {
+      const double radius = kind == FM_RADIO ? round : 2 * px;
+      fm_rect(&c, 0, 0, w, h, radius, checked ? accent : edge);
+      fm_rect(&c, px, px, w - 2 * px, h - 2 * px, kind == FM_RADIO ? radius - px : px, checked && kind == FM_CHECKBOX ? accent : white);
+      if (checked) {
+        fm_rect(&c, w / 4, h / 4, w / 2, h / 2, kind == FM_RADIO ? round / 2 : 0, kind == FM_RADIO ? accent : white);
+      }
+      break;
+    }
+    case FM_RANGE: {
+      const double lo = fm_number(e, "min", 0), hi = fm_number(e, "max", 100), v = fm_number(e, "value", (lo + hi) / 2);
+      const double at = hi > lo ? fmin(fmax((v - lo) / (hi - lo), 0), 1) : 0, length = vertical ? h : w, thumb = fmin(16 * px, length);
+      const double start = (reversed ? 1 - at : at) * (length - thumb);
+      fm_bar(&c, r, vertical, reversed, 0, 1, 0.25, 2 * px, face);
+      fm_bar(&c, r, vertical, reversed, 0, at, 0.25, 2 * px, accent);
+      fm_rect(&c, vertical ? (w - thumb) / 2 : start, vertical ? start : (h - thumb) / 2, thumb, thumb, thumb / 2, accent);
+      break;
+    }
+    case FM_METER:
+    case FM_PROGRESS: {
+      const double lo = kind == FM_METER ? fm_number(e, "min", 0) : 0, hi = fm_number(e, "max", 1), v = fm_number(e, "value", -1);
+      fm_bar(&c, r, vertical, reversed, 0, 1, 0.75, 0, face);
+      if (kind == FM_PROGRESS && !gmark_tree_element_get_attribute(e, NULL, "value", &a)) {
+        fm_bar(&c, r, vertical, reversed, 0.1, 0.35, 0.75, 0, accent);
+      }
+      else if (hi > lo) {
+        fm_bar(&c, r, vertical, reversed, 0, fmin(fmax((v - lo) / (hi - lo), 0), 1), 0.75, 0, accent);
+      }
+      break;
+    }
+    case FM_COLOR: {
+      double rgba[4] = {0, 0, 0, 1};
+      unsigned red, green, blue;
+      char text[8] = {0};
+      if (gmark_tree_element_get_attribute(e, NULL, "value", &a) && a.value_length == 7) {
+        memcpy(text, a.value, 7);
+        if (sscanf(text, "#%2x%2x%2x", &red, &green, &blue) == 3) {
+          rgba[0] = red / 255.0;
+          rgba[1] = green / 255.0;
+          rgba[2] = blue / 255.0;
+        }
+      }
+      fm_rect(&c, 0, 0, w, h, 3 * px, edge);
+      fm_rect(&c, px, px, w - 2 * px, h - 2 * px, 2 * px, face);
+      fm_rect(&c, 4 * px, 4 * px, w - 8 * px, h - 8 * px, 0, rgba);
+      break;
+    }
+    case FM_SELECT:
+    case FM_BUTTON:
+      fm_rect(&c, 0, 0, w, h, 4 * px, edge);
+      fm_rect(&c, px, px, w - 2 * px, h - 2 * px, 3 * px, kind == FM_SELECT ? white : face);
+      if (kind == FM_SELECT && !gmark_tree_element_get_attribute(e, NULL, "multiple", &a) && fm_number(e, "size", 1) <= 1) {
+        /* The drop-down button, at the inline end. */
+        const double side = 6 * px, end = (vertical ? h : w) - side - 6 * px, at = reversed ? (vertical ? h : w) - end - side : end;
+        fm_rect(&c, vertical ? (w - side) / 2 : at, vertical ? at : (h - side) / 2, side, side, px, edge);
+      }
+      break;
+    case FM_NONE:
+      break;
+  }
+  c.failed = c.failed || gshscene_list_close(c.list) != GSHSCENE_OK || gshscene_store_intern_picture(store, c.list, picture) != GSHSCENE_OK;
+  gshscene_list_destroy(c.list);
+  return c.failed ? GLAYPAINT_ERR_INTERNAL : GLAYPAINT_OK;
+}

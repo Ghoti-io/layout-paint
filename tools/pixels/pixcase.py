@@ -64,6 +64,8 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
   forced-backplate  "yes": the render's painter draws the forced colors backplate under text (an option); analytic cases only
   widget-painter  "yes": the render installs a test widget painter, which draws a button (a filled rectangle in the accent color) for
                   `appearance: button`; analytic cases only
+  form-controls   "yes": the render has its toolkit of form controls (render_forms.h), which web-platform-tests pages
+                  always have; analytic cases only
   user-agent-sheet  "none": the render registers no style sheet of the user agent, for what that sheet forbids an author (it fixes the
                   writing mode of a formula with `!important`); analytic cases only
   math-extensions  "menclose", "elementary" or "linebreak": the render lays out that part of MathML 4 beyond MathML Core, an option of layout's context
@@ -110,10 +112,11 @@ DECLARATIONS = {
     "pixel-print": re.compile(r"^[0-9]{1,3}( [1-9][0-9]?)?$"),
     "forced-backplate": re.compile(r"^yes$"),
     "widget-painter": re.compile(r"^yes$"),
+    "form-controls": re.compile(r"^yes$"),
     "user-agent-sheet": re.compile(r"^none$"),
     "math-extensions": re.compile(r"^(menclose|elementary|linebreak)$"),
 }
-SINGLE = ("math-extensions", "forced-colors", "color-scheme", "color-scheme-pref", "print-economy", "pixel-print", "forced-backplate", "widget-painter", "user-agent-sheet", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
+SINGLE = ("math-extensions", "forced-colors", "color-scheme", "color-scheme-pref", "print-economy", "pixel-print", "forced-backplate", "widget-painter", "form-controls", "user-agent-sheet", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
 
 
 class PixCaseError(Exception):
@@ -198,7 +201,7 @@ def read_case(path):
     for key in ("scrollbar-thickness", "scrollbar-buttons"):
         if key in found and oracle != "analytic":
             raise PixCaseError("%s: %s is for an analytic case, whose scrollbars are the painter's own" % (path, key))
-    for key in ("print-economy", "pixel-print", "forced-backplate", "widget-painter", "user-agent-sheet", "pixel-target"):
+    for key in ("print-economy", "pixel-print", "forced-backplate", "widget-painter", "form-controls", "user-agent-sheet", "pixel-target"):
         if key in found and oracle != "analytic":
             raise PixCaseError("%s: %s is for an analytic case, a browser has no such setting or draws its own" % (path, key))
     for content in found.get("highlight", []):

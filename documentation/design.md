@@ -1011,6 +1011,12 @@ says `forced-color-adjust: none`; the other highlights are forced like an elemen
 colors, print adjustment and border box; a picture it returns replaces the box's background and border. Without a painter, a value
 other than `auto` is noted as missing.
 
+A control's size and look are the caller's by design: layout takes the size as replaced content and the painter takes the
+picture, so the library carries no toolkit of its own. The harness has a plain one (`tools/pixels/render_forms.h`), on for
+web-platform-tests pages and for a case that declares `form-controls`: a user-agent sheet
+with their sizes and boxes, and shapes drawn by writing mode and direction. A page it passes shows that
+the library places and turns what a caller supplies, not that a control looks or measures as a browser's does.
+
 **Pages.** A page's result (`glay_context_layout_page()`) is painted as the result of a screen is, and is as
 large as its page: the viewport of the environment is not read for it. The canvas covers the page's border box. A page's
 own background and borders are refused, and a page without either is drawn.

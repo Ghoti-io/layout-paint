@@ -7,7 +7,6 @@
 # A test that is not here, in open.tsv or in triage.tsv passed at the last landing, which is how a run tells what is lost. `wpt.py --prune
 # RESULTS` takes out what is drawn by now; `wpt.py --record RESULTS` writes both lists from a run, and leaves a lost test out unless it is
 # told to write it.
-compat/webkit-input-placeholder.html	pass-blank
 compat/webkit-text-stroke-colr-foreground-color-001.html	pass-blank
 compat/webkit-text-stroke-colr-foreground-color-003.html	pass-blank
 compat/webkit-text-stroke-colr-foreground-color-004.html	pass-blank
@@ -16,7 +15,6 @@ css/CSS2/selectors/first-line-inherit-001.xht	pass-blank
 css/compositing/root-element-background-transparency.html	pass-blank
 css/compositing/root-element-blend-mode.html	pass-blank
 css/compositing/root-element-opacity.html	pass-blank
-css/css-align/blocks/justify-self-widgets.html	pass-blank
 css/css-anchor-position/position-visibility-anchor-visible-css-visibility.html	pass-blank
 css/css-backgrounds/animations/background-color-animation-in-body.html	pass-blank
 css/css-backgrounds/animations/background-color-transparent-animation-in-body.html	pass-blank
@@ -31,7 +29,6 @@ css/css-backgrounds/background-color-body-propagation-007.html	pass-blank
 css/css-backgrounds/background-color-root-propagation-001.html	pass-blank
 css/css-break/overflowed-abs-pos-with-percentage-height-print.html	pass-blank
 css/css-cascade/initial-background-color.html	pass-blank
-css/css-cascade/revert-layer-015.html	pass-blank
 css/css-cascade/scope-implicit-crash-print.html	pass-blank
 css/css-color/contrast-color-style-query.html	pass-blank
 css/css-conditional/container-queries/inline-size-bfc-floats.html	refused
@@ -79,18 +76,11 @@ css/css-conditional/css-supports-043.xht	pass-blank
 css/css-conditional/css-supports-044.xht	pass-blank
 css/css-conditional/css-supports-045.xht	pass-blank
 css/css-conditional/css-supports-046.xht	pass-blank
-css/css-contain/contain-size-select-elem-001.html	pass-blank
-css/css-contain/contain-size-select-elem-002.html	pass-blank
-css/css-contain/contain-size-select-elem-003.html	pass-blank
-css/css-contain/contain-size-select-elem-004.html	pass-blank
-css/css-contain/contain-size-select-elem-005.html	pass-blank
 css/css-contain/content-visibility/content-visibility-on-root-svg.html	pass-blank
 css/css-content/element-replacement-alt.html	pass-blank
 css/css-content/element-replacement-display-contents.html	pass-blank
 css/css-content/element-replacement-display-none.html	pass-blank
-css/css-content/pseudo-element-replaced-checkmark.html	pass-blank
 css/css-flexbox/abspos/flexbox_inline-abspos.html	pass-blank
-css/css-flexbox/flex-vertical-align-effect.html	pass-blank
 css/css-flexbox/flexbox_block.html	pass-blank
 css/css-flexbox/flexbox_inline-float.html	pass-blank
 css/css-flexbox/flexbox_order-noninteger-invalid.html	pass-blank
@@ -105,8 +95,6 @@ css/css-flexbox/flexbox_stf-table-row.html	pass-blank
 css/css-flexbox/flexbox_stf-table.html	pass-blank
 css/css-flexbox/flexbox_table-fixed-layout.html	pass-blank
 css/css-flexbox/flexbox_width-overflow.html	pass-blank
-css/css-flexbox/stretch-flex-item-checkbox-input.html	pass-blank
-css/css-flexbox/stretch-flex-item-radio-input.html	pass-blank
 css/css-gaps/grid/grid-gap-decorations-collapsed-all-auto-fit.html	pass-blank
 css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-005.html	pass-blank
 css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-027.html	pass-blank
@@ -114,8 +102,6 @@ css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-au
 css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-026.html	pass-blank
 css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-028.html	pass-blank
 css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-025.html	pass-blank
-css/css-grid/stretch-grid-item-checkbox-input.html	pass-blank
-css/css-grid/stretch-grid-item-radio-input.html	pass-blank
 css/css-images/gradient-refcrash.html	pass-blank
 css/css-images/image-set/image-set-negative-resolution-rendering-3.html	pass-blank
 css/css-images/image-set/image-set-type-unsupported-rendering-2.html	pass-blank
@@ -133,8 +119,6 @@ css/css-masking/mask-image/mask-image-4a.html	pass-blank
 css/css-masking/mask-image/mask-image-4b.html	pass-blank
 css/css-masking/mask-image/mask-image-on-themed-element.html	pass-blank
 css/css-multicol/with-custom-layout-on-same-element.https.html	refused
-css/css-overflow/line-clamp/line-clamp-form-button-008.html	pass-blank
-css/css-overflow/line-clamp/line-clamp-form-input-001.tentative.html	pass-blank
 css/css-overflow/line-clamp/webkit-line-clamp-033.html	pass-blank
 css/css-overflow/line-clamp/webkit-line-clamp-034.html	pass-blank
 css/css-overflow/max-content-with-float-scrollable-descendant.html	pass-blank
@@ -146,10 +130,6 @@ css/css-overflow/scrollbar-empty-001.html	pass-blank
 css/css-overflow/scrollbar-empty-002.html	pass-blank
 css/css-page/root-element-display-none-print.html	pass-blank
 css/css-position/overlay/backdrop-outside-top-layer.html	pass-blank
-css/css-pseudo/first-line-and-placeholder.html	pass-blank
-css/css-pseudo/placeholder-excluded-properties.html	pass-blank
-css/css-pseudo/placeholder-vertical-align.html	pass-blank
-css/css-scrollbars/input-scrollbar-color.html	pass-blank
 css/css-scrollbars/transparent-on-root.html	pass-blank
 css/css-shadow/host-in-document-descendant.html	pass-blank
 css/css-sizing/aspect-ratio/replaced-element-035.html	pass-blank
@@ -166,10 +146,7 @@ css/css-transforms/perspective-svg-child-001.html	refused
 css/css-transforms/perspective-svg-child-002.html	refused
 css/css-transforms/transform-singular-001.html	pass-blank
 css/css-transforms/transform-translate-background-001.html	pass-blank
-css/css-ui/accent-color-visited.html	pass-blank
-css/css-ui/appearance-auto-input-non-widget-001.html	pass-blank
 css/css-ui/pointer-events-no-scrollbars-001.html	pass-blank
-css/css-ui/webkit-appearance-auto-input-non-widget-001.html	pass-blank
 css/css-values/calc-in-calc.html	pass-blank
 css/css-values/calc-in-max.html	pass-blank
 css/css-values/calc-in-media-queries-001.html	pass-blank
@@ -198,13 +175,12 @@ css/filter-effects/fixed-pos-filter-clip-001.html	pass-blank
 css/filter-effects/fixed-pos-filter-clip-002.html	pass-blank
 css/filter-effects/hidpi-invert-filter-background.html	pass-blank
 css/filter-effects/svg-empty-element-with-filter-001.html	pass-blank
+css/mediaqueries/at-custom-media-basic.html	pass-blank
 css/motion/offset-path-ray-022.html	pass-blank
 css/printing/text-shadow-blur-print.html	pass-blank
 css/selectors/is-default-ns-001.html	pass-blank
-css/selectors/is-default-ns-002.html	pass-blank
 css/selectors/is-default-ns-003.html	pass-blank
 css/selectors/not-default-ns-001.html	pass-blank
-css/selectors/not-default-ns-002.html	pass-blank
 css/selectors/not-default-ns-003.html	pass-blank
 css/selectors/selector-structural-pseudo-root.html	pass-blank
 svg/coordinate-systems/viewBox-zero-disables-rendering-001.svg	pass-blank
@@ -227,7 +203,6 @@ svg/shapes/ellipse-09.svg	pass-blank
 svg/shapes/rect-05.svg	pass-blank
 svg/shapes/reftests/disabled-shapes-01.svg	pass-blank
 svg/struct/reftests/requiredextensions-empty-string.svg	pass-blank
-svg/styling/css-linked-parameters/link-parameters-content-checkmark.html	pass-blank
 svg/styling/css-var-on-length-attributes-02.svg	pass-blank
 svg/styling/css-var-on-length-attributes-04.svg	pass-blank
 svg/styling/css-var-on-length-attributes-05.svg	pass-blank

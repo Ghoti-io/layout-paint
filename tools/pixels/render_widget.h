@@ -69,6 +69,9 @@ static GLAYPAINT_Result rw_paint(void * user, const GLAYPAINT_WidgetRequest * re
   GSHSCENE_Result s = GSHSCENE_OK;
   (void)user;
   *picture = NULL;
+  if (g_fm_on) {
+    return fm_paint(request, store, picture);
+  }
   if (request->appearance_length != 6 || memcmp(request->appearance, "button", 6) != 0) {
     return GLAYPAINT_OK;
   }

@@ -15,20 +15,18 @@ css/CSS2/backgrounds/background-intrinsic-006.xht	fail	svg in the page
 css/CSS2/text/bidi-flag-emoji-02.html	fail	text at a fraction of a pixel
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html	fail	text at a fraction of a pixel
 css/css-animations/keyframes-tree-scoped-property-with-var.html	fail	animation
-css/css-animations/svg-transform-animation-zoom.html	fail	animation
-css/css-animations/svg-transform-animation.html	fail	animation
 css/css-backgrounds/background-334.html	fail	text at a fraction of a pixel
-css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	harness: form controls
+css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
 css/css-borders/border-shape/border-shape-polygon-miter-limit.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-semitransparent.html	fail	svg in the page
 css/css-borders/border-shape/border-shape-shadow-transparent.html	fail	text at a fraction of a pixel
 css/css-color-adjust/rendering/dark-color-scheme/prefers-color-scheme-meta-dark.html	fail	@media
 css/css-color/xyz-d50-004.html	fail	text at a fraction of a pixel
 css/css-contain/contain-layout-baseline-006.html	fail	text at a fraction of a pixel
-css/css-contain/contain-layout-button-001.tentative.html	fail	harness: form controls
-css/css-contain/contain-size-fieldset-002.html	fail	harness: form controls
+css/css-contain/contain-layout-button-001.tentative.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
+css/css-contain/contain-size-fieldset-002.html	fail	layout does not set a fieldset's legend on its border
 css/css-counter-styles/counter-suffix.html	fail	text at a fraction of a pixel
-css/css-flexbox/fieldset-baseline-alignment.html	fail	harness: form controls
+css/css-flexbox/fieldset-baseline-alignment.html	fail	layout does not set a fieldset's legend on its border
 css/css-flexbox/flex-lines/multi-line-wrap-reverse-column-reverse.html	fail	text at a fraction of a pixel
 css/css-flexbox/flex-lines/multi-line-wrap-with-column-reverse.html	fail	text at a fraction of a pixel
 css/css-flexbox/flexbox-align-self-vert-001.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
@@ -36,47 +34,38 @@ css/css-flexbox/flexbox-align-self-vert-002.xhtml	fail	harness: XHTML without a 
 css/css-flexbox/flexbox-align-self-vert-003.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
 css/css-flexbox/flexbox-align-self-vert-004.xhtml	fail	harness: XHTML without a doctype is read in quirks mode
 css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html	fail	text at a fraction of a pixel
-css/css-grid/stretch-grid-item-text-input-overflow.html	fail	harness: form controls
 css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html	fail	harness: a page or an image in a frame or object
 css/css-inline/text-box-trim/out-of-flow-002.html	fail	for 5.16: text-box-trim
 css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-003.html	fail	for 5.16: text-box-trim
-css/css-inline/text-box-trim/text-box-trim-on-input.html	fail	for 5.16: harness: form controls
 css/css-lists/list-style-type-string-002.html	fail	text at a fraction of a pixel
 css/css-lists/list-style-type-string-003.html	fail	text at a fraction of a pixel
 css/css-masking/animations/clip-path-interpolation-shape-arc-direction-agnostic-radius.html	fail	animation
 css/css-masking/clip-path-svg-content/clip-path-on-svg-005.svg	fail	svg in the page
-css/css-masking/clip-path/animations/clip-path-path-interpolation-with-zoom.html	fail	animation
 css/css-masking/clip-path/clip-path-element-userSpaceOnUse-004.html	fail	svg in the page
 css/css-masking/mask-svg-content/mask-text-001.svg	fail	svg in the page
 css/css-overflow/line-clamp/line-clamp-auto-063.html	fail	for 5.16: line-clamp
 css/css-position/sticky/position-sticky-table-pixel-rounding.html	fail	for 5.16: a sticky cell at a fraction of a pixel
-css/css-pseudo/file-selector-button-001.html	fail	harness: form controls
-css/css-pseudo/file-selector-button-float.html	fail	harness: form controls
-css/css-pseudo/first-letter-input-textarea.tentative.html	fail	harness: form controls
-css/css-pseudo/first-line-input-textarea.tentative.html	fail	harness: form controls
-css/css-pseudo/placeholder-input-number.html	fail	harness: form controls
-css/css-pseudo/slider/slider-fill-001.html	fail	harness: form controls
-css/css-pseudo/slider/slider-fill-002.html	fail	harness: form controls
-css/css-pseudo/slider/slider-fill-003.html	fail	harness: form controls
-css/css-pseudo/slider/slider-thumb-001.html	fail	harness: form controls
-css/css-pseudo/slider/slider-track-001.html	fail	harness: form controls
-css/css-pseudo/slider/slider-track-002.html	fail	harness: form controls
-css/css-pseudo/slider/slider-track-003.html	fail	harness: form controls
+css/css-pseudo/file-selector-button-001.html	fail	the harness's toolkit of controls has no ::file-selector-button
+css/css-pseudo/file-selector-button-float.html	fail	the harness's toolkit of controls has no ::file-selector-button
+css/css-pseudo/first-letter-input-textarea.tentative.html	fail	the harness's toolkit shows a control's value as generated content, which ::first-line and ::first-letter reach and a browser's control does not
+css/css-pseudo/first-line-input-textarea.tentative.html	fail	the harness's toolkit shows a control's value as generated content, which ::first-line and ::first-letter reach and a browser's control does not
+css/css-pseudo/placeholder-input-number.html	fail	the harness's toolkit of controls has no ::placeholder
+css/css-pseudo/slider/slider-fill-001.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
+css/css-pseudo/slider/slider-fill-002.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
+css/css-pseudo/slider/slider-fill-003.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
+css/css-pseudo/slider/slider-thumb-001.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
+css/css-pseudo/slider/slider-track-001.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
+css/css-pseudo/slider/slider-track-002.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
+css/css-pseudo/slider/slider-track-003.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
 css/css-ruby/nested-ruby-pairing-001.html	fail	ruby
-css/css-sizing/aspect-ratio/select-element-001.html	fail	harness: form controls
 css/css-transforms/transform-fixed-bg-008.tentative.html	fail	svg in the page
-css/css-ui/accent-color-checkbox-checked-001.html	fail	harness: form controls
-css/css-ui/accent-color-radio-checked-001.html	fail	harness: form controls
-css/css-ui/appearance-invalidate-author-styling-001-ref.html	fail	harness: form controls
-css/css-ui/appearance-menulist-button-002.tentative.html	fail	harness: form controls
-css/css-ui/webkit-appearance-menulist-button-002.tentative.html	fail	harness: form controls
+css/css-ui/appearance-invalidate-author-styling-001-ref.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
+css/css-ui/appearance-menulist-button-002.tentative.html	fail	the harness's toolkit draws `appearance: menulist-button` as `auto`
+css/css-ui/webkit-appearance-menulist-button-002.tentative.html	fail	the harness's toolkit draws `appearance: menulist-button` as `auto`
 css/css-viewport/zoom/svg-font-relative-units.html	fail	svg in the page
 css/css-viewport/zoom/svg.html	fail	svg in the page
-css/css-viewport/zoom/translate-matrix-zoom-anim-accumulate.html	fail	animation
-css/mediaqueries/aspect-ratio-004.html	fail	@media
-css/mediaqueries/at-custom-media-basic.html	fail	@media
-css/mediaqueries/device-aspect-ratio-002.html	fail	@media
-css/mediaqueries/scripting-print-noscript.html	fail	@media
 css/motion/offset-anchor-transform-box-fill-box-001.html	fail	motion of an svg element
 css/motion/offset-anchor-transform-box-fill-box-002.html	fail	motion of an svg element
 css/motion/offset-anchor-transform-box-fill-box-003.html	fail	motion of an svg element
+css/selectors/is-default-ns-002.html	fail	a default namespace applies inside `:is()` and `:not()` where the compound has no type selector (Selectors 4, namespaces)
+css/selectors/not-default-ns-002.html	fail	a default namespace applies inside `:is()` and `:not()` where the compound has no type selector (Selectors 4, namespaces)

@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>form-controls</title>
+<meta name="spec" content="html §the-progress-element-2">
+<meta name="assert" content="The harness's toolkit of form controls: a progress bar is 10em by 1em in its writing mode and fills from its inline start, and a text control of size 5 is 5ch wide and shows its value.">
+<meta name="oracle" content="analytic a control's look is the platform's: the toolkit draws a bar three quarters of the control across">
+<meta name="reference" content="form-controls-ref">
+<meta name="form-controls" content="yes">
+<meta name="pixel-viewport" content="400 200">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+progress { position: absolute; font-size: 16px; background: none; }
+input { position: absolute; left: 10px; top: 140px; font: 20px/1 Ahem; color: #06c; border: 2px solid #000; }
+</style>
+<progress value="0.25" style="left: 10px; top: 10px"></progress>
+<progress value="0.25" style="left: 10px; top: 40px; direction: rtl"></progress>
+<progress value="0.25" style="left: 200px; top: 10px; writing-mode: vertical-lr"></progress>
+<progress value="0.25" style="left: 240px; top: 10px; writing-mode: sideways-lr"></progress>
+<input size="5" value="XX">
