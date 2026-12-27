@@ -1286,6 +1286,7 @@ url-external-mask	0	0	14000	0
 url-integrity	255	2643	40000	-
 visibility-collapse	0	0	40000	0
 visibility-hidden-child-visible	0	0	40000	0
+visited-link-colors	0	0	60000	0
 zorder-context-isolates	0	0	40000	0
 zorder-ladder	0	0	40000	0
 zorder-negative-over-canvas	0	0	40000	0

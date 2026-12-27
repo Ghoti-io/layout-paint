@@ -1036,6 +1036,10 @@ painter.
 The canvas takes the root's `forced-color-adjust`, not body's: a body that opted out of an adjusted root does not color it
 (a root that opted out over an adjusted body is still forced, as both pinned browsers draw it).
 
+**Visited links.** What `:visited` gives is `markup`'s to restrict (Selectors 4 leaves the method to the user agent, and `markup` does what browsers
+do): layout's markup tree hands layout, and so the painter, the style an element is drawn with, which differs from the style a program reads in
+colors alone. The painter does nothing about visited links.
+
 ## 20. Fill and stroke of text, and dynamic range
 
 Neither pinned browser applies CSS Fill and Stroke 3 to HTML text, so it is built from the draft, and `-webkit-text-stroke` is

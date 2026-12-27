@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>visited-link-colors</title>
+<meta name="spec" content="css-color-4 §css-system-colors">
+<meta name="assert" content="A visited link takes colors and nothing else from its :visited rules, with the alpha it has unvisited; no rule past a sibling combinator or in :has() knows it was visited.">
+<meta name="pixel-viewport" content="300 200">
+<style>
+html { scrollbar-width: none; }
+body { margin: 0; background: #fff; }
+a, b { display: block; position: absolute; width: 40px; height: 30px; }
+#a { left: 10px; top: 10px; background: #c00; border: 5px solid #c00; outline: 3px solid #c00; outline-offset: 2px; }
+#a:visited { background: #080; border: 20px dotted #00c; outline-color: #00c; width: 90px; box-shadow: 0 0 0 9px #000; }
+#b { left: 80px; top: 10px; background: rgb(204 0 0 / 50%); }
+#b:visited { background: #00c; }
+#c { left: 140px; top: 10px; color: #c00; border: 5px solid; box-shadow: 0 0 0 4px #999; }
+#c:visited { color: #080; box-shadow: 0 0 0 4px #000; }
+#d { left: 210px; top: 10px; background: #080; }
+#d:link { background: #c00 !important; }
+#d:visited { background: #080; }
+#e { left: 10px; top: 80px; background: #999; }
+#e + b { left: 60px; top: 80px; background: #c00; }
+#e:visited + b { background: #000; }
+#e:link + b { background: #080; }
+#f { left: 110px; top: 80px; width: 40px; height: 30px; display: block; position: absolute; background: #080; }
+#f:has(:visited) { background: #c00; }
+#g { left: 170px; top: 80px; background: #999; fill: #c00; }
+#g:visited { fill: #080; }
+#h { left: 230px; top: 80px; background: #c00; }
+#h:visited { background: transparent; }
+svg { display: block; }
+</style>
+<a id="a" href=""></a>
+<a id="b" href=""></a>
+<a id="c" href=""></a>
+<a id="d" href=""></a>
+<a id="e" href=""></a><b></b>
+<span id="f"><a href="" style="width: 1px; height: 1px"></a></span>
+<a id="g" href=""><svg width="30" height="20"><rect width="30" height="20"/></svg></a>
+<a id="h" href=""></a>
+</html>

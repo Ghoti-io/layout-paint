@@ -23,7 +23,6 @@
 #   percentage-fraction  a percentage that is no multiple of 1/64 px puts content a fraction of a pixel from where the reference has it;
 #                     the painter draws it there, so an edge pixel differs by up to 2 levels
 #   user-stylesheet   the page asks its reader to set a user style sheet, which the harness does not
-#   visited-restrictions  the test wants the restrictions both browsers put on the style of a visited link, which the library does not
 #   browsers-split    the pinned browsers disagree, the test follows one of them, and layout does what the specification says, or what its
 #                     words favor
 #   wpt-wrong         the page is at fault: both pinned browsers draw it as layout does, or the page's own text does not agree
@@ -114,10 +113,6 @@ css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-0
 css/css-gaps/flex/flex-gap-decorations-005.html	dots-rounding	156 pixels at up to 2 levels
 css/css-gaps/grid/grid-gap-decorations-016.html	dots-rounding	117 pixels at up to 2 levels
 css/css-gaps/grid/grid-gap-decorations-017.html	dots-rounding	377 pixels at up to 2 levels
-css/css-gaps/grid/grid-gap-decorations-025.html	visited-restrictions	it wants a visited rule restricted as both browsers restrict it (color properties alone, with the unvisited alpha; `:has()` sees no visit), which Selectors 4 offers as one way to protect the history; the library takes its other way, a history only the page's origin could have observed, and restricts nothing
-css/css-cascade/all-prop-unset-visited.html	visited-restrictions	it wants a visited rule restricted as both browsers restrict it (color properties alone, with the unvisited alpha; `:has()` sees no visit), which Selectors 4 offers as one way to protect the history; the library takes its other way, a history only the page's origin could have observed, and restricts nothing
-css/selectors/has-visited.html	visited-restrictions	it wants a visited rule restricted as both browsers restrict it (color properties alone, with the unvisited alpha; `:has()` sees no visit), which Selectors 4 offers as one way to protect the history; the library takes its other way, a history only the page's origin could have observed, and restricts nothing
-css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html	visited-restrictions	it wants a visited rule restricted as both browsers restrict it (color properties alone, with the unvisited alpha; `:has()` sees no visit), which Selectors 4 offers as one way to protect the history; the library takes its other way, a history only the page's origin could have observed, and restricts nothing
 css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-017.html	browsers-split	an item after a row that a gap at a break made longer: Chromium, and the page, begin it over the gutter; here it begins at its row, which is after the gutter (css-grid-2 11)
 css/css-gaps/flex/fragmentation/flex-gap-decorations-fragmentation-008.html	browsers-split	its reference wants a rule in the gap of a divided flex line as long as the items, as Chromium draws it there; CSS Gaps 1 runs a gap to the edges of its flex line, as Chromium does itself where the container is not divided and layout does in both, and Firefox draws no gap rules
 css/css-grid/alignment/grid-baseline-justify-001.html	wpt-wrong	expects an absolutely positioned item with `justify-self: baseline` to stretch between its insets; css-position-3 stretches only `stretch` and `normal`, and both pinned browsers give it its fit-content width too
