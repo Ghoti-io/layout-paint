@@ -839,6 +839,10 @@ GLAYPAINT_Result glaypaint__draw_nested(const GLAYPAINT_Surface * s, const GLAYP
   load_options(g->style, box->r.w / unit, box->r.h / unit, &load);
   memset(&lower, 0, sizeof lower);
   glaypaint__svg_options(&host, s, &load, &lower, true);
+  if (s->env) {
+    load.unit_viewport_width = glay_unit_to_px(s->env->viewport_width); /* `vw` in the drawing is the page's */
+    load.unit_viewport_height = glay_unit_to_px(s->env->viewport_height);
+  }
   host.viewport_width = load.viewport_width;
   host.viewport_height = load.viewport_height;
   gvec_diagnostics_init(&diagnostics, NULL);
