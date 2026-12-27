@@ -328,6 +328,7 @@ clip-path-rect-xywh	56	144	26000	4
 clip-path-shape	58	185	49400	1
 clip-path-transform	74	354	24000	8
 clip-path-url	38	105	16800	3
+clip-path-webkit-prefix	0	0	12800	0
 clip-rule-html	0	0	20000	0
 clip-sibling-containers	0	0	40000	0
 color-custom-space-reference	0	0	16000	0

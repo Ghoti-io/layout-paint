@@ -457,6 +457,16 @@ static void framed_pixels_are_kept(void) {
   }
 }
 
+/* `-webkit-clip-path` is another name of `clip-path` on an HTML box. */
+static void the_prefixed_clip_path_clips(void) {
+  static uint8_t pixels[48000];
+  CHECK(viewport_pixels("<!doctype html><body style='margin:0;background:blue'>"
+                        "<div style='width:60px;height:60px;background:red;-webkit-clip-path: inset(0 30px 0 0)'></div>",
+            pixels) &&
+          pixels[(30 * 120 + 10) * 4] == 255 && pixels[(30 * 120 + 50) * 4] == 0 && pixels[(30 * 120 + 50) * 4 + 2] == 255,
+      "-webkit-clip-path does not clip");
+}
+
 /* A frameset's frames show their documents, each over its whole cell (HTML, "Frames and framesets"). */
 static void framesets_frames_are_drawn(void) {
   static uint8_t pixels[48000];
@@ -1091,6 +1101,7 @@ int main(int argc, char ** argv) {
   wave_over_runs();
   decorated_shifts();
   far_things();
+  the_prefixed_clip_path_clips();
   framesets_frames_are_drawn();
   framed_pixels_are_kept();
   the_color_scheme_of_a_frame();

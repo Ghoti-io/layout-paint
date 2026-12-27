@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip-path-webkit-prefix</title>
+<meta name="spec" content="css-shapes-1 §supported-basic-shapes">
+<meta name="assert" content="-webkit-clip-path is an alias of clip-path on an HTML box.">
+<meta name="pixel-viewport" content="160 80">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+.a { position: absolute; left: 20px; top: 20px; width: 120px; height: 40px; background: #2060d0; -webkit-clip-path: inset(10px 30px 0 20px); }
+</style>
+<div class=a></div>
