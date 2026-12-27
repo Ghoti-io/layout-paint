@@ -445,11 +445,11 @@ static GLAYPAINT_Result root_style(GLAYPAINT_SvgHost * h) {
   const GLAY_StyledTree * tree = painter->tree;
   GMARK_CSS_Computed_Style * style = NULL;
   GMARK_Tree_Sink sink = {text_write, h};
-  GMARK_CSS_Serialize_Options options = gmark_css_serialize_options_default();
+  GMARK_CSS_Serialize_Options exact = gmark_css_serialize_options_default();
   GLAY_Error error;
   uint64_t version;
   bool whole = true;
-  options.numbers = GMARK_CSS_NUMBERS_EXACT;
+  exact.numbers = GMARK_CSS_NUMBERS_EXACT;
   memset(&error, 0, sizeof error);
   h->text_length = 0;
   if (!tree || !tree->style || !tree->root) {
@@ -469,7 +469,7 @@ static GLAYPAINT_Result root_style(GLAYPAINT_SvgHost * h) {
       continue;
     }
     whole = text_add(h, p->name, p->length) && text_add(h, ":", 1);
-    const GMARK_CSS_Status said = whole ? gmark_css_computed_serialize(style, p->id, &options, &sink) : GMARK_CSS_E_OOM;
+    const GMARK_CSS_Status said = whole ? gmark_css_computed_serialize(style, p->id, &exact, &sink) : GMARK_CSS_E_OOM;
     whole = whole && said != GMARK_CSS_E_OOM && text_add(h, ";", 1);
     if (said != GMARK_CSS_OK) {
       h->text_length = mark; /* a property with no serialization is not said */
@@ -856,7 +856,7 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_
   if (found && frame.svg) {
     const GLAY_StyledTree * tree = s->painter->tree;
     const char * const name = tree->html_name(tree->user, element); /* is_frame() asked for it */
-    const Shown shown = strcmp(name, "iframe") == 0 || strcmp(name, "frame") == 0 ? SHOWN_FRAMED : SHOWN_FILLING;
+    const Shown shown = strcmp(name, "frame") == 0 || strcmp(name, "iframe") == 0 ? SHOWN_FRAMED : SHOWN_FILLING;
     if ((r = load_and_lower(s, style, frame.svg, frame.svg_length, frame.svg_fragment, NULL, shown, box->r.w / unit, box->r.h / unit, &picture)) !=
             GLAYPAINT_OK || !picture) {
       return r;
