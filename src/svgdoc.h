@@ -40,6 +40,12 @@ typedef struct GLAYPAINT_SvgCopy {
   bool inherits; ///< The copy stands apart from the original's ancestors, whose inherited properties are its own (a `clipPath`, not what a `use` names).
 } GLAYPAINT_SvgCopy;
 
+/** The style of an element as it is drawn in the clone a `use` makes, or of the outermost `use`. */
+typedef struct GLAYPAINT_SvgClone {
+  const GMARK_Tree_Node * element; ///< The page's element.
+  GMARK_CSS_Computed_Style * style;
+} GLAYPAINT_SvgClone;
+
 /** What vector's callbacks need: the surface that draws, and the first failure that a callback could only report as vector's. */
 typedef struct GLAYPAINT_SvgHost {
   GLAYPAINT_Surface surface;
@@ -50,6 +56,8 @@ typedef struct GLAYPAINT_SvgHost {
   GLAY_Context * context; ///< The layout the document is inline in, whose fonts its text is in.
   GLAYPAINT_SvgCopy * copies; ///< Where the document is a copy of parts of the page, sorted by `copy`; else NULL.
   size_t copy_count, copy_capacity;
+  GLAYPAINT_SvgClone * clones; ///< The chain of the last cloned element asked about, from the outermost `use` in, each the parent of the next.
+  size_t clone_count, clone_capacity;
   char * root_style; ///< The declarations of the page's root element (GVEC_Load_Options::host_root_style), for the document's life.
 } GLAYPAINT_SvgHost;
 

@@ -513,3 +513,4 @@ border-shape-outline-dashes-solid	golden:border-shape-outline-marks	src/lower.c	
 rule-value-by-place-across-a-break	gap-rule-flex-broken	src/gaps.c	return glaypaint__rule_list_at(list, gap->number, gap->among ? gap->among : gaps->total[axis]);	return glaypaint__rule_list_at(list, index, gap->among ? gap->among : gaps->total[axis]);
 rule-value-by-the-container-in-a-lane	gap-rule-grid-lanes	src/gaps.c	return glaypaint__rule_list_at(list, gap->number, gap->among ? gap->among : gaps->total[axis]);	return glaypaint__rule_list_at(list, gap->number, gaps->total[axis]);
 progress-not-reversed	form-controls	tools/pixels/render_forms.h	const double start = (reversed ? 1 - to : from) * length,	const double start = (reversed ? from : from) * length,
+inline-svg-clone-styled-where-it-is-written	inline-svg-use-style	src/svgdoc.c	const bool cloned = clone_parent_count &&	const bool cloned = 0 && clone_parent_count &&

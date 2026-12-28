@@ -1065,6 +1065,7 @@ inline-svg-paint-on-the-outermost	08ba6e0f460139ad	e7fbb2f8c1c95f65
 inline-svg-path-on-several-lines	f78815e0db2ccea1	c957f8861ca4f895
 inline-svg-reaching-outside	8f43973188dd67ce	7925d1d2cf72551d
 inline-svg-use	a354692b2935cfcc	5a8f35be73acd695
+inline-svg-use-style	3c5221de6056c9ad	c626b28f0b63ac25
 leader-fill	7fec4fd1d4111289	21ebdc3bcc3edff5
 leader-fill-ref	70ce1da3590195db	21ebdc3bcc3edff5
 line-clamp-ellipsis	f9a7751cfd525b4d	ea825170b0d6f4a5

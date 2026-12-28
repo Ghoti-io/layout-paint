@@ -782,6 +782,7 @@ inline-svg-paint-on-the-outermost	0	0	12000	0
 inline-svg-path-on-several-lines	0	0	6600	0
 inline-svg-reaching-outside	1	730	43200	0
 inline-svg-use	0	0	40000	0
+inline-svg-use-style	0	0	40000	0
 leader-fill-ref	0	0	13800	0
 line-clamp-ellipsis	0	0	36000	0
 list-marker-content-image	0	0	12000	0

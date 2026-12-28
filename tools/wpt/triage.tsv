@@ -484,7 +484,6 @@ svg/struct/reftests/use-external-html-resource-with-doctype.html	follows-browser
 svg/struct/reftests/use-external-html-resource.html	follows-browsers	a `use` of an element in an HTML document, which neither pinned browser draws
 svg/struct/reftests/use-external-resource-no-svg-root.html	follows-browsers	a `use` of an XML document whose root is no `svg`, which neither pinned browser draws
 svg/styling/css-var-on-length-attributes-quirk.html	browsers-split	a unitless length by `var()` in `r`: the Quirks Standard names the properties the unitless length quirk is of, and `r` is none; Firefox fails too, Chromium, which passes, takes it
-svg/styling/use-element-animations.html	css-animation	the clone of a `use` is animated by the `@keyframes` of the page
 svg/styling/css-linked-parameters/link-parameters-feimage-resolution.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
 svg/styling/css-linked-parameters/link-parameters-feimage-subregion.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical
 svg/styling/css-linked-parameters/link-parameters-geometry.html	wpt-wrong	gives `width` a number without a unit by `env()`, which is no length where a style is computed: both pinned browsers refuse the same by `var()`; with `px` the pair is identical

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inline-svg-use-style</title>
+<meta name="spec" content="svg2-embedded §Placement">
+<meta name="assert" content="What the page's sheets say of an element in a use's clone is computed under the use: var(), em and a keyframe's, through a group and a use inside a use.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+svg { display: block; position: absolute; left: 20px; top: 20px; }
+.was { --c: #c00; font-size: 10px; } .now { --c: #080; font-size: 20px; }
+rect { fill: var(--c); width: 2em; height: 2em; }
+.grows { animation: grow 10s -5s linear paused; }
+@keyframes grow { from { width: 0 } to { width: 4em } }
+</style>
+<svg width="160" height="160"><defs class="was"><g id="a"><rect/><rect class="grows" y="60"/></g><use id="b" href="#a"/></defs>
+<use class="now" href="#a"/><g class="now"><use href="#b" x="100"/></g></svg>

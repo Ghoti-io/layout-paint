@@ -162,23 +162,71 @@ static const GLAYPAINT_SvgCopy * copy_of(const GLAYPAINT_SvgHost * h, const GMAR
   return NULL;
 }
 
+static void clones_keep(GLAYPAINT_SvgHost * h, size_t count) {
+  while (h->clone_count > count) {
+    gmark_css_computed_free(h->clones[--h->clone_count].style);
+  }
+}
+
+/* The style of the page's `element` at `depth` of a chain of clones whose entries above it are in `h->clones`, kept there; NULL when the page's
+ * styles cannot say. Depth 0 is the outermost `use`, which inherits as the tree says. */
+static const GMARK_CSS_Computed_Style * clone_entry(GLAYPAINT_SvgHost * h, const GMARK_Tree_Node * element, size_t depth) {
+  const GLAY_StyledTree * tree = h->surface.painter->tree;
+  const GLAYPAINT_Allocator * a = &h->surface.painter->allocator;
+  const GLAYPAINT_SvgCopy * copy = copy_of(h, element);
+  GMARK_CSS_Computed_Style * style = NULL;
+  GLAY_Result r;
+  GLAY_Error error;
+  uint64_t version;
+  element = copy ? copy->original : element;
+  if (depth < h->clone_count && h->clones[depth].element == element) {
+    return h->clones[depth].style;
+  }
+  clones_keep(h, depth);
+  if (depth == h->clone_capacity) {
+    const size_t cap = h->clone_capacity ? h->clone_capacity * 2 : 16;
+    GLAYPAINT_SvgClone * grown = a->realloc_fn(a->ctx, h->clones, cap * sizeof *grown);
+    if (!grown) {
+      h->status = GLAYPAINT_ERR_OOM;
+      return NULL;
+    }
+    h->clones = grown;
+    h->clone_capacity = cap;
+  }
+  memset(&error, 0, sizeof error);
+  r = depth ? tree->style_with_parents(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, h->clones[depth - 1].style, NULL, &style, &version, &error)
+            : tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error);
+  if (r != GLAY_OK || !style) {
+    return NULL;
+  }
+  h->clones[h->clone_count++] = (GLAYPAINT_SvgClone){element, style};
+  return style;
+}
+
 /**
  * The declarations of the page's cascade for `element` (GVEC_Load_Options::host_style): every property a declaration won, and for
  * the outermost `svg` the inherited ones too, at their computed values. The outermost element's effects and its clipping are the box's, so they
  * are set to nothing here. Of a pseudo-element of a `text` they are what the page's rules declare for it: what it inherits is the document's.
+ *
+ * An element in the clone a `use` makes is computed under what it inherits from there, from the `use` in, so that what its declarations say of
+ * an inherited value (`var()`, `em`, `inherit`, a keyframe) is said of the clone's (SVG 2, 5.5). A tree without `style_with_parents` cannot
+ * say, and answers as for the element where it is written.
  */
-static const char * host_style(void * user, const GMARK_Tree_Node * element, GVEC_Pseudo pseudo, size_t * length) {
+static const char * host_style(void * user, const GMARK_Tree_Node * element, GVEC_Pseudo pseudo, const GMARK_Tree_Node * const * clone_parents,
+    size_t clone_parent_count, size_t * length) {
   GLAYPAINT_SvgHost * h = user;
   const GLAYPAINT_Painter * painter = h->surface.painter;
   const GLAY_StyledTree * tree = painter->tree;
-  GMARK_CSS_Computed_Style * style = NULL;
+  GMARK_CSS_Computed_Style * owned = NULL; /* what is not kept in `h->clones` */
   GMARK_Tree_Sink sink = {text_write, h};
   GMARK_CSS_Serialize_Options options = gmark_css_serialize_options_default();
   GLAY_Error error;
   uint64_t version;
   GLAY_Pseudo of = GLAY_PSEUDO_NONE;
   const GLAYPAINT_SvgCopy * copy;
-  bool outer = is_svg(element, "svg"), inherits;
+  const bool cloned = clone_parent_count && glay_styled_tree_has(tree, GLAY_STYLED_CB_STYLE_WITH_PARENTS);
+  const GMARK_CSS_Computed_Style * style = NULL;
+  bool outer = !clone_parent_count && is_svg(element, "svg"), inherits;
   for (const GMARK_Tree_Node * p = gmark_tree_node_parent(element); outer && p; p = gmark_tree_node_parent(p)) {
     outer = !is_svg(p, "svg");
   }
@@ -188,6 +236,9 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
     element = copy->original;
     inherits = outer || copy->inherits;
   }
+  if (clone_parent_count) {
+    inherits = false; /* a clone inherits from its `use`, not from where the original is */
+  }
   if (pseudo != GVEC_PSEUDO_NONE) {
     of = pseudo == GVEC_PSEUDO_FIRST_LINE ? GLAY_PSEUDO_FIRST_LINE : GLAY_PSEUDO_FIRST_LETTER;
     outer = inherits = false;
@@ -195,7 +246,27 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
   h->text_length = 0;
   options.numbers = GMARK_CSS_NUMBERS_EXACT; /* the drawing reads the declarations again: a number keeps every digit */
   memset(&error, 0, sizeof error);
-  if (!tree || !tree->style || tree->style(tree->user, (GLAY_Node)element, of, &style, &version, &error) != GLAY_OK || !style) {
+  if (!tree || !tree->style) {
+    return NULL;
+  }
+  if (cloned) {
+    for (size_t i = 0; i < clone_parent_count; i++) {
+      if (!clone_entry(h, clone_parents[clone_parent_count - 1 - i], i)) {
+        return NULL;
+      }
+    }
+    style = clone_entry(h, element, clone_parent_count);
+    if (style && of != GLAY_PSEUDO_NONE) {
+      if (tree->style_with_parents(tree->user, (GLAY_Node)element, of, style, NULL, &owned, &version, &error) != GLAY_OK) {
+        return NULL;
+      }
+      style = owned;
+    }
+  }
+  else if (tree->style(tree->user, (GLAY_Node)element, of, &owned, &version, &error) == GLAY_OK) {
+    style = owned;
+  }
+  if (!style) {
     return NULL;
   }
   for (size_t i = 0; i < painter->svg_prop_count; i++) {
@@ -213,7 +284,7 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
       h->text_length = mark;
     }
   }
-  gmark_css_computed_free(style);
+  gmark_css_computed_free(owned);
   if (outer) {
     static const char neutral[] = "opacity:1!important;transform:none!important;translate:none!important;rotate:none!important;"
                                   "scale:none!important;filter:none!important;clip-path:none!important;mask-image:none!important;"
@@ -528,6 +599,12 @@ GLAYPAINT_Result glaypaint__svg_options(GLAYPAINT_SvgHost * host, const GLAYPAIN
 }
 
 void glaypaint__svg_host_clear(GLAYPAINT_SvgHost * host) {
+  if (host->clones) {
+    clones_keep(host, 0);
+    host->surface.painter->allocator.free_fn(host->surface.painter->allocator.ctx, host->clones);
+    host->clones = NULL;
+    host->clone_capacity = 0;
+  }
   if (host->root_style) {
     host->surface.painter->allocator.free_fn(host->surface.painter->allocator.ctx, host->root_style);
     host->root_style = NULL;
