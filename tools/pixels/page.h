@@ -836,6 +836,13 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->shown.visited = plain ? NULL : page_visited;
   pg->shown.pseudo_state = page_pseudo_state;
   pg->shown.user = pg;
+  /* a web-platform-tests page has the address the tests' server would give it, which `:link-to()` resolves its links against */
+  static char document_url[4200];
+  const size_t root = g_wpt_root ? strlen(g_wpt_root) : 0;
+  if (root && !plain && strncmp(case_path, g_wpt_root, root) == 0 && case_path[root] == '/' &&
+      (size_t)snprintf(document_url, sizeof document_url, "http://web-platform.test%s", case_path + root) < sizeof document_url) {
+    pg->shown.document_url = document_url;
+  }
   if (gmark_css_registry_new(NULL, &pg->registry) != GMARK_CSS_OK || gmark_css_markup_adapter_new(pg->markup, &pg->shown, &pg->css) != GMARK_CSS_OK) {
     die(case_path, "the CSS adapter");
   }
