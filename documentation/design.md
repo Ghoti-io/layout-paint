@@ -1150,7 +1150,8 @@ to each part by itself, and its opacity and blend mode to the whole.
 **A frame's color scheme and canvas** (CSS Color Adjust 1, "color-scheme"). `GLAYPAINT_Frame::dark` tells the caller the embedding
 element's used color scheme, which is the preferred one of the framed document. Its canvas is transparent where no background
 covers it, unless the used scheme of its root element is not the element's, when the content box is first filled with the root
-scheme's `Canvas` color. A frame given as SVG bytes is not filled. Where a document is scrolled to (the fragment of its URL, say) is
+scheme's `Canvas` color. A frame given as SVG bytes is filled the same way, the root's scheme being what `vector` reports, whether
+an `iframe`, an `object` or an `embed` shows it (both browsers; an image is never filled). Under forced colors it is not. Where a document is scrolled to (the fragment of its URL, say) is
 the caller's, through the view of its layout, as is which of its `content-visibility: auto` boxes are relevant.
 
 **SVG images.** A content picture may be an SVG document's bytes with its natural dimensions. It is lowered at the size it is

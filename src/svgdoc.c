@@ -611,9 +611,10 @@ bool glaypaint__svg_parameters(const GLAYPAINT_Allocator * a, const GMARK_CSS_Li
 /** How a document of its own is shown: as an image, in an `iframe` at its own size, or in an `object` or an `embed`, which it fills (both pinned browsers). */
 typedef enum Shown { SHOWN_IMAGE, SHOWN_FRAMED, SHOWN_FILLING } Shown;
 
-/** The picture of an SVG document's bytes in an area of that size. */
+/** The picture of an SVG document's bytes in an area of that size; `root_dark`, when asked for, whether its root's used color scheme is dark. */
 static GLAYPAINT_Result load_and_lower(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const void * bytes, size_t length,
-    const char * fragment, const GMARK_CSS_Link_Parameters * link, Shown shown, double width, double height, const GSHSCENE_Resource ** out) {
+    const char * fragment, const GMARK_CSS_Link_Parameters * link, Shown shown, double width, double height, const GSHSCENE_Resource ** out,
+    bool * root_dark) {
   GVEC_Link_Parameter * passed = NULL;
   GVEC_Load_Options load;
   GVEC_Lower_Options lower;
@@ -645,6 +646,11 @@ static GLAYPAINT_Result load_and_lower(const GLAYPAINT_Surface * s, const GMARK_
   }
   v = gvec_doc_load(stream, &load, &diagnostics, &doc);
   s->painter->allocator.free_fn(s->painter->allocator.ctx, passed);
+  if (v == GVEC_OK && root_dark) {
+    GVEC_Color_Scheme used = GVEC_COLOR_SCHEME_LIGHT;
+    v = gvec_doc_color_scheme(doc, &used);
+    *root_dark = used == GVEC_COLOR_SCHEME_DARK;
+  }
   if (v == GVEC_OK) {
     r = lower_document(s, &host, doc, &lower, &diagnostics, out);
   }
@@ -663,7 +669,7 @@ static GLAYPAINT_Result load_and_lower(const GLAYPAINT_Surface * s, const GMARK_
 
 GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, const void * bytes, size_t length,
     const char * fragment, const GMARK_CSS_Link_Parameters * link, double width, double height, const GSHSCENE_Resource ** out) {
-  return load_and_lower(s, style, bytes, length, fragment, link, SHOWN_IMAGE, width, height, out);
+  return load_and_lower(s, style, bytes, length, fragment, link, SHOWN_IMAGE, width, height, out, NULL);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -806,27 +812,14 @@ static GLAYPAINT_Result keep_foreign(const GLAYPAINT_Surface * s, const GLAYPAIN
 }
 
 /**
- * Where the color scheme of a frame's root element is not the embedding element's, the frame's canvas is opaque, of the `Canvas`
- * color of the root's (CSS Color Adjust 1, "Color Scheme Effects"): fill the content box with it, under the document.
+ * Fill a frame's content box with the `Canvas` color of the scheme of its document's root; `style` is what the platform's system colors
+ * are asked with.
  */
-static GLAYPAINT_Result frame_canvas(const GLAYPAINT_Surface * s, const GLAYPAINT_Frame * frame, bool dark, const GLAYPAINT_RoundRect * box,
-    const GLAYPAINT_RoundRect * clip) {
-  const GLAY_StyledTree * tree = frame->tree;
-  GMARK_CSS_Computed_Style * style = NULL;
-  GLAY_Error error;
-  uint64_t version;
+static GLAYPAINT_Result opaque_canvas(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, bool root_dark,
+    const GLAYPAINT_RoundRect * box, const GLAYPAINT_RoundRect * clip) {
   double rgba[4];
-  bool root_dark, found;
   GLAYPAINT_Result r;
-  memset(&error, 0, sizeof error);
-  if (!tree || !tree->style || !tree->root ||
-      tree->style(tree->user, tree->root(tree->user), GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
-    return GLAYPAINT_OK;
-  }
-  root_dark = glaypaint__dark(style);
-  found = root_dark != dark && glaypaint__system_color(s->painter, style, "Canvas", root_dark, rgba);
-  gmark_css_computed_free(style);
-  if (!found) {
+  if (!glaypaint__system_color(s->painter, style, "Canvas", root_dark, rgba)) {
     return GLAYPAINT_OK;
   }
   if ((r = glaypaint__clip_round_rect(s, s->map, clip)) != GLAYPAINT_OK) {
@@ -837,6 +830,29 @@ static GLAYPAINT_Result frame_canvas(const GLAYPAINT_Surface * s, const GLAYPAIN
     const GLAYPAINT_Result q = glaypaint__clip_pop(s);
     return r != GLAYPAINT_OK ? r : q;
   }
+}
+
+/**
+ * Where the color scheme of a frame's root element is not the embedding element's, the frame's canvas is opaque, of the `Canvas`
+ * color of the root's (CSS Color Adjust 1, "Color Scheme Effects"): fill the content box with it, under the document.
+ */
+static GLAYPAINT_Result frame_canvas(const GLAYPAINT_Surface * s, const GLAYPAINT_Frame * frame, bool dark, const GLAYPAINT_RoundRect * box,
+    const GLAYPAINT_RoundRect * clip) {
+  const GLAY_StyledTree * tree = frame->tree;
+  GMARK_CSS_Computed_Style * style = NULL;
+  GLAY_Error error;
+  uint64_t version;
+  bool root_dark;
+  GLAYPAINT_Result r;
+  memset(&error, 0, sizeof error);
+  if (!tree || !tree->style || !tree->root ||
+      tree->style(tree->user, tree->root(tree->user), GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
+    return GLAYPAINT_OK;
+  }
+  root_dark = glaypaint__dark(style);
+  r = root_dark != dark ? opaque_canvas(s, style, root_dark, box, clip) : GLAYPAINT_OK;
+  gmark_css_computed_free(style);
+  return r;
 }
 
 static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_Computed_Style * style, GLAY_Node element,
@@ -857,11 +873,16 @@ static GLAYPAINT_Result draw_frame(const GLAYPAINT_Surface * s, const GMARK_CSS_
     const GLAY_StyledTree * tree = s->painter->tree;
     const char * const name = tree->html_name(tree->user, element); /* is_frame() asked for it */
     const Shown shown = strcmp(name, "frame") == 0 || strcmp(name, "iframe") == 0 ? SHOWN_FRAMED : SHOWN_FILLING;
-    if ((r = load_and_lower(s, style, frame.svg, frame.svg_length, frame.svg_fragment, NULL, shown, box->r.w / unit, box->r.h / unit, &picture)) !=
-            GLAYPAINT_OK || !picture) {
+    bool root_dark = false;
+    if ((r = load_and_lower(s, style, frame.svg, frame.svg_length, frame.svg_fragment, NULL, shown, box->r.w / unit, box->r.h / unit, &picture,
+             &root_dark)) != GLAYPAINT_OK || !picture) {
       return r;
     }
-    if ((r = keep_foreign(s, &frame, picture)) == GLAYPAINT_OK) {
+    /* Under forced colors the document would be shown in the embedding one's palette, so the two schemes are one. */
+    if ((r = keep_foreign(s, &frame, picture)) == GLAYPAINT_OK && root_dark != dark && !(style && gmark_css_computed_forced_colors(style))) {
+      r = opaque_canvas(s, style, root_dark, box, clip);
+    }
+    if (r == GLAYPAINT_OK) {
       r = place(s, picture,
           glaypaint__aff_compose(s->map,
               glaypaint__aff_compose(glaypaint__aff_translate(box->r.x, box->r.y), glaypaint__aff_scale(unit, unit))),

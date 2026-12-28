@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scheme-frame-svg-canvas</title>
+<meta name="spec" content="css-color-adjust-1 §color-scheme-effect">
+<meta name="assert" content="An iframe, an object and an embed that show an SVG document whose root has another used color scheme than theirs have an opaque canvas; an image of one does not.">
+<meta name="pixel-viewport" content="300 80">
+<style>
+html, body { margin: 0; background: #fff; }
+iframe, object, embed, img { position: absolute; top: 10px; width: 50px; height: 50px; border: 0; background: #f00; color-scheme: dark; }
+</style>
+<iframe style="left: 10px" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><rect width='10' height='10' fill='green'/></svg>"></iframe>
+<object style="left: 80px" type="image/svg+xml" data="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><rect width='10' height='10' fill='green'/></svg>"></object>
+<embed style="left: 150px" type="image/svg+xml" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><rect width='10' height='10' fill='green'/></svg>">
+<img style="left: 220px" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='50' height='50'><rect width='10' height='10' fill='green'/></svg>">

@@ -502,6 +502,31 @@ static void the_color_scheme_of_a_frame(void) {
     CHECK(viewport_pixels(html, pixels) && abs(p[0] - FORMS[i].r) <= 1 && abs(p[1] - FORMS[i].g) <= 1 && abs(p[2] - FORMS[i].b) <= 1,
         "frame color scheme %zu: %u %u %u", i, p[0], p[1], p[2]);
   }
+  { /* A frame given as SVG bytes: by an iframe, an object or an embed, and not by an image, which is a picture. */
+    static const struct {
+      const char * tag, * source, * element, * root;
+      uint8_t r, g, b;
+    } SVG[] = {
+        {"iframe", "src", "", "", 255, 0, 0},
+        {"iframe", "src", "color-scheme:dark", "", 255, 255, 255},
+        {"object", "data", "color-scheme:dark", "", 255, 255, 255},
+        {"embed", "src", "color-scheme:dark", "", 255, 255, 255},
+        {"img", "src", "color-scheme:dark", "", 255, 0, 0},
+        {"iframe", "src", "", "color-scheme:dark", 28, 27, 34},
+        {"object", "data", "", "color-scheme:dark", 28, 27, 34},
+        {"iframe", "src", "color-scheme:dark", "color-scheme:dark", 255, 0, 0},
+    };
+    for (size_t i = 0; i < sizeof SVG / sizeof SVG[0]; i++) {
+      char html[1024];
+      const uint8_t * p = pixels + (30 * 120 + 30) * 4;
+      snprintf(html, sizeof html,
+          FRAMED_HEAD "<%s type=image/svg+xml style='display:block;width:60px;height:60px;border:0;background:#f00;%s' "
+                      "%s=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' style='%s'/>\"></%s>",
+          SVG[i].tag, SVG[i].element, SVG[i].source, SVG[i].root, SVG[i].tag);
+      CHECK(viewport_pixels(html, pixels) && abs(p[0] - SVG[i].r) <= 1 && abs(p[1] - SVG[i].g) <= 1 && abs(p[2] - SVG[i].b) <= 1,
+          "svg frame color scheme %zu: %u %u %u", i, p[0], p[1], p[2]);
+    }
+  }
 }
 
 /* ---- far things ---- */
