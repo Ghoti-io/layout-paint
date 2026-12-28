@@ -12,18 +12,5 @@
 css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
 css/css-contain/contain-layout-button-001.tentative.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
 css/css-flexbox/flex-lines/multi-line-wrap-with-column-reverse.html	fail	text at a fraction of a pixel
-css/css-pseudo/file-selector-button-001.html	fail	the harness's toolkit of controls has no ::file-selector-button
-css/css-pseudo/file-selector-button-float.html	fail	the harness's toolkit of controls has no ::file-selector-button
 css/css-pseudo/first-letter-input-textarea.tentative.html	fail	the harness's toolkit shows a control's value as generated content, which ::first-line and ::first-letter reach and a browser's control does not
 css/css-pseudo/first-line-input-textarea.tentative.html	fail	the harness's toolkit shows a control's value as generated content, which ::first-line and ::first-letter reach and a browser's control does not
-css/css-pseudo/placeholder-input-number.html	fail	the harness's toolkit of controls has no ::placeholder
-css/css-pseudo/slider/slider-fill-001.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
-css/css-pseudo/slider/slider-fill-002.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
-css/css-pseudo/slider/slider-fill-003.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
-css/css-pseudo/slider/slider-thumb-001.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
-css/css-pseudo/slider/slider-track-001.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
-css/css-pseudo/slider/slider-track-002.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
-css/css-pseudo/slider/slider-track-003.html	fail	the harness's toolkit of controls has no ::slider-fill, ::slider-thumb or ::slider-track
-css/css-ui/appearance-invalidate-author-styling-001-ref.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
-css/css-ui/appearance-menulist-button-002.tentative.html	fail	the harness's toolkit draws `appearance: menulist-button` as `auto`
-css/css-ui/webkit-appearance-menulist-button-002.tentative.html	fail	the harness's toolkit draws `appearance: menulist-button` as `auto`
