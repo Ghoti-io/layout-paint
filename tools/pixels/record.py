@@ -74,11 +74,11 @@ def driver_selftest(image):
     print("record: %s" % done.stdout.strip())
 
 
-def config_of(pins, engine, reps, ratio, mode=("", "")):
+def config_of(pins, engine, reps, ratio, mode=("", "", "")):
     """The driver's config. `mode` is a case's (forced colors, color scheme preference): Chromium emulates it by media feature
     after the session starts, Firefox is started with the preferences that give it (the same page of the same ratio is a
     separate session for each mode)."""
-    forced, scheme = mode
+    forced, scheme, setting = mode
     media, prefs = [], dict(pins["prefs"]) if engine == "firefox" else {}
     if forced:
         media.append({"name": "forced-colors", "value": "active"})
@@ -88,10 +88,11 @@ def config_of(pins, engine, reps, ratio, mode=("", "")):
         media.append({"name": "prefers-color-scheme", "value": "dark"})
         if engine == "firefox" and not forced:
             prefs["layout.css.prefers-color-scheme.content-override"] = 0
-    return {"flags": pins["flags"][engine], "prefs": prefs, "reps": reps, "ratio": ratio, "media": media if engine == "chromium" else []}
+    flags = pins["flags"][engine] + (["--enable-blink-features=" + setting] if setting and engine == "chromium" else [])
+    return {"flags": flags, "prefs": prefs, "reps": reps, "ratio": ratio, "media": media if engine == "chromium" else []}
 
 
-def ask(engine, image, pins, fonts, pictures, requests, reps, ratio, mode=("", ""), directory=None, families=()):
+def ask(engine, image, pins, fonts, pictures, requests, reps, ratio, mode=("", "", ""), directory=None, families=()):
     """The driver's answers to `requests` (one line of its input each, all at one device pixel ratio), from one run of it. The pages are in
     `directory`, or are the corpus's cases; `families` may be loaded beside the ones that PINS gives a file."""
     argv = [ENGINE, "run", "--rm", "-i", "--network", "none", "--memory", MEMORY,
@@ -121,7 +122,7 @@ def ask(engine, image, pins, fonts, pictures, requests, reps, ratio, mode=("", "
     return answers
 
 
-def shoot(engine, image, pins, fonts, pictures, cases, reps, ratio, mode=("", "")):
+def shoot(engine, image, pins, fonts, pictures, cases, reps, ratio, mode=("", "", "")):
     """{case name: [png bytes, ...]} for the cases (all at one device pixel ratio), from one run of the driver."""
     answers = ask(engine, image, pins, fonts, pictures, [{"case": c["name"], "viewport": list(c["viewport"]), "dpr": c["dpr"]} for c in cases],
                   reps, ratio, mode)

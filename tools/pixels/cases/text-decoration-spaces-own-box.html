@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-spaces-own-box</title>
+<meta name="spec" content="css-text-decor-4 §line-decoration">
+<meta name="assert" content="Preserved spaces are decorated also where an inline box holds nothing but them at the start or the end of a line, and where they are the only text of the line's first run.">
+<meta name="pixel-viewport" content="160 220">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; background: #fff; }
+div { position: absolute; left: 10px; font: 20px/30px Ahem; white-space: pre; color: transparent; text-decoration: underline #c00 2px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+</style>
+<div style="top: 0"><span>  </span><span>XX</span></div>
+<div style="top: 30px">XX<span>  </span></div>
+<div style="top: 60px">XX <b style="font-weight: normal">  </b></div>
+<div style="top: 90px">  <span>XX</span></div>
+<div style="top: 120px"><span style="text-decoration: underline #00c 2px">  </span>XX</div>
+<div style="top: 150px">XX  <br>XX</div>

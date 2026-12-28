@@ -165,6 +165,7 @@ group-crossfade-color-ref	ENVELOPE	1	25600	40000
 group-crossfade-half-ref	ENVELOPE	1	25600	40000
 group-crossfade-over-ref	ENVELOPE	1	25600	40000
 group-crossfade-under-ref	ENVELOPE	0	0	40000
+group-crossfade-weights	ENVELOPE	1	10800	40000
 group-isolation-blend-is-isolated	ENVELOPE	1	6400	40000
 group-isolation-opacity	ENVELOPE	1	13296	40000
 group-opacity-body	ENVELOPE	1	19200	40000

@@ -1137,6 +1137,7 @@ text-decoration-skip-ink-thick	255	5296	96000	-
 text-decoration-skip-ink-thick-dpr2	255	20539	384000	-
 text-decoration-skip-self-ref	0	0	33800	0
 text-decoration-skip-spaces-ref	0	0	38400	0
+text-decoration-spaces-own-box	0	0	35200	0
 text-decoration-spelling-error	255	534	20000	-
 text-decoration-spelling-error-dpr2	255	1928	80000	-
 text-decoration-styles	255	5559	96000	-

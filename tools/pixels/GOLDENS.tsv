@@ -1601,7 +1601,9 @@ text-decoration-skip-ink-thick-dpr2	3e5e89666a316190	cb654626e0156edb
 text-decoration-skip-self	57bbd6b45e3fc63d	f5eccfd57700f785
 text-decoration-skip-self-ref	b053652662ecd857	f5eccfd57700f785
 text-decoration-skip-spaces	548d24be61aaa58c	486dccfd43f232a5
+text-decoration-skip-spaces-recorded	a78dec5ae5e647cc	4a77df6d75a805c5
 text-decoration-skip-spaces-ref	4d6f1ee71b2aadcd	486dccfd43f232a5
+text-decoration-spaces-own-box	6d72c35803de9269	99345f9b3a2eacc5
 text-decoration-spelling-error	e135f57a72cfc070	eb924c47b5d4071f
 text-decoration-spelling-error-dpr2	7662829c6425066c	dedc43554f848546
 text-decoration-styles	8bb6f833137903ad	f2d7ff09d1643aaa

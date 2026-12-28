@@ -58,6 +58,8 @@ is in `<meta name="..." content="...">` elements, and nothing else in a `<meta>`
                   emulation, Firefox's document colors preference); `dark` has no Firefox recording
   color-scheme       the color schemes the page supports, as HTML's own `color-scheme` meta says them
   color-scheme-pref  "dark": the user prefers a dark color scheme (prefers-color-scheme)
+  chromium-setting  a feature that Chromium has behind a setting, turned on for the case's recording (CSSCrossFade or
+                  CSSTextDecorationSkipSpaces); the oracle is `chromium`, since Firefox is not asked
   print-economy   "yes": the output is a print without background graphics (an option of the painter); analytic cases only
   pixel-print     the case is printed: its one page, on a sheet of the size of the viewport that goes so many px past the page on each side
                   (0: the sheet is the page), or after a space which of its pages; analytic cases only
@@ -108,6 +110,7 @@ DECLARATIONS = {
     "forced-colors": re.compile(r"^(light|dark)$"),
     "color-scheme": re.compile(r"^(light|dark|light dark|dark light)$"),
     "color-scheme-pref": re.compile(r"^dark$"),
+    "chromium-setting": re.compile(r"^(CSSCrossFade|CSSTextDecorationSkipSpaces)$"),
     "print-economy": re.compile(r"^yes$"),
     "pixel-print": re.compile(r"^[0-9]{1,3}( [1-9][0-9]?)?$"),
     "forced-backplate": re.compile(r"^yes$"),
@@ -116,7 +119,7 @@ DECLARATIONS = {
     "user-agent-sheet": re.compile(r"^none$"),
     "math-extensions": re.compile(r"^(menclose|elementary|linebreak)$"),
 }
-SINGLE = ("math-extensions", "forced-colors", "color-scheme", "color-scheme-pref", "print-economy", "pixel-print", "forced-backplate", "widget-painter", "form-controls", "user-agent-sheet", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
+SINGLE = ("math-extensions", "chromium-setting", "forced-colors", "color-scheme", "color-scheme-pref", "print-economy", "pixel-print", "forced-backplate", "widget-painter", "form-controls", "user-agent-sheet", "pixel-viewport", "pixel-dpr", "pixel-target", "oracle", "pixel-blank", "reference", "scroll-layout", "scrollbar-thickness", "scrollbar-buttons")
 
 
 class PixCaseError(Exception):
@@ -207,7 +210,10 @@ def read_case(path):
     for content in found.get("highlight", []):
         if content.split(" ")[0] not in ("selection", "custom") and oracle != "analytic":
             raise PixCaseError("%s: a browser cannot be made to show a %s highlight: the case is analytic" % (path, content.split(" ")[0]))
-    mode = (found["forced-colors"][0] if "forced-colors" in found else "", "dark" if "color-scheme-pref" in found else "")
+    setting = found["chromium-setting"][0] if "chromium-setting" in found else ""
+    if setting and oracle != "chromium":
+        raise PixCaseError("%s: a chromium-setting is for a case that Chromium alone is asked about" % path)
+    mode = (found["forced-colors"][0] if "forced-colors" in found else "", "dark" if "color-scheme-pref" in found else "", setting)
     if mode[0] == "dark" and oracle in ("both", "firefox"):
         raise PixCaseError("%s: forced colors with the dark palette has no Firefox recording" % path)
     return {"name": name, "sha256": sha256_bytes(raw), "mode": mode, "text": text, "spec": found["spec"], "assert": found["assert"],

@@ -571,7 +571,9 @@ and overline) or over them (line-through). Layout says which stretches of a line
   is half the thickness at each end, one device pixel at least and two at most, as in Chromium; Firefox takes an amount from
   the font size. `text-decoration-skip-spaces` set to `all`,
   `start` or `end` leaves the spacers, and with `all` the word separators too, bare; the initial value, which the draft itself
-  questions, skips nothing, as in both pinned browsers: preserved spaces that hang at the end of a line are decorated. `text-decoration-skip-self` keeps an ancestor's line off the text of
+  questions, skips nothing, as in both pinned browsers as shipped. Chromium has the property behind a setting and skips as the text says for
+  `start` and `end` (pixel case `text-decoration-skip-spaces-recorded`); there the initial value skips the spaces at the line's ends too. Preserved spaces at the ends of a line are
+  decorated, also where an inline box holds nothing else. `text-decoration-skip-self` keeps an ancestor's line off the text of
   an element that says `skip-all` or the line's own `skip-` keyword. Both browsers leave a descendant inline box's margin,
   border and padding bare whatever `text-decoration-skip-box` says, which is what is drawn.
 * **`spelling-error` and `grammar-error`** are the user agent's own lines, whose look the draft leaves to it: Chromium's, a
@@ -792,8 +794,10 @@ Chromium of the pin accepts here, and Firefox does; the painter takes it as the 
 are normalized as the text says, and the arguments are drawn each in a group whose opacity is its weight and whose operator is
 `plus`, inside one isolated group, which is exactly that average and leaves what is not covered transparent. The natural size
 is the weighted average of the sizes of the arguments that are images with one (a color or a gradient has none). Neither pinned
-browser draws the unprefixed function, so its cases are analytic, with a reference page built from isolated `plus-lighter` groups
-that both draw.
+browser draws the unprefixed function as shipped. Chromium has part of it behind a setting: no color with a percentage beside
+another color, no picture for a mix of colors alone without a `background-size`, and each argument rounded to eight bits for
+itself. Where its picture is the exact mix to within a level the case is recorded from it (`group-crossfade-weights`,
+`-omitted`); the other cases are analytic, with a reference page built from isolated `plus-lighter` groups that both draw.
 
 **`filter()`, the image.** The image function of Filter Effects 1 is drawn as the text has it: the image at its concrete object
 size, then the functions, whose lengths are the page's and are not scaled with the image, in the space of the box, so that a

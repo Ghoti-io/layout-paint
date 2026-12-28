@@ -1245,9 +1245,10 @@ static GLAYPAINT_Result one_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item
     }
     line_lo = ext0;
     line_hi = ext1;
-    /* A run of preserved spaces that hang has no segment of layout-inline's, which leaves out the spaces at a line's ends. Both browsers
-       decorate them. Removed spaces have no advance, and so nothing to decorate. */
-    if (run->run->hanging && !seg_count && ext1 > ext0) {
+    /* A run of nothing but preserved spaces at an end of the line (hanging ones, or an inline box's own) has no segment of
+       layout-inline's, which leaves those spaces out. Both browsers decorate them. Removed spaces have no advance, and so nothing to
+       decorate. */
+    if (!seg_count && ext1 > ext0) {
       double * one = realloc(segs, 2 * sizeof *one);
       if (!one) {
         free(gaps.a);
