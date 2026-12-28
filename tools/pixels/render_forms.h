@@ -26,8 +26,11 @@
  * gives the controls, at user-agent origin, and the painter asks it for their pictures. The sizes are the HTML Standard's where its rendering section gives one (`meter`, `progress`) and else near the
  * pinned Chromium's. The shapes are plain; nothing here claims to look like a browser's.
  *
- * Not here: an editable value apart from the `value` attribute, the control's own pseudo-elements (`::placeholder`,
- * `::file-selector-button`, `::slider-track`), and a fieldset's legend on its border.
+ * A control's own pseudo-elements (`::placeholder`, `::file-selector-button` and, under `appearance: none`, `::slider-track`,
+ * `::slider-fill` and `::slider-thumb`) are what a browser has in the control's own tree. Here they are elements this file adds to the
+ * control, `ghoti-part`s, each styled as the pseudo-element it stands for (fm_part_style()).
+ *
+ * Not here: an editable value apart from the `value` attribute, and a fieldset's legend on its border.
  */
 
 /* What the page's style is asked of; set where the page is made. */
@@ -37,6 +40,9 @@ static bool g_fm_on;
 
 #define FM_BUTTON_FACE "rgb(239, 239, 239)"
 #define FM_FIELD "rgb(255, 255, 255)"
+/* How much of a bar its `value` fills, from 0 to 1. */
+#define FM_SHARE(value, max) \
+  "clamp(0, (attr(value type(<number>), " value ") - attr(min type(<number>), 0)) / (attr(max type(<number>), " max ") - attr(min type(<number>), 0)), 1)"
 
 /* The text controls show their value as generated content: what a browser draws from its own tree inside the control. */
 static const char fm_sheet_text[] =
@@ -45,7 +51,6 @@ static const char fm_sheet_text[] =
     " font-size: 13.333px; font-family: sans-serif }\n"
     "textarea, select { display: inline-block }\n"
     "input::before { content: attr(value) \"\\200B\"; white-space: pre }\n"
-    "input[placeholder]:not([value])::before { content: attr(placeholder) \"\\200B\"; color: darkgray }\n"
     "input:not([type]), input[type=text i], input[type=search i], input[type=tel i], input[type=url i], input[type=email i],"
     " input[type=password i], input[type=number i] { contain: inline-size; contain-intrinsic-inline-size: 20ch }\n"
     "input[size] { contain-intrinsic-inline-size: calc(attr(size type(<integer>), 20) * 1ch) }\n"
@@ -59,8 +64,8 @@ static const char fm_sheet_text[] =
     " background-color: " FM_BUTTON_FACE "; color: black; font-size: 13.333px; font-family: sans-serif }\n"
     "input[type=submit i]:not([value])::before { content: \"Submit\" }\n"
     "input[type=reset i]:not([value])::before { content: \"Reset\" }\n"
-    "input[type=file i] { border: none; padding: 0; background-color: transparent }\n"
-    "input[type=file i]::before { content: \"Choose File No file chosen\" }\n"
+    "input[type=file i] { border: none; padding: 0; background-color: transparent; white-space: nowrap }\n"
+    "input[type=file i]::before { content: none }\n"
     "input[type=checkbox i], input[type=radio i], input[type=range i], input[type=color i] { border: none; padding: 0; background-color: transparent }\n"
     "input[type=checkbox i] { margin: 3px 3px 3px 4px }\n"
     "input[type=radio i] { margin: 3px 3px 0 5px }\n"
@@ -89,15 +94,39 @@ static const char fm_sheet_text[] =
     "select:is([multiple], [size]:not([size=\"1\"])) { padding-inline-end: 2px; overflow: auto; block-size: 4lh }\n"
     "select[size]:not([size=\"1\"]) { block-size: calc(attr(size type(<integer>), 4) * 1lh) }\n";
 
-/** Registers the toolkit's style in `doc`; false when it cannot. The sheet lives as long as the program. */
-static bool fm_register(GMARK_CSSOM_Document * doc, const GMARK_CSS_Registry * registry) {
+/* The controls' own pseudo-elements, which are the styles of their parts (fm_add_parts()). A sheet of its own: one string literal is
+   not to pass 4095 characters. */
+static const char fm_sheet_parts[] =
+    "@namespace \"http://www.w3.org/1999/xhtml\";\n"
+    "input::placeholder, textarea::placeholder { color: darkgray; white-space: pre }\n"
+    "input[type=file i]::file-selector-button { display: inline-block; margin-inline-end: 4px; padding-block: 1px; padding-inline: 6px;"
+    " border: 2px outset rgb(118, 118, 118); background-color: " FM_BUTTON_FACE "; color: black }\n"
+    /* The parts of a bar under `appearance: none`, one over another in the control's block axis: the writing mode and the direction
+       the parts inherit turn them. */
+    "input::slider-track, meter::slider-track, progress::slider-track { display: block; block-size: 4px; margin-block-start: 6px;"
+    " background-color: rgb(200, 200, 200) }\n"
+    "input::slider-fill, meter::slider-fill, progress::slider-fill { display: block; block-size: 4px; margin-block-start: -4px;"
+    " background-color: rgb(0, 117, 255) }\n"
+    "input::slider-fill { inline-size: calc(100% * " FM_SHARE("50", "100") ") }\n"
+    "meter::slider-fill { inline-size: calc(100% * " FM_SHARE("0", "1") ") }\n"
+    "progress::slider-fill { inline-size: calc(100% * " FM_SHARE("0.25", "1") ") }\n"
+    "input::slider-thumb { display: block; block-size: 16px; inline-size: 16px; border-radius: 8px; margin-block-start: -10px;"
+    " margin-inline-start: calc((100% - 16px) * " FM_SHARE("50", "100") "); background-color: rgb(0, 92, 200) }\n";
+
+/** Registers one sheet of the toolkit's style in `doc`; false when it cannot. The sheet lives as long as the program. */
+static bool fm_register_sheet(GMARK_CSSOM_Document * doc, const GMARK_CSS_Registry * registry, const char * text, size_t length) {
   GMARK_CSS_Tree * tree = NULL;
   GMARK_CSS_Sheet * sheet = NULL;
-  const bool ok = gmark_css_parse_stylesheet(fm_sheet_text, sizeof fm_sheet_text - 1, NULL, &tree, NULL) == GMARK_CSS_OK &&
+  const bool ok = gmark_css_parse_stylesheet(text, length, NULL, &tree, NULL) == GMARK_CSS_OK &&
       gmark_css_sheet_compile(tree, registry, NULL, &sheet, NULL) == GMARK_CSS_OK &&
       gmark_cssom_document_register_sheet(doc, GMARK_CSS_ORIGIN_USER_AGENT, sheet, NULL) == GMARK_CSS_OK;
   gmark_css_tree_free(tree);
   return ok;
+}
+
+static bool fm_register(GMARK_CSSOM_Document * doc, const GMARK_CSS_Registry * registry) {
+  return fm_register_sheet(doc, registry, fm_sheet_text, sizeof fm_sheet_text - 1) &&
+      fm_register_sheet(doc, registry, fm_sheet_parts, sizeof fm_sheet_parts - 1);
 }
 
 static bool fm_attribute_is(const GMARK_Tree_Node * e, const char * name, const char * value) {
@@ -120,7 +149,7 @@ static double fm_number(const GMARK_Tree_Node * e, const char * name, double oth
 }
 
 /** The kinds of control this toolkit draws itself. */
-typedef enum FmKind { FM_NONE, FM_CHECKBOX, FM_RADIO, FM_RANGE, FM_COLOR, FM_METER, FM_PROGRESS, FM_SELECT, FM_BUTTON } FmKind;
+typedef enum FmKind { FM_NONE, FM_CHECKBOX, FM_RADIO, FM_RANGE, FM_COLOR, FM_METER, FM_PROGRESS, FM_SELECT, FM_BUTTON, FM_TEXT } FmKind;
 
 static FmKind fm_kind(const GMARK_Tree_Node * e) {
   const char * local = gmark_tree_element_local_name(e);
@@ -133,7 +162,11 @@ static FmKind fm_kind(const GMARK_Tree_Node * e) {
         : fm_attribute_is(e, "type", "range")     ? FM_RANGE
         : fm_attribute_is(e, "type", "color")     ? FM_COLOR
         : fm_attribute_is(e, "type", "button") || fm_attribute_is(e, "type", "submit") || fm_attribute_is(e, "type", "reset") ? FM_BUTTON
-                                                                                                                             : FM_NONE;
+        : fm_attribute_is(e, "type", "file") || fm_attribute_is(e, "type", "image") || fm_attribute_is(e, "type", "hidden")  ? FM_NONE
+                                                                                                                             : FM_TEXT;
+  }
+  if (strcmp(local, "textarea") == 0) {
+    return FM_TEXT;
   }
   return strcmp(local, "meter") == 0 ? FM_METER
       : strcmp(local, "progress") == 0 ? FM_PROGRESS
@@ -196,8 +229,9 @@ static void fm_bar(FmCanvas * c, const GLAYPAINT_WidgetRequest * r, bool vertica
 static bool fm_own_border(const GMARK_CSS_Computed_Style * style, FmKind kind) {
   const GMARK_CSS_Value * line = fm_value(style, "border-top-style");
   const GMARK_CSS_Value * back = fm_value(style, "background-color");
-  const char * own = kind == FM_SELECT ? FM_FIELD : FM_BUTTON_FACE;
-  return fm_keyword_starts(line, kind == FM_SELECT ? "inset" : "outset") && back && back->text.length == strlen(own) &&
+  const bool field = kind == FM_SELECT || kind == FM_TEXT;
+  const char * own = field ? FM_FIELD : FM_BUTTON_FACE;
+  return fm_keyword_starts(line, field ? "inset" : "outset") && back && back->text.length == strlen(own) &&
       memcmp(back->text.data, own, back->text.length) == 0;
 }
 
@@ -217,7 +251,7 @@ static GLAYPAINT_Result fm_paint(const GLAYPAINT_WidgetRequest * r, GSHSCENE_Sto
     return GLAYPAINT_OK;
   }
   fm_axis(style, &vertical, &reversed);
-  if ((kind == FM_BUTTON || kind == FM_SELECT) && !fm_own_border(style, kind)) {
+  if ((kind == FM_BUTTON || kind == FM_SELECT || kind == FM_TEXT) && !fm_own_border(style, kind)) {
     gmark_css_computed_free(style);
     return GLAYPAINT_OK;
   }
@@ -278,10 +312,18 @@ static GLAYPAINT_Result fm_paint(const GLAYPAINT_WidgetRequest * r, GSHSCENE_Sto
       fm_rect(&c, 4 * px, 4 * px, w - 8 * px, h - 8 * px, 0, rgba);
       break;
     }
+    case FM_TEXT: /* The native field: a thin rounded line, where the primitive one is the style's inset border. */
+      fm_rect(&c, 0, 0, w, h, 2 * px, edge);
+      fm_rect(&c, px, px, w - 2 * px, h - 2 * px, px, white);
+      break;
     case FM_SELECT:
     case FM_BUTTON:
-      fm_rect(&c, 0, 0, w, h, 4 * px, edge);
-      fm_rect(&c, px, px, w - 2 * px, h - 2 * px, 3 * px, kind == FM_SELECT ? white : face);
+      /* `menulist-button` is `auto`, but that on a drop-down select it keeps the style's own box and draws the button alone (CSS Basic UI 4). */
+      if (!(kind == FM_SELECT && !gmark_tree_element_get_attribute(e, NULL, "multiple", &a) && fm_number(e, "size", 1) <= 1 &&
+              r->appearance_length == 15 && memcmp(r->appearance, "menulist-button", 15) == 0)) {
+        fm_rect(&c, 0, 0, w, h, 4 * px, edge);
+        fm_rect(&c, px, px, w - 2 * px, h - 2 * px, 3 * px, kind == FM_SELECT ? white : face);
+      }
       if (kind == FM_SELECT && !gmark_tree_element_get_attribute(e, NULL, "multiple", &a) && fm_number(e, "size", 1) <= 1) {
         /* The drop-down button, at the inline end. */
         const double side = 6 * px, end = (vertical ? h : w) - side - 6 * px, at = reversed ? (vertical ? h : w) - end - side : end;
@@ -295,3 +337,130 @@ static GLAYPAINT_Result fm_paint(const GLAYPAINT_WidgetRequest * r, GSHSCENE_Sto
   gshscene_list_destroy(c.list);
   return c.failed ? GLAYPAINT_ERR_INTERNAL : GLAYPAINT_OK;
 }
+
+/* -------------------------------------------------------------------------------------------------------------- */
+/* The controls' own pseudo-elements                                                                               */
+/* -------------------------------------------------------------------------------------------------------------- */
+
+#define FM_PART "ghoti-part"
+#define FM_HTML "http://www.w3.org/1999/xhtml"
+
+/** Adds to `control` the part that stands for its pseudo-element `pseudo`, with `text` in it (NULL for none). */
+static bool fm_add_part(GMARK_Tree_Document * tree, GMARK_Tree_Node * control, const char * pseudo, const char * text, size_t length) {
+  GMARK_Tree_Node * part = NULL, * words = NULL;
+  return gmark_tree_create_element(tree, FM_HTML, NULL, FM_PART, &part) == GMARK_TREE_OK &&
+      gmark_tree_element_set_attribute(part, NULL, NULL, "pseudo", pseudo, strlen(pseudo)) == GMARK_TREE_OK &&
+      (!text || (gmark_tree_create_text(tree, text, length, &words) == GMARK_TREE_OK && gmark_tree_append_child(part, words) == GMARK_TREE_OK)) &&
+      gmark_tree_append_child(control, part) == GMARK_TREE_OK;
+}
+
+/** Whether the element's `appearance` computes to `none`, which leaves a bar the parts that make it (its primitive appearance). */
+static bool fm_appearance_none(const GMARK_Tree_Node * e) {
+  GMARK_CSS_Computed_Style * style = NULL;
+  bool none = false;
+  if (gmark_cssom_document_computed_style(g_fm_doc, e, NULL, 0, &style) == GMARK_CSS_OK && style) {
+    const GMARK_CSS_Value * v = fm_value(style, "appearance");
+    none = v && v->kind == GMARK_CSS_VAL_KEYWORD && v->text.length == 4 && memcmp(v->text.data, "none", 4) == 0;
+    gmark_css_computed_free(style);
+  }
+  return none;
+}
+
+/**
+ * Gives every control of the tree its parts, when the styles have been computed once (a bar's depend on its `appearance`). True when the
+ * tree changed, and the styles are to be synchronized again; dies when a part cannot be made.
+ */
+static bool fm_add_parts(GMARK_Tree_Document * tree) {
+  GMARK_Tree_Node * const root = gmark_tree_document_root(tree);
+  bool changed = false, ok = true;
+  for (GMARK_Tree_Node * e = root; e && ok; e = (GMARK_Tree_Node *)gmark_tree_node_next_in_order(root, e, false)) {
+    const char * local = gmark_tree_node_kind(e) == GMARK_TREE_KIND_ELEMENT ? gmark_tree_element_local_name(e) : NULL;
+    GMARK_Tree_Attribute holder, value;
+    if (!local) {
+      continue;
+    }
+    const FmKind kind = fm_kind(e);
+    const bool input = strcmp(local, "input") == 0;
+    if (input && fm_attribute_is(e, "type", "file")) {
+      GMARK_Tree_Node * words = NULL;
+      ok = fm_add_part(tree, e, "::file-selector-button", "Choose File", 11) &&
+          gmark_tree_create_text(tree, "No file chosen", 14, &words) == GMARK_TREE_OK && gmark_tree_append_child(e, words) == GMARK_TREE_OK;
+      changed = true;
+    }
+    else if (kind == FM_TEXT && gmark_tree_element_get_attribute(e, NULL, "placeholder", &holder) &&
+        (input ? !gmark_tree_element_get_attribute(e, NULL, "value", &value) || !value.value_length : !gmark_tree_node_first_child(e))) {
+      ok = fm_add_part(tree, e, "::placeholder", holder.value, holder.value_length);
+      changed = true;
+    }
+    else if ((kind == FM_RANGE || kind == FM_METER || kind == FM_PROGRESS) && fm_appearance_none(e)) {
+      /* A bar's own content is fallback and is not shown. */
+      ok = fm_add_part(tree, e, "::slider-track", NULL, 0) && fm_add_part(tree, e, "::slider-fill", NULL, 0) &&
+          (kind != FM_RANGE || fm_add_part(tree, e, "::slider-thumb", NULL, 0));
+      changed = true;
+    }
+  }
+  if (!ok) {
+    die("the parts of a form control", NULL);
+  }
+  return changed;
+}
+
+/* The tree layout and the painter read: the markup adapter's, but that a part's style is its pseudo-element's. */
+static GLAY_StyledTree g_fm_tree, g_fm_inner;
+
+/** The pseudo-element `node` stands for, of the control `*control`; NULL for a node that is no part. */
+static const char * fm_part(GLAY_Node node, const GMARK_Tree_Node ** control, size_t * length) {
+  const GMARK_Tree_Node * e = (const GMARK_Tree_Node *)node;
+  GMARK_Tree_Attribute a;
+  const char * local = gmark_tree_node_kind(e) == GMARK_TREE_KIND_ELEMENT ? gmark_tree_element_local_name(e) : NULL;
+  if (!local || strcmp(local, FM_PART) != 0 || !gmark_tree_element_get_attribute(e, NULL, "pseudo", &a)) {
+    return NULL;
+  }
+  *control = gmark_tree_node_parent(e);
+  *length = a.value_length;
+  return a.value;
+}
+
+static GLAY_Result fm_part_style(const GMARK_Tree_Node * control, const char * selector, size_t length, GLAY_Pseudo pseudo,
+    GMARK_CSS_Computed_Style ** out, uint64_t * version) {
+  *out = NULL;
+  *version = 0;
+  if (pseudo != GLAY_PSEUDO_NONE) {
+    return GLAY_OK;
+  }
+  return gmark_cssom_document_computed_style_version(g_fm_doc, control, selector, length, version) == GMARK_CSS_OK &&
+          gmark_cssom_document_computed_style(g_fm_doc, control, selector, length, out) == GMARK_CSS_OK
+      ? GLAY_OK
+      : GLAY_ERR_INTERNAL;
+}
+
+static GLAY_Result fm_style(void * user, GLAY_Node element, GLAY_Pseudo pseudo, GMARK_CSS_Computed_Style ** out, uint64_t * version,
+    GLAY_Error * error) {
+  const GMARK_Tree_Node * control = NULL;
+  size_t length = 0;
+  const char * selector = fm_part(element, &control, &length);
+  return selector ? fm_part_style(control, selector, length, pseudo, out, version) : g_fm_inner.style(user, element, pseudo, out, version, error);
+}
+
+static GLAY_Result fm_style_with_parents(void * user, GLAY_Node element, GLAY_Pseudo pseudo, const GMARK_CSS_Computed_Style * parent,
+    const GMARK_CSS_Computed_Style * first_line_parent, GMARK_CSS_Computed_Style ** out, uint64_t * version, GLAY_Error * error) {
+  const GMARK_Tree_Node * control = NULL;
+  size_t length = 0;
+  const char * selector = fm_part(element, &control, &length);
+  return selector ? fm_part_style(control, selector, length, pseudo, out, version)
+                  : g_fm_inner.style_with_parents(user, element, pseudo, parent, first_line_parent, out, version, error);
+}
+
+/** `tree` with the parts styled as what they stand for, where the toolkit is on. */
+static const GLAY_StyledTree * fm_tree(const GLAY_StyledTree * tree) {
+  if (!g_fm_on) {
+    return tree;
+  }
+  g_fm_inner = g_fm_tree = *tree;
+  g_fm_tree.style = fm_style;
+  if (tree->style_with_parents) {
+    g_fm_tree.style_with_parents = fm_style_with_parents;
+  }
+  return &g_fm_tree;
+}
+

@@ -457,6 +457,71 @@ static void framed_pixels_are_kept(void) {
   }
 }
 
+/* A page with the toolkit's controls, their text in the one face that every run of this program has. */
+#define HEAD_FORMS \
+  "<!doctype html><style>html,body{margin:0;font:10px Ahem}input,textarea,select,button{font-family:Ahem}</style>"
+
+/* The control's own pseudo-elements, and what `appearance` leaves of a control (render_forms.h). */
+static void the_parts_of_form_controls(void) {
+  static const struct {
+    const char * body;
+    bool green; /**< Whether pure green is painted. */
+  } FORMS[] = {
+      {"<style>::file-selector-button{background:#0f0}</style><input type=file>", true},
+      {"<style>input{color:transparent}input::file-selector-button{float:left;background:#0f0}</style><input type=file>", true},
+      {"<style>::placeholder{color:#0f0;font:40px Ahem}</style><input type=number placeholder=MMMM>", true},
+      {"<style>::placeholder{color:#0f0;font:40px Ahem}</style><textarea placeholder=MMMM></textarea>", true},
+      {"<style>::placeholder{color:#0f0;font:40px Ahem}</style><input value=x placeholder=MMMM>", false},
+      {"<style>input{appearance:none}::slider-track{background:#0f0}</style><input type=range>", true},
+      {"<style>input{appearance:none}::slider-fill{background:#0f0}</style><input type=range>", true},
+      {"<style>input{appearance:none}::slider-thumb{background:#0f0}</style><input type=range>", true},
+      {"<style>::slider-track,::slider-fill,::slider-thumb{background:#0f0}</style><input type=range>", false},
+      {"<style>meter{appearance:none}::slider-track{background:#0f0}</style><meter value=.5></meter>", true},
+      {"<style>meter{appearance:none}::slider-fill{background:#0f0}</style><meter value=.5></meter>", true},
+      {"<style>progress{appearance:none}::slider-track{background:#0f0}</style><progress value=.5></progress>", true},
+      {"<style>progress{appearance:none}::slider-fill{background:#0f0}</style><progress value=.5></progress>", true},
+      {"<style>progress{appearance:none}::slider-fill{background:#0f0}</style><progress value=0></progress>", false},
+  };
+  static uint8_t pixels[48000], other[48000];
+  const char * const root = g_wpt_root;
+  g_wpt_root = "."; /* the toolkit is on for a test of the web platform's */
+  for (size_t i = 0; i < sizeof FORMS / sizeof FORMS[0]; i++) {
+    char html[1024];
+    unsigned green = 0;
+    snprintf(html, sizeof html, HEAD_FORMS "%s", FORMS[i].body);
+    CHECK(viewport_pixels(html, pixels), "control part %zu: not drawn", i);
+    for (size_t at = 0; at < sizeof pixels; at += 4) {
+      green += pixels[at] == 0 && pixels[at + 1] == 255 && pixels[at + 2] == 0;
+    }
+    CHECK((green > 0) == FORMS[i].green, "control part %zu: %u green pixels", i, green);
+  }
+  { /* A bar's fill is as long as its value's share of it, at the inline start. */
+    CHECK(viewport_pixels(HEAD_FORMS "<style>progress{appearance:none;background:#fff;"
+                          "inline-size:100px;margin:0}::slider-fill{background:#0f0}::slider-track{background:#f00}</style>"
+                          "<progress value=30 max=120></progress>",
+              pixels),
+        "a bar's fill: not drawn");
+    unsigned green = 0, red = 0;
+    for (size_t at = 0; at < sizeof pixels; at += 4) {
+      green += pixels[at] == 0 && pixels[at + 1] == 255;
+      red += pixels[at] == 255 && pixels[at + 1] == 0;
+    }
+    CHECK(green > 0 && red == 3 * green, "a bar's fill: %u of %u pixels", green, green + red);
+  }
+  { /* `appearance: none` on a text field, and `menulist-button` on a select, are not the native look. */
+    static const char * const PAIRS[][2] = {{"<input>", "<input style=appearance:none>"},
+        {"<select><option>a</select>", "<select style=appearance:menulist-button><option>a</select>"}};
+    for (size_t i = 0; i < sizeof PAIRS / sizeof PAIRS[0]; i++) {
+      char html[512];
+      snprintf(html, sizeof html, HEAD_FORMS "%s", PAIRS[i][0]);
+      CHECK(viewport_pixels(html, pixels), "appearance pair %zu: not drawn", i);
+      snprintf(html, sizeof html, HEAD_FORMS "%s", PAIRS[i][1]);
+      CHECK(viewport_pixels(html, other) && memcmp(pixels, other, sizeof pixels) != 0, "appearance pair %zu: the same picture", i);
+    }
+  }
+  g_wpt_root = root;
+}
+
 /* `-webkit-clip-path` is another name of `clip-path` on an HTML box. */
 static void the_prefixed_clip_path_clips(void) {
   static uint8_t pixels[48000];
@@ -1130,6 +1195,7 @@ int main(int argc, char ** argv) {
   framesets_frames_are_drawn();
   framed_pixels_are_kept();
   the_color_scheme_of_a_frame();
+  the_parts_of_form_controls();
   the_locale_of_the_caller();
   the_files_of_a_test();
   limits_hold();

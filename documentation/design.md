@@ -1016,6 +1016,8 @@ picture, so the library carries no toolkit of its own. The harness has a plain o
 web-platform-tests pages and for a case that declares `form-controls`: a user-agent sheet
 with their sizes and boxes, and shapes drawn by writing mode and direction. A page it passes shows that
 the library places and turns what a caller supplies, not that a control looks or measures as a browser's does.
+It also gives a control the parts its own pseudo-elements style (`::placeholder`, `::file-selector-button` and, under
+`appearance: none`, the slider's three), as elements of its own in the harness's tree.
 
 **Pages.** A page's result (`glay_context_layout_page()`) is painted as the result of a screen is, and is as
 large as its page: the viewport of the environment is not read for it. The canvas covers the page's border box. A page's

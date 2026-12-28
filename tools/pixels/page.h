@@ -937,6 +937,9 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
       gmark_cssom_markup_sync(pg->binding, NULL) != GMARK_CSS_OK) {
     die(case_path, "the CSSOM binding");
   }
+  if (g_fm_on && !g_ro.no_ua && fm_add_parts(pg->markup) && gmark_cssom_markup_sync(pg->binding, NULL) != GMARK_CSS_OK) {
+    die(case_path, "the CSSOM binding");
+  }
   wf_open(&g_wf, pg->doc, case_path);
   pg->to = glay_markup_tree_options_default();
   pg->to.document = pg->doc;
@@ -953,7 +956,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
     die(case_path, pg->error.message);
   }
   pg->co = glay_context_options_default();
-  pg->co.tree = glay_markup_tree_interface(pg->adapter);
+  pg->co.tree = fm_tree(glay_markup_tree_interface(pg->adapter));
   pg->co.registry = pg->registry;
   pg->co.strict = false;
   pg->co.math_extensions = g_ro.math_extensions;
@@ -1086,7 +1089,7 @@ static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * bas
     if (g_ro.widget || g_fm_on) {
       po.widgets = &g_widgets;
     }
-    po.tree = glay_markup_tree_interface(pg->adapter);
+    po.tree = fm_tree(glay_markup_tree_interface(pg->adapter));
     if (base) {
       po.limits = base->limits;
       po.allocator = base->allocator;
