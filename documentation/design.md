@@ -681,6 +681,15 @@ em box, `text-orientation: sideways` takes the sideways rule, and a column's ink
 A wave over or through a column stands nearer the over side than a turned row would (PROBES.md, section 20), and a line runs
 straight through an upright composition, which is narrowed across the column only when it is wider than the em.
 
+### The characters beside the runs
+
+Each run of glyphs the painter records carries the characters it stands for (the scene's run text), for a sink that keeps text as
+text. It changes no pixel. The text is the paragraph's as layout has it (after white-space processing and `text-transform`), in
+logical order, with one cluster per glyph. Where one text is drawn by more than one item (a stroke and a fill, a synthetic bold),
+the first takes the characters and the others a text of none, and so do text shadows, emphasis marks and a hyphen at a break. The
+mask of `background-clip: text` takes them only where the text itself is painted in no color. A glyph drawn as a picture (a color
+glyph, a bitmap strike, an SVG glyph) or as a path (a sheared outline, a centerline stroke) has no run to carry them.
+
 ## 14. Clips, scrolling and scrollbars
 
 Layout gives the chain; the painter gives each node its map and each clip node its shape (`src/scroll.c`, `src/clip.c`,

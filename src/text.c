@@ -35,6 +35,7 @@
 
 #include "scale.h"
 #include "text_internal.h"
+#include "runtext.h"
 #include "shadow.h"
 
 #include "filter.h"
@@ -210,6 +211,7 @@ void glaypaint__text_end(GLAYPAINT_Text * t) {
   mem_free(t, t->faces);
   mem_free(t, t->taken);
   mem_free(t, t->waiting.glyphs);
+  mem_free(t, t->waiting.pieces);
   mem_free(t, t);
 }
 
@@ -490,12 +492,12 @@ static GLAYPAINT_Result morph_pop(GLAYPAINT_Text * t, GLAYPAINT_Result r) {
   return r != GLAYPAINT_OK ? r : q;
 }
 
-static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count,
-    TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints);
+static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, const TextPiece * pieces,
+    size_t count, TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints);
 
 /** A text shadow's silhouette of a painted run grown or shrunk as a whole; the second pass of an inner shadow adds nothing. */
-static GLAYPAINT_Result morphed_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count, TAff map,
-    TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints) {
+static GLAYPAINT_Result morphed_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, const TextPiece * pieces,
+    size_t count, TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints) {
   const double spread = t->shadow_spread, erode = t->shadow_erode;
   GLAYPAINT_Result r;
   if (t->shadow_ring) {
@@ -505,7 +507,7 @@ static GLAYPAINT_Result morphed_run(GLAYPAINT_Text * t, const TextFace * face, d
     return r;
   }
   t->shadow_spread = t->shadow_erode = 0;
-  r = emit_run(t, face, size, glyphs, count, map, local, chain, synth, rgba, g, paints);
+  r = emit_run(t, face, size, glyphs, pieces, count, map, local, chain, synth, rgba, g, paints);
   t->shadow_spread = spread;
   t->shadow_erode = erode;
   return morph_pop(t, r);
@@ -513,7 +515,7 @@ static GLAYPAINT_Result morphed_run(GLAYPAINT_Text * t, const TextFace * face, d
 
 /** Fill `count` glyphs in one solid color, and stroke their outlines by `embolden` where that is not 0 (a synthetic bold). */
 static GLAYPAINT_Result fill_glyphs(GLAYPAINT_Text * t, const GSHSCENE_Resource * face, double size, uint32_t hint, const GSHSCENE_Glyph * glyphs,
-    size_t count, TAff map, const double rgba[4], double embolden) {
+    const TextPiece * pieces, size_t count, TAff map, const double rgba[4], double embolden) {
   GSHSCENE_Glyph_Run run;
   const GSHSCENE_Resource * res = NULL;
   GSHSCENE_Paint paint;
@@ -531,6 +533,8 @@ static GLAYPAINT_Result fill_glyphs(GLAYPAINT_Text * t, const GSHSCENE_Resource 
     return from_scene(s);
   }
   paint_of(t->h.painter, rgba, &paint);
+  const GSHSCENE_List * const list = t->h.list;
+  const size_t from = gshscene_list_count(list);
   if ((r = t->h.count_item(t->h.user)) == GLAYPAINT_OK) {
     r = from_scene(gshscene_list_fill(t->h.list, res, &m, GSHGEOM_FILL_NONZERO, &paint, 0, 0.0));
   }
@@ -549,6 +553,9 @@ static GLAYPAINT_Result fill_glyphs(GLAYPAINT_Text * t, const GSHSCENE_Resource 
       gshscene_resource_release(sres);
     }
   }
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__runtext_label(t, list, from, res, pieces, count, false);
+  }
   gshscene_resource_release(res);
   return r;
 }
@@ -560,7 +567,7 @@ GLAYPAINT_Result glaypaint__text_settle(GLAYPAINT_Text * t) {
   }
   count = t->waiting.count;
   t->waiting.count = 0; /* counting the item settles, and there is nothing then */
-  return fill_glyphs(t, t->waiting.face, t->waiting.size, t->waiting.hint, t->waiting.glyphs, count, t->waiting.map, t->waiting.rgba, t->waiting.embolden);
+  return fill_glyphs(t, t->waiting.face, t->waiting.size, t->waiting.hint, t->waiting.glyphs, t->waiting.pieces, count, t->waiting.map, t->waiting.rgba, t->waiting.embolden);
 }
 
 GLAYPAINT_Result glaypaint__text_settle_before(GLAYPAINT_Text * t, const GLAY_PaintItem * item) {
@@ -575,8 +582,8 @@ GLAYPAINT_Result glaypaint__text_settle_at(GLAYPAINT_Text * t, size_t node) {
 }
 
 /** Add glyphs to the fill that waits where they are of the same face, size, color and place, else draw that one and let these wait. */
-static GLAYPAINT_Result wait_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count, TAff map,
-    const double rgba[4], double embolden, const TextGlyphs * g) {
+static GLAYPAINT_Result wait_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, const TextPiece * pieces, size_t count,
+    TAff map, const double rgba[4], double embolden, const TextGlyphs * g) {
   TextWaiting * w = &t->waiting;
   const double det = map.a * map.d - map.b * map.c;
   double dx = 0, dy = 0;
@@ -613,10 +620,16 @@ static GLAYPAINT_Result wait_run(GLAYPAINT_Text * t, const TextFace * face, doub
       return GLAYPAINT_ERR_OOM;
     }
     w->glyphs = more;
+    TextPiece * extra = mem_realloc(t, w->pieces, cap * sizeof *extra);
+    if (!extra) {
+      return GLAYPAINT_ERR_OOM;
+    }
+    w->pieces = extra;
     w->cap = cap;
   }
   for (size_t i = 0; i < count; i++) {
     w->glyphs[w->count] = glyphs[i];
+    w->pieces[w->count] = pieces[i];
     w->glyphs[w->count].x += dx;
     w->glyphs[w->count].y += dy;
     w->count++;
@@ -624,8 +637,8 @@ static GLAYPAINT_Result wait_run(GLAYPAINT_Text * t, const TextFace * face, doub
   return GLAYPAINT_OK;
 }
 
-static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, size_t count,
-    TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints) {
+static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, double size, const GSHSCENE_Glyph * glyphs, const TextPiece * pieces,
+    size_t count, TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextGlyphs * g, const GLAYPAINT_TextPaint * paints) {
   GSHSCENE_Glyph_Run run;
   const GSHSCENE_Resource * res = NULL;
   GSHSCENE_Paint paint;
@@ -647,7 +660,7 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
   }
   /* A translucent bold draws its fill and stroke in a group of its own, so it does not wait. */
   if (t->join_on && !(bold && rgba[3] < 1.0) && !t->shadow_on && !t->measure_on && !paints->active) {
-    return wait_run(t, face, size, glyphs, count, map, rgba, embolden > 0 ? embolden : 0, g);
+    return wait_run(t, face, size, glyphs, pieces, count, map, rgba, embolden > 0 ? embolden : 0, g);
   }
   memset(&run, 0, sizeof run);
   run.source = GSHSCENE_GLYPHS_FROM_FONT;
@@ -667,11 +680,16 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
   if (t->shadow_on && (t->shadow_spread > 0 || t->shadow_erode > 0) && paints->active && paints->stroke.dash_count) {
     /* A dashed stroke's silhouette cannot be grown by widening it (its dash ends would not grow): it is dilated or eroded whole. */
     gshscene_resource_release(res);
-    return morphed_run(t, face, size, glyphs, count, map, local, chain, synth, rgba, g, paints);
+    return morphed_run(t, face, size, glyphs, pieces, count, map, local, chain, synth, rgba, g, paints);
   }
+  const GSHSCENE_List * const list = t->h.list;
+  const size_t from = !t->measure_on ? gshscene_list_count(list) : 0;
   if (t->measure_on || paints->active) {
     GLAYPAINT_PaintedRun painted = {res, map, local, chain, embolden > 0 ? embolden : 0, synth && synth->oblique, g};
     r = t->measure_on ? glaypaint__textpaint_measure(t, paints, &painted) : glaypaint__textpaint_draw(t, paints, &painted, rgba);
+    if (r == GLAYPAINT_OK && !t->measure_on) {
+      r = glaypaint__runtext_label(t, list, from, res, pieces, count, t->shadow_on);
+    }
     gshscene_resource_release(res);
     return r;
   }
@@ -741,8 +759,12 @@ static GLAYPAINT_Result emit_run(GLAYPAINT_Text * t, const TextFace * face, doub
   if (group && s == GSHSCENE_OK) {
     s = gshscene_list_group_pop(t->h.list);
   }
+  r = from_scene(s);
+  if (r == GLAYPAINT_OK) {
+    r = glaypaint__runtext_label(t, list, from, res, pieces, count, t->shadow_on);
+  }
   gshscene_resource_release(res);
-  return from_scene(s);
+  return r;
 }
 
 /**
@@ -760,7 +782,8 @@ static bool has_outline_table(const GFNT_Face * face) {
  * the silhouette of the colors, in the color of the shadow or in black.
  */
 static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, const TextGlyphs * g, double scale, const GSHSCENE_Glyph * glyphs,
-    size_t count, TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextPalette * pal, const GLAYPAINT_TextPaint * paints) {
+    size_t count, TAff map, TAff local, TAff chain, const TextSynth * synth, const double rgba[4], const TextPalette * pal, const GLAYPAINT_TextPaint * paints,
+    const TextPiece * pieces) {
   const double * tint = t->mask_on || t->shadow_on ? rgba : NULL;
   double size = g->size * scale;
   for (size_t k = 0; k < count; k++) {
@@ -793,7 +816,7 @@ static GLAYPAINT_Result color_run(GLAYPAINT_Text * t, const TextFace * face, con
       one.x = 0;
       one.y = 0;
       /* A glyph without a color description is its outline, in the text color, as a face of no color tables draws it. */
-      if ((r = emit_run(t, face, size, &one, 1, at, taff_compose(local, shift), chain, synth, rgba, g, paints)) != GLAYPAINT_OK) {
+      if ((r = emit_run(t, face, size, &one, &pieces[k], 1, at, taff_compose(local, shift), chain, synth, rgba, g, paints)) != GLAYPAINT_OK) {
         return r;
       }
     }
@@ -806,6 +829,7 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
   TextFace * face = NULL;
   GLAYPAINT_Result r;
   GSHSCENE_Glyph * out = NULL;
+  TextPiece * pieces = NULL, * kept; /* per glyph of `g`, and per glyph of `out` */
   size_t at = 0;
   TAff chain;
   TextPalette pal;
@@ -837,13 +861,19 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     return r;
   }
   out = mem_calloc(t, g->count, sizeof *out);
-  if (!out) {
-    return GLAYPAINT_ERR_OOM;
+  pieces = mem_calloc(t, g->count, 2 * sizeof *pieces);
+  if (!out || !pieces || (r = glaypaint__runtext_pieces(t, g, pieces)) != GLAYPAINT_OK) {
+    r = out && pieces ? r : GLAYPAINT_ERR_OOM;
+    mem_free(t, pieces);
+    mem_free(t, out);
+    return r;
   }
+  kept = pieces + g->count;
   chain = chain_of(t, g->node);
   if (gfnt_face_has_color_layers(g->face)) {
     /* The palette is the style's, chosen once for the run; `rgba` is the text color the font's foreground paint takes. */
     if ((r = glaypaint__text_palette(t, g->face, g->style, &pal)) != GLAYPAINT_OK) {
+      mem_free(t, pieces);
       mem_free(t, out);
       return r;
     }
@@ -896,6 +926,7 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
       py = (g->glyphs[i].y + g->y) - dy0;
       lx = ia * px + ic * py;
       ly = ib * px + id * py;
+      kept[n] = pieces[i];
       out[n].id = g->glyphs[i].glyph;
       out[n].x = (lx + tn * ly) / cs;
       out[n].y = ly;
@@ -919,24 +950,26 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
         r = GLAYPAINT_OK;
         if (!t->shadow_ring && (r = morph_push(t, spread > 0 ? spread : erode, erode > 0)) == GLAYPAINT_OK) {
           t->shadow_spread = t->shadow_erode = 0;
-          r = color_run(t, face, g, scale, out, n, m, local, chain, synth, rgba, &pal, paints);
+          r = color_run(t, face, g, scale, out, n, m, local, chain, synth, rgba, &pal, paints, kept);
           t->shadow_spread = spread;
           t->shadow_erode = erode;
           r = morph_pop(t, r);
         }
       }
       else {
-        r = color_run(t, face, g, scale, out, n, m, local, chain, synth, rgba, &pal, paints);
+        r = color_run(t, face, g, scale, out, n, m, local, chain, synth, rgba, &pal, paints, kept);
       }
       if (r != GLAYPAINT_OK) {
         glaypaint__text_palette_free(t, &pal);
+        mem_free(t, pieces);
         mem_free(t, out);
         return r;
       }
     }
     else if (n) {
-      r = emit_run(t, face, g->size * scale, out, n, m, local, chain, synth, rgba, g, paints);
+      r = emit_run(t, face, g->size * scale, out, kept, n, m, local, chain, synth, rgba, g, paints);
       if (r != GLAYPAINT_OK) {
+        mem_free(t, pieces);
         mem_free(t, out);
         return r;
       }
@@ -944,6 +977,7 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     at = end;
   }
   glaypaint__text_palette_free(t, &pal);
+  mem_free(t, pieces);
   mem_free(t, out);
   return GLAYPAINT_OK;
 }
@@ -954,9 +988,18 @@ GLAYPAINT_Result glaypaint__text_draw_glyphs(GLAYPAINT_Text * t, const TextGlyph
   if (!g->count) {
     return GLAYPAINT_OK;
   }
+  TextGlyphs drawn = *g;
+  if (t->mask_on && g->paint_style) {
+    double own[4];
+    bool ok = false;
+    if ((r = glaypaint__text_fill(t, g->paint_style, own, &ok)) != GLAYPAINT_OK) {
+      return r;
+    }
+    drawn.silent = drawn.silent || (ok && own[3] > 0);
+  }
   r = glaypaint__textpaint_read(t, g->paint_style, &paints);
   if (r == GLAYPAINT_OK) {
-    r = draw_glyphs(t, g, synth, rgba, &paints);
+    r = draw_glyphs(t, &drawn, synth, rgba, &paints);
   }
   glaypaint__textpaint_free(t, &paints);
   return r;
@@ -1536,6 +1579,15 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
   g.variation = run->run->variation;
   g.glyphs = run->run->glyphs;
   g.count = run->run->glyph_count;
+  if (t->annotation) {
+    g.chars = t->annotation->bytes;
+    g.chars_base = run->span_start;
+    g.chars_length = run->run->end > run->span_start ? run->run->end - run->span_start : 0;
+  }
+  else {
+    g.chars = line->text;
+    g.chars_length = run->run->end < line->length ? run->run->end : line->length;
+  }
   g.size = run->run->size;
   g.small_caps_scale = run->run->small_caps_scale;
   g.position_scale = run->run->position_scale;
@@ -1661,6 +1713,8 @@ GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem
     if (run.kind == GLAY_TEXT_RUN_HYPHEN || run.kind == GLAY_TEXT_RUN_TRUNCATION) {
       /* The hyphen of a letter broken into lines is no text of a box: it is drawn in the letter's style, on the first line that one's. */
       const void * style = line.first_line ? glay_box_first_line_style(item->box) : NULL;
+      t->mark_text = line.text;
+      t->mark_length = line.length;
       r = glaypaint__marks_letter(t, (const GMARK_CSS_Computed_Style *)(style ? style : glay_box_style(item->box)), run.run, x - run.origin_x,
           y - run.origin_y, item->node);
     }

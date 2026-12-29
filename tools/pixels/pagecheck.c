@@ -27,6 +27,7 @@
  * - repaint: a page changed and laid out again, painted by the same painter into the same store, gives the list a page built
  *   changed from the start gives, and not the list of before;
  * - angles past the range: an infinite or enormous angle gives the list 0deg gives;
+ * - the characters beside the runs: a ligature, combining marks, right-to-left text, and which of the runs drawn for one text has them;
  * - runs of a line: text of one face, size and color paints the list it paints as one run, in however many boxes it is;
  * - far things: a page with a length past the range has the pixels of the page with one that only ends outside the picture;
  * - the caller's locale: a page paints the same list where the decimal point of printf() is a comma, though numbers are written into CSS and SVG
@@ -1263,6 +1264,81 @@ static void the_tree_fails(GLAY_Result failure, GLAYPAINT_Result said_as) {
   }
 }
 
+/* ---- the characters beside the runs of glyphs ---- */
+
+/** Appends each run of glyphs of `list`, pictures included: its text, its clusters and `;`, `-` for a text of no characters, `?` for none. */
+static void texts_of(const GSHSCENE_List * list, char * out, size_t size) {
+  for (size_t i = 0; i < gshscene_list_count(list); i++) {
+    const GSHSCENE_Item * item;
+    GSHSCENE_Run_Text t;
+    size_t n = strlen(out);
+    if (gshscene_list_item(list, i, &item) != GSHSCENE_OK || !item->resource) {
+      continue;
+    }
+    if (gshscene_resource_kind(item->resource) == GSHSCENE_RESOURCE_PICTURE) {
+      texts_of(gshscene_resource_picture(item->resource), out, size);
+    }
+    if (gshscene_resource_kind(item->resource) != GSHSCENE_RESOURCE_GLYPH_RUN) {
+      continue;
+    }
+    if (!item->text || gshscene_resource_run_text(item->text, &t) != GSHSCENE_OK) {
+      snprintf(out + n, size - n, "?;");
+      continue;
+    }
+    if (!t.length) {
+      snprintf(out + n, size - n, "-;");
+      continue;
+    }
+    snprintf(out + n, size - n, "%s[", t.text);
+    for (size_t k = 0; k < t.cluster_count; k++) {
+      n = strlen(out);
+      snprintf(out + n, size - n, "%s%u", k ? "," : "", (unsigned)t.clusters[k]);
+    }
+    n = strlen(out);
+    snprintf(out + n, size - n, "];");
+  }
+}
+
+static void text_beside_runs(void) {
+#define TEXT_PAGE(body) "<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#fff;color:#000;font:16px Lato}p{margin:0}</style>" body
+  static const struct {
+    const char * name, * html, * want;
+  } cases[] = {
+      {"a ligature is one cluster", TEXT_PAGE("<p>fin</p>"), "fin[0,2];"},
+      {"a mark its face composes", TEXT_PAGE("<p>e\xCC\x81x</p>"), "e\xCC\x81x[0,3];"},
+      {"a mark its face places", TEXT_PAGE("<p>q\xCC\x81x</p>"), "q\xCC\x81x[0,0,3];"},
+      {"right to left, in logical order", TEXT_PAGE("<p dir=rtl style='font-family:DejaVuSansMono'>\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D</p>"),
+          "\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D[6,4,2,0];"},
+      {"the characters once under a shadow", TEXT_PAGE("<p style='text-shadow:1px 1px red'>ab</p>"), "-;ab[0,1];"},
+      {"the characters once under a stroke", TEXT_PAGE("<p style='-webkit-text-stroke:1px red'>ab</p>"), "ab[0,1];-;"},
+      {"a soft hyphen's mark is no character", TEXT_PAGE("<p style='width:20px'>ab&shy;cd</p>"), "-;ab\xC2\xAD[0,1,2];cd[0,1];"},
+      {"an emphasis mark is no character", TEXT_PAGE("<p style='text-emphasis:dot'>a</p>"), "a[0];-;"},
+      {"a glyph brought out of the square takes its characters", TEXT_PAGE("<p style='font-size:1px;word-spacing:20000000px;white-space:pre;transform-origin:0 0;transform:scale(40)'>x M</p>"), "x [0,1];"},
+      {"two runs of one fill", TEXT_PAGE("<p>ab<span>cd</span></p>"), "abcd[0,1,2,3];"},
+  };
+  for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
+    Page pg;
+    GSHSCENE_Store * store = NULL;
+    GSHSCENE_List * list = NULL;
+    GLAYPAINT_Painter * painter;
+    char got[512] = "";
+    open_html(&pg, cases[i].html);
+    if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK || !(painter = page_painter(&pg, NULL, g_fonts_dir, NULL))) {
+      die("the scene store or the painter", NULL);
+    }
+    CHECK(paint(&pg, painter, store, &list) == GLAYPAINT_OK, "%s: not painted", cases[i].name);
+    if (list) {
+      texts_of(list, got, sizeof got);
+    }
+    CHECK(!strcmp(got, cases[i].want), "%s: got %s, want %s", cases[i].name, got, cases[i].want);
+    gshscene_list_destroy(list);
+    glaypaint_painter_destroy(painter);
+    gshscene_store_destroy(store);
+    page_close(&pg);
+  }
+#undef TEXT_PAGE
+}
+
 int main(int argc, char ** argv) {
   if (argc != 3) {
     fprintf(stderr, "usage: pagecheck FONTS FONTS_DIR\n");
@@ -1273,6 +1349,7 @@ int main(int argc, char ** argv) {
   determinism_and_repaint();
   angles_past_the_range();
   runs_of_a_line();
+  text_beside_runs();
   prefixed_image_sets();
   missing_components_of_stops();
   repeats_of_no_length();

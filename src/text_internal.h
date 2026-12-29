@@ -80,9 +80,18 @@ typedef struct TextTaken {
   size_t count;
 } TextTaken;
 
+/** What one glyph stands for. */
+typedef struct TextPiece {
+  const char * bytes; ///< Its cluster's characters; NULL: not known. "" with `length` 0: none.
+  size_t offset;      ///< The cluster's offset, which orders the clusters of one run.
+  uint32_t length;
+  bool owner;         ///< The first glyph of its cluster: the one the characters come with.
+} TextPiece;
+
 /** A fill of glyphs that waits (GLAYPAINT_Text::waiting); none when `count` is 0. */
 typedef struct TextWaiting {
   GSHSCENE_Glyph * glyphs;
+  TextPiece * pieces; ///< One per glyph.
   size_t count, cap;
   const GSHSCENE_Resource * face; ///< Held by the text's faces.
   double size;
@@ -143,6 +152,10 @@ struct GLAYPAINT_Text {
    */
   bool join_on;
   TextWaiting waiting;
+  /** The text a run that is not one of the line's own (a hyphen, a mark, an ellipsis) is drawn from; NULL: not known. */
+  const char * mark_text;
+  size_t mark_length;
+  bool mark_silent; ///< What is drawn stands for no characters (emphasis marks).
 };
 
 /** What a run of glyphs is drawn from (a line's run, a mark, an annotation's run). */
@@ -151,6 +164,10 @@ typedef struct TextGlyphs {
   const GFNT_Variation * variation;
   const GLAYINLINE_PlacedGlyph * glyphs;
   size_t count;
+  /** The bytes the glyphs' clusters are offsets of, those from `chars_base` to `chars_base + chars_length`; NULL: not known. */
+  const char * chars;
+  size_t chars_base, chars_length;
+  bool silent;                ///< The glyphs stand for no characters.
   const bool * skip;          ///< Per glyph, true to leave out (a cluster `text-overflow` hides); NULL for none.
   double size;                ///< The face's size in layout px.
   double small_caps_scale;    ///< As GLAYINLINE_LineRun::small_caps_scale.

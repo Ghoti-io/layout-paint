@@ -347,14 +347,16 @@ static GLAYPAINT_Result from_scene(GSHSCENE_Result r) {
 }
 
 /** The resource of `it`, which crosses the square, brought into it; NULL when it is to stay. A clip that is `beyond` it is an empty one. */
-static GLAYPAINT_Result brought_in(Trim * t, const GSHSCENE_Item * it, bool beyond, const GSHSCENE_Resource ** out) {
+static GLAYPAINT_Result brought_in(Trim * t, const GSHSCENE_Item * it, bool beyond, const GSHSCENE_Resource ** out,
+    const GSHSCENE_Resource ** text) {
   GSHGEOM_Path * path = NULL;
   GSHSCENE_Glyph_Run run;
   GSHSCENE_Glyph * kept;
   GSHSCENE_Result s;
   GLAYPAINT_Result r = GLAYPAINT_OK;
-  size_t n = 0;
+  size_t n = 0, * from = NULL;
   *out = NULL;
+  *text = NULL;
   if (beyond || gshscene_resource_kind(it->resource) == GSHSCENE_RESOURCE_PATH) {
     if (beyond) {
       r = gshgeom_path_create(NULL, NULL, 2, &path) == GSHGEOM_OK ? GLAYPAINT_OK : GLAYPAINT_ERR_OOM;
@@ -374,20 +376,30 @@ static GLAYPAINT_Result brought_in(Trim * t, const GSHSCENE_Item * it, bool beyo
   if (!(kept = t->al->calloc_fn(t->al->ctx, run.glyph_count, sizeof *kept))) {
     return GLAYPAINT_ERR_OOM;
   }
+  if (it->text && !(from = t->al->calloc_fn(t->al->ctx, run.glyph_count, sizeof *from))) {
+    t->al->free_fn(t->al->ctx, kept);
+    return GLAYPAINT_ERR_OOM;
+  }
   for (size_t i = 0; i < run.glyph_count; i++) {
     if (!glyph_beyond(&it->map, &run.glyphs[i], run.size, stroke_more(it, &it->map))) {
+      if (from) {
+        from[n] = i;
+      }
       kept[n++] = run.glyphs[i];
     }
   }
   run.glyphs = kept;
   run.glyph_count = n;
   s = gshscene_store_intern_glyph_run(t->store, &run, out);
+  if (s == GSHSCENE_OK && from && n) {
+    s = gshscene_store_intern_run_text_subset(t->store, it->text, from, n, text);
+  }
+  t->al->free_fn(t->al->ctx, from);
   t->al->free_fn(t->al->ctx, kept);
   return from_scene(s);
 }
 
-/* (far.h) */
-GSHSCENE_Result glaypaint__record(GSHSCENE_List * list, const GSHSCENE_Item * it, const GSHSCENE_Resource * resource) {
+static GSHSCENE_Result record(GSHSCENE_List * list, const GSHSCENE_Item * it, const GSHSCENE_Resource * resource) {
   const GSHSCENE_Projective * p = &it->projective;
   switch (it->kind) {
     case GSHSCENE_ITEM_FILL:
@@ -409,6 +421,15 @@ GSHSCENE_Result glaypaint__record(GSHSCENE_List * list, const GSHSCENE_Item * it
   }
 }
 
+GSHSCENE_Result glaypaint__record(GSHSCENE_List * list, const GSHSCENE_Item * it, const GSHSCENE_Resource * resource) {
+  GSHSCENE_Result s = record(list, it, resource);
+  /* The characters beside a run go with it. A run brought into the square has fewer glyphs: its text is cut by the caller. */
+  if (s == GSHSCENE_OK && it->text && resource == it->resource) {
+    s = gshscene_list_set_text(list, gshscene_list_count(list) - 1, it->text);
+  }
+  return s;
+}
+
 GLAYPAINT_Result glaypaint__far_trim(const GLAYPAINT_Allocator * al, GSHSCENE_Store * store, GSHSCENE_List ** list) {
   const size_t n = gshscene_list_count(*list);
   Trim t = {al, store, 0};
@@ -418,6 +439,7 @@ GLAYPAINT_Result glaypaint__far_trim(const GLAYPAINT_Allocator * al, GSHSCENE_St
   for (size_t i = 0; r == GLAYPAINT_OK && i < n; i++) {
     const GSHSCENE_Item * it = NULL;
     const GSHSCENE_Resource * instead = NULL;
+    const GSHSCENE_Resource * instead_text = NULL;
     Reach reach = NEAR;
     if (gshscene_list_item(*list, i, &it) != GSHSCENE_OK) {
       r = GLAYPAINT_ERR_INTERNAL;
@@ -436,7 +458,7 @@ GLAYPAINT_Result glaypaint__far_trim(const GLAYPAINT_Allocator * al, GSHSCENE_St
       reach = item_reach(&t, it, &it->map);
     }
     if (reach == CROSSES || (reach == BEYOND && it->kind == GSHSCENE_ITEM_CLIP_PUSH)) {
-      r = brought_in(&t, it, reach == BEYOND, &instead);
+      r = brought_in(&t, it, reach == BEYOND, &instead, &instead_text);
     }
     if (r == GLAYPAINT_OK && !made && (instead || reach == BEYOND)) {
       /* The first one: what is before it is as it was. */
@@ -448,8 +470,12 @@ GLAYPAINT_Result glaypaint__far_trim(const GLAYPAINT_Allocator * al, GSHSCENE_St
     }
     if (r == GLAYPAINT_OK && made && (reach != BEYOND || it->kind == GSHSCENE_ITEM_CLIP_PUSH)) {
       r = from_scene(glaypaint__record(made, it, instead ? instead : it->resource));
+      if (r == GLAYPAINT_OK && instead_text) {
+        r = from_scene(gshscene_list_set_text(made, gshscene_list_count(made) - 1, instead_text));
+      }
     }
     gshscene_resource_release(instead);
+    gshscene_resource_release(instead_text);
   }
   if (r == GLAYPAINT_OK && made) {
     r = from_scene(gshscene_list_close(made));

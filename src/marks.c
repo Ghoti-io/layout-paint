@@ -81,6 +81,9 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
   g.variation = run->variation;
   g.glyphs = run->glyphs;
   g.count = run->glyph_count;
+  g.chars = t->mark_text;
+  g.chars_length = run->end < t->mark_length ? run->end : t->mark_length;
+  g.silent = run->hyphen || t->mark_silent; /* a hyphen at a break is no character of the text */
   g.size = run->size;
   g.small_caps_scale = run->small_caps_scale;
   g.position_scale = run->position_scale;
@@ -141,7 +144,9 @@ static GLAYPAINT_Result draw_marks(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
     r = style_color(t, style, t->p.emphasis_color, rgba, &ok);
   }
   for (size_t i = 0; i < a->run_count && r == GLAYPAINT_OK && ok; i++) {
+    t->mark_silent = true; /* an emphasis mark is no character of the text */
     r = draw_run(t, style, &a->runs[i], x, y, node, rgba, false, NULL);
+    t->mark_silent = false;
   }
   return r;
 }
@@ -167,6 +172,8 @@ static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_C
     if (!run->glyph_count) {
       continue;
     }
+    t->mark_text = m->text;
+    t->mark_length = m->length;
     if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, true, NULL)) != GLAYPAINT_OK) {
       return r;
     }
@@ -270,6 +277,8 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
       /* On the baseline of the box it is in, which its run stands on. */
       across = (vertical ? run.run->glyphs[0].pen_x : run.run->glyphs[0].pen_y) - ll->baseline;
       copy.line = ll;
+      copy.text = ltext;
+      copy.length = llen;
       for (size_t k = 0; k < run.run->leader_count; k++) {
         copy.pos = run.run->leader_pos + (double)k * ll->extent;
         if ((r = draw_overflow_mark(t, style, &copy, vertical, across, tx, ty, item->node)) != GLAYPAINT_OK) {
@@ -297,6 +306,8 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     /* The block ellipsis is filled with the text of its line that is of its face, size and color, so that the two have no
        seam where they meet at a fraction of a pixel. */
     t->join_on = run.kind == GLAY_TEXT_RUN_BLOCK_ELLIPSIS && !t->mask_on;
+    t->mark_text = line->text;
+    t->mark_length = line->length;
     r = run.hidden ? GLAYPAINT_OK : draw_run(t, style, run.run, tx, ty, item->node, rgba, true, skip);
     t->join_on = false;
     t->h.painter->allocator.free_fn(t->h.painter->allocator.ctx, skip);
