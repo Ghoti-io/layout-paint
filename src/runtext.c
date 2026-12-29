@@ -39,6 +39,14 @@ static int by_offset(const void * a, const void * b) {
 GLAYPAINT_Result glaypaint__runtext_pieces(GLAYPAINT_Text * t, const TextGlyphs * g, TextPiece * out) {
   size_t * starts = NULL;
   const size_t end = g->chars_base + g->chars_length;
+  if (g->hyphen) {
+    /* A hyphen that layout added: a soft hyphen, whether the source had one there or not (ISO 32000-1, 14.8.2.2.3), and no change
+       to the content (CSS Text 3, hyphenation). */
+    for (size_t i = 0; i < g->count; i++) {
+      out[i] = (TextPiece){"\xC2\xAD", 0, 2, !i};
+    }
+    return GLAYPAINT_OK;
+  }
   if (g->silent || !g->chars) {
     for (size_t i = 0; i < g->count; i++) {
       out[i] = (TextPiece){g->silent ? "" : NULL, 0, 0, true};

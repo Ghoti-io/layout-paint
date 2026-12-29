@@ -1546,6 +1546,23 @@ static GLAYPAINT_Result draw_symbol(GLAYPAINT_Text * t, size_t node, const GLAY_
   return glaypaint__text_fill_path(t, node, path, GSHGEOM_FILL_EVEN_ODD, rgba, 0.0, 0.0);
 }
 
+/**
+ * `length`, short of the soft hyphen the line ends at where its hyphen is drawn: that run carries the character, and the invisible
+ * glyph of the source's carries none, so that the text has one soft hyphen and not two.
+ */
+static size_t before_shown_hyphen(const GLAY_LineText * line, size_t length) {
+  const size_t end = line->line->end;
+  if (end < 2 || end > line->length || length < end - 1 || memcmp(line->text + end - 2, "\xC2\xAD", 2)) {
+    return length;
+  }
+  for (size_t i = 0; i < line->line->run_count; i++) {
+    if (line->line->runs[i].hyphen) {
+      return end - 2;
+    }
+  }
+  return length;
+}
+
 /** One run of the text of `item`'s fragment, a line or an initial letter, whose top left corner is at `(x, y)` on the page: the fragment's own, or of the
     annotation that `t->annotation` says. */
 static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextRun * run, double x,
@@ -1587,6 +1604,7 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
   else {
     g.chars = line->text;
     g.chars_length = run->run->end < line->length ? run->run->end : line->length;
+    g.chars_length = before_shown_hyphen(line, g.chars_length);
   }
   g.size = run->run->size;
   g.small_caps_scale = run->run->small_caps_scale;

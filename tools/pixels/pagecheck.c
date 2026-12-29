@@ -1311,11 +1311,20 @@ static void text_beside_runs(void) {
           "\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D[6,4,2,0];"},
       {"the characters once under a shadow", TEXT_PAGE("<p style='text-shadow:1px 1px red'>ab</p>"), "-;ab[0,1];"},
       {"the characters once under a stroke", TEXT_PAGE("<p style='-webkit-text-stroke:1px red'>ab</p>"), "ab[0,1];-;"},
-      {"a soft hyphen's mark is no character", TEXT_PAGE("<p style='width:20px'>ab&shy;cd</p>"), "-;ab\xC2\xAD[0,1,2];cd[0,1];"},
+      {"the hyphen at a soft hyphen is that soft hyphen, once", TEXT_PAGE("<p style='width:20px'>ab&shy;cd</p>"), "\xC2\xAD[0];ab[0,1,1];cd[0,1];"},
+      {"an added hyphen is a soft hyphen", TEXT_PAGE("<p lang=en style='width:20px;hyphens:auto'>abcde</p>"), "\xC2\xAD[0];ab[0,1];cde[0,1,2];"},
+      {"a hyphen the source wrote is a hyphen", TEXT_PAGE("<p style='width:20px'>ab-cd</p>"), "ab-[0,1,2];cd[0,1];"},
       {"an emphasis mark is no character", TEXT_PAGE("<p style='text-emphasis:dot'>a</p>"), "a[0];-;"},
       {"a glyph brought out of the square takes its characters", TEXT_PAGE("<p style='font-size:1px;word-spacing:20000000px;white-space:pre;transform-origin:0 0;transform:scale(40)'>x M</p>"), "x [0,1];"},
       {"two runs of one fill", TEXT_PAGE("<p>ab<span>cd</span></p>"), "abcd[0,1,2,3];"},
   };
+  /* A dictionary of one pattern, which breaks between "b" and "c". */
+  static char pattern[] = "b1c\n", language[] = "en";
+  memset(&g_hyphenation[0], 0, sizeof g_hyphenation[0]);
+  g_hyphenation[0].language = language;
+  g_hyphenation[0].patterns = pattern;
+  g_hyphenation[0].patterns_length = strlen(pattern);
+  g_hyphenation_count = 1;
   for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
     Page pg;
     GSHSCENE_Store * store = NULL;
@@ -1336,6 +1345,8 @@ static void text_beside_runs(void) {
     gshscene_store_destroy(store);
     page_close(&pg);
   }
+  memset(&g_hyphenation[0], 0, sizeof g_hyphenation[0]);
+  g_hyphenation_count = 0;
 #undef TEXT_PAGE
 }
 

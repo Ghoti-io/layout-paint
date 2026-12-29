@@ -83,7 +83,8 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
   g.count = run->glyph_count;
   g.chars = t->mark_text;
   g.chars_length = run->end < t->mark_length ? run->end : t->mark_length;
-  g.silent = run->hyphen || t->mark_silent; /* a hyphen at a break is no character of the text */
+  g.silent = t->mark_silent;
+  g.hyphen = run->hyphen && !g.silent;
   g.size = run->size;
   g.small_caps_scale = run->small_caps_scale;
   g.position_scale = run->position_scale;

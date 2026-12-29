@@ -686,7 +686,10 @@ straight through an upright composition, which is narrowed across the column onl
 Each run of glyphs the painter records carries the characters it stands for (the scene's run text), for a sink that keeps text as
 text. It changes no pixel. The text is the paragraph's as layout has it (after white-space processing and `text-transform`), in
 logical order, with one cluster per glyph. Where one text is drawn by more than one item (a stroke and a fill, a synthetic bold),
-the first takes the characters and the others a text of none, and so do text shadows, emphasis marks and a hyphen at a break. The
+the first takes the characters and the others a text of none, and so do text shadows and emphasis marks. A hyphen that layout added at a break stands for one soft hyphen
+(U+00AD), whether it hyphenated the word itself or broke at a soft hyphen of the source, whose own glyph then carries nothing
+(ISO 32000-1, 14.8.2.2.3; CSS Text 3 has hyphenation leave the content as it was). A hyphen the source wrote is a character like
+any other. The
 mask of `background-clip: text` takes them only where the text itself is painted in no color. A glyph drawn as a picture (a color
 glyph, a bitmap strike, an SVG glyph) or as a path (a sheared outline, a centerline stroke) has no run to carry them.
 
