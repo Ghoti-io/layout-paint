@@ -57,7 +57,7 @@ typedef struct TextProps {
       decoration_inset;
   GMARK_CSS_Property_Id direction, padding[4], border_width[4], border_style[4]; ///< Top, right, bottom, left.
   GMARK_CSS_Property_Id emphasis_style, emphasis_color, emphasis_position, emphasis_skip;
-  GMARK_CSS_Property_Id text_overflow, font_palette, text_rendering, writing_mode, display, break_decoration, position;
+  GMARK_CSS_Property_Id text_overflow, white_space_collapse, font_palette, text_rendering, writing_mode, display, break_decoration, position;
   GMARK_CSS_Property_Id text_color, fill_color_std, fill_image, fill_opacity, fill_origin, fill_position, fill_size, fill_repeat, fill_break;
   GMARK_CSS_Property_Id stroke_color, stroke_image, stroke_opacity, stroke_origin, stroke_position, stroke_size, stroke_repeat, stroke_break;
   GMARK_CSS_Property_Id stroke_width, stroke_align, stroke_linecap, stroke_linejoin, stroke_miterlimit, stroke_dasharray, stroke_dashoffset,
@@ -156,6 +156,11 @@ struct GLAYPAINT_Text {
   const char * mark_text;
   size_t mark_length;
   bool mark_silent; ///< What is drawn stands for no characters (emphasis marks).
+  /* The marks that stand after the run being drawn and are not yet drawn (glaypaint__marks_line()): NULL for none. */
+  const GLAY_PaintItem * after_item;
+  const GLAY_LineText * after_line;
+  double after_x, after_y;
+  size_t after_run;
 };
 
 /** What a run of glyphs is drawn from (a line's run, a mark, an annotation's run). */
@@ -312,7 +317,7 @@ GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Com
 /** The glyphs of run `index` of `line` that `text-overflow` hides, one flag for each of its `count`; NULL in `*skip` for none, else the
     caller frees it with the painter's allocator. */
 GLAYPAINT_Result glaypaint__text_skip(GLAYPAINT_Text * t, const GLAY_Fragment * line, size_t index, size_t count, bool ** skip);
-GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty);
+GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty, size_t after);
 
 /**
  * @brief The emphasis marks of the text `run` stands for, drawn between it and its line-throughs (CSS Text Decoration 4, "Painting

@@ -164,7 +164,7 @@ GLAYPAINT_Result glaypaint__text_begin(const GLAYPAINT_TextHost * host, GLAYPAIN
       !find(t, &p->decoration_skip_box, "text-decoration-skip-box") || !find(t, &p->decoration_skip_self, "text-decoration-skip-self") ||
       !find(t, &p->decoration_inset, "text-decoration-inset") || !find(t, &p->emphasis_style, "text-emphasis-style") ||
       !find(t, &p->emphasis_color, "text-emphasis-color") || !find(t, &p->emphasis_position, "text-emphasis-position") ||
-      !find(t, &p->emphasis_skip, "text-emphasis-skip") || !find(t, &p->text_overflow, "text-overflow") ||
+      !find(t, &p->emphasis_skip, "text-emphasis-skip") || !find(t, &p->text_overflow, "text-overflow") || !find(t, &p->white_space_collapse, "white-space-collapse") ||
       !find(t, &p->font_palette, "font-palette") || !find(t, &p->text_rendering, "text-rendering") ||
       !find(t, &p->writing_mode, "writing-mode") || !find(t, &p->display, "display") || !find(t, &p->break_decoration, "box-decoration-break") ||
       !find(t, &p->position, "position") || !find(t, &p->text_color, "color") || !find(t, &p->fill_color_std, "fill-color") ||
@@ -1563,6 +1563,16 @@ static size_t before_shown_hyphen(const GLAY_LineText * line, size_t length) {
   return length;
 }
 
+/** The marks that stand after the run just drawn, if any are still to draw. */
+static GLAYPAINT_Result marks_after(GLAYPAINT_Text * t) {
+  const GLAY_PaintItem * item = t->after_item;
+  if (!item) {
+    return GLAYPAINT_OK;
+  }
+  t->after_item = NULL;
+  return glaypaint__marks_line(t, item, t->after_line, t->after_x, t->after_y, t->after_run);
+}
+
 /** One run of the text of `item`'s fragment, a line or an initial letter, whose top left corner is at `(x, y)` on the page: the fragment's own, or of the
     annotation that `t->annotation` says. */
 static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, const GLAY_TextRun * run, double x,
@@ -1648,6 +1658,10 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
         t->join_on = !t->mask_on && !t->annotation;
         r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
         t->join_on = false;
+      }
+      /* Under the run's line-through, and before its emphasis marks, which stand for no characters. */
+      if (r == GLAYPAINT_OK && !t->annotation) {
+        r = marks_after(t);
       }
       if (r == GLAYPAINT_OK) {
         r = glaypaint__marks_emphasis(t, item, run, &g);
@@ -1805,11 +1819,13 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     }
     t->line_box = item->box;
     t->line_fragment = item->fragment;
-    return glaypaint__marks_line(t, item, &line, line_start(item->rect.x, 0) - run.origin_x, line_start(item->rect.y, 0) - run.origin_y);
+    return glaypaint__marks_line(t, item, &line, line_start(item->rect.x, 0) - run.origin_x, line_start(item->rect.y, 0) - run.origin_y, SIZE_MAX);
   }
-  /* What stands for no text of a box is drawn once for the line, with the first of its items; and once for each copy of the line. */
+  /* What stands for no text of a box is drawn once for each copy of the line: what precedes the line's text with the first of its
+     items, and what follows a run of it after that run. */
   {
     bool first;
+    const double tx = line_start(item->rect.x, run.x) - run.origin_x, ty = line_start(item->rect.y, run.y) - run.origin_y;
     if ((r = taken_of(t, item->fragment, (const void *)t, &taken)) != GLAYPAINT_OK) {
       return r;
     }
@@ -1819,11 +1835,21 @@ GLAYPAINT_Result glaypaint__text_item(GLAYPAINT_Text * t, const GLAY_PaintItem *
     }
     t->line_box = item->box;
     t->line_fragment = item->fragment;
-    if (first && !t->measure_on &&
-        (r = glaypaint__marks_line(t, item, &line, line_start(item->rect.x, run.x) - run.origin_x,
-             line_start(item->rect.y, run.y) - run.origin_y)) != GLAYPAINT_OK) {
+    if (first && !t->measure_on && (r = glaypaint__marks_line(t, item, &line, tx, ty, SIZE_MAX)) != GLAYPAINT_OK) {
       return r;
     }
+    if (!t->measure_on && !t->mask_on) {
+      t->after_item = item;
+      t->after_line = &line;
+      t->after_x = tx;
+      t->after_y = ty;
+      t->after_run = run.index;
+    }
   }
-  return draw_text_run(t, item, &line, &run, line_start(item->rect.x, run.x), line_start(item->rect.y, run.y));
+  r = draw_text_run(t, item, &line, &run, line_start(item->rect.x, run.x), line_start(item->rect.y, run.y));
+  if (r == GLAYPAINT_OK) {
+    r = marks_after(t);
+  }
+  t->after_item = NULL;
+  return r;
 }

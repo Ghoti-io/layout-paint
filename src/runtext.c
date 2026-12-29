@@ -36,8 +36,47 @@ static int by_offset(const void * a, const void * b) {
   return x < y ? -1 : x > y;
 }
 
+/** A character that white-space processing collapses (CSS Text 3, 4.1). */
+static bool collapsible(char c) {
+  return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+
+/**
+ * The characters of `p`, a cluster of white space where it collapses: the content as it is read and copied has one space of each
+ * sequence, or one line break where breaks are preserved, and none before the first other character of the text (CSS Text 3, 4.1).
+ */
+static void collapse(const TextGlyphs * g, bool breaks, TextPiece * p) {
+  const size_t at = p->offset - g->chars_base;
+  size_t from = at, to = at + p->length;
+  bool broken;
+  /* The whole sequence of white space the cluster is part of. */
+  while (from && collapsible(g->chars[from - 1])) {
+    from--;
+  }
+  while (to < g->chars_length && collapsible(g->chars[to])) {
+    to++;
+  }
+  broken = breaks && memchr(g->chars + from, '\n', to - from);
+  if (breaks && memchr(p->bytes, '\n', p->length)) {
+    /* The spaces about a preserved break are removed, and the break stays. */
+    p->bytes = "\n";
+  }
+  else if (broken || !from || from < at) {
+    p->bytes = "";
+    p->length = 0;
+    return;
+  }
+  else {
+    p->bytes = " ";
+  }
+  p->length = 1;
+}
+
 GLAYPAINT_Result glaypaint__runtext_pieces(GLAYPAINT_Text * t, const TextGlyphs * g, TextPiece * out) {
   size_t * starts = NULL;
+  const GMARK_CSS_Value * space = g->paint_style ? gmark_css_computed_root(g->paint_style, t->p.white_space_collapse) : NULL;
+  const bool breaks = space && glaypaint__is_keyword(space, "preserve-breaks");
+  const bool collapses = breaks || !space || glaypaint__is_keyword(space, "collapse");
   const size_t end = g->chars_base + g->chars_length;
   if (g->hyphen) {
     /* A hyphen that layout added: a soft hyphen, whether the source had one there or not (ISO 32000-1, 14.8.2.2.3), and no change
@@ -79,6 +118,15 @@ GLAYPAINT_Result glaypaint__runtext_pieces(GLAYPAINT_Text * t, const TextGlyphs 
     out[i].length = from < end ? (uint32_t)(to - from) : 0;
     out[i].bytes = out[i].length ? g->chars + (from - g->chars_base) : "";
     out[i].owner = !i || g->glyphs[i - 1].cluster != at;
+    if (collapses && out[i].length) {
+      size_t k = 0;
+      while (k < out[i].length && collapsible(out[i].bytes[k])) {
+        k++;
+      }
+      if (k == out[i].length) {
+        collapse(g, breaks, &out[i]);
+      }
+    }
   }
   give(t, starts);
   return GLAYPAINT_OK;

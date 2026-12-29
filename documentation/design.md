@@ -684,8 +684,19 @@ straight through an upright composition, which is narrowed across the column onl
 ### The characters beside the runs
 
 Each run of glyphs the painter records carries the characters it stands for (the scene's run text), for a sink that keeps text as
-text. It changes no pixel. The text is the paragraph's as layout has it (after white-space processing and `text-transform`), in
-logical order, with one cluster per glyph. Where one text is drawn by more than one item (a stroke and a fill, a synthetic bold),
+text. It changes no pixel. The text is the content's, as it is copied and searched: `text-transform` does not change it (CSS Text 3,
+2; Chromium and Firefox copy the same), so the two glyphs of an uppercased "ß" are one cluster of that letter, and white space that
+collapses is one space, or one line break where breaks are preserved. It is in logical order, with one cluster per glyph. A segment
+break that leaves no space in the line (between two ideographs, say) still reads as one.
+
+A sink reads the runs in the order of the list. What follows some text of a line (a hyphen, the block ellipsis, the `text-overflow`
+mark at the line's end, a leader's copies) is drawn after the run of that text; what precedes all of it with the line's first item;
+the outer shadows of each with the first item still, under the whole line. Otherwise the order is CSS's painting order, which is not
+reading order where the two part: floats (a floated `::first-letter` among them) are painted before the block's other text, and
+positioned boxes and stacking contexts in their layers. Text that `text-overflow` or a line clamp hides is not drawn and so is not
+in the list.
+
+ Where one text is drawn by more than one item (a stroke and a fill, a synthetic bold),
 the first takes the characters and the others a text of none, and so do text shadows and emphasis marks. A hyphen that layout added at a break stands for one soft hyphen
 (U+00AD), whether it hyphenated the word itself or broke at a soft hyphen of the source, whose own glyph then carries nothing
 (ISO 32000-1, 14.8.2.2.3; CSS Text 3 has hyphenation leave the content as it was). A hyphen the source wrote is a character like

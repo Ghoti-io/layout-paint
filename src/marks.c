@@ -25,13 +25,17 @@
  * annotation text; CSS Overflow 4: `text-overflow` marks and the block ellipsis; CSS Text 4: the hyphen; CSS Generated
  * Content 3: leaders). Layout-inline has set every one of them as glyph runs on the line, or as a line of its own, so each is
  * drawn as text in the style of what it belongs to, at the place layout gave it: the painter adds nothing but the color. Emphasis marks
- * are drawn with the text they mark and an annotation as the item layout lists it as; the rest once, with the first item of the line.
+ * are drawn with the text they mark and an annotation as the item layout lists it as; the rest once for the line. A sink reads the
+ * characters in the order of the list, so what follows some text of the line (a hyphen, an ellipsis, a leader's copies) is drawn
+ * after the run of that text, and what precedes all of it with the line's first item. A mark's outer shadows are always drawn with
+ * the first item, under the whole line.
  */
 
 #include <ghoti.io/layout-paint/macros.h>
 
 #include "text_internal.h"
 
+#include <stdint.h>
 #include <string.h>
 
 /** Whether a computed `display` makes an inline box (one text runs through) and not a block container. */
@@ -68,9 +72,42 @@ static const GMARK_CSS_Computed_Style * block_style(GLAYPAINT_Text * t, const GL
   return last;
 }
 
+/* What of a mark draw_run() draws. */
+enum {
+  MARK_UNDER = 1,    ///< Its outer shadows.
+  MARK_GLYPHS = 2,   ///< Its glyphs.
+  MARK_SHADOWED = 4, ///< With the glyphs, the inset shadows over them.
+  MARK_WHOLE = MARK_UNDER | MARK_GLYPHS | MARK_SHADOWED
+};
+
+/**
+ * The run of the line's own text that ends nearest before `at`, or at it, for what begins there to be drawn after; SIZE_MAX for
+ * none. Every such run has an item of its own.
+ */
+static size_t run_before(const GLAY_PaintItem * item, const GLAY_LineText * line, size_t at) {
+  size_t found = SIZE_MAX, end = 0;
+  for (size_t i = 0; i < line->run_count; i++) {
+    GLAY_TextRun run;
+    if (glay_text_run(item->fragment, i, &run) && (run.kind == GLAY_TEXT_RUN_TEXT || run.kind == GLAY_TEXT_RUN_MARKER) && run.box &&
+        run.run->glyph_count && !run.run->ellipsis && !run.run->hyphen && run.run->end <= at && (found == SIZE_MAX || run.run->end >= end)) {
+      found = i;
+      end = run.run->end;
+    }
+  }
+  return found;
+}
+
+/** What of a mark that follows run `anchor` (SIZE_MAX for none) is drawn now: with the line's first item, or after run `after`. */
+static unsigned parts_now(size_t anchor, size_t after) {
+  if (after == SIZE_MAX) {
+    return anchor == SIZE_MAX ? MARK_WHOLE : MARK_UNDER;
+  }
+  return anchor == after ? MARK_GLYPHS | MARK_SHADOWED : 0;
+}
+
 /** One run of a line, or of a track or a mark, drawn in `style`'s font settings and the straight color `rgba`, `(x, y)` added to its glyphs. */
 static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAYINLINE_LineRun * run, double x,
-    double y, size_t node, const double rgba[4], bool shadows, const bool * skip) {
+    double y, size_t node, const double rgba[4], unsigned parts, const bool * skip) {
   TextGlyphs g;
   TextSynth synth;
   if (!run->glyph_count || !run->face || run->object) {
@@ -100,17 +137,18 @@ static GLAYPAINT_Result draw_run(GLAYPAINT_Text * t, const GMARK_CSS_Computed_St
   g.line = t->line_fragment;
   g.hint = glaypaint__text_hint(t, t->line_box, style);
   glaypaint__text_synthesis(t, style, run->face, &synth);
-  if (!shadows) {
-    return glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
-  }
   /* What is drawn for a line that is not a run of its text (ruby text, a hyphen, an ellipsis) casts the shadows too. */
-  {
-    GLAYPAINT_Result r = glaypaint__text_shadows(t, NULL, NULL, style, &g, &synth, false, false);
-    if (r == GLAYPAINT_OK) {
-      r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
-    }
-    return r != GLAYPAINT_OK ? r : glaypaint__text_shadows(t, NULL, NULL, style, &g, &synth, false, true);
+  GLAYPAINT_Result r = GLAYPAINT_OK;
+  if (parts & MARK_UNDER) {
+    r = glaypaint__text_shadows(t, NULL, NULL, style, &g, &synth, false, false);
   }
+  if (r == GLAYPAINT_OK && (parts & MARK_GLYPHS)) {
+    r = glaypaint__text_draw_glyphs(t, &g, &synth, rgba);
+    if (r == GLAYPAINT_OK && (parts & MARK_SHADOWED)) {
+      r = glaypaint__text_shadows(t, NULL, NULL, style, &g, &synth, false, true);
+    }
+  }
+  return r;
 }
 
 /** The color of a property of `style` that is a color (`text-emphasis-color`), `currentcolor` the style's. */
@@ -146,7 +184,7 @@ static GLAYPAINT_Result draw_marks(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
   }
   for (size_t i = 0; i < a->run_count && r == GLAYPAINT_OK && ok; i++) {
     t->mark_silent = true; /* an emphasis mark is no character of the text */
-    r = draw_run(t, style, &a->runs[i], x, y, node, rgba, false, NULL);
+    r = draw_run(t, style, &a->runs[i], x, y, node, rgba, MARK_GLYPHS, NULL);
     t->mark_silent = false;
   }
   return r;
@@ -157,11 +195,11 @@ static GLAYPAINT_Result draw_marks(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
  * over it, from its own baseline to the one it stands on.
  */
 static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAY_TextOverflowMark * m,
-    bool vertical, double across, double tx, double ty, size_t node) {
+    bool vertical, double across, double tx, double ty, size_t node, unsigned parts) {
   double rgba[4];
   bool ok;
   GLAYPAINT_Result r;
-  if (!m->marked || !m->line || !m->line->run_count || !style) {
+  if (!parts || !m->marked || !m->line || !m->line->run_count || !style) {
     return GLAYPAINT_OK;
   }
   if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
@@ -175,7 +213,7 @@ static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_C
     }
     t->mark_text = m->text;
     t->mark_length = m->length;
-    if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, true, NULL)) != GLAYPAINT_OK) {
+    if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, parts, NULL)) != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -193,7 +231,7 @@ GLAYPAINT_Result glaypaint__marks_letter(GLAYPAINT_Text * t, const GMARK_CSS_Com
   if ((r = glaypaint__text_fill(t, style, rgba, &ok)) != GLAYPAINT_OK || !ok) {
     return r;
   }
-  return draw_run(t, style, run, x, y, node, rgba, true, NULL);
+  return draw_run(t, style, run, x, y, node, rgba, MARK_WHOLE, NULL);
 }
 
 /** Whether a run's glyphs of the cluster that begins at `byte` are left out (`text-overflow`). */
@@ -243,8 +281,10 @@ GLAYPAINT_Result glaypaint__marks_emphasis(GLAYPAINT_Text * t, const GLAY_PaintI
   return GLAYPAINT_OK;
 }
 
-GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty) {
+GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem * item, const GLAY_LineText * line, double tx, double ty, size_t after) {
   GLAYPAINT_Result r;
+  /* A mask is the shapes alone, whose order says nothing. */
+  const bool ordered = !t->mask_on;
   bool vertical = false;
   const GMARK_CSS_Computed_Style * block = NULL;
   block = item->box ? block_style(t, item->box) : NULL;
@@ -273,6 +313,10 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
           !run.run->glyph_count || !ll->run_count || !(ll->extent > 0.0)) {
         continue;
       }
+      const unsigned leader = parts_now(ordered ? run_before(item, line, run.run->start) : SIZE_MAX, after);
+      if (!leader) {
+        continue;
+      }
       memset(&copy, 0, sizeof copy);
       copy.marked = true;
       /* On the baseline of the box it is in, which its run stands on. */
@@ -282,13 +326,17 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
       copy.length = llen;
       for (size_t k = 0; k < run.run->leader_count; k++) {
         copy.pos = run.run->leader_pos + (double)k * ll->extent;
-        if ((r = draw_overflow_mark(t, style, &copy, vertical, across, tx, ty, item->node)) != GLAYPAINT_OK) {
+        if ((r = draw_overflow_mark(t, style, &copy, vertical, across, tx, ty, item->node, leader)) != GLAYPAINT_OK) {
           return r;
         }
       }
       continue;
     }
     if (run.kind != GLAY_TEXT_RUN_HYPHEN && run.kind != GLAY_TEXT_RUN_TRUNCATION && run.kind != GLAY_TEXT_RUN_BLOCK_ELLIPSIS) {
+      continue;
+    }
+    const unsigned parts = parts_now(ordered ? run_before(item, line, SIZE_MAX) : SIZE_MAX, after);
+    if (!parts) {
       continue;
     }
     /* A hyphen is in the style of the text its hyphenation point is in; the others in the block's. */
@@ -309,7 +357,7 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     t->join_on = run.kind == GLAY_TEXT_RUN_BLOCK_ELLIPSIS && !t->mask_on;
     t->mark_text = line->text;
     t->mark_length = line->length;
-    r = run.hidden ? GLAYPAINT_OK : draw_run(t, style, run.run, tx, ty, item->node, rgba, true, skip);
+    r = run.hidden ? GLAYPAINT_OK : draw_run(t, style, run.run, tx, ty, item->node, rgba, parts, skip);
     t->join_on = false;
     t->h.painter->allocator.free_fn(t->h.painter->allocator.ctx, skip);
     if (r != GLAYPAINT_OK) {
@@ -322,8 +370,12 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     GLAY_TextOverflow ov;
     if (glay_text_overflow(item->fragment, &ov)) {
       const double low = ov.low.line ? line->line->baseline - ov.low.line->baseline : 0, high = ov.high.line ? line->line->baseline - ov.high.line->baseline : 0;
-      if ((r = draw_overflow_mark(t, block, &ov.low, vertical, low, tx, ty, item->node)) != GLAYPAINT_OK ||
-          (r = draw_overflow_mark(t, block, &ov.high, vertical, high, tx, ty, item->node)) != GLAYPAINT_OK) {
+      /* The mark at the line's end follows its text: the low one where the block reads right to left. */
+      const bool rtl = block && glaypaint__is_keyword(gmark_css_computed_root(block, t->p.direction), "rtl");
+      const unsigned end = parts_now(ordered ? run_before(item, line, SIZE_MAX) : SIZE_MAX, after);
+      const unsigned start = parts_now(SIZE_MAX, after);
+      if ((r = draw_overflow_mark(t, block, &ov.low, vertical, low, tx, ty, item->node, rtl ? end : start)) != GLAYPAINT_OK ||
+          (r = draw_overflow_mark(t, block, &ov.high, vertical, high, tx, ty, item->node, rtl ? start : end)) != GLAYPAINT_OK) {
         return r;
       }
     }
