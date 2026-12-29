@@ -229,9 +229,11 @@ static GLAYPAINT_Result source_of(const GLAYPAINT_Surface * s, const GMARK_Tree_
   if (r == GVEC_OK) {
     r = gvec_effects_create(src->doc, &lower, &src->diagnostics, &src->session);
   }
-  if (r != GVEC_OK) {
+  /* (A host style that could not be made is none to vector: what it failed on is kept in the host.) */
+  if (r != GVEC_OK || src->host.status != GLAYPAINT_OK) {
+    const GLAYPAINT_Result failed = src->host.status != GLAYPAINT_OK ? src->host.status : from_vector(r);
     source_free(e->painter, src);
-    return from_vector(r);
+    return failed;
   }
   e->items[e->count++] = src;
   *out = src;
@@ -331,7 +333,12 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GMARK_CSS_
   request.map = glaypaint__aff_map(*local);
   request.mask_mode = mask_mode;
   request.source_tainted = source_tainted;
-  if ((r = from_vector(gvec_effects_lower(src->session, &request, out))) != GLAYPAINT_OK) {
+  r = from_vector(gvec_effects_lower(src->session, &request, out));
+  if (src->host.status != GLAYPAINT_OK) {
+    gvec_effect_release(out);
+    return src->host.status;
+  }
+  if (r != GLAYPAINT_OK) {
     return r;
   }
   if (out->state == GVEC_EFFECT_REFUSED) {
