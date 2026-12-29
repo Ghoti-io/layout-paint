@@ -173,6 +173,7 @@ typedef struct TextGlyphs {
   const char * chars;
   size_t chars_base, chars_length;
   bool silent;                ///< The glyphs stand for no characters.
+  size_t chars_total;         ///< How much of `chars` is the whole text's, past the run's own; 0: `chars_length`.
   bool hyphen;                ///< The hyphen of a word broken over two lines, which stands for one soft hyphen (U+00AD).
   const bool * skip;          ///< Per glyph, true to leave out (a cluster `text-overflow` hides); NULL for none.
   double size;                ///< The face's size in layout px.

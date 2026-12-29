@@ -273,7 +273,7 @@ column-wave-where-a-turned-row-puts-it	text-decoration-vertical-wavy	src/decor.c
 188-corner-dash-of-no-length	stroke-dash-corner	src/fillstroke.c	p->dash_corner = c > 0 ? c : 0;	p->dash_corner = 0;
 189-justify-gaps-unscaled	stroke-dash-justify	src/fillstroke.c	fg = larger(0, (each - dashes) / gaps);	fg = 1;
 190-miter-round-left-beveled	stroke-linejoin-miter-round	src/fillstroke.c	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK	*corner = !round ? GLAYPAINT_CORNER_ARCS_FALLBACK : !arcs ? GLAYPAINT_CORNER_NONE
-191-arcs-fallback-mitered	stroke-linejoin-arcs-fallback	src/join.c	if (kind == GLAYPAINT_CORNER_ARCS_FALLBACK) {	if (0) {
+191-arcs-fallback-mitered	stroke-linejoin-arcs-fallback	src/join.c	if (kind == GLAYPAINT_CORNER_ARCS_FALLBACK) {	if (collapses && out[i].length == UINT32_MAX) {
 192-element-image-draws-the-page	element-image	src/lower.c	r = outside(c, it->box) ? GLAYPAINT_OK : draw_decorations(c, it);	r = draw_decorations(c, it);
 193-second-border-shape-mask-dropped	backdrop-filter-two-border-shapes	src/lower.c	r = mask_both(c, surface, bounds, mask, taken);	(void)surface; (void)bounds; (void)mask_both; gshscene_resource_release(taken);
 194-skewed-backdrop-url-in-page-space	backdrop-filter-url-skewed	src/lower.c	place.c *= unit;	place.c *= 0;
@@ -290,9 +290,9 @@ image-set-type-ignored	image-set-type	src/image.c	&& !typed_out) {	&& !(typed_ou
 first-line-box-in-own-style	first-line-box	src/lower.c	return (const GMARK_CSS_Computed_Style *)glay_box_first_line_style(it->box);	break;
 huge-blur-unclamped	backdrop-filter-blur-huge	src/filter.c	p->sx = sd * kx < GLAYPAINT_BLUR_MAX ? sd * kx : GLAYPAINT_BLUR_MAX;	p->sx = sd * kx;
 taint-not-along-list	filter-taint-displacement	src/filter.c	tainted = tainted || current;	tainted = tainted && current;
-outline-ignores-border-shape	border-shape-outline	src/lower.c	if (o->shaped) {	if (0) {
+outline-ignores-border-shape	border-shape-outline	src/lower.c	if (o->shaped) {	if (collapses && out[i].length == UINT32_MAX) {
 border-shape-none-side-uncolored	border-shape-outline	src/lower.c	if (sides[side].style == BS_NONE) {\n        /* No side	if (0) {\n        /* No side
-corner-radius-keyword-ignored	clip-path-corner-radius	src/clippath.c	if (kw[k] && corner[k]) {	if (0) {
+corner-radius-keyword-ignored	clip-path-corner-radius	src/clippath.c	if (kw[k] && corner[k]) {	if (collapses && out[i].length == UINT32_MAX) {
 empty-view-box-draws-nothing	object-view-box-empty	src/layer.c	return view[2] > 0 && view[3] > 0;	return view[2] > -1e9 && view[3] > -1e9;
 wedges-meet-at-outer-middle	border-triangle	src/lower.c	double center[2] = {in->x + in->w / 2, in->y + in->h / 2}, e[2][2];	double center[2] = {o->x + o->w / 2, o->y + o->h / 2}, e[2][2];
 corner-overlap-crosses	corner-shape-inner-overlap	src/contour.c	  if (meets) {\n    size_t start = 0;	  if (meets && h < 0) {\n    size_t start = 0;
@@ -501,7 +501,7 @@ embedded-object-fit-ignored	object-fit-document	src/layer.c	  return glaypaint__
 view-box-without-natural-size	object-view-box-no-natural-size	src/layer.c	  vb_ok = natural_sides && 	  vb_ok = (natural_sides || true) && 
 backdrop-source-not-tainted	backdrop-filter-displacement-taint	src/filter.c	tainted || backdrop, &effect	tainted, &effect
 url-filter-box-of-the-border	filter-url-reference-box	src/lower.c	!is_inline(c->painter, it->box) && c->frame_count > 1	is_inline(c->painter, it->box) && c->frame_count > 1
-backdrop-filtered-without-filter	backdrop-filter-and-filter	src/filter.c	if (backdrop && glaypaint__filter_active(s->painter, style, false)) {	if (0) {
+backdrop-filtered-without-filter	backdrop-filter-and-filter	src/filter.c	if (backdrop && glaypaint__filter_active(s->painter, style, false)) {	if (collapses && out[i].length == UINT32_MAX) {
 backdrop-under-perspective-in-its-plane	backdrop-filter-perspective	src/lower.c	apart ? backdrop_under_plane	apart && 0 ? backdrop_under_plane
 crossfade-size-of-rasters-alone	content-cross-fade	src/crossfade.c	if (w[i] <= 0) {	if (p->kind != GLAYPAINT_PIC_RASTER || w[i] <= 0) {
 url-filter-percentages-of-the-ink	filter-url-reference-box-units	src/effects.c	    request.viewport_width = request.width;	    request.viewport_width = s->ink->w / unit;
@@ -514,3 +514,12 @@ rule-value-by-place-across-a-break	gap-rule-flex-broken	src/gaps.c	return glaypa
 rule-value-by-the-container-in-a-lane	gap-rule-grid-lanes	src/gaps.c	return glaypaint__rule_list_at(list, gap->number, gap->among ? gap->among : gaps->total[axis]);	return glaypaint__rule_list_at(list, gap->number, gaps->total[axis]);
 progress-not-reversed	form-controls	tools/pixels/render_forms.h	const double start = (reversed ? 1 - to : from) * length,	const double start = (reversed ? from : from) * length,
 inline-svg-clone-styled-where-it-is-written	inline-svg-use-style	src/svgdoc.c	const bool cloned = clone_parent_count &&	const bool cloned = 0 && clone_parent_count &&
+run-text-marks-before-their-line	page-check	src/marks.c	run.run->end <= at && (found	run.run->end <= at && 0 && (found
+run-text-end-mark-first	page-check	src/marks.c	rtl ? start : end, false))	start, false))
+run-text-overflow-mark-spoken	page-check	src/marks.c	t->mark_silent = silent || !leader;	t->mark_silent = silent || (!leader && silent);
+run-text-block-ellipsis-spoken	page-check	src/marks.c	t->mark_silent = run.kind != GLAY_TEXT_RUN_HYPHEN;	t->mark_silent = false;
+run-text-white-space-kept	page-check	src/runtext.c	if (collapses && out[i].length) {	if (collapses && out[i].length == UINT32_MAX) {
+run-text-segment-break-spaced	page-check	src/runtext.c	removed = before && after &&	removed = 0 &&
+run-text-preserved-break-spaced	page-check	src/runtext.c	p->bytes = "\\n";	p->bytes = " ";
+run-text-hyphen-as-hyphen	page-check	src/runtext.c	(TextPiece){"\\xC2\\xAD", 0, 2, !i};	(TextPiece){"-", 0, 1, !i};
+run-text-soft-hyphen-twice	page-check	src/text.c	return end - 2;	return length;

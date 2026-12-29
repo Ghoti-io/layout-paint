@@ -1613,6 +1613,7 @@ static GLAYPAINT_Result draw_text_run(GLAYPAINT_Text * t, const GLAY_PaintItem *
   }
   else {
     g.chars = line->text;
+    g.chars_total = line->length;
     g.chars_length = run->run->end < line->length ? run->run->end : line->length;
     g.chars_length = before_shown_hyphen(line, g.chars_length);
   }
@@ -1747,8 +1748,10 @@ GLAYPAINT_Result glaypaint__text_letter(GLAYPAINT_Text * t, const GLAY_PaintItem
       const void * style = line.first_line ? glay_box_first_line_style(item->box) : NULL;
       t->mark_text = line.text;
       t->mark_length = line.length;
+      t->mark_silent = run.kind == GLAY_TEXT_RUN_TRUNCATION;
       r = glaypaint__marks_letter(t, (const GMARK_CSS_Computed_Style *)(style ? style : glay_box_style(item->box)), run.run, x - run.origin_x,
           y - run.origin_y, item->node);
+      t->mark_silent = false;
     }
     else {
       r = draw_text_run(t, item, &line, &run, x, y);

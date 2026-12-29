@@ -686,8 +686,11 @@ straight through an upright composition, which is narrowed across the column onl
 Each run of glyphs the painter records carries the characters it stands for (the scene's run text), for a sink that keeps text as
 text. It changes no pixel. The text is the content's, as it is copied and searched: `text-transform` does not change it (CSS Text 3,
 2; Chromium and Firefox copy the same), so the two glyphs of an uppercased "ß" are one cluster of that letter, and white space that
-collapses is one space, or one line break where breaks are preserved. It is in logical order, with one cluster per glyph. A segment
-break that leaves no space in the line (between two ideographs, say) still reads as one.
+collapses is one space, or one line break where breaks are preserved. A segment break between two wide characters that are not
+Hangul, or beside a zero width space, leaves none (CSS Text 3, 4.1.3; Chromium copies a space there and Firefox mostly none). The
+punctuation rule of Chinese and Japanese content is not asked: both browsers copy a space there, though the line is drawn without
+one. The block ellipsis and `text-overflow` marks stand for no characters, as neither browser copies them. The text is in logical
+order, with one cluster per glyph.
 
 A sink reads the runs in the order of the list. What follows some text of a line (a hyphen, the block ellipsis, the `text-overflow`
 mark at the line's end, a leader's copies) is drawn after the run of that text; what precedes all of it with the line's first item;

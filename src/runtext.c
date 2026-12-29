@@ -20,6 +20,7 @@
 
 #include "runtext.h"
 
+
 #include <stdlib.h>
 #include <string.h>
 
@@ -41,27 +42,62 @@ static bool collapsible(char c) {
   return c == ' ' || c == '\t' || c == '\n' || c == '\r';
 }
 
+/** A character a segment break looks past: the soft hyphen, the joiners and marks of direction, the variation selectors. */
+static bool passed_over(uint32_t cp) {
+  return cp == 0x00AD || (cp >= 0x200C && cp <= 0x200F) || (cp >= 0x202A && cp <= 0x202E) || (cp >= 0x2060 && cp <= 0x2069) ||
+      (cp >= 0xFE00 && cp <= 0xFE0F) || cp == 0xFEFF || (cp >= 0xE0100 && cp <= 0xE01EF);
+}
+
+/** The character of `text` (UTF-8) that ends at `at` (`back`) or begins there, past those passed_over(); 0 for none. */
+static uint32_t beside(const char * text, size_t length, size_t at, bool back) {
+  while (back ? at > 0 : at < length) {
+    size_t from = at, next;
+    uint32_t cp;
+    while (back && from && ((unsigned char)text[--from] & 0xC0) == 0x80) {
+    }
+    cp = (unsigned char)text[from];
+    if (cp >= 0x80) {
+      cp &= cp >= 0xF0 ? 0x07u : cp >= 0xE0 ? 0x0Fu : 0x1Fu;
+    }
+    for (next = from + 1; next < length && ((unsigned char)text[next] & 0xC0) == 0x80; next++) {
+      cp = cp << 6 | ((unsigned char)text[next] & 0x3Fu);
+    }
+    if (!passed_over(cp)) {
+      return cp;
+    }
+    at = back ? from : next;
+  }
+  return 0;
+}
+
 /**
  * The characters of `p`, a cluster of white space where it collapses: the content as it is read and copied has one space of each
  * sequence, or one line break where breaks are preserved, and none before the first other character of the text (CSS Text 3, 4.1).
  */
 static void collapse(const TextGlyphs * g, bool breaks, TextPiece * p) {
   const size_t at = p->offset - g->chars_base;
+  const size_t length = g->chars_total ? g->chars_total : g->chars_length;
   size_t from = at, to = at + p->length;
-  bool broken;
+  bool broken, removed = false;
   /* The whole sequence of white space the cluster is part of. */
   while (from && collapsible(g->chars[from - 1])) {
     from--;
   }
-  while (to < g->chars_length && collapsible(g->chars[to])) {
+  while (to < length && collapsible(g->chars[to])) {
     to++;
   }
   broken = breaks && memchr(g->chars + from, '\n', to - from);
+  if (!breaks && memchr(g->chars + from, '\n', to - from) && from && to < length) {
+    /* CSS Text 3, 4.1.3: a segment break is removed, and leaves no space, between two characters of wide scripts that write none and
+       beside a zero width space. The rule of a content language is not asked: browsers copy a space there. */
+    const uint32_t before = beside(g->chars, length, from, true), after = beside(g->chars, length, to, false);
+    removed = before && after && glayinline_segment_break_removed(before, after, GLAYINLINE_CONTENT_LANGUAGE_UNSPECIFIED);
+  }
   if (breaks && memchr(p->bytes, '\n', p->length)) {
     /* The spaces about a preserved break are removed, and the break stays. */
     p->bytes = "\n";
   }
-  else if (broken || !from || from < at) {
+  else if (broken || removed || !from || from < at) {
     p->bytes = "";
     p->length = 0;
     return;
@@ -88,7 +124,8 @@ GLAYPAINT_Result glaypaint__runtext_pieces(GLAYPAINT_Text * t, const TextGlyphs 
   }
   if (g->silent || !g->chars) {
     for (size_t i = 0; i < g->count; i++) {
-      out[i] = (TextPiece){g->silent ? "" : NULL, 0, 0, true};
+      /* No offset of its own, so that in a run joined with a line's text these glyphs go with the cluster before them. */
+      out[i] = g->silent ? (TextPiece){"", SIZE_MAX, 0, false} : (TextPiece){NULL, 0, 0, true};
     }
     return GLAYPAINT_OK;
   }

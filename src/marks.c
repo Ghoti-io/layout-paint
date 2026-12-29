@@ -195,7 +195,7 @@ static GLAYPAINT_Result draw_marks(GLAYPAINT_Text * t, const GMARK_CSS_Computed_
  * over it, from its own baseline to the one it stands on.
  */
 static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_Computed_Style * style, const GLAY_TextOverflowMark * m,
-    bool vertical, double across, double tx, double ty, size_t node, unsigned parts) {
+    bool vertical, double across, double tx, double ty, size_t node, unsigned parts, bool leader) {
   double rgba[4];
   bool ok;
   GLAYPAINT_Result r;
@@ -213,7 +213,13 @@ static GLAYPAINT_Result draw_overflow_mark(GLAYPAINT_Text * t, const GMARK_CSS_C
     }
     t->mark_text = m->text;
     t->mark_length = m->length;
-    if ((r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, parts, NULL)) != GLAYPAINT_OK) {
+    /* A `text-overflow` mark stands for no characters, as a copy of a page has none of it (Chromium and Firefox); a leader's copies are
+       generated content and carry theirs. */
+    const bool silent = t->mark_silent;
+    t->mark_silent = silent || !leader;
+    r = draw_run(t, style, run, tx + dx, ty + dy, node, rgba, parts, NULL);
+    t->mark_silent = silent;
+    if (r != GLAYPAINT_OK) {
       return r;
     }
   }
@@ -326,7 +332,7 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
       copy.length = llen;
       for (size_t k = 0; k < run.run->leader_count; k++) {
         copy.pos = run.run->leader_pos + (double)k * ll->extent;
-        if ((r = draw_overflow_mark(t, style, &copy, vertical, across, tx, ty, item->node, leader)) != GLAYPAINT_OK) {
+        if ((r = draw_overflow_mark(t, style, &copy, vertical, across, tx, ty, item->node, leader, true)) != GLAYPAINT_OK) {
           return r;
         }
       }
@@ -357,8 +363,11 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
     t->join_on = run.kind == GLAY_TEXT_RUN_BLOCK_ELLIPSIS && !t->mask_on;
     t->mark_text = line->text;
     t->mark_length = line->length;
+    /* A hyphen stands for a soft hyphen; an ellipsis for nothing. */
+    t->mark_silent = run.kind != GLAY_TEXT_RUN_HYPHEN;
     r = run.hidden ? GLAYPAINT_OK : draw_run(t, style, run.run, tx, ty, item->node, rgba, parts, skip);
     t->join_on = false;
+    t->mark_silent = false;
     t->h.painter->allocator.free_fn(t->h.painter->allocator.ctx, skip);
     if (r != GLAYPAINT_OK) {
       return r;
@@ -374,8 +383,8 @@ GLAYPAINT_Result glaypaint__marks_line(GLAYPAINT_Text * t, const GLAY_PaintItem 
       const bool rtl = block && glaypaint__is_keyword(gmark_css_computed_root(block, t->p.direction), "rtl");
       const unsigned end = parts_now(ordered ? run_before(item, line, SIZE_MAX) : SIZE_MAX, after);
       const unsigned start = parts_now(SIZE_MAX, after);
-      if ((r = draw_overflow_mark(t, block, &ov.low, vertical, low, tx, ty, item->node, rtl ? end : start)) != GLAYPAINT_OK ||
-          (r = draw_overflow_mark(t, block, &ov.high, vertical, high, tx, ty, item->node, rtl ? start : end)) != GLAYPAINT_OK) {
+      if ((r = draw_overflow_mark(t, block, &ov.low, vertical, low, tx, ty, item->node, rtl ? end : start, false)) != GLAYPAINT_OK ||
+          (r = draw_overflow_mark(t, block, &ov.high, vertical, high, tx, ty, item->node, rtl ? start : end, false)) != GLAYPAINT_OK) {
         return r;
       }
     }

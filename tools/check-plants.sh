@@ -36,11 +36,16 @@ only=("$@")
 status=0
 seen=0
 
+# The case "page-check" is make check-page, for what no picture shows (the characters beside the runs).
 # A case written "golden:NAME" is held to its row of GOLDENS.tsv too: for a defect smaller than what the pictures of a browser can
 # tell apart.
 score() { # dir case -> prints the verdict word of the pixel score of that case in that scratch copy
   local dir="$1" case="${2#golden:}" goldens=()
   [[ "$2" == golden:* ]] && goldens=(--goldens)
+  if [ "$case" = page-check ]; then
+    (cd "$dir" && make -s PREFIX="$PREFIX" check-page >"$dir/page.log" 2>&1) && echo PASS || echo FAIL
+    return
+  fi
   # The copy's own library ahead of the prefix's, which may hold an unedited one.
   (cd "$dir" && LD_LIBRARY_PATH="$dir/build/linux/release/apps:$PREFIX/lib/ghoti.io:$PREFIX/lib:${LD_LIBRARY_PATH:-}" python3 -I tools/pixels/check.py score \
       --compare build/linux/release/apps/tools/compare --render build/linux/release/apps/tools/render --fonts third_party/fonts "${goldens[@]}" "$case" 2>&1 \
@@ -48,7 +53,8 @@ score() { # dir case -> prints the verdict word of the pixel score of that case 
 }
 
 build() { # dir -> rebuilds the renderer and the comparator
-  (cd "$1" && make -j"$(nproc)" PREFIX="$PREFIX" build/linux/release/apps/tools/render build/linux/release/apps/tools/compare >"$1/build.log" 2>&1)
+  (cd "$1" && make -j"$(nproc)" PREFIX="$PREFIX" build/linux/release/apps/tools/render build/linux/release/apps/tools/compare \
+      build/linux/release/apps/tools/pagecheck >"$1/build.log" 2>&1)
 }
 
 shard="${SHARD:-1/1}"

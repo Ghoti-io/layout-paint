@@ -27,7 +27,7 @@ runs, but it builds and renders; this reads the list and the sources and nothing
 the commit that moves the code. It also requires every plant to name a case of the pixel corpus and a source file that exists.
 
 The list is tools/plants/PLANTS, tab separated: name, case (tools/pixels/cases/<case>.html, the one the plant must make
-fail), source file (relative to the library), the text to replace, its replacement. In the two texts `\n`, `\t` and `\\` are
+fail; or `page-check`, the whole-stack page checks), source file (relative to the library), the text to replace, its replacement. In the two texts `\n`, `\t` and `\\` are
 a newline, a tab and a backslash.
 
 --controls makes each mistake in memory (an anchor that matches nothing, one that matches twice, an edit that changes nothing,
@@ -105,7 +105,8 @@ def real_source(path):
 
 
 def real_case(name):
-    return os.path.exists(os.path.join(CASES, name + ".html"))
+    # "page-check" is tools/pixels/pagecheck.c, for a defect that changes no picture.
+    return name == "page-check" or os.path.exists(os.path.join(CASES, name + ".html"))
 
 
 def controls(rows):
