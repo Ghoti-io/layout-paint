@@ -1033,7 +1033,7 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
       least = 1e-6;
       break;
   }
-  sg.extend = g->repeating ? GSHSCENE_EXTEND_REPEAT : GSHSCENE_EXTEND_PAD;
+  sg.extend_start = sg.extend_end = g->repeating ? GSHSCENE_EXTEND_REPEAT : GSHSCENE_EXTEND_PAD;
   sg.space = g->space;
   sg.premultiplied = 1;
 
@@ -1220,11 +1220,11 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
     out[0].offset = 0;
     out[1].offset = 1;
     outn = 2;
-    sg.extend = GSHSCENE_EXTEND_PAD;
+    sg.extend_start = sg.extend_end = GSHSCENE_EXTEND_PAD;
   }
-  if (g->kind == GK_CONIC && !g->repeating && sg.extend == GSHSCENE_EXTEND_PAD) {
+  if (g->kind == GK_CONIC && !g->repeating && sg.extend_start == GSHSCENE_EXTEND_PAD) {
     conic_fill_turn(out, &outn);
-    sg.extend = GSHSCENE_EXTEND_REPEAT;
+    sg.extend_start = sg.extend_end = GSHSCENE_EXTEND_REPEAT;
   }
   if (g->space_set || sg.space.primaries != 0) {
     for (size_t i = 0; i < outn; i++) {
