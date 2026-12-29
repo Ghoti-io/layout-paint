@@ -1097,6 +1097,9 @@ static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * bas
       po.widgets = &g_widgets;
     }
     po.tree = fm_tree(glay_markup_tree_interface(pg->adapter));
+    if (base && base->tree) {
+      po.tree = base->tree; /* a check's own wrapping of the page's tree */
+    }
     if (base) {
       po.limits = base->limits;
       po.allocator = base->allocator;

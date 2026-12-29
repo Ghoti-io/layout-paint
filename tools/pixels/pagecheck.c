@@ -34,6 +34,7 @@
  * - limits: each field of GLAYPAINT_Limits, and the step limit of a filter list, holds at its bound: the smallest value a page
  *   passes with succeeds and one less is GLAYPAINT_ERR_LIMIT;
  * - allocation failure: the painter's allocations failed in turn (all of the first 400, then every 97th) are each GLAYPAINT_ERR_OOM, and nothing is left allocated.
+ * - the styled tree out of memory: each answer it gives a painting failed in turn is GLAYPAINT_ERR_OOM, or leaves the picture as it was.
  *
  *   pagecheck FONTS FONTS_DIR
  *
@@ -1167,6 +1168,87 @@ static void allocation_failure(void) {
   }
 }
 
+/* ---- a styled tree that runs out of memory ---- */
+
+typedef struct Starved {
+  GLAY_StyledTree tree, inner;
+  uint64_t asked, fail_at;
+} Starved;
+
+static Starved g_starved;
+
+static GLAY_Result starved_style(void * user, GLAY_Node node, GLAY_Pseudo pseudo, GMARK_CSS_Computed_Style ** out, uint64_t * version, GLAY_Error * error) {
+  if (++g_starved.asked == g_starved.fail_at) {
+    return GLAY_ERR_OOM;
+  }
+  return g_starved.inner.style(user, node, pseudo, out, version, error);
+}
+
+static GLAY_Result starved_with_parents(void * user, GLAY_Node node, GLAY_Pseudo pseudo, const GMARK_CSS_Computed_Style * parent,
+    const GMARK_CSS_Computed_Style * grandparent, GMARK_CSS_Computed_Style ** out, uint64_t * version, GLAY_Error * error) {
+  if (++g_starved.asked == g_starved.fail_at) {
+    return GLAY_ERR_OOM;
+  }
+  return g_starved.inner.style_with_parents(user, node, pseudo, parent, grandparent, out, version, error);
+}
+
+/** Pages whose drawings ask the tree for the page's declarations. */
+static const char * const STARVING[] = {
+    HEAD "<style>svg{color:#00f}rect{fill:currentColor}</style><svg width=40 height=30><rect width=20 height=20></rect></svg>",
+    HEAD "<style>rect{fill:var(--c,#0f0)}</style><svg width=40 height=30><defs><g id=g><rect width=9 height=9></rect></g></defs>"
+         "<use href=#g style=--c:#f00></use></svg>",
+    HEAD "<style>rect{fill:url(#p)}</style><svg width=0 height=0><linearGradient id=p><stop stop-color=red></stop></linearGradient></svg>"
+         "<svg width=40 height=30><rect width=20 height=20></rect></svg>",
+    HEAD "<svg width=60 height=40><foreignObject width=60 height=40><p>x</p></foreignObject></svg>",
+};
+
+/** Each time the styled tree is asked in a painting, one is answered GLAY_ERR_OOM: the painting says so, or is as it was. */
+static void the_tree_out_of_memory(void) {
+  for (size_t i = 0; i < sizeof STARVING / sizeof STARVING[0]; i++) {
+    uint64_t whole = 0, at = 0, said = 0;
+    do {
+      Page pg;
+      GLAYPAINT_Options base = glaypaint_options_default();
+      GSHSCENE_Store * store = NULL;
+      GSHSCENE_List * list = NULL;
+      GLAYPAINT_Result r = GLAYPAINT_ERR_INTERNAL;
+      open_html(&pg, STARVING[i]);
+      g_starved.inner = *glay_markup_tree_interface(pg.adapter);
+      g_starved.tree = g_starved.inner;
+      g_starved.tree.style = starved_style;
+      if (g_starved.inner.style_with_parents) {
+        g_starved.tree.style_with_parents = starved_with_parents;
+      }
+      g_starved.asked = 0;
+      g_starved.fail_at = at;
+      base.tree = &g_starved.tree;
+      if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK) {
+        die("the scene store", NULL);
+      }
+      GLAYPAINT_Painter * painter = page_painter(&pg, &base, g_fonts_dir, &r);
+      if (painter) {
+        r = paint(&pg, painter, store, &list);
+      }
+      const uint64_t hash = r == GLAYPAINT_OK ? gshscene_list_hash(list) : 0;
+      if (!at) {
+        CHECK(r == GLAYPAINT_OK && g_starved.asked, "page %llu: result %d, the tree asked %llu times", (unsigned long long)i, (int)r,
+            (unsigned long long)g_starved.asked);
+        whole = hash;
+      }
+      else if (g_starved.asked >= at) {
+        said += r == GLAYPAINT_ERR_OOM;
+        CHECK(r == GLAYPAINT_ERR_OOM || (r == GLAYPAINT_OK && hash == whole), "page %llu, the tree failed at ask %llu: result %d, %s",
+            (unsigned long long)i, (unsigned long long)at, (int)r, hash == whole ? "the same picture" : "another picture");
+      }
+      gshscene_list_destroy(list);
+      glaypaint_painter_destroy(painter);
+      gshscene_store_destroy(store);
+      page_close(&pg);
+    } while (g_starved.asked >= at++ && g_failures <= 20);
+    CHECK(said, "page %llu: no failure of the tree reached the caller", (unsigned long long)i);
+  }
+}
+
 int main(int argc, char ** argv) {
   if (argc != 3) {
     fprintf(stderr, "usage: pagecheck FONTS FONTS_DIR\n");
@@ -1200,6 +1282,7 @@ int main(int argc, char ** argv) {
   the_files_of_a_test();
   limits_hold();
   allocation_failure();
+  the_tree_out_of_memory();
   unload_fonts();
   fprintf(stdout, "pagecheck: %u checks, %u failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

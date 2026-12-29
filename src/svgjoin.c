@@ -179,8 +179,13 @@ static void follow_style(Roots * roots, const GMARK_Tree_Node * element) {
   if (!tree || !tree->style) {
     return;
   }
-  if (tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
-    return; /* asked again, and reported, when the element is drawn */
+  const GLAY_Result styled = tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error);
+  if (styled != GLAY_OK || !style) {
+    /* What this element refers to would be left out of the drawing without a word. */
+    if (styled == GLAY_ERR_OOM || styled == GLAY_ERR_LIMIT) {
+      roots->status = styled == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_LIMIT;
+    }
+    return;
   }
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(roots->painter->registry, names[i], strlen(names[i]));

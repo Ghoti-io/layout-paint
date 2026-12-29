@@ -115,6 +115,13 @@ bool glaypaint__svg_props_init(GLAYPAINT_Painter * painter) {
   return ok;
 }
 
+/** Keep that the styled tree ran out of memory or past a limit: vector's callbacks have no way to say so, and the caller reads the host after. */
+static void keep_failure(GLAYPAINT_SvgHost * h, GLAY_Result r) {
+  if (r == GLAY_ERR_OOM || r == GLAY_ERR_LIMIT) {
+    h->status = r == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_LIMIT;
+  }
+}
+
 static bool text_add(GLAYPAINT_SvgHost * h, const char * bytes, size_t length) {
   const GLAYPAINT_Allocator * a = &h->surface.painter->allocator;
   if (h->text_length + length + 1 > h->text_capacity) {
@@ -197,6 +204,7 @@ static const GMARK_CSS_Computed_Style * clone_entry(GLAYPAINT_SvgHost * h, const
   r = depth ? tree->style_with_parents(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, h->clones[depth - 1].style, NULL, &style, &version, &error)
             : tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error);
   if (r != GLAY_OK || !style) {
+    keep_failure(h, r);
     return NULL;
   }
   h->clones[h->clone_count++] = (GLAYPAINT_SvgClone){element, style};
@@ -257,14 +265,18 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
     }
     style = clone_entry(h, element, clone_parent_count);
     if (style && of != GLAY_PSEUDO_NONE) {
-      if (tree->style_with_parents(tree->user, (GLAY_Node)element, of, style, NULL, &owned, &version, &error) != GLAY_OK) {
+      const GLAY_Result r = tree->style_with_parents(tree->user, (GLAY_Node)element, of, style, NULL, &owned, &version, &error);
+      if (r != GLAY_OK) {
+        keep_failure(h, r);
         return NULL;
       }
       style = owned;
     }
   }
-  else if (tree->style(tree->user, (GLAY_Node)element, of, &owned, &version, &error) == GLAY_OK) {
-    style = owned;
+  else {
+    const GLAY_Result r = tree->style(tree->user, (GLAY_Node)element, of, &owned, &version, &error);
+    keep_failure(h, r);
+    style = r == GLAY_OK ? owned : NULL;
   }
   if (!style) {
     return NULL;
@@ -278,9 +290,15 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
     if (!(inherits && p->inherited) && !specified && !gmark_css_computed_animation_applied(style, p->id)) {
       continue;
     }
-    if (!text_add(h, p->name, p->length) || !text_add(h, ":", 1) ||
-        gmark_css_computed_serialize(style, p->id, &options, &sink) != GMARK_CSS_OK ||
-        !(specified && won.important ? text_add(h, "!important;", 11) : text_add(h, ";", 1))) { /* an animation of SVG's is below an important one */
+    bool whole = text_add(h, p->name, p->length) && text_add(h, ":", 1);
+    if (whole) {
+      const GMARK_CSS_Status said = gmark_css_computed_serialize(style, p->id, &options, &sink);
+      if (said == GMARK_CSS_E_OOM) {
+        h->status = GLAYPAINT_ERR_OOM;
+      }
+      whole = said == GMARK_CSS_OK && (specified && won.important ? text_add(h, "!important;", 11) : text_add(h, ";", 1)); /* an animation of SVG's is below an important one */
+    }
+    if (!whole) {
       h->text_length = mark;
     }
   }
@@ -392,9 +410,12 @@ static GVEC_Result foreign_object(void * user, const GVEC_Foreign_Request * q, G
   }
   /* Its content is laid out under the `zoom` it computes, and the rectangle is in the element's own user units. */
   memset(&error, 0, sizeof error);
-  if (options.tree->style(options.tree->user, options.tree->root(options.tree->user), GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
-    r = glaypaint_report_refuse(s->report, "foreign-object", "layout");
-    goto done;
+  {
+    const GLAY_Result g = options.tree->style(options.tree->user, options.tree->root(options.tree->user), GLAY_PSEUDO_NONE, &style, &version, &error);
+    if (g != GLAY_OK || !style) {
+      r = g == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : g == GLAY_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : glaypaint_report_refuse(s->report, "foreign-object", "layout");
+      goto done;
+    }
   }
   zoom = glaypaint__used_zoom(style) / s->ratio;
   gmark_css_computed_free(style);
@@ -922,9 +943,12 @@ static GLAYPAINT_Result frame_canvas(const GLAYPAINT_Surface * s, const GLAYPAIN
   bool root_dark;
   GLAYPAINT_Result r;
   memset(&error, 0, sizeof error);
-  if (!tree || !tree->style || !tree->root ||
-      tree->style(tree->user, tree->root(tree->user), GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
+  if (!tree || !tree->style || !tree->root) {
     return GLAYPAINT_OK;
+  }
+  const GLAY_Result styled = tree->style(tree->user, tree->root(tree->user), GLAY_PSEUDO_NONE, &style, &version, &error);
+  if (styled != GLAY_OK || !style) {
+    return styled == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : styled == GLAY_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : GLAYPAINT_OK;
   }
   root_dark = glaypaint__dark(style);
   r = root_dark != dark ? opaque_canvas(s, style, root_dark, box, clip) : GLAYPAINT_OK;
