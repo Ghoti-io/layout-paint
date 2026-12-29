@@ -283,7 +283,7 @@ conic-calc-stop-refused	gradient-conic-calc-stop	src/gradient.c	if (v->math) {\n
 inner-curve-uncut	border-radius-inner-longer-than-box	src/lower.c	for (int end = 0; end < 2; end++) {\n      double out	for (int end = 0; end < 0; end++) {\n      double out
 infinite-stop-kept	gradient-radial-infinite-radius	src/gradient.c	r[i].pos = r[i].pos > 1.0e9 ? 1.0e9 :	r[i].pos = r[i].pos > 1.0e9 ? r[i].pos :
 one-texel-tiled	background-repeat-one-texel	src/layer.c	xn = yn = 1;\n	yn = 0;\n
-backdrop-canvas-left-out	backdrop-filter-default-canvas	src/lower.c	|| backdrop_reads_canvas(c));	|| (0 && backdrop_reads_canvas(c)));
+backdrop-canvas-left-out	backdrop-filter-default-canvas	src/lower.c	&& (r = backdrop_reads_canvas(c, &reads)) != GLAYPAINT_OK	&& (0 && (r = backdrop_reads_canvas(c, &reads))) != GLAYPAINT_OK
 empty-root-picture-dropped	canvas-image-empty-root	src/layer.c	  if (!(tw > 0 && th > 0)) {	  if (!(tw > 0 && th > 0) || (g->canvas && !(aw > 0 && ah > 0))) {
 position-negative-space-unknown	background-position-min-max	src/image.c	if (basis != basis &&	if (!(basis >= 0) &&
 image-set-type-ignored	image-set-type	src/image.c	&& !typed_out) {	&& !(typed_out && 0)) {
@@ -441,7 +441,7 @@ cell-of-a-part-uncut	box-fragments-table	src/lower.c	cut ? of_cell.whole : box, 
 svg-tiles-between-pixels	background-svg-fraction	src/layer.c	(vector && (between_pixels(rep_x, tw, ox) ||	(0 && vector && (between_pixels(rep_x, tw, ox) ||
 link-parameters-not-passed	svg-image-link-parameters	src/svgdoc.c	  load->parameter_count = link->count;	  load->parameter_count = 0;
 url-modifiers-before-the-directive	svg-image-link-parameters	src/image.c	if (st == GMARK_CSS_OK && url) {	if (st == GMARK_CSS_OK && url && !length) {
-svg-blend-not-seen-by-its-group	inline-svg-blend-in-context	src/svgdoc.c	    if (holds) {\n      return true;	    if (holds) {\n      return false;
+svg-blend-not-seen-by-its-group	inline-svg-blend-in-context	src/svgdoc.c	return svg_holds(painter, element, "mix-blend-mode", "normal", blends);	const GLAYPAINT_Result r = svg_holds(painter, element, "mix-blend-mode", "normal", blends);\n  *blends = false;\n  return r;
 inline-svg-not-joined	inline-svg-reaching-outside	src/svgdoc.c	  v = gvec_doc_load_tree(joined ? gmark_tree_document_element(joined) : node,	  v = gvec_doc_load_tree(joined && 0 ? gmark_tree_document_element(joined) : node,
 inline-svg-own-id-before-the-pages-first	inline-svg-reaching-outside	src/svgjoin.c	      (leading && first ? gmark_tree_insert_before	      (leading && first && 0 ? gmark_tree_insert_before
 inline-svg-mask-without-its-ancestors	inline-svg-reaching-outside	src/svgdoc.c	    inherits = outer || copy->inherits;	    inherits = outer;
@@ -450,8 +450,8 @@ svg-document-loaded-as-an-image	svg-document-in-a-frame	src/svgdoc.c	frame.svg_f
 fill-of-an-svg-taken-for-a-texts	inline-svg-paint-on-the-outermost	src/lower.c	if (it->box && !holds_document(c, it->box) && (r = sweep(	if (it->box && (r = sweep(
 svg-document-of-an-object-at-its-own-size	svg-document-in-a-frame	src/svgdoc.c	"iframe") == 0 ? SHOWN_FRAMED : SHOWN_FILLING;	"iframe") == 0 ? SHOWN_FRAMED : SHOWN_FRAMED;
 background-of-an-inline-svg-painted-twice	inline-svg-paint-on-the-outermost	src/svgdoc.c	"background-color:transparent!important;background-image:none!important;overflow:visible!important;"	"overflow:visible!important;"
-svg-reference-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/svgjoin.c	|| glaypaint__svg_off(roots->painter, target)) {	|| (0 && glaypaint__svg_off(roots->painter, target))) {
-effect-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/effects.c	  if (page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {	  if (0 && page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {
+svg-reference-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/svgjoin.c	  if (off) {\n    return;	  if (0 && off) {\n    return;
+effect-of-a-page-found-though-not-displayed	svg-reference-not-displayed	src/effects.c	if (shown != GLAYPAINT_OK || off) {	if (shown != GLAYPAINT_OK || (0 && off)) {
 effect-document-without-link-parameters	svg-effect-link-parameters	src/effects.c	  if (!page && (r = glaypaint__link_parameters(	  if (0 && !page && (r = glaypaint__link_parameters(
 border-image-of-a-filter-sliced-at-the-area	image-filter-border	src/borderimage.c	source = glaypaint__picture_source(&pic);	source = &pic;
 image-filter-fades-at-the-edge	image-filter-blur	src/filter.c	region ? GSHSCENE_FILTER_EDGE_DUPLICATE : GSHSCENE_FILTER_EDGE_NONE	GSHSCENE_FILTER_EDGE_NONE
@@ -505,7 +505,7 @@ backdrop-filtered-without-filter	backdrop-filter-and-filter	src/filter.c	if (bac
 backdrop-under-perspective-in-its-plane	backdrop-filter-perspective	src/lower.c	apart ? backdrop_under_plane	apart && 0 ? backdrop_under_plane
 crossfade-size-of-rasters-alone	content-cross-fade	src/crossfade.c	if (w[i] <= 0) {	if (p->kind != GLAYPAINT_PIC_RASTER || w[i] <= 0) {
 url-filter-percentages-of-the-ink	filter-url-reference-box-units	src/effects.c	    request.viewport_width = request.width;	    request.viewport_width = s->ink->w / unit;
-foreign-backdrop-without-the-canvas	backdrop-filter-foreign-object	src/lower.c	reads = glaypaint__svg_backdrops(	reads = 0 && glaypaint__svg_backdrops(
+foreign-backdrop-without-the-canvas	backdrop-filter-foreign-object	src/lower.c	glaypaint__svg_backdrops(c->painter, glay_box_node(it->box), &reads);	glaypaint__svg_backdrops(c->painter, glay_box_node(it->box), &reads);\n      reads = false;
 block-ellipsis-not-hidden	golden:block-ellipsis-marks	src/marks.c	if (line->text_overflow && (r = glaypaint__text_skip(	if (0 && line->text_overflow && (r = glaypaint__text_skip(
 block-ellipsis-not-joined	golden:block-ellipsis-marks	src/marks.c	t->join_on = run.kind == GLAY_TEXT_RUN_BLOCK_ELLIPSIS && !t->mask_on;	t->join_on = false;
 border-area-shaped-box-as-a-rectangle	border-shape-border-area	src/lower.c	  if (c->area_shape) {\n    /* The border of a shaped box	  if (0) {\n    /* The border of a shaped box

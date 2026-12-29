@@ -70,9 +70,10 @@ bool glaypaint__decode_fragment(const char * text, size_t length, char * out, si
 
 /**
  * Whether a `display: none` of the page turns off a `clipPath`, `mask`, `filter`, gradient, `pattern` or `marker` of it, so that a reference to
- * `element` finds nothing: the rule is vector's (its design.md, H1), whose own reading does not reach what is above the outermost `svg`.
+ * `element` finds nothing (`*off`): the rule is vector's (its design.md, H1), whose own reading does not reach what is above the outermost `svg`.
+ * ::GLAYPAINT_ERR_OOM or ::GLAYPAINT_ERR_LIMIT when the styled tree could not say.
  */
-bool glaypaint__svg_off(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * element);
+GLAYPAINT_Result glaypaint__svg_off(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * element, bool * off);
 
 /**
  * A document of the page's element `svg` with copies of the elements of the page that it references outside itself, by `href` and by the `url()`s of its
@@ -100,11 +101,14 @@ GLAYPAINT_Result glaypaint__svg_image(const GLAYPAINT_Surface * s, const GMARK_C
 /** Whether the node of a replaced element is an inline `svg`, or shows a document (an `iframe`, and an `object` or `embed` of one): the kinds this draws from the tree. */
 bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element);
 
-/** Whether `element` is an inline `svg` with an element in it whose `mix-blend-mode` is not `normal`: the stacking context the picture is in is then a group. */
-bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element);
+/** Whether `element` is an inline `svg` with an element in it whose `mix-blend-mode` is not `normal`
+ *  (`*blends`): the stacking context the picture is in is then a group. ::GLAYPAINT_ERR_OOM or ::GLAYPAINT_ERR_LIMIT when the styled tree
+ *  could not say. */
+GLAYPAINT_Result glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element, bool * blends);
 
-/** Whether `element` is an inline `svg` with an element in it that has a `backdrop-filter`: the page's canvas is then read by it. */
-bool glaypaint__svg_backdrops(const GLAYPAINT_Painter * painter, GLAY_Node element);
+/** Whether `element` is an inline `svg` with an element in it that has a `backdrop-filter` (`*backdrops`): the page's
+ *  canvas is then read by it. Fails as glaypaint__svg_blends() does. */
+GLAYPAINT_Result glaypaint__svg_backdrops(const GLAYPAINT_Painter * painter, GLAY_Node element, bool * backdrops);
 
 /** The natural dimensions in CSS px (0: none) of the SVG document an `object` or `embed` whose content box is `box` shows; `*found` false
  *  for every other element. */

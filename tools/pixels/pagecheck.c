@@ -34,7 +34,8 @@
  * - limits: each field of GLAYPAINT_Limits, and the step limit of a filter list, holds at its bound: the smallest value a page
  *   passes with succeeds and one less is GLAYPAINT_ERR_LIMIT;
  * - allocation failure: the painter's allocations failed in turn (all of the first 400, then every 97th) are each GLAYPAINT_ERR_OOM, and nothing is left allocated.
- * - the styled tree out of memory: each answer it gives a painting failed in turn is GLAYPAINT_ERR_OOM, or leaves the picture as it was.
+ * - the styled tree out of memory or past a limit: each answer it gives a painting failed in turn is that failure, or leaves the picture as it
+ *   was.
  *
  *   pagecheck FONTS FONTS_DIR
  *
@@ -1173,13 +1174,14 @@ static void allocation_failure(void) {
 typedef struct Starved {
   GLAY_StyledTree tree, inner;
   uint64_t asked, fail_at;
+  GLAY_Result failure;
 } Starved;
 
 static Starved g_starved;
 
 static GLAY_Result starved_style(void * user, GLAY_Node node, GLAY_Pseudo pseudo, GMARK_CSS_Computed_Style ** out, uint64_t * version, GLAY_Error * error) {
   if (++g_starved.asked == g_starved.fail_at) {
-    return GLAY_ERR_OOM;
+    return g_starved.failure;
   }
   return g_starved.inner.style(user, node, pseudo, out, version, error);
 }
@@ -1187,7 +1189,7 @@ static GLAY_Result starved_style(void * user, GLAY_Node node, GLAY_Pseudo pseudo
 static GLAY_Result starved_with_parents(void * user, GLAY_Node node, GLAY_Pseudo pseudo, const GMARK_CSS_Computed_Style * parent,
     const GMARK_CSS_Computed_Style * grandparent, GMARK_CSS_Computed_Style ** out, uint64_t * version, GLAY_Error * error) {
   if (++g_starved.asked == g_starved.fail_at) {
-    return GLAY_ERR_OOM;
+    return g_starved.failure;
   }
   return g_starved.inner.style_with_parents(user, node, pseudo, parent, grandparent, out, version, error);
 }
@@ -1200,10 +1202,21 @@ static const char * const STARVING[] = {
     HEAD "<style>rect{fill:url(#p)}</style><svg width=0 height=0><linearGradient id=p><stop stop-color=red></stop></linearGradient></svg>"
          "<svg width=40 height=30><rect width=20 height=20></rect></svg>",
     HEAD "<svg width=60 height=40><foreignObject width=60 height=40><p>x</p></foreignObject></svg>",
+    /* a blend in a drawing makes a group of the stacking context around it */
+    HEAD "<div style=position:relative;z-index:0;background:#f00><svg width=40 height=30><rect width=20 height=20 style=mix-blend-mode:difference>"
+         "</rect></svg></div>",
+    /* a backdrop filter in a drawing has the white canvas of a page with no background of its own painted */
+    "<!doctype html><style>body{margin:0;font:10px Ahem}</style><svg width=40 height=30><rect width=20 height=20 style=backdrop-filter:invert(1)>"
+    "</rect></svg>",
+    /* a clip path under an element that is not displayed, outside its svg, is as one that is not there */
+    HEAD "<div style=display:none><svg width=0 height=0><clipPath id=c><rect width=5 height=5></rect></clipPath></svg></div>"
+         "<div style=clip-path:url(#c)></div>",
+    HEAD "<style>rect.r{fill:url(#p)}</style><div style=display:none><svg width=0 height=0><linearGradient id=p><stop stop-color=red></stop>"
+         "</linearGradient></svg></div><svg width=40 height=30><rect class=r width=20 height=20></rect></svg>",
 };
 
-/** Each time the styled tree is asked in a painting, one is answered GLAY_ERR_OOM: the painting says so, or is as it was. */
-static void the_tree_out_of_memory(void) {
+/** Each time the styled tree is asked in a painting, one is answered `failure`: the painting says `said_as`, or is as it was. */
+static void the_tree_fails(GLAY_Result failure, GLAYPAINT_Result said_as) {
   for (size_t i = 0; i < sizeof STARVING / sizeof STARVING[0]; i++) {
     uint64_t whole = 0, at = 0, said = 0;
     do {
@@ -1221,6 +1234,7 @@ static void the_tree_out_of_memory(void) {
       }
       g_starved.asked = 0;
       g_starved.fail_at = at;
+      g_starved.failure = failure;
       base.tree = &g_starved.tree;
       if (gshscene_store_create(NULL, NULL, &store) != GSHSCENE_OK) {
         die("the scene store", NULL);
@@ -1236,9 +1250,9 @@ static void the_tree_out_of_memory(void) {
         whole = hash;
       }
       else if (g_starved.asked >= at) {
-        said += r == GLAYPAINT_ERR_OOM;
-        CHECK(r == GLAYPAINT_ERR_OOM || (r == GLAYPAINT_OK && hash == whole), "page %llu, the tree failed at ask %llu: result %d, %s",
-            (unsigned long long)i, (unsigned long long)at, (int)r, hash == whole ? "the same picture" : "another picture");
+        said += r == said_as;
+        CHECK(r == said_as || (r == GLAYPAINT_OK && hash == whole), "page %llu, the tree answered %d at ask %llu: result %d, %s",
+            (unsigned long long)i, (int)failure, (unsigned long long)at, (int)r, hash == whole ? "the same picture" : "another picture");
       }
       gshscene_list_destroy(list);
       glaypaint_painter_destroy(painter);
@@ -1282,7 +1296,8 @@ int main(int argc, char ** argv) {
   the_files_of_a_test();
   limits_hold();
   allocation_failure();
-  the_tree_out_of_memory();
+  the_tree_fails(GLAY_ERR_OOM, GLAYPAINT_ERR_OOM);
+  the_tree_fails(GLAY_ERR_LIMIT, GLAYPAINT_ERR_LIMIT);
   unload_fonts();
   fprintf(stdout, "pagecheck: %u checks, %u failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

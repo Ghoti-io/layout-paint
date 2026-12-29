@@ -69,34 +69,43 @@ static bool inside(const GMARK_Tree_Node * n, const Roots * roots) {
   return false;
 }
 
-static bool displayed(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * element) {
+static GLAYPAINT_Result displayed(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * element, bool * shown) {
   const GLAY_StyledTree * tree = painter->tree;
   GMARK_CSS_Computed_Style * style = NULL;
   const GMARK_CSS_Value * v;
   GMARK_CSS_Property_Id id;
   GLAY_Error error;
   uint64_t version;
-  bool none;
   memset(&error, 0, sizeof error);
-  if (!tree || !tree->style || tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
-    return true; /* asked again, and reported, when the element is drawn */
+  *shown = true;
+  if (!tree || !tree->style) {
+    return GLAYPAINT_OK;
+  }
+  const GLAY_Result styled = tree->style(tree->user, (GLAY_Node)element, GLAY_PSEUDO_NONE, &style, &version, &error);
+  if (styled == GLAY_ERR_OOM || styled == GLAY_ERR_LIMIT) {
+    /* The same element may answer when it is asked again, and be drawn although nothing displays it. */
+    return styled == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_LIMIT;
+  }
+  if (styled != GLAY_OK || !style) {
+    return GLAYPAINT_OK; /* asked again, and reported, when the element is drawn */
   }
   id = gmark_css_registry_find_property(painter->registry, "display", 7);
   v = id ? gmark_css_computed_root(style, id) : NULL;
-  none = glaypaint__is_keyword(v, "none");
+  *shown = !glaypaint__is_keyword(v, "none");
   gmark_css_computed_free(style);
-  return !none;
+  return GLAYPAINT_OK;
 }
 
-bool glaypaint__svg_off(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * element) {
+GLAYPAINT_Result glaypaint__svg_off(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node * element, bool * off) {
   static const char * const names[] = {"clipPath", "mask", "filter", "linearGradient", "radialGradient", "pattern", "marker"};
   const char * name = gmark_tree_element_local_name(element);
   size_t kind = 0;
+  *off = false;
   while (kind < sizeof names / sizeof *names && strcmp(name, names[kind]) != 0) {
     kind++;
   }
   if (kind == sizeof names / sizeof *names) {
-    return false;
+    return GLAYPAINT_OK;
   }
   for (const GMARK_Tree_Node * n = kind == 6 ? gmark_tree_node_parent(element) : element; n; n = gmark_tree_node_parent(n)) {
     if (gmark_tree_node_kind(n) != GMARK_TREE_KIND_ELEMENT) {
@@ -105,11 +114,14 @@ bool glaypaint__svg_off(const GLAYPAINT_Painter * painter, const GMARK_Tree_Node
     if (is_svg_element(n) && (strcmp(gmark_tree_element_local_name(n), "symbol") == 0 || (kind > 2 && strcmp(gmark_tree_element_local_name(n), "g") == 0))) {
       continue;
     }
-    if (!displayed(painter, n)) {
-      return true;
+    bool shown;
+    const GLAYPAINT_Result r = displayed(painter, n, &shown);
+    if (r != GLAYPAINT_OK || !shown) {
+      *off = !shown;
+      return r;
     }
   }
-  return false;
+  return GLAYPAINT_OK;
 }
 
 /** Follow the reference `url`: one that starts with `#` names an element of the page, by the fragment as it is written or decoded (HTML, "Scrolling to a fragment"). */
@@ -130,7 +142,16 @@ static void follow(Roots * roots, const char * url, size_t length) {
   if (!target && glaypaint__decode_fragment(url + 1, length - 1, id, sizeof id, &length)) {
     target = element_of(roots->painter, id, length);
   }
-  if (!is_svg_element(target) || inside(target, roots) || glaypaint__svg_off(roots->painter, target)) {
+  if (!is_svg_element(target) || inside(target, roots)) {
+    return;
+  }
+  bool off;
+  const GLAYPAINT_Result r = glaypaint__svg_off(roots->painter, target, &off);
+  if (r != GLAYPAINT_OK) {
+    roots->status = r;
+    return;
+  }
+  if (off) {
     return;
   }
   if (roots->count == MOST_ROOTS) {

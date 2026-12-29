@@ -295,8 +295,12 @@ GLAYPAINT_Result glaypaint__effect(const GLAYPAINT_Surface * s, const GMARK_CSS_
   }
   node = page ? element_of(s->painter, id, length)
               : external_element(s->painter, v->text.data, (size_t)(hash - v->text.data), id, length);
-  if (page && is_svg_element(node) && glaypaint__svg_off(s->painter, node)) {
-    return GLAYPAINT_OK; /* as one that is not there */
+  if (page && is_svg_element(node)) {
+    bool off;
+    const GLAYPAINT_Result shown = glaypaint__svg_off(s->painter, node, &off);
+    if (shown != GLAYPAINT_OK || off) {
+      return shown; /* one that is off is as one that is not there */
+    }
   }
   for (; node; node = gmark_tree_node_parent(node)) {
     if (is_svg_element(node) && strcmp(gmark_tree_element_local_name(node), "svg") == 0) {

@@ -246,9 +246,14 @@ GLAYPAINT_Result glaypaint__group_plan(const GLAYPAINT_Painter * painter, const 
     }
     else if (it->kind == GLAY_PAINT_CONTENT && depth > 0 && !(flags[stack[depth - 1]] & F_CHILD)) {
       GLAY_Node node = NULL;
-      if (it->box && glay_box_pseudo(it->box) == 0 && glay_context_box_element(context, it->box, &node) == GLAY_OK && node &&
-          glaypaint__svg_blends(painter, node)) {
-        flags[stack[depth - 1]] |= F_CHILD;
+      if (it->box && glay_box_pseudo(it->box) == 0 && glay_context_box_element(context, it->box, &node) == GLAY_OK && node) {
+        bool blends;
+        if ((r = glaypaint__svg_blends(painter, node, &blends)) != GLAYPAINT_OK) {
+          goto done;
+        }
+        if (blends) {
+          flags[stack[depth - 1]] |= F_CHILD;
+        }
       }
     }
     else if (it->kind == GLAY_PAINT_CONTEXT_END && depth > 0) {

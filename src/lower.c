@@ -4717,7 +4717,7 @@ static GLAYPAINT_Result canvas_color(Ctx * c, const GLAY_PaintItem * it, double 
  * Whether a backdrop filter of the page reads the default canvas. Both browsers filter the white of their window there, which the
  * painter otherwise leaves to the sink; a page that also blends keeps it left out, since neither browser blends with it.
  */
-static bool backdrop_reads_canvas(const Ctx * c) {
+static GLAYPAINT_Result backdrop_reads_canvas(const Ctx * c, bool * out) {
   const GMARK_CSS_Property_Id backdrop = gmark_css_registry_find_property(c->painter->registry, "backdrop-filter", 15);
   const GMARK_CSS_Property_Id blend = gmark_css_registry_find_property(c->painter->registry, "mix-blend-mode", 14);
   bool reads = false;
@@ -4730,7 +4730,8 @@ static bool backdrop_reads_canvas(const Ctx * c) {
     }
     if (blend && gmark_css_computed_is_initial_status(style, blend, &initial) == GMARK_CSS_OK && !initial &&
         !glaypaint__is_keyword(gmark_css_computed_root(style, blend), "normal")) {
-      return false;
+      *out = false;
+      return GLAYPAINT_OK;
     }
     initial = true;
     if (backdrop && gmark_css_computed_is_initial_status(style, backdrop, &initial) == GMARK_CSS_OK && !initial &&
@@ -4738,10 +4739,14 @@ static bool backdrop_reads_canvas(const Ctx * c) {
       reads = true;
     }
     if (!reads && it->kind == GLAY_PAINT_CONTENT && !glay_box_pseudo(it->box) && glay_box_node(it->box)) {
-      reads = glaypaint__svg_backdrops(c->painter, glay_box_node(it->box));
+      const GLAYPAINT_Result r = glaypaint__svg_backdrops(c->painter, glay_box_node(it->box), &reads);
+      if (r != GLAYPAINT_OK) {
+        return r;
+      }
     }
   }
-  return reads;
+  *out = reads;
+  return GLAYPAINT_OK;
 }
 
 static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double rgba[4], bool * have, bool * fallback) {
@@ -4761,7 +4766,11 @@ static GLAYPAINT_Result canvas_source(Ctx * c, const GLAY_PaintItem * it, double
     double raw[4] = {rgba[0] * 255.0, rgba[1] * 255.0, rgba[2] * 255.0, rgba[3]};
     glaypaint__quantize_color(raw, rgba);
     /* A white canvas is the page the scene is composited on: it is left to the sink, so that a blend with nothing behind it stays so. */
-    *have = rgba[3] > 0 && (!(rgba[0] == 1 && rgba[1] == 1 && rgba[2] == 1 && rgba[3] == 1) || backdrop_reads_canvas(c));
+    bool reads = false;
+    if (rgba[0] == 1 && rgba[1] == 1 && rgba[2] == 1 && rgba[3] == 1 && (r = backdrop_reads_canvas(c, &reads)) != GLAYPAINT_OK) {
+      return r;
+    }
+    *have = rgba[3] > 0 && (!(rgba[0] == 1 && rgba[1] == 1 && rgba[2] == 1 && rgba[3] == 1) || reads);
     *fallback = *have;
   }
   return GLAYPAINT_OK;

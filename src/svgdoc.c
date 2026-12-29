@@ -797,47 +797,51 @@ bool glaypaint__nested_replaced(const GLAYPAINT_Surface * s, GLAY_Node element) 
 }
 
 /** Whether `element` is an inline `svg` with an element in it whose `name` is not the keyword `without`. */
-static bool svg_holds(const GLAYPAINT_Painter * painter, GLAY_Node element, const char * name, const char * without) {
+static GLAYPAINT_Result svg_holds(const GLAYPAINT_Painter * painter, GLAY_Node element, const char * name, const char * without, bool * holds) {
   const GLAYPAINT_Content * content = painter->content;
   const GLAY_StyledTree * tree = painter->tree;
   const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(painter->registry, name, strlen(name));
   const GMARK_Tree_Node * root;
+  *holds = false;
   if (!id || !tree || !tree->style || !HAS(content, element_node)) {
-    return false;
+    return GLAYPAINT_OK;
   }
   root = content->element_node(content->user, element);
   if (!root || !is_svg(root, "svg")) {
-    return false;
+    return GLAYPAINT_OK;
   }
   for (const GMARK_Tree_Node * n = gmark_tree_node_next_in_order(root, root, false); n; n = gmark_tree_node_next_in_order(root, n, false)) {
     GMARK_CSS_Computed_Style * style = NULL;
     GLAY_Error error;
     uint64_t version;
-    bool holds;
     if (gmark_tree_node_kind(n) != GMARK_TREE_KIND_ELEMENT) {
       continue;
     }
     memset(&error, 0, sizeof error);
-    if (tree->style(tree->user, (GLAY_Node)n, GLAY_PSEUDO_NONE, &style, &version, &error) != GLAY_OK || !style) {
+    const GLAY_Result styled = tree->style(tree->user, (GLAY_Node)n, GLAY_PSEUDO_NONE, &style, &version, &error);
+    if (styled == GLAY_ERR_OOM || styled == GLAY_ERR_LIMIT) {
+      return styled == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_LIMIT;
+    }
+    if (styled != GLAY_OK || !style) {
       continue;
     }
     bool initial = true;
-    holds = gmark_css_computed_is_initial_status(style, id, &initial) == GMARK_CSS_OK && !initial &&
+    *holds = gmark_css_computed_is_initial_status(style, id, &initial) == GMARK_CSS_OK && !initial &&
         !glaypaint__is_keyword(gmark_css_computed_root(style, id), without);
     gmark_css_computed_free(style);
-    if (holds) {
-      return true;
+    if (*holds) {
+      break;
     }
   }
-  return false;
+  return GLAYPAINT_OK;
 }
 
-bool glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element) {
-  return svg_holds(painter, element, "mix-blend-mode", "normal");
+GLAYPAINT_Result glaypaint__svg_blends(const GLAYPAINT_Painter * painter, GLAY_Node element, bool * blends) {
+  return svg_holds(painter, element, "mix-blend-mode", "normal", blends);
 }
 
-bool glaypaint__svg_backdrops(const GLAYPAINT_Painter * painter, GLAY_Node element) {
-  return svg_holds(painter, element, "backdrop-filter", "none");
+GLAYPAINT_Result glaypaint__svg_backdrops(const GLAYPAINT_Painter * painter, GLAY_Node element, bool * backdrops) {
+  return svg_holds(painter, element, "backdrop-filter", "none", backdrops);
 }
 
 /** Instance `picture` under `map` into the surface, inside `box`'s rounded edge when `clip`. */
