@@ -29,7 +29,7 @@ dirs="$(grep '^[^#[]' "$here/DIRS" | grep -v '/\.$') css/reference css/support c
 
 if [ -d "$wpt/.git" ] && [ "$(git -C "$wpt" rev-parse HEAD 2>/dev/null)" = "$want" ]; then
 	# shellcheck disable=SC2086
-	git -C "$wpt" sparse-checkout set $dirs
+	git -C "$wpt" sparse-checkout set --skip-checks $dirs
 	printf 'fetch   wpt: already at %s\n' "$want"
 	exit 0
 fi
@@ -39,7 +39,7 @@ git -C "$wpt" init --quiet
 git -C "$wpt" remote add origin https://github.com/web-platform-tests/wpt.git 2>/dev/null || true
 git -C "$wpt" sparse-checkout init --cone
 # shellcheck disable=SC2086
-git -C "$wpt" sparse-checkout set $dirs
+git -C "$wpt" sparse-checkout set --skip-checks $dirs
 git -C "$wpt" fetch --quiet --depth 1 --filter=blob:none origin "$want"
 git -C "$wpt" checkout --quiet --detach FETCH_HEAD
 [ "$(git -C "$wpt" rev-parse HEAD)" = "$want" ] || { echo "fetch: the checkout is not at the pinned commit" >&2; exit 1; }
