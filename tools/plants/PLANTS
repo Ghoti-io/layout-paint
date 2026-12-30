@@ -523,3 +523,9 @@ run-text-segment-break-spaced	page-check	src/runtext.c	removed = before && after
 run-text-preserved-break-spaced	page-check	src/runtext.c	p->bytes = "\\n";	p->bytes = " ";
 run-text-hyphen-as-hyphen	page-check	src/runtext.c	(TextPiece){"\\xC2\\xAD", 0, 2, !i};	(TextPiece){"-", 0, 1, !i};
 run-text-soft-hyphen-twice	page-check	src/text.c	return end - 2;	return length;
+frame-opt-in-ignored	page-check	tools/pixels/page.h	if (!gmark_html_responsive_embedded_sizing(g_rf[g_rf_count - 1].markup, page_origin, rn_same_origin(n) ? page_origin : other_origin) ||	if ((!gmark_html_responsive_embedded_sizing(g_rf[g_rf_count - 1].markup, page_origin, rn_same_origin(n) ? page_origin : other_origin) && !g_rf_count) ||
+frame-origin-always-the-pages	page-check	tools/pixels/page.h	rn_same_origin(n) ? page_origin : other_origin) ||	rn_same_origin(n) || other_origin ? page_origin : other_origin) ||
+frame-initial-size-with-its-border	page-check	tools/pixels/page.h	/ pg->dpr - border[0] - border[2] -	/ pg->dpr -
+frame-block-not-locked	page-check	tools/pixels/render_nested.h	g_rf[i].env.lock_icb_height = g_ri_sized[k].axis == GLAY_FRAME_SIZING_HEIGHT;	g_rf[i].env.lock_icb_height = false;
+frame-measure-not-given	page-check	tools/pixels/render_images.h	out->has_frame_size = true;	out->has_frame_size = false;
+frame-inline-not-locked	page-check	tools/pixels/render_nested.h	g_rf[i].env.lock_icb_width = g_ri_sized[k].axis == GLAY_FRAME_SIZING_WIDTH;	g_rf[i].env.lock_icb_width = false;

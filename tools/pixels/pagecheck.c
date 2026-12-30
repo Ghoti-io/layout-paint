@@ -1388,6 +1388,50 @@ static void text_beside_runs(void) {
 #undef TEXT_PAGE
 }
 
+#define SIZED_HEAD "<!doctype html><style>html,body{margin:0;background:#fff}iframe{display:block;border:0;width:60px}" \
+  "p{margin:0;width:60px;height:10px;background:#f00}</style>"
+#define OPT_IN "<meta name=responsive-embedded-sizing content=\"allow-origins=*\">"
+/** A framed document of 30px, after its opt-in (or what stands for one). */
+#define SHORT "<style>body{margin:0;background:#080}div{height:30px}</style><div></div>"
+/** One whose content is 10px and a fifth of its initial containing block: 40px in the 150px a frame begins with. */
+#define SHARE(second) "<style>body{margin:0;background:#080}div{height:10px}#b{position:absolute;left:0;right:0;top:10px;background:#00f;height:" \
+  second "}</style><div></div><div id=b></div>"
+
+/** One 40px wide, and a box out of flow a tenth of its initial containing block wide: 30px of the 300px a frame begins with. */
+#define WIDE(out) "<style>html{width:40px}body{margin:0;background:#080;height:20px}div{position:absolute;left:0;top:20px;height:5px;background:#00f;width:" out \
+  "}</style><div></div>"
+
+/*
+ * A frame that `frame-sizing` sizes is as tall (or wide) as its document where that document opts in (CSS Sizing 4,
+ * "Responsively-sized iframes"): each page is drawn as the one that gives the frame that size by hand. The document's initial
+ * containing block stays at the size the frame began with, its content box, so a percentage in it is of that.
+ */
+static void frames_sized_by_their_documents(void) {
+  static const char * const PAIRS[][3] = {
+      {"a frame is not sized by its document",
+          SIZED_HEAD "<iframe style=frame-sizing:content-height srcdoc='" OPT_IN SHORT "'></iframe><p></p>",
+          SIZED_HEAD "<iframe style=height:30px srcdoc='" SHORT "'></iframe><p></p>"},
+      {"a document that does not opt in sizes its frame",
+          SIZED_HEAD "<iframe style=frame-sizing:content-height srcdoc='" SHORT "'></iframe><p></p>",
+          SIZED_HEAD "<iframe srcdoc='" SHORT "'></iframe><p></p>"},
+      {"an opaque origin is matched by 'self'",
+          SIZED_HEAD "<iframe sandbox style=frame-sizing:content-height srcdoc=\"<meta name=responsive-embedded-sizing content=&quot;allow-origins=&#39;self&#39;&quot;>"
+                     SHORT "\"></iframe><p></p>",
+          SIZED_HEAD "<iframe sandbox srcdoc=\"" SHORT "\"></iframe><p></p>"},
+      {"the initial containing block of a frame sized to its height is not locked",
+          SIZED_HEAD "<iframe style='frame-sizing:content-height;border:4px solid #000;padding:3px' srcdoc='" OPT_IN SHARE("20%") "'></iframe><p></p>",
+          SIZED_HEAD "<iframe style='height:40px;border:4px solid #000;padding:3px' srcdoc='" SHARE("30px") "'></iframe><p></p>"},
+      {"a frame is not sized to the width of its document, or its initial containing block is not locked in that axis",
+          SIZED_HEAD "<iframe style='width:auto;height:30px;frame-sizing:content-width' srcdoc='" OPT_IN WIDE("10%") "'></iframe>",
+          SIZED_HEAD "<iframe style='width:40px;height:30px' srcdoc='" WIDE("30px") "'></iframe>"},
+  };
+  static uint8_t sized[48000], by_hand[48000];
+  for (size_t i = 0; i < sizeof PAIRS / sizeof PAIRS[0]; i++) {
+    CHECK(viewport_pixels(PAIRS[i][1], sized) && viewport_pixels(PAIRS[i][2], by_hand) && !memcmp(sized, by_hand, sizeof sized), "%s",
+        PAIRS[i][0]);
+  }
+}
+
 int main(int argc, char ** argv) {
   if (argc != 3) {
     fprintf(stderr, "usage: pagecheck FONTS FONTS_DIR\n");
@@ -1415,6 +1459,7 @@ int main(int argc, char ** argv) {
   far_things();
   the_prefixed_clip_path_clips();
   framesets_frames_are_drawn();
+  frames_sized_by_their_documents();
   framed_pixels_are_kept();
   the_color_scheme_of_a_frame();
   the_parts_of_form_controls();
