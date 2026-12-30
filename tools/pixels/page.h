@@ -1190,6 +1190,7 @@ static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * bas
     po.target_space = g_target;
     po.scrollbar_buttons = g_ro.buttons;
     po.print_economy = g_ro.economy;
+    po.exact_glyph_positions = g_print; /* a browser's print is vectors, as its PDF keeps them */
     po.forced_backplate = g_ro.backplate;
     if (g_ro.set_count) {
       po.highlights = &g_ro.highlights;

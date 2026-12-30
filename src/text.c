@@ -940,6 +940,18 @@ static GLAYPAINT_Result draw_glyphs(GLAYPAINT_Text * t, const TextGlyphs * g, co
     narrow.a = cs; narrow.b = 0; narrow.c = 0; narrow.d = 1; narrow.e = 0; narrow.f = 0;
     local = taff_compose(placed, taff_compose(turn, taff_compose(narrow, shear)));
     m = taff_compose(chain, local);
+    /* Where the text is only moved and scaled, a glyph's origin goes where both pinned browsers rasterize it (PROBES.md, "Glyph
+       positions"): across the device to the nearest quarter of a pixel, a half going up, for a glyph that stands upright, and to a
+       whole pixel where it is turned on its side; down the device, in vertical text, to a whole pixel. */
+    if (!t->h.painter->exact_glyph_positions && chain.b == 0 && chain.c == 0 && chain.a > 0 && chain.d != 0) {
+      const double det = m.a * m.d - m.b * m.c, grid = g->quarter_turns ? 1 : 4;
+      for (size_t i = 0; det != 0 && i < n; i++) {
+        const double at_x = m.a * out[i].x + m.c * out[i].y + m.e, at_y = m.b * out[i].x + m.d * out[i].y + m.f;
+        const double move_x = snap(at_x * grid) / grid - at_x, move_y = g->snap_baseline ? 0 : snap(at_y) - at_y;
+        out[i].x += (m.d * move_x - m.c * move_y) / det;
+        out[i].y += (m.a * move_y - m.b * move_x) / det;
+      }
+    }
     if (n && has_color) {
       /* The colors of a color glyph are the font's: a stroke or a fill image of the text is not laid over them, as Firefox has it and
          as Chromium has it for bitmap glyphs. */

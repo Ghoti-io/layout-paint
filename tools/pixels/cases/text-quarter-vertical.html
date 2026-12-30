@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-quarter-vertical</title>
+<meta name="spec" content="css-writing-modes-4 #text-orientation">
+<meta name="assert" content="In vertical text an upright glyph's origin goes across to the nearest quarter of a device pixel and down to a whole one, and a sideways glyph's to a whole pixel across.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; font: 10px/10px Ahem; color: #000; }
+.u { writing-mode: vertical-rl; text-orientation: upright; }
+.s { writing-mode: vertical-rl; }
+</style>
+<div class=u style="left:calc(4px + 0 * 1px / 64);top:4px">X</div>
+<div class=s style="left:calc(4px + 0 * 1px / 64);top:30px">X</div>
+<div class=u style="left:4px;top:calc(60px + 0 * 1px / 64)">X</div>
+<div class=u style="left:calc(18px + 7 * 1px / 64);top:4px">X</div>
+<div class=s style="left:calc(18px + 7 * 1px / 64);top:30px">X</div>
+<div class=u style="left:18px;top:calc(60px + 7 * 1px / 64)">X</div>
+<div class=u style="left:calc(32px + 8 * 1px / 64);top:4px">X</div>
+<div class=s style="left:calc(32px + 8 * 1px / 64);top:30px">X</div>
+<div class=u style="left:32px;top:calc(60px + 8 * 1px / 64)">X</div>
+<div class=u style="left:calc(46px + 24 * 1px / 64);top:4px">X</div>
+<div class=s style="left:calc(46px + 24 * 1px / 64);top:30px">X</div>
+<div class=u style="left:46px;top:calc(60px + 24 * 1px / 64)">X</div>
+<div class=u style="left:calc(60px + 40 * 1px / 64);top:4px">X</div>
+<div class=s style="left:calc(60px + 40 * 1px / 64);top:30px">X</div>
+<div class=u style="left:60px;top:calc(60px + 40 * 1px / 64)">X</div>
+<div class=u style="left:calc(74px + 56 * 1px / 64);top:4px">X</div>
+<div class=s style="left:calc(74px + 56 * 1px / 64);top:30px">X</div>
+<div class=u style="left:74px;top:calc(60px + 56 * 1px / 64)">X</div>

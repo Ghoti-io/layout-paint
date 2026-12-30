@@ -1283,3 +1283,24 @@ shape-cpu cover 15.7, which is the rasterizers' difference.
 the picture from edge to edge of the pixels the tile rounds to, as this painter does by laying it out in the tile as it is and stretching the
 picture to those pixels. Chromium 159 draws it smeared across its edges, as a raster scaled up. The web-platform-tests
 `background-intrinsic-004` and `-005` want no strip of what is behind to show.
+
+## 48. Glyph positions
+
+Ahem at 10px on white, one variable at a time, the offset in steps of 1/64 px (and 1/128 px of `letter-spacing`): the run's
+left, a box before the glyph, the spacing between glyphs, and `transform: scale(2, 1)`. Both browsers agree in all four.
+
+* A glyph's origin goes to the nearest quarter of a device pixel, a half going up: 0 to 7/64 px draw as 0, 8/64 to 23/64
+  as 0.25, 24/64 to 32/64 as 0.5. Each glyph of a run is placed so, not the run's first only.
+* The quarter is of the device: under the scale the same thresholds fall at half the CSS offsets.
+
+Vertical text, the same steps in `left` and in `top` (`writing-mode: vertical-rl`, sideways and `text-orientation: upright`):
+
+* An upright glyph goes across to the nearest quarter of a pixel and down to a whole one, in both browsers.
+* A sideways glyph goes across (its baseline) to a whole pixel in both. Down its line Chromium puts it on a whole pixel and
+  Firefox on a quarter; no specification says, and the painter does as Chromium.
+* Under `scaleY(-1)` Chromium keeps the quarters across and Firefox draws on whole pixels; the painter does as Chromium.
+
+A print is not quantized: each browser hands its PDF writer the positions it laid out, and the pixel programs set
+`exact_glyph_positions` for one (`tools/mixed`'s print pages differ where they do not).
+
+Not probed, and left as laid out: rotated and skewed text, and `scaleX(-1)`.

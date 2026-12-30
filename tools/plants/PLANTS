@@ -529,3 +529,5 @@ frame-initial-size-with-its-border	page-check	tools/pixels/page.h	/ pg->dpr - bo
 frame-block-not-locked	page-check	tools/pixels/render_nested.h	g_rf[i].env.lock_icb_height = g_ri_sized[k].axis == GLAY_FRAME_SIZING_HEIGHT;	g_rf[i].env.lock_icb_height = false;
 frame-measure-not-given	page-check	tools/pixels/render_images.h	out->has_frame_size = true;	out->has_frame_size = false;
 frame-inline-not-locked	page-check	tools/pixels/render_nested.h	g_rf[i].env.lock_icb_width = g_ri_sized[k].axis == GLAY_FRAME_SIZING_WIDTH;	g_rf[i].env.lock_icb_width = false;
+glyph-origin-not-on-a-quarter	golden:text-quarter-positions	src/text.c	move_x = snap(at_x * grid) / grid - at_x,	move_x = 0 * at_x * grid,
+glyph-not-snapped-down-the-column	golden:text-quarter-vertical	src/text.c	move_y = g->snap_baseline ? 0 : snap(at_y) - at_y;	move_y = 0 * at_y;

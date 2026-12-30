@@ -483,6 +483,12 @@ typedef struct GLAYPAINT_Options {
    */
   uint32_t (*tag)(void * user, const GLAYPAINT_TagRequest * request);
   void * tag_user;
+  /**
+   * Keep each glyph at the position layout gives it. By default a horizontal glyph's origin is put at the nearest quarter of a
+   * device pixel (half up) where the text is only moved and scaled, as both pinned browsers rasterize it. A caller that hands
+   * the list to a sink that keeps vectors (a PDF or an SVG writer) sets this. Added after the first version.
+   */
+  bool exact_glyph_positions;
 } GLAYPAINT_Options;
 
 /** @brief The default options. */

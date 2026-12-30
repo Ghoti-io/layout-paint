@@ -103,6 +103,9 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
   if (options->size >= offsetof(GLAYPAINT_Options, forced_backplate) + sizeof options->forced_backplate) {
     painter->forced_backplate = options->forced_backplate;
   }
+  if (options->size >= offsetof(GLAYPAINT_Options, exact_glyph_positions) + sizeof options->exact_glyph_positions) {
+    painter->exact_glyph_positions = options->exact_glyph_positions;
+  }
   if (options->size >= offsetof(GLAYPAINT_Options, target_space) + sizeof options->target_space) {
     if (options->target_space < GLAYPAINT_TARGET_SRGB || options->target_space > GLAYPAINT_TARGET_REC2020) {
       allocator->free_fn(allocator->ctx, painter);

@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-quarter-positions</title>
+<meta name="spec" content="css-fonts-4 #font-family-prop">
+<meta name="assert" content="A glyph's origin is drawn at the nearest quarter of a device pixel, a half going up.">
+<link rel="stylesheet" href="/fonts/ahem.css">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; font: 10px/10px Ahem; color: #000; white-space: pre; letter-spacing: calc(1px / 64); }
+</style>
+<div style="top:4px;left:calc(10px + 0 * 1px / 64)">X X</div>
+<div style="top:16px;left:calc(10px + 7 * 1px / 64)">X X</div>
+<div style="top:28px;left:calc(10px + 8 * 1px / 64)">X X</div>
+<div style="top:40px;left:calc(10px + 16 * 1px / 64)">X X</div>
+<div style="top:52px;left:calc(10px + 23 * 1px / 64)">X X</div>
+<div style="top:64px;left:calc(10px + 24 * 1px / 64)">X X</div>
+<div style="top:76px;left:calc(10px + 40 * 1px / 64)">X X</div>
+<div style="top:88px;left:calc(10px + 56 * 1px / 64)">X X</div>

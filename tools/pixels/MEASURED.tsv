@@ -1166,6 +1166,8 @@ text-overflow-hidden-block	0	0	14400	0
 text-overflow-in-list-item	0	0	14400	0
 text-overflow-marks	28	725	27000	20
 text-preserved-controls	36	92	48000	9
+text-quarter-positions	6	220	40000	4
+text-quarter-vertical	6	60	40000	4
 text-relative-offset	0	0	40000	0
 text-rendering	221	1892	33800	65
 text-run-split-position	255	2368	35000	28

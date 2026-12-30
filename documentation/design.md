@@ -521,8 +521,11 @@ A line's run is one text item in layout's paint list; the painter reads the run 
 their clusters, the run's rectangle and the style of the box that owns it) and draws it in `src/text.c`.
 
 * **Placement.** Glyph positions are layout's, already scaled by the zoom. The run is drawn from its first glyph's origin
-  with the glyphs placed relative to it, so no glyph moves against its neighbors. The baseline is rounded to a whole device
-  pixel and the pen position is not: the same rule both pinned browsers apply (`PROBES.md`, section 2). A run that a quarter
+  with the glyphs placed relative to it. The baseline is rounded to a whole device pixel, and where the text is only moved and
+  scaled each glyph's origin then goes where both pinned browsers rasterize it: across the device to the nearest quarter of a
+  pixel, a half going up (a sideways glyph to a whole pixel), and down a vertical line to a whole pixel (`PROBES.md`, sections 2
+  and 48), so no glyph moves more than half a pixel against its neighbors, and none along a horizontal line more than an eighth.
+  `GLAYPAINT_Options::exact_glyph_positions` keeps layout's positions, for a list that stays vectors. A run that a quarter
   turn or a skew has moved (vertical text, synthetic oblique) is drawn through the chain's map composed with that turn.
 * **Hinting.** Glyph outlines are given to the scene with its automatic light hinting, which both pinned browsers apply
   to a font with no hinting instructions of its own; `text-rendering: geometricPrecision` asks for none. The text of
