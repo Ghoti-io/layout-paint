@@ -59,7 +59,7 @@ typedef struct GLAYPAINT_Props {
   GMARK_CSS_Property_Id display;
   GMARK_CSS_Property_Id background_color, background_clip, background_image, box_shadow_offset; ///< The last is `none` where there is no shadow.
   GMARK_CSS_Property_Id outline_color, outline_style, outline_width, outline_offset;
-  GMARK_CSS_Property_Id visibility, color, box_sizing;
+  GMARK_CSS_Property_Id visibility, color, box_sizing, float_;
   GMARK_CSS_Property_Id overflow_x, overflow_y;
   GMARK_CSS_Property_Id backface_visibility, perspective;
   GMARK_CSS_Property_Id print_color_adjust, appearance, accent_color, text_shadow;
@@ -233,6 +233,14 @@ bool glaypaint__page_alone(const GLAY_LayoutResult * result);
 size_t glaypaint__pages_find(const GLAYPAINT_Pages * pages, const GLAY_LayoutResult * result);
 /** The index of the divided boxes over all pages. */
 const GLAY_FragmentIndex * glaypaint__pages_index(const GLAYPAINT_Pages * pages);
+/** Whether the pages are recorded and given one at a time, and then the index of the divided boxes over all of them, made anew from the
+ * record and the pages given; the caller's. */
+bool glaypaint__pages_recorded(const GLAYPAINT_Pages * pages);
+/** Whether `result` is the layout of a page. */
+bool glaypaint__is_page(const GLAY_LayoutResult * result);
+/** Of recorded pages, one that page `page` needs and was not given; SIZE_MAX for none. */
+size_t glaypaint__pages_missing(const GLAYPAINT_Pages * pages, size_t page);
+GLAY_Result glaypaint__pages_index_make(const GLAYPAINT_Pages * pages, GLAY_FragmentIndex ** out, GLAY_Error * error);
 /** The paint list of one of the pages, with what others move onto it. */
 GLAY_Result glaypaint__pages_list(const GLAYPAINT_Pages * pages, size_t page, const GLAY_Context * context, GLAY_PaintList ** out, GLAY_Error * error);
 /** For a box, by its glaypaint__piece_key(), with a piece on `page`: how many pieces come before its first one there and how many are on all, and their inline extents; `ends`, or NULL: the fragments of its first piece

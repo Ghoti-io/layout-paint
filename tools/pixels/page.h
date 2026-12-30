@@ -851,6 +851,8 @@ static void pg_size_frames(Page * pg, const char * case_path) {
 /** Whether the next page_open() is of a document that is printed: `width` by `height` is then the size of its pages, their margins are
     half an inch where it has no `@page` rule of its own, the medium is `print`, and nothing is laid out: page_print() does that. */
 static bool g_print;
+/* A printed document is drawn a page at a time, and its finished pages let go (GLAY_ContextOptions::release_pages): render.c sets it. */
+static bool g_release_pages;
 
 /** What `@media` rules are evaluated in where pages `width` by `height` are printed: `width` and `height` are those of the page's area
     inside its default margins, whatever its `@page` rules say (both browsers). Printing is light whatever scheme the page names (both
@@ -1066,6 +1068,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->co.strict = false;
   pg->co.math_extensions = g_ro.math_extensions;
   pg->co.refused = &layout_refused;
+  pg->co.release_pages = g_release_pages;
   pg->co.fonts = &pg->fonts;
   pg->co.hyphenation = g_hyphenation_count ? g_hyphenation : NULL;
   pg->co.hyphenation_count = g_hyphenation_count;

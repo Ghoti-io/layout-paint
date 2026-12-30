@@ -24,6 +24,7 @@ Usage:
   check.py score    --compare COMPARE --render RENDER --fonts DIR [CASE...]
                                                                 render every case (or the named ones) and compare it
   check.py measure  --compare COMPARE [--write]                 the browsers' own differences, which TOLERANCE cites
+  check.py released --render RENDER --fonts DIR [--root WPT]    printed documents, drawn alike with finished pages held and let go
 
 `check` reads the committed recordings and never starts a browser. A recording that is missing, a case that moved
 since it was recorded, a recording that is one uniform color (unless the case declares it), a viewport of the wrong
@@ -1018,6 +1019,83 @@ def command_printed(args):
     return 0
 
 
+PAGED = os.path.join(HERE, "paged")
+
+
+def command_released(args):
+    """A document printed with its finished pages let go (GLAYPAINT_RELEASE_PAGES) gives the pictures it gives with every page held, to
+    the byte: the pages of tools/pixels/paged, the printed pages of tools/pixels/print and the printed cases; with --root, every print
+    reftest of the web-platform-tests checkout there and its references instead, as wpt.py prints them. The painter is seen to refuse a
+    second pass whose page is another, and one that lacks a page that another needs."""
+
+    def draw(path, size, released, tmp, env):
+        out = os.path.join(tmp, "released" if released else "held")
+        if os.path.exists(out):
+            os.remove(out)
+        env = dict(env, GLAYPAINT_RELEASE_PAGES=released) if released else env
+        done = subprocess.run([args.render, FONTS_TABLE, args.fonts, path] + size + ["1", out, "none", "none", "print"], env=env,
+                              capture_output=True, text=True, timeout=300)
+        data = b""
+        if os.path.exists(out):
+            with open(out, "rb") as handle:
+                data = handle.read()
+        return done.returncode, done.stderr, data
+
+    env = dict(os.environ)
+    env.pop("GLAYPAINT_RELEASE_PAGES", None)
+    documents = []
+    if args.root:
+        env.update(GLAYPAINT_WPT_ROOT=args.root, GLAYPAINT_HYPHEN_DIR=os.path.join(ROOT, "third_party", "hyphen"))
+        for where, _, files in os.walk(args.root):
+            for name in files:
+                path = os.path.join(where, name)
+                rel = os.path.relpath(path, args.root)
+                if rel.startswith("css" + os.sep) and re.search(r"\.(x?html?|xht|svg)$", name) and re.search(r"-print(-ref)?\.[^/]*$|(^|/)print/", rel):
+                    documents.append((path, ["480", "288"]))
+    else:
+        for folder in (PAGED, PRINT):
+            documents += [(os.path.join(folder, f), ["300", "200"]) for f in os.listdir(folder) if f.endswith(".html")]
+        for name in os.listdir(CASES):
+            path = os.path.join(CASES, name)
+            if name.endswith(".html"):
+                with open(path, encoding="utf-8") as handle:
+                    if '<meta name="pixel-print"' in handle.read():
+                        documents.append((path, ["480", "288"]))
+    failures, pages, several, undrawn = [], 0, 0, 0
+    with tempfile.TemporaryDirectory() as tmp:
+        for path, size in sorted(documents):
+            held = draw(path, size, None, tmp, env)
+            released = draw(path, size, "1", tmp, env)
+            if held[0] != 0:
+                undrawn += 1
+                if released[0] == 0:
+                    failures.append("%s: drawn only with pages let go" % path)
+            elif released[0] != 0:
+                failures.append("%s: with pages let go, exit %d: %s" % (path, released[0], released[1].strip()[-200:]))
+            elif released[2] != held[2]:
+                failures.append("%s: the pictures differ with pages let go" % path)
+            else:
+                count = held[2].count(b"P7\n")
+                pages += count
+                several += count > 1
+        if not args.root:
+            for plant, said in (("other", "is not as the first pass laid it out"), ("without", "cannot be painted without page")):
+                code, errors, _ = draw(os.path.join(PAGED, "reaching.html"), ["300", "200"], plant, tmp, env)
+                if code == 0 or said not in errors:
+                    failures.append("the planted '%s' was not refused: exit %d: %s" % (plant, code, errors.strip()[-200:]))
+            if undrawn:
+                failures.append("%d documents are not drawn at all" % undrawn)
+    if not several:
+        failures.append("no document of more than one page was compared")
+    if failures:
+        for f in failures:
+            print("check-released: %s" % f, file=sys.stderr)
+        raise Failure("%d failure(s)" % len(failures))
+    print("check-released: %d documents, %d of more than one page, %d pages, alike with pages held and let go; %d drawn neither way"
+          % (len(documents), several, pages, undrawn))
+    return 0
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1038,12 +1116,18 @@ def main(argv):
         p = sub.add_parser(name)
         p.add_argument("--render", required=True)
         p.add_argument("--fonts", required=True)
+    p = sub.add_parser("released")
+    p.add_argument("--render", required=True)
+    p.add_argument("--fonts", required=True)
+    p.add_argument("--root", default=None)
     args = parser.parse_args(argv[1:])
     try:
         if args.command == "refusals":
             return command_refusals(args)
         if args.command == "printed":
             return command_printed(args)
+        if args.command == "released":
+            return command_released(args)
         if args.command == "check":
             return command_check(args)
         if args.command == "selftest":

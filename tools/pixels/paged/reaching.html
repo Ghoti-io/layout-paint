@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>floats, positioned and moved boxes that reach onto other pages</title>
+<style>
+@page { size: 240px 160px; margin: 16px }
+body { margin: 0; font: 10px/12px Lato }
+p { margin: 0 0 4px }
+.f { float: left; width: 70px; border: 3px solid olive; border-radius: 9px; margin: 2px; background: #efe }
+.g { float: right; width: 60px; height: 250px; background: linear-gradient(red, blue); border: 2px solid }
+.r { position: relative; top: 90px; background: #fcc; border: 2px solid; box-shadow: 0 -60px 0 gray }
+.t { transform: translateY(-110px) rotate(3deg); transform-origin: left; background: #ccf; width: 60px; height: 20px }
+.w { position: relative }
+.abs { position: absolute; top: 30px; right: 4px; width: 30px; height: 320px; background: #9c9; border: 3px solid; opacity: .7 }
+.fix { position: fixed; top: 0; right: 0; font-size: 8px }
+.n { margin-top: -30px; filter: drop-shadow(0 40px 2px black); background: #ff9 }
+</style>
+<div class=fix>fixed</div>
+<p>0 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>1 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>2 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<div class=f>garden river orchard summer signal carriage market market carriage signal summer orchard river garden engine engine garden river orchard summer signal carriage market market carriage signal summer orchard river garden engine engine garden river orchard summer signal carriage market market carriage signal summer orchard river garden engine engine garden river orchard summer signal carriage market market carriage signal summer orchard</div>
+<p>0 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>1 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>2 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<p>3 lantern paper letter meadow stone winter copper copper winter stone meadow letter paper lantern</p>
+<div class=g></div>
+<p>0 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>1 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>2 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<p>3 lantern paper letter meadow stone winter copper copper winter stone meadow letter paper lantern</p>
+<p>4 garden river orchard summer signal carriage market market carriage signal summer orchard river garden</p>
+<div class=r>window meadow winter lantern letter copper paper paper copper letter lantern winter meadow window stone stone window meadow winter lantern</div>
+<div class=w><div class=abs></div><p>0 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>1 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>2 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<p>3 lantern paper letter meadow stone winter copper copper winter stone meadow letter paper lantern</p>
+<p>4 garden river orchard summer signal carriage market market carriage signal summer orchard river garden</p>
+<p>5 window meadow winter lantern letter copper paper paper copper letter lantern winter meadow window</p>
+<p>6 engine summer carriage garden orchard market river river market orchard garden carriage summer engine</p>
+<p>7 stone lantern copper window winter paper meadow meadow paper winter window copper lantern stone</p>
+<p>8 signal garden market engine carriage river summer summer river carriage engine market garden signal</p>
+<p>9 letter window paper stone copper meadow lantern lantern meadow copper stone paper window letter</p></div>
+<div class=t>moved</div>
+<p>0 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>1 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>2 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<p>3 lantern paper letter meadow stone winter copper copper winter stone meadow letter paper lantern</p>
+<p class=n>engine summer carriage garden orchard market river river market orchard garden carriage summer engine signal signal engine summer carriage garden orchard market river river market orchard garden carriage summer engine</p>
+<p>0 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>1 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>2 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<p>3 lantern paper letter meadow stone winter copper copper winter stone meadow letter paper lantern</p>

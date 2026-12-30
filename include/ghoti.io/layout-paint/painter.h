@@ -501,6 +501,49 @@ GLAYPAINT_API GLAYPAINT_Result glaypaint_painter_set_pages(GLAYPAINT_Painter * p
     const GLAY_LayoutResult * const * pages, size_t count, GLAYPAINT_Error * error);
 
 /**
+ * @name A document printed a page at a time
+ *
+ * glaypaint_painter_set_pages() holds every page. A caller that wants a long document's pages to be let go lays them twice. In the
+ * first pass it hands each to glaypaint_painter_record_page() and releases it (GLAY_ContextOptions::release_pages lets layout drop what
+ * it kept too); where glay_context_pages_settled() is false it forgets the record (glaypaint_painter_set_pages() with a count of 0)
+ * and makes the pass again. In the second pass it lays the pages again, from the first, in the same way; gives each to
+ * glaypaint_painter_give_page(); paints page `n` with glaypaint_paint() once every page that glaypaint_painter_page_needs() names for it
+ * has been given; and takes back and releases those that no later page needs. The pictures are those of glaypaint_painter_set_pages().
+ * A page that is not laid as it was, and a painting that lacks a page it needs, are refused by name.
+ * @{
+ */
+
+/**
+ * @brief Record the next page of the first pass. The painter keeps no reference to it. The first call replaces the pages the painter had.
+ *
+ * @param context The layout context the page came from.
+ * @param result The result of glay_context_layout_page(), in order from the document's first.
+ * @return ::GLAYPAINT_OK; ::GLAYPAINT_ERR_INVALID (a NULL argument; no page, or not the next one; a page of this record has been given),
+ *   and then the record is as it was; ::GLAYPAINT_ERR_LIMIT or ::GLAYPAINT_ERR_OOM, and then there is no record any more.
+ */
+GLAYPAINT_API GLAYPAINT_Result glaypaint_painter_record_page(GLAYPAINT_Painter * painter, GLAY_Context * context,
+    const GLAY_LayoutResult * result, GLAYPAINT_Error * error);
+
+/** @brief How many pages are recorded; 0 where there is no record. */
+GLAYPAINT_API size_t glaypaint_painter_recorded_pages(const GLAYPAINT_Painter * painter);
+
+/** @brief Whether page `index` (from 0) of the record cannot be painted without page `other`; its own page it needs. */
+GLAYPAINT_API bool glaypaint_painter_page_needs(const GLAYPAINT_Painter * painter, size_t index, size_t other);
+
+/**
+ * @brief Give page `index` of the record as the second pass laid it, or take it back.
+ *
+ * @param context The layout context the page came from; not read where `result` is NULL.
+ * @param result The page, to which the painter holds a reference until it is taken back; NULL takes it back.
+ * @return ::GLAYPAINT_OK; ::GLAYPAINT_ERR_INVALID (no record; an index past it; a record that does not end with the document's last
+ *   page; a page that is not as the first pass laid it, which the message names); ::GLAYPAINT_ERR_LIMIT or ::GLAYPAINT_ERR_OOM.
+ */
+GLAYPAINT_API GLAYPAINT_Result glaypaint_painter_give_page(GLAYPAINT_Painter * painter, GLAY_Context * context, size_t index,
+    const GLAY_LayoutResult * result, GLAYPAINT_Error * error);
+
+/** @} */
+
+/**
  * @brief Lower a layout into a closed scene list.
  *
  * The list draws nothing more than 2^23 device pixels from its origin that can be left out or cut off there unseen. A caller that

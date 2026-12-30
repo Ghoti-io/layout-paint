@@ -160,8 +160,20 @@ GLAYPAINT_Result glaypaint_paint(GLAYPAINT_Painter * painter, GLAY_Context * con
   if (!list) {
     return fail(error, GLAYPAINT_ERR_INVALID, "list", "no place to put the list");
   }
+  if (glaypaint__pages_find(painter->pages, result) == SIZE_MAX && glaypaint__pages_recorded(painter->pages) && glaypaint__is_page(result)) {
+    return fail(error, GLAYPAINT_ERR_INVALID, "result", "a page that glaypaint_painter_give_page() was not given");
+  }
   if (glaypaint__pages_find(painter->pages, result) == SIZE_MAX && !glaypaint__page_alone(result)) {
     return fail(error, GLAYPAINT_ERR_INVALID, "result", "a page of a document that goes on to others, which glaypaint_painter_set_pages() was not given");
+  }
+  if (glaypaint__pages_recorded(painter->pages)) {
+    const size_t at = glaypaint__pages_find(painter->pages, result);
+    const size_t missing = at == SIZE_MAX ? SIZE_MAX : glaypaint__pages_missing(painter->pages, at);
+    if (missing != SIZE_MAX) {
+      char message[128];
+      snprintf(message, sizeof message, "page %zu cannot be painted without page %zu, which was not given", at + 1, missing + 1);
+      return fail(error, GLAYPAINT_ERR_INVALID, "pages", message);
+    }
   }
   r = glaypaint_report_create(&painter->allocator, &noted);
   if (r != GLAYPAINT_OK) {

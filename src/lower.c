@@ -2484,14 +2484,26 @@ static bool is_inline(const GLAYPAINT_Painter * painter, const GLAY_Box * box) {
   return style && glaypaint__inline_flow(gmark_css_computed_root(style, painter->props.display));
 }
 
+/** Whether `box` is a footnote or in one, whose boxes are made anew by each layout of the pages. */
+static bool is_footnote(const GLAYPAINT_Painter * painter, const GLAY_Box * box) {
+  for (; box; box = glay_box_parent(box)) {
+    const GMARK_CSS_Computed_Style * style = (const GMARK_CSS_Computed_Style *)glay_box_style(box);
+    if (style && !glay_box_anonymous(box) && glaypaint__is_keyword(gmark_css_computed_root(style, painter->props.float_), "footnote")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** What tells the pieces of one box from those of another: the box, or for an inline box its element, since the parts of one that a block broke
     (CSS 2, 9.2.1.1) are boxes of their own and yet pieces of one box, with no border and no padding where it was broken. Each column's scroll
-    marker is a box, though all of a container's are of one element (CSS Multi-column 2). */
+    marker is a box, though all of a container's are of one element (CSS Multi-column 2). What is in a footnote is told by its element too,
+    so that a footnote that pages divide is one box for a page that is laid again. */
 const void * glaypaint__piece_key(const GLAYPAINT_Painter * painter, const GLAY_Box * box, GLAY_Pseudo * pseudo) {
   const GLAY_Pseudo of = glay_box_pseudo(box);
   /* (An image of a pseudo-element's content has the pseudo-element's node and is no piece of its box.) */
   const bool alone = glay_box_anonymous(box) || of == GLAY_PSEUDO_COLUMN_SCROLL_MARKER || of == GLAY_PSEUDO_DETAILS_CONTENT_COLUMN_SCROLL_MARKER || glay_box_content_image(box) != 0;
-  const void * node = alone || !is_inline(painter, box) ? NULL : glay_box_node(box);
+  const void * node = alone || !(is_inline(painter, box) || is_footnote(painter, box)) ? NULL : glay_box_node(box);
   *pseudo = node ? of : GLAY_PSEUDO_NONE;
   return node ? node : box;
 }
@@ -7886,6 +7898,15 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
   {
     const size_t page = glaypaint__pages_find(painter->pages, result);
     GLAY_Result g = page != SIZE_MAX ? glaypaint__pages_list(painter->pages, page, context, &plist, &gerror) : glay_context_paint_list(context, result, &plist, &gerror);
+    if (g == GLAY_ERR_INVALID && glaypaint__pages_recorded(painter->pages)) {
+      /* A page that is needed was not given. */
+      if (error) {
+        error->result = GLAYPAINT_ERR_INVALID;
+        error->field = "pages";
+        snprintf(error->message, sizeof error->message, "layout's paint list: %s", gerror.message);
+      }
+      return GLAYPAINT_ERR_INVALID;
+    }
     if (g != GLAY_OK) {
       if (error) {
         error->result = g == GLAY_ERR_LIMIT ? GLAYPAINT_ERR_LIMIT : g == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INTERNAL;
@@ -7903,7 +7924,17 @@ GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * co
     r = glaypaint__image_props((GLAYPAINT_Painter *)painter, &missing) || missing ? GLAYPAINT_OK : GLAYPAINT_ERR_OOM;
   }
   c.page_at = glaypaint__pages_find(painter->pages, result);
-  if (c.page_at != SIZE_MAX) {
+  if (c.page_at != SIZE_MAX && glaypaint__pages_recorded(painter->pages)) {
+    const GLAY_Result g = r == GLAYPAINT_OK ? glaypaint__pages_index_make(painter->pages, &c.own_index, &gerror) : GLAY_OK;
+    r = g == GLAY_OK ? r : g == GLAY_ERR_OOM ? GLAYPAINT_ERR_OOM : GLAYPAINT_ERR_INVALID;
+    if (r == GLAYPAINT_ERR_INVALID && error) {
+      error->result = r;
+      error->field = "pages";
+      snprintf(error->message, sizeof error->message, "layout's index of the divided boxes: %s", gerror.message);
+    }
+    c.index = c.own_index;
+  }
+  else if (c.page_at != SIZE_MAX) {
     c.index = glaypaint__pages_index(painter->pages);
   }
   else if (r == GLAYPAINT_OK) {

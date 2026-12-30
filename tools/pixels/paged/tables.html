@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>tables with repeated headers and footers</title>
+<style>
+@page { size: 240px 160px; margin: 16px }
+body { margin: 0; font: 10px/12px Lato }
+p { margin: 0 0 4px }
+table { width: 100%; margin-bottom: 8px }
+thead, tfoot { break-inside: avoid; background: silver }
+td, th { padding: 1px 3px }
+.s { border: 4px solid navy; border-radius: 8px; border-spacing: 2px; background: linear-gradient(#def, #fed) }
+.s td { border: 1px solid gray }
+.c { border-collapse: collapse; border: 3px solid maroon }
+.c td, .c th { border: 2px solid teal }
+tbody { background: linear-gradient(white, khaki); box-shadow: 0 0 3px black }
+tr:nth-child(5n) { background: #cfc; outline: 1px solid red }
+colgroup { background: #eef }
+</style>
+<table class=s><caption>One</caption><thead><tr><th>a</th><th>b</th><th>c</th></tr></thead><tfoot><tr><td>x</td><td>y</td><td>z</td></tr></tfoot><tbody><tr><td>0</td><td>river carriage</td><td>meadow copper stone</td></tr>
+<tr><td>1</td><td>meadow copper</td><td>summer market signal</td></tr>
+<tr><td>2</td><td>summer market</td><td>lantern paper letter</td></tr>
+<tr><td>3</td><td>lantern paper</td><td>garden river orchard</td></tr>
+<tr><td>4</td><td>garden river</td><td>window meadow winter</td></tr>
+<tr><td>5</td><td>window meadow</td><td>engine summer carriage</td></tr>
+<tr><td>6</td><td>engine summer</td><td>stone lantern copper</td></tr>
+<tr><td>7</td><td>stone lantern</td><td>signal garden market</td></tr>
+<tr><td>8</td><td>signal garden</td><td>letter window paper</td></tr>
+<tr><td>9</td><td>letter window</td><td>orchard engine river</td></tr>
+<tr><td>10</td><td>orchard engine</td><td>winter stone meadow</td></tr>
+<tr><td>11</td><td>winter stone</td><td>carriage signal summer</td></tr>
+<tr><td>12</td><td>carriage signal</td><td>copper letter lantern</td></tr>
+<tr><td>13</td><td>copper letter</td><td>market orchard garden</td></tr>
+<tr><td>14</td><td>market orchard</td><td>paper winter window</td></tr>
+<tr><td>15</td><td>paper winter</td><td>river carriage engine</td></tr>
+<tr><td>16</td><td>river carriage</td><td>meadow copper stone</td></tr>
+<tr><td>17</td><td>meadow copper</td><td>summer market signal</td></tr>
+<tr><td>18</td><td>summer market</td><td>lantern paper letter</td></tr>
+<tr><td>19</td><td>lantern paper</td><td>garden river orchard</td></tr>
+<tr><td>20</td><td>garden river</td><td>window meadow winter</td></tr>
+<tr><td>21</td><td>window meadow</td><td>engine summer carriage</td></tr>
+<tr><td>22</td><td>engine summer</td><td>stone lantern copper</td></tr>
+<tr><td>23</td><td>stone lantern</td><td>signal garden market</td></tr>
+<tr><td>24</td><td>signal garden</td><td>letter window paper</td></tr>
+<tr><td>25</td><td>letter window</td><td>orchard engine river</td></tr>
+<tr><td>26</td><td>orchard engine</td><td>winter stone meadow</td></tr>
+<tr><td>27</td><td>winter stone</td><td>carriage signal summer</td></tr>
+<tr><td>28</td><td>carriage signal</td><td>copper letter lantern</td></tr>
+<tr><td>29</td><td>copper letter</td><td>market orchard garden</td></tr></tbody></table>
+<table class=c><colgroup><col><col span=2></colgroup><thead><tr><th>d</th><th>e</th><th>f</th></tr></thead><tbody><tr><td rowspan=14>spanning</td><td>g</td><td>h</td></tr><tr><td>0</td><td>river carriage engine</td></tr><tr><td>1</td><td>meadow copper stone</td></tr><tr><td>2</td><td>summer market signal</td></tr><tr><td>3</td><td>lantern paper letter</td></tr><tr><td>4</td><td>garden river orchard</td></tr><tr><td>5</td><td>window meadow winter</td></tr><tr><td>6</td><td>engine summer carriage</td></tr><tr><td>7</td><td>stone lantern copper</td></tr><tr><td>8</td><td>signal garden market</td></tr><tr><td>9</td><td>letter window paper</td></tr><tr><td>10</td><td>orchard engine river</td></tr><tr><td>11</td><td>winter stone meadow</td></tr><tr><td>12</td><td>carriage signal summer</td></tr></tbody><tbody><tr><td>0</td><td>river carriage</td><td>meadow copper stone</td></tr>
+<tr><td>1</td><td>meadow copper</td><td>summer market signal</td></tr>
+<tr><td>2</td><td>summer market</td><td>lantern paper letter</td></tr>
+<tr><td>3</td><td>lantern paper</td><td>garden river orchard</td></tr>
+<tr><td>4</td><td>garden river</td><td>window meadow winter</td></tr>
+<tr><td>5</td><td>window meadow</td><td>engine summer carriage</td></tr>
+<tr><td>6</td><td>engine summer</td><td>stone lantern copper</td></tr>
+<tr><td>7</td><td>stone lantern</td><td>signal garden market</td></tr>
+<tr><td>8</td><td>signal garden</td><td>letter window paper</td></tr>
+<tr><td>9</td><td>letter window</td><td>orchard engine river</td></tr>
+<tr><td>10</td><td>orchard engine</td><td>winter stone meadow</td></tr>
+<tr><td>11</td><td>winter stone</td><td>carriage signal summer</td></tr>
+<tr><td>12</td><td>carriage signal</td><td>copper letter lantern</td></tr>
+<tr><td>13</td><td>copper letter</td><td>market orchard garden</td></tr>
+<tr><td>14</td><td>market orchard</td><td>paper winter window</td></tr>
+<tr><td>15</td><td>paper winter</td><td>river carriage engine</td></tr>
+<tr><td>16</td><td>river carriage</td><td>meadow copper stone</td></tr>
+<tr><td>17</td><td>meadow copper</td><td>summer market signal</td></tr></tbody></table>

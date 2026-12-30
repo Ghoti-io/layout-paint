@@ -112,6 +112,7 @@ GLAYPAINT_Result glaypaint__props_init(GLAYPAINT_Painter * painter, GLAYPAINT_Er
   FIND(p->visibility, "visibility");
   FIND(p->color, "color");
   FIND(p->box_sizing, "box-sizing");
+  FIND(p->float_, "float");
   FIND(p->overflow_x, "overflow-x");
   FIND(p->overflow_y, "overflow-y");
   FIND(p->backface_visibility, "backface-visibility");

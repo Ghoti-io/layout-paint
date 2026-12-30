@@ -373,6 +373,11 @@ reorders: stacking is layout's, tested there.
   Each page is a layout of its own, which does not say how long a box is that goes on. So a caller lays out all pages and names them
   (`glaypaint_painter_set_pages()`) before it paints the first; of an inline box the pieces on the pages before are counted there too. A
   page that goes on to others and was not named is an error of the caller, and not drawn as if its boxes ended there.
+  A caller that does not hold all pages lays them twice (`glaypaint_painter_record_page()`, then `glaypaint_painter_give_page()`).
+  The painter keeps layout's page ledger, the pieces of each box on each page, only of boxes that are on more than one page, and copies
+  without children of their first and last fragments. A page of the second pass is compared with the ledger and its pieces with those
+  counted, and a painting that lacks a page it needs is refused by the page's number. The pictures are those of the first way, which
+  `check-released` holds them to, byte for byte.
   The layers on the canvas lie against the undivided root in the same way, and cover each page beyond the root's part on it.
 * **Masks, clips and filters of a box in fragments.** The paint list has a group for each fragment of a box that has one of these, and for
   each copy of it, since "graphical effects ... are applied per fragment" (CSS Fragmentation 3, 5.5). Under `slice` a `mask`, a `clip-path`,

@@ -48,6 +48,11 @@
 
 #include "page.h"
 
+/* A printed document is drawn a page at a time, and its finished pages let go (GLAY_ContextOptions::release_pages,
+   glaypaint_painter_record_page()): the renderer sets it from GLAYPAINT_RELEASE_PAGES. Its value `without` takes a page away that
+   another needs before that is painted, and `other` gives the second page as the first: the painter has to refuse both. */
+static const char * g_release_plant;
+
 #include <ghoti.io/vector/codec.h>
 #include <ghoti.io/vector/lower.h>
 #include <ghoti.io/vector/stream.h>
@@ -241,80 +246,193 @@ static GLAY_Unit safe_inset(GMARK_Tree_Document * markup, const char * file) {
 static bool g_picture; /**< It is a printed pixel case, of which one page is written, and not a document with all its pages. */
 static uint32_t g_shown; /**< The page of a printed case that is written; 0 for one that has a single page. */
 
+/** What page `number` of the document is laid out from: the sheet, and the token of the page before. */
+static GLAY_PageInput page_input(const Page * page, uint32_t number, const GLAY_BreakToken * after, GLAY_Unit inset) {
+  GLAY_PageInput in;
+  memset(&in, 0, sizeof in);
+  in.size = sizeof in;
+  in.number = number;
+  in.width = page->vw;
+  in.height = page->vh;
+  for (int i = 0; i < 4; i++) {
+    in.safe_inset[i] = inset;
+    in.sheet_room[i] = glay_unit_from_css_px(g_sheet_room / page->dpr, 1.0, NULL);
+  }
+  in.after = after;
+  return in;
+}
+
+/** Lays one page out, at the sheet's size `width` by `height` whatever the page before was drawn at. */
+static void page_lay(Page * page, const char * case_path, uint32_t number, const GLAY_BreakToken * after, GLAY_Unit inset, GLAY_Unit width,
+    GLAY_Unit height, GLAY_Page * made) {
+  GLAY_PageInput in = page_input(page, number, after, inset);
+  GLAY_Result laid;
+  in.width = width;
+  in.height = height;
+  memset(made, 0, sizeof *made);
+  made->size = sizeof *made;
+  laid = glay_context_layout_page(page->context, &in, &page->env, made, &page->error);
+  if (laid != GLAY_OK) {
+    layout_failed(case_path, laid, &page->error);
+  }
+  if (g_layout_refusals) {
+    die(case_path, "layout refused part of a page, which is not the painter's to paint around");
+  }
+}
+
+/** Paints page `i` (from 0), which the painter has, and writes it. */
+static int page_picture(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store * store, const GLAY_Page * made, uint32_t i, const char * out) {
+  GLAYPAINT_Error perror;
+  GLAYPAINT_Report * report = NULL;
+  GSHSCENE_List * list = NULL;
+  GIMG_Raster * raster = NULL;
+  int status;
+  memset(&perror, 0, sizeof perror);
+  page->vw = glay_unit_from_css_px(glay_unit_to_css_px(made->width, page->dpr), 1.0, NULL); /* what page_raster() draws */
+  page->vh = glay_unit_from_css_px(glay_unit_to_css_px(made->height, page->dpr), 1.0, NULL);
+  if (glaypaint_paint(painter, page->context, made->result, &page->env, store, &list, &report, &perror) != GLAYPAINT_OK) {
+    die("the painter", perror.message);
+  }
+  if (!(status = refusals(report)) && !(status = page_raster(page, list, &raster))) {
+    on_white(raster);
+    write_pam(out, raster, !g_shown && i > 0, made->rotation); /* the page is displayed turned (CSS Paged Media 3, `page-orientation`) */
+  }
+  gimg_raster_destroy(raster);
+  gshscene_list_destroy(list);
+  glaypaint_report_destroy(report);
+  return status;
+}
+
+#define MAX_PAGES 2000
+
+/** page_print() with finished pages let go: a first pass records each page, a second lays each again, paints it and lets it go. */
+static int page_print_released(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store * store, const char * case_path, const char * out) {
+  static GLAY_Page held[MAX_PAGES];
+  const GLAY_Unit width = page->vw, height = page->vh, inset = safe_inset(page->markup, case_path);
+  GLAY_BreakToken * after = NULL;
+  GLAYPAINT_Error perror;
+  uint32_t count = 0, laid = 0, from = 0;
+  int status = 0, passes = 0;
+  bool more;
+  memset(&perror, 0, sizeof perror);
+  do {
+    GLAY_Page made;
+    if (count == MAX_PAGES) {
+      die(case_path, "more than 2000 pages");
+    }
+    page_lay(page, case_path, count + 1, after, inset, width, height, &made);
+    if (glaypaint_painter_record_page(painter, page->context, made.result, &perror) != GLAYPAINT_OK) {
+      die("the painter", perror.message);
+    }
+    count++;
+    glay_break_token_unref(after);
+    after = glay_break_token_ref(made.next);
+    more = made.next != NULL;
+    glay_page_release(&made);
+    if (!more && !glay_context_pages_settled(page->context) && ++passes < 8) {
+      /* A page lacks what a later one found to be on it. */
+      if (glaypaint_painter_set_pages(painter, NULL, NULL, 0, &perror) != GLAYPAINT_OK) {
+        die("the painter", perror.message);
+      }
+      glay_break_token_unref(after);
+      after = NULL;
+      count = 0;
+      more = true;
+    }
+  } while (more);
+  if (g_picture && (g_shown ? g_shown > count : count > 1)) {
+    die(case_path, "a printed case is one page, or says which it is of");
+  }
+  const uint32_t first = g_shown ? g_shown - 1 : 0, end = g_shown ? g_shown : count;
+  for (uint32_t i = first; !status && i < end; i++) {
+    uint32_t last = i;
+    for (uint32_t j = i + 1; j < count; j++) {
+      last = glaypaint_painter_page_needs(painter, i, j) ? j : last;
+    }
+    while (laid <= last) {
+      page_lay(page, case_path, laid + 1, after, inset, width, height, &held[laid]);
+      glay_break_token_unref(after);
+      after = glay_break_token_ref(held[laid].next);
+      if ((after == NULL) != (laid + 1 == count)) {
+        die(case_path, "the second pass has not the pages of the first");
+      }
+      if (glaypaint_painter_give_page(painter, page->context, laid, held[laid].result, &perror) != GLAYPAINT_OK) {
+        die("the painter", perror.message);
+      }
+      if (laid == 1 && g_release_plant && strcmp(g_release_plant, "other") == 0 &&
+          glaypaint_painter_give_page(painter, page->context, 0, held[1].result, &perror) != GLAYPAINT_OK) {
+        die("the painter", perror.message);
+      }
+      laid++;
+    }
+    for (uint32_t j = 0; g_release_plant && strcmp(g_release_plant, "without") == 0 && j < laid; j++) {
+      if (j != i && glaypaint_painter_page_needs(painter, i, j) &&
+          glaypaint_painter_give_page(painter, page->context, j, NULL, &perror) != GLAYPAINT_OK) {
+        die("the painter", perror.message);
+      }
+    }
+    status = status ? status : page_picture(page, painter, store, &held[i], i, out);
+    for (uint32_t j = from; j < laid; j++) {
+      bool wanted = false;
+      for (uint32_t k = i + 1; !wanted && k < end; k++) {
+        wanted = glaypaint_painter_page_needs(painter, k, j);
+      }
+      if (!wanted && held[j].result) {
+        if (glaypaint_painter_give_page(painter, page->context, j, NULL, &perror) != GLAYPAINT_OK) {
+          die("the painter", perror.message);
+        }
+        glay_page_release(&held[j]);
+      }
+    }
+    while (from < laid && !held[from].result) {
+      from++;
+    }
+  }
+  for (uint32_t i = 0; i < laid; i++) {
+    glay_page_release(&held[i]);
+  }
+  glay_break_token_unref(after);
+  return status;
+}
+
 /** Prints the document that page_open() opened with `g_print` set: each of its pages, at its own size. */
 static int page_print(Page * page, GLAYPAINT_Painter * painter, GSHSCENE_Store * store, const char * case_path, const char * out) {
-  static GLAY_Page pages[2000];
-  static const GLAY_LayoutResult * results[2000];
+  static GLAY_Page pages[MAX_PAGES];
+  static const GLAY_LayoutResult * results[MAX_PAGES];
   const GLAY_Unit width = page->vw, height = page->vh, inset = safe_inset(page->markup, case_path);
   GLAYPAINT_Error perror;
   uint32_t count = 0;
   int status = 0, passes = 0;
   bool more;
+  if (g_release_pages) {
+    return page_print_released(page, painter, store, case_path, out);
+  }
   memset(&perror, 0, sizeof perror);
   /* A box that pages divide is drawn by its size on all of them, so every page is laid out before the first is painted. */
   do {
-    const uint32_t number = count + 1;
-    GLAY_PageInput in;
-    GLAY_Page made;
-    GLAY_Result laid;
-    memset(&in, 0, sizeof in);
-    memset(&made, 0, sizeof made);
-    in.size = sizeof in;
-    made.size = sizeof made;
-    in.number = number;
-    in.width = width;
-    in.height = height;
-    for (int i = 0; i < 4; i++) {
-      in.safe_inset[i] = inset;
-    }
-    for (int i = 0; i < 4; i++) {
-      in.sheet_room[i] = glay_unit_from_css_px(g_sheet_room / page->dpr, 1.0, NULL);
-    }
-    in.after = count ? pages[count - 1].next : NULL;
-    if (count == sizeof pages / sizeof pages[0]) {
+    if (count == MAX_PAGES) {
       die(case_path, "more than 2000 pages");
     }
-    laid = glay_context_layout_page(page->context, &in, &page->env, &made, &page->error);
-    if (laid != GLAY_OK) {
-      layout_failed(case_path, laid, &page->error);
-    }
-    pages[count] = made;
-    results[count++] = made.result;
-    if (g_layout_refusals) {
-      die(case_path, "layout refused part of a page, which is not the painter's to paint around");
-    }
+    page_lay(page, case_path, count + 1, count ? pages[count - 1].next : NULL, inset, width, height, &pages[count]);
+    results[count] = pages[count].result;
+    count++;
     more = pages[count - 1].next != NULL;
-    if (!status && !more && !glay_context_pages_settled(page->context) && ++passes < 8) {
+    if (!more && !glay_context_pages_settled(page->context) && ++passes < 8) {
       /* A page lacks what a later one found to be on it. */
       while (count) {
         glay_page_release(&pages[--count]);
       }
       more = true;
     }
-  } while (!status && more);
-  if (!status && g_picture && (g_shown ? g_shown > count : count > 1)) {
+  } while (more);
+  if (g_picture && (g_shown ? g_shown > count : count > 1)) {
     die(case_path, "a printed case is one page, or says which it is of");
   }
-  if (!status && glaypaint_painter_set_pages(painter, page->context, results, count, &perror) != GLAYPAINT_OK) {
+  if (glaypaint_painter_set_pages(painter, page->context, results, count, &perror) != GLAYPAINT_OK) {
     die("the painter", perror.message);
   }
   for (uint32_t i = g_shown ? g_shown - 1 : 0; !status && i < (g_shown ? g_shown : count); i++) {
-    const GLAY_Page made = pages[i];
-    GLAYPAINT_Report * report = NULL;
-    GSHSCENE_List * list = NULL;
-    GIMG_Raster * raster = NULL;
-    page->vw = glay_unit_from_css_px(glay_unit_to_css_px(made.width, page->dpr), 1.0, NULL); /* what page_raster() draws */
-    page->vh = glay_unit_from_css_px(glay_unit_to_css_px(made.height, page->dpr), 1.0, NULL);
-    if (glaypaint_paint(painter, page->context, made.result, &page->env, store, &list, &report, &perror) != GLAYPAINT_OK) {
-      die("the painter", perror.message);
-    }
-    if (!(status = refusals(report)) && !(status = page_raster(page, list, &raster))) {
-      on_white(raster);
-      write_pam(out, raster, !g_shown && i > 0, made.rotation); /* the page is displayed turned (CSS Paged Media 3, `page-orientation`) */
-    }
-    gimg_raster_destroy(raster);
-    gshscene_list_destroy(list);
-    glaypaint_report_destroy(report);
+    status = page_picture(page, painter, store, &pages[i], i, out);
   }
   for (uint32_t i = 0; i < count; i++) {
     glay_page_release(&pages[i]);
@@ -377,6 +495,8 @@ int main(int argc, char ** argv) {
   }
   html = read_file(case_path, &html_length);
   g_print = argc == 11;
+  g_release_plant = getenv("GLAYPAINT_RELEASE_PAGES");
+  g_release_pages = g_release_plant != NULL && strcmp(g_release_plant, "0") != 0;
   g_zoom = g_print && strcmp(argv[10], "print2") == 0 ? 2 : 1;
   if (g_wpt_root && strlen(case_path) > 4 && strcmp(case_path + strlen(case_path) - 4, ".svg") == 0) {
     static const char frame[] = "<!doctype html><style>html, body { margin: 0 } iframe { position: absolute; border: 0; width: 100%%; height: 100%% }"

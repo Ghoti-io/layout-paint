@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>columns, grids, flex boxes and named pages of another size</title>
+<style>
+@page { size: 240px 160px; margin: 16px }
+body { margin: 0; font: 10px/12px Lato }
+p { margin: 0 0 4px }
+@page wide { size: 320px 140px }
+.m { columns: 3; column-rule: 2px solid gray; border: 3px solid navy; border-radius: 10px; background: #fef }
+.g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; border: 2px solid; background: #eee; margin-top: 6px }
+.g > div { border: 1px solid teal; border-radius: 5px; background: white }
+.x { display: flex; flex-direction: column; border: 4px groove gray }
+.x > div { border-bottom: 2px solid }
+.w { page: wide; border: 5px solid green; border-radius: 12px; background: linear-gradient(to bottom right, #fff, #cde) }
+.z { position: sticky; top: 0; background: #ffd }
+</style>
+<div class=m><p class=z>stuck</p><p>0 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>1 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>2 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<p>3 lantern paper letter meadow stone winter copper copper winter stone meadow letter paper lantern</p>
+<p>4 garden river orchard summer signal carriage market market carriage signal summer orchard river garden</p>
+<p>5 window meadow winter lantern letter copper paper paper copper letter lantern winter meadow window</p>
+<p>6 engine summer carriage garden orchard market river river market orchard garden carriage summer engine</p>
+<p>7 stone lantern copper window winter paper meadow meadow paper winter window copper lantern stone</p>
+<p>8 signal garden market engine carriage river summer summer river carriage engine market garden signal</p>
+<p>9 letter window paper stone copper meadow lantern lantern meadow copper stone paper window letter</p>
+<p>10 orchard engine river signal market summer garden garden summer market signal river engine orchard</p>
+<p>11 winter stone meadow letter paper lantern window window lantern paper letter meadow stone winter</p>
+<p>12 carriage signal summer orchard river garden engine engine garden river orchard summer signal carriage</p>
+<p>13 copper letter lantern winter meadow window stone stone window meadow winter lantern letter copper</p>
+<p>14 market orchard garden carriage summer engine signal signal engine summer carriage garden orchard market</p>
+<p>15 paper winter window copper lantern stone letter letter stone lantern copper window winter paper</p>
+<p>16 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>17 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>18 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<p>19 lantern paper letter meadow stone winter copper copper winter stone meadow letter paper lantern</p>
+<p>20 garden river orchard summer signal carriage market market carriage signal summer orchard river garden</p>
+<p>21 window meadow winter lantern letter copper paper paper copper letter lantern winter meadow window</p>
+<p>22 engine summer carriage garden orchard market river river market orchard garden carriage summer engine</p>
+<p>23 stone lantern copper window winter paper meadow meadow paper winter window copper lantern stone</p></div>
+<div class=g><div>river carriage engine market garden signal orchard orchard</div><div>meadow copper stone paper window letter winter winter</div><div>summer market signal river engine orchard carriage carriage</div><div>lantern paper letter meadow stone winter copper copper</div><div>garden river orchard summer signal carriage market market</div><div>window meadow winter lantern letter copper paper paper</div><div>engine summer carriage garden orchard market river river</div><div>stone lantern copper window winter paper meadow meadow</div><div>signal garden market engine carriage river summer summer</div><div>letter window paper stone copper meadow lantern lantern</div><div>orchard engine river signal market summer garden garden</div><div>winter stone meadow letter paper lantern window window</div><div>carriage signal summer orchard river garden engine engine</div><div>copper letter lantern winter meadow window stone stone</div><div>market orchard garden carriage summer engine signal signal</div><div>paper winter window copper lantern stone letter letter</div><div>river carriage engine market garden signal orchard orchard</div><div>meadow copper stone paper window letter winter winter</div><div>summer market signal river engine orchard carriage carriage</div><div>lantern paper letter meadow stone winter copper copper</div><div>garden river orchard summer signal carriage market market</div><div>window meadow winter lantern letter copper paper paper</div><div>engine summer carriage garden orchard market river river</div><div>stone lantern copper window winter paper meadow meadow</div><div>signal garden market engine carriage river summer summer</div><div>letter window paper stone copper meadow lantern lantern</div><div>orchard engine river signal market summer garden garden</div><div>winter stone meadow letter paper lantern window window</div><div>carriage signal summer orchard river garden engine engine</div><div>copper letter lantern winter meadow window stone stone</div><div>market orchard garden carriage summer engine signal signal</div><div>paper winter window copper lantern stone letter letter</div><div>river carriage engine market garden signal orchard orchard</div><div>meadow copper stone paper window letter winter winter</div><div>summer market signal river engine orchard carriage carriage</div><div>lantern paper letter meadow stone winter copper copper</div><div>garden river orchard summer signal carriage market market</div><div>window meadow winter lantern letter copper paper paper</div><div>engine summer carriage garden orchard market river river</div><div>stone lantern copper window winter paper meadow meadow</div><div>signal garden market engine carriage river summer summer</div><div>letter window paper stone copper meadow lantern lantern</div><div>orchard engine river signal market summer garden garden</div><div>winter stone meadow letter paper lantern window window</div><div>carriage signal summer orchard river garden engine engine</div></div>
+<div class=w><p>0 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>1 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>2 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<p>3 lantern paper letter meadow stone winter copper copper winter stone meadow letter paper lantern</p>
+<p>4 garden river orchard summer signal carriage market market carriage signal summer orchard river garden</p>
+<p>5 window meadow winter lantern letter copper paper paper copper letter lantern winter meadow window</p>
+<p>6 engine summer carriage garden orchard market river river market orchard garden carriage summer engine</p>
+<p>7 stone lantern copper window winter paper meadow meadow paper winter window copper lantern stone</p>
+<p>8 signal garden market engine carriage river summer summer river carriage engine market garden signal</p>
+<p>9 letter window paper stone copper meadow lantern lantern meadow copper stone paper window letter</p>
+<p>10 orchard engine river signal market summer garden garden summer market signal river engine orchard</p>
+<p>11 winter stone meadow letter paper lantern window window lantern paper letter meadow stone winter</p>
+<p>12 carriage signal summer orchard river garden engine engine garden river orchard summer signal carriage</p>
+<p>13 copper letter lantern winter meadow window stone stone window meadow winter lantern letter copper</p>
+<p>14 market orchard garden carriage summer engine signal signal engine summer carriage garden orchard market</p>
+<p>15 paper winter window copper lantern stone letter letter stone lantern copper window winter paper</p>
+<p>16 river carriage engine market garden signal orchard orchard signal garden market engine carriage river</p>
+<p>17 meadow copper stone paper window letter winter winter letter window paper stone copper meadow</p>
+<p>18 summer market signal river engine orchard carriage carriage orchard engine river signal market summer</p>
+<p>19 lantern paper letter meadow stone winter copper copper winter stone meadow letter paper lantern</p></div>
+<div class=x><div>river carriage engine market garden signal orchard orchard signal garden market engine</div><div>meadow copper stone paper window letter winter winter letter window paper stone</div><div>summer market signal river engine orchard carriage carriage orchard engine river signal</div><div>lantern paper letter meadow stone winter copper copper winter stone meadow letter</div><div>garden river orchard summer signal carriage market market carriage signal summer orchard</div><div>window meadow winter lantern letter copper paper paper copper letter lantern winter</div><div>engine summer carriage garden orchard market river river market orchard garden carriage</div><div>stone lantern copper window winter paper meadow meadow paper winter window copper</div><div>signal garden market engine carriage river summer summer river carriage engine market</div><div>letter window paper stone copper meadow lantern lantern meadow copper stone paper</div><div>orchard engine river signal market summer garden garden summer market signal river</div><div>winter stone meadow letter paper lantern window window lantern paper letter meadow</div><div>carriage signal summer orchard river garden engine engine garden river orchard summer</div><div>copper letter lantern winter meadow window stone stone window meadow winter lantern</div><div>market orchard garden carriage summer engine signal signal engine summer carriage garden</div><div>paper winter window copper lantern stone letter letter stone lantern copper window</div><div>river carriage engine market garden signal orchard orchard signal garden market engine</div><div>meadow copper stone paper window letter winter winter letter window paper stone</div><div>summer market signal river engine orchard carriage carriage orchard engine river signal</div><div>lantern paper letter meadow stone winter copper copper winter stone meadow letter</div></div>
