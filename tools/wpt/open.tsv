@@ -11,6 +11,5 @@
 # (`wpt.py --record RESULTS --lost TEST`).
 css/css-borders/border-shape/border-shape-outline-auto-forms.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
 css/css-contain/contain-layout-button-001.tentative.html	fail	a form control: the harness's toolkit does not size or draw it as the page wants; cause not proven
-css/css-flexbox/flex-lines/multi-line-wrap-with-column-reverse.html	fail	text at a fraction of a pixel
 css/css-pseudo/first-letter-input-textarea.tentative.html	fail	the harness's toolkit shows a control's value as generated content, which ::first-line and ::first-letter reach and a browser's control does not
 css/css-pseudo/first-line-input-textarea.tentative.html	fail	the harness's toolkit shows a control's value as generated content, which ::first-line and ::first-letter reach and a browser's control does not
