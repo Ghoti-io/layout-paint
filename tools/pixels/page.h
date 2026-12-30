@@ -751,6 +751,103 @@ static uint64_t page_pseudo_state(void * user, const GMARK_Tree_Node * element, 
   return glay_markup_tree_pseudo_state(pg->adapter, element, pseudo, links);
 }
 
+/* The fragment of `element`'s own box in the tree under `f`, or NULL. */
+static const GLAY_Fragment * pg_fragment_of(const Page * pg, const GLAY_Fragment * f, const GMARK_Tree_Node * element) {
+  const GLAY_Box * box = glay_fragment_box(f);
+  GLAY_Node node = NULL;
+  if (box && !glay_box_anonymous(box) && glay_context_box_element(pg->context, box, &node) == GLAY_OK && node == (GLAY_Node)element) {
+    return f;
+  }
+  for (size_t i = 0; i < glay_fragment_child_count(f); i++) {
+    const GLAY_Fragment * inner = pg_fragment_of(pg, glay_fragment_child(f, i), element);
+    if (inner) {
+      return inner;
+    }
+  }
+  return NULL;
+}
+
+/*
+ * CSS Sizing 4, "Responsively-sized iframes". The page has been laid out with each frame at its default size. A frame that `frame-sizing`
+ * sizes has its document loaded at the size it has, and, where that document opts in, what it measures is given to the frame, and the page is
+ * laid out again. The pages are served from one origin; a frame of another has an origin of its own.
+ */
+static void pg_size_frames(Page * pg, const char * case_path) {
+  static const char * const page_origin = "http://web-platform.test:8000", * const other_origin = "http://not-web-platform.test:8000";
+  GMARK_Tree_Node * const root = gmark_tree_document_root(pg->markup);
+  GLAY_Change changes[RI_SIZED_MAX];
+  memset(changes, 0, sizeof changes);
+  for (GMARK_Tree_Node * n = root; n && g_ri_sized_count < RI_SIZED_MAX; n = gmark_tree_node_next_in_order(root, n, false)) {
+    const char * local = gmark_tree_element_local_name(n);
+    GMARK_CSS_Computed_Style * style = NULL;
+    const GLAY_Fragment * f;
+    GLAY_FrameSizing axis;
+    GLAYPAINT_Frame frame;
+    GLAY_Unit padding[4];
+    uint64_t version = 0;
+    double size[2], border[4];
+    bool found = false;
+    static const char * const sides[4] = {"border-top-width", "border-right-width", "border-bottom-width", "border-left-width"};
+    if (!local || strcmp(local, "iframe") != 0 ||
+        pg->co.tree->style(pg->co.tree->user, (GLAY_Node)n, GLAY_PSEUDO_NONE, &style, &version, &pg->error) != GLAY_OK || !style) {
+      continue;
+    }
+    axis = glay_frame_sizing(pg->registry, style);
+    for (int i = 0; i < 4; i++) {
+      const GMARK_CSS_Property_Id id = gmark_css_registry_find_property(pg->registry, sides[i], strlen(sides[i]));
+      if (!glaypaint__read_length(gmark_css_computed_root(style, id), 1, 0, &border[i])) {
+        border[i] = 0;
+      }
+    }
+    gmark_css_computed_free(style);
+    if (axis == GLAY_FRAME_SIZING_NONE || !(f = pg_fragment_of(pg, glay_layout_result_fragment(pg->result), n))) {
+      continue;
+    }
+    if (!glay_fragment_padding(f, padding)) {
+      memset(padding, 0, sizeof padding);
+    }
+    {
+      const bool horizontal = glay_flow_inline_is_horizontal(glay_fragment_flow(f));
+      const GLAY_LogicalSize own = glay_fragment_size(f);
+      size[0] = glay_unit_to_px(horizontal ? own.inline_size : own.block_size) / pg->dpr - border[1] - border[3] -
+          (glay_unit_to_px(padding[1]) + glay_unit_to_px(padding[3])) / pg->dpr;
+      size[1] = glay_unit_to_px(horizontal ? own.block_size : own.inline_size) / pg->dpr - border[0] - border[2] -
+          (glay_unit_to_px(padding[0]) + glay_unit_to_px(padding[2])) / pg->dpr;
+    }
+    memset(&frame, 0, sizeof frame);
+    frame.dark = false;
+    if (rn_frame(NULL, (GLAY_Node)n, size[0], size[1], pg->dpr, &frame, &found) != GLAYPAINT_OK || !found || !frame.result) {
+      continue;
+    }
+    if (!gmark_html_responsive_embedded_sizing(g_rf[g_rf_count - 1].markup, page_origin, rn_same_origin(n) ? page_origin : other_origin) ||
+        !glay_result_content_size(frame.result, frame.environment, &g_ri_sized[g_ri_sized_count].width,
+            &g_ri_sized[g_ri_sized_count].height)) {
+      continue;
+    }
+    g_ri_sized[g_ri_sized_count].element = n;
+    g_ri_sized[g_ri_sized_count].axis = axis;
+    g_ri_sized[g_ri_sized_count].initial_width = size[0];
+    g_ri_sized[g_ri_sized_count].initial_height = size[1];
+    changes[g_ri_sized_count].node = (GLAY_Node)n;
+    changes[g_ri_sized_count].reasons = GLAY_CHANGE_REPLACED;
+    g_ri_sized_count++;
+  }
+  if (!g_ri_sized_count) {
+    return;
+  }
+  glay_layout_result_unref(pg->result);
+  pg->result = NULL;
+  if (glay_context_changed(pg->context, changes, g_ri_sized_count, &pg->error) != GLAY_OK) {
+    die(case_path, pg->error.message);
+  }
+  {
+    GLAY_Result laid = glay_context_layout(pg->context, &pg->env, &pg->result, &pg->error);
+    if (laid != GLAY_OK) {
+      layout_failed(case_path, laid, &pg->error);
+    }
+  }
+}
+
 /** Whether the next page_open() is of a document that is printed: `width` by `height` is then the size of its pages, their margins are
     half an inch where it has no `@page` rule of its own, the medium is `print`, and nothing is laid out: page_print() does that. */
 static bool g_print;
@@ -953,6 +1050,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
   pg->to.tree = pg->markup;
   pg->to.registry = pg->registry;
   ri_set_directory(case_path);
+  g_ri_sized_count = 0;
   pg->to.replaced = &ri_replaced;
   pg->to.html_rendering = &ri_html_rendering;
   pg->to.image = &ri_image;
@@ -1027,6 +1125,7 @@ static void page_open(Page * pg, char * html, size_t length, const char * case_p
       layout_failed(case_path, laid, &pg->error);
     }
   }
+  pg_size_frames(pg, case_path);
   g_rv_live = rv_resolve(pg->context, pg->result, case_path);
   if (g_rv_live && g_rv_layout_after) {
     /* The scroll positions are known in the flows of their containers now. A page laid out before it scrolled has the

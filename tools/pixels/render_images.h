@@ -561,6 +561,25 @@ static void ri_at_density(double density, GLAY_Replaced * out) {
 }
 
 /** layout's `replaced`: an `img` whose src is a picture of the corpus is replaced and has its size. */
+/* The frames of the page that `frame-sizing` sizes by their documents (pg_size_frames()): each document's internal size, and the size of
+   the frame it was first laid out in, which its initial containing block stays locked to in the axis that is sized. */
+#define RI_SIZED_MAX 32
+static struct {
+  const GMARK_Tree_Node * element;
+  GLAY_FrameSizing axis;
+  GLAY_Unit width, height;         /* the content's */
+  double initial_width, initial_height;
+} g_ri_sized[RI_SIZED_MAX];
+static size_t g_ri_sized_count;
+
+static size_t ri_sized(const GMARK_Tree_Node * element) {
+  size_t i = 0;
+  while (i < g_ri_sized_count && g_ri_sized[i].element != element) {
+    i++;
+  }
+  return i;
+}
+
 static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, bool * is_replaced, GLAY_Replaced * out, GLAY_Error * error) {
   const char * local = gmark_tree_element_local_name(element);
   size_t length = 0;
@@ -586,6 +605,15 @@ static GLAY_Result ri_replaced(void * user, const GMARK_Tree_Node * element, boo
     *is_replaced = true;
     ri_describe_natural(300, 150, 0, out);
     out->has_natural_ratio = false;
+    {
+      const size_t i = ri_sized(element);
+      if (i < g_ri_sized_count) {
+        out->has_frame_size = true;
+        out->frame_width = g_ri_sized[i].width;
+        out->frame_height = g_ri_sized[i].height;
+        out->version++;
+      }
+    }
     return GLAY_OK;
   }
   if (local && (strcmp(local, "object") == 0 || strcmp(local, "embed") == 0) &&

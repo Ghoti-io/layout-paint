@@ -1167,7 +1167,10 @@ element are vector's. A `foreignObject` inside the content is drawn the same way
 `zoom` the `iframe` is under, which magnifies its document as it does its box; it is painted and clipped the same way. An `object` or
 an `embed` is one when the content table's `shows_document` says that it shows a document. A frame may give the bytes of an SVG document
 instead of a layout. That is not an SVG image: it is loaded at the content box as its viewport, has its own size there in an `iframe`
-and fills the frame of an `object` or an `embed` whatever its `width` and `height` say, as in both pinned browsers, and what it names is asked of `resource`. The scrollbars of a document larger than its frame are not drawn.
+and fills the frame of an `object` or an `embed` whatever its `width` and `height` say, as in both pinned browsers, and what it names is asked of `resource`. The scrollbars of a document larger than its frame are not drawn. An `iframe` sized by its content (`frame-sizing`) is sized
+before the page is painted, by the caller's two layouts (Ghoti.io Layout's design, "A frame sized by its content"); `frame`
+is then asked at the new size and lays the document out with its initial containing block locked
+(`GLAY_Environment::lock_icb_height`). The pixel programs do so for the reftests, in `tools/pixels/page.h`.
 
 **The pixels of a framed document.** A page may not read the pixels of a document of another origin that it shows, and a filter
 reads pixels: `feDisplacementMap` and `feColorMatrix` make what is painted, or how long painting takes, depend on them. So a

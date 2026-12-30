@@ -397,6 +397,19 @@ static GLAYPAINT_Result rn_foreign(void * user, const GMARK_Tree_Node * element,
   return GLAYPAINT_OK;
 }
 
+/* The frame of `element`, sized by the document in it, has that document's initial containing block stay as it was, in that axis. */
+static void rn_lock_icb(size_t i, const GMARK_Tree_Node * element) {
+  const size_t k = ri_sized(element);
+  bool clamped = false;
+  if (k == g_ri_sized_count) {
+    return;
+  }
+  g_rf[i].env.lock_icb_width = g_ri_sized[k].axis == GLAY_FRAME_SIZING_WIDTH;
+  g_rf[i].env.lock_icb_height = g_ri_sized[k].axis == GLAY_FRAME_SIZING_HEIGHT;
+  g_rf[i].env.icb_width = glay_unit_from_raw((int64_t)(g_ri_sized[k].initial_width * 64), &clamped);
+  g_rf[i].env.icb_height = glay_unit_from_raw((int64_t)(g_ri_sized[k].initial_height * 64), &clamped);
+}
+
 static GLAYPAINT_Result rn_frame_here(void * user, GLAY_Node element, double width, double height, double ratio, GLAYPAINT_Frame * out, bool * found) {
   GMARK_Tree_Attribute source;
   GMARK_Tree_Document * markup = NULL;
@@ -429,6 +442,7 @@ static GLAYPAINT_Result rn_frame_here(void * user, GLAY_Node element, double wid
       }
     }
     i = rn_document(markup, NULL, NULL, width, height, ratio, out->dark, &co);
+    rn_lock_icb(i, (const GMARK_Tree_Node *)element);
     if (glay_context_create(&co, &g_rf[i].context, &error) != GLAY_OK ||
         glay_context_layout(g_rf[i].context, &g_rf[i].env, &g_rf[i].result, &error) != GLAY_OK) {
       die("the layout of a srcdoc", error.message);
@@ -470,6 +484,7 @@ static GLAYPAINT_Result rn_frame_here(void * user, GLAY_Node element, double wid
     }
     g_rs_quirks = gmark_tree_document_mode(markup) == GMARK_TREE_MODE_QUIRKS;
     i = rn_document(markup, NULL, bases[frame], width, height, ratio, out->dark, &co);
+    rn_lock_icb(i, (const GMARK_Tree_Node *)element);
     if (glay_context_create(&co, &g_rf[i].context, &error) != GLAY_OK ||
         glay_context_layout(g_rf[i].context, &g_rf[i].env, &g_rf[i].result, &error) != GLAY_OK) {
       die("the layout of a framed document", error.message);

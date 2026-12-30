@@ -128,14 +128,11 @@ css/css-ruby/break-within-bases/basic.html	browsers-split	wants a line broken wi
 css/css-ruby/break-within-bases/no-break-opportunity-at-end.html	browsers-split	wants a line broken within a base whose annotation has no `white-space` of its own, as `basic.html` does; with `rb, rt { white-space: normal }` in the test and in its reference the two are drawn alike here
 css/css-ruby/break-within-bases/nowrap.html	browsers-split	wants a line broken within a base whose annotation has no `white-space` of its own, as `basic.html` does; with `rb, rt { white-space: normal }` in the test and in its reference the two are drawn alike here
 css/css-sizing/aspect-ratio/replaced-element-012.html	caller-replaced	a picture element, whose source the caller selects; the harness reads the src of an img
-css/css-sizing/responsive-iframe/responsive-iframe.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
-css/css-sizing/responsive-iframe/responsive-iframe-meta-after-head.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
-css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-append-to-doc.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
-css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-append.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
-css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-name-change.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
-css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-remove.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
-css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-write.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
-css/css-sizing/responsive-iframe/responsive-iframe-request-resize.html	caller-replaced	an iframe sized by the document in it, which the harness does not load
+css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-append-to-doc.html	frame-harness	the framed document opts in by a script
+css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-append.html	frame-harness	the framed document opts in by a script
+css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-name-change.html	frame-harness	the framed document opts in by a script
+css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-write.html	frame-harness	the framed document opts in by a script
+css/css-sizing/responsive-iframe/responsive-iframe-request-resize.html	frame-harness	the framed document asks for its size again by a script, after it has changed what is in it
 css/css-writing-modes/box-offsets-rel-pos-vlr-005.xht	default-font	the reference centers its image by the descent of the default font, which it takes to be 4px at 16px; with the harness's the image stands half a pixel lower
 css/css-writing-modes/box-offsets-rel-pos-vrl-004.xht	default-font	the reference centers its image by the descent of the default font, which it takes to be 4px at 16px; with the harness's the image stands half a pixel lower
 css/css-writing-modes/table-cell-align-006.html	default-font	the space between its tables is one of the default font, which is no whole number of px wide in the harness's: the edges of the glyphs then let through a little of the red behind them
