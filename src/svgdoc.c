@@ -330,6 +330,7 @@ static const char * host_style(void * user, const GMARK_Tree_Node * element, GVE
 static GLAYPAINT_Result paint_layout(const GLAYPAINT_Surface * s, const GLAY_StyledTree * tree, bool embedded, GLAY_Context * context,
     const GLAY_LayoutResult * result, const GLAY_Environment * env, const GSHSCENE_Resource ** out) {
   GLAYPAINT_Painter child = *s->painter;
+  child.tag = NULL; /* the drawing's items go with the element that embeds it */
   GSHSCENE_List * list = NULL;
   GLAYPAINT_Error error;
   GLAYPAINT_Result r;

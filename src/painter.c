@@ -110,6 +110,10 @@ GLAYPAINT_Result glaypaint_painter_create(const GLAYPAINT_Options * options, GLA
     }
     painter->target_space = options->target_space;
   }
+  if (options->size >= offsetof(GLAYPAINT_Options, tag_user) + sizeof options->tag_user) {
+    painter->tag = options->tag;
+    painter->tag_user = options->tag_user;
+  }
   {
     GLAYPAINT_Result r = glaypaint__props_init(painter, error);
     if (r != GLAYPAINT_OK) {

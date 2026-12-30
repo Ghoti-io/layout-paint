@@ -389,7 +389,6 @@ typedef struct GLAYPAINT_Widgets {
       const GSHSCENE_Resource ** picture);
 } GLAYPAINT_Widgets;
 
-/** @brief What a painter is made with. Start from ::glaypaint_options_default. */
 /** The color space of the surface the list will be rendered into: colors are mapped into its gamut. */
 typedef enum GLAYPAINT_Target {
   GLAYPAINT_TARGET_SRGB = 0,   ///< sRGB (the default).
@@ -397,6 +396,25 @@ typedef enum GLAYPAINT_Target {
   GLAYPAINT_TARGET_REC2020     ///< ITU-R BT.2020 with the sRGB transfer function.
 } GLAYPAINT_Target;
 
+/** @brief Which of an element's drawing a tag is asked for (GLAYPAINT_TagRequest). */
+typedef enum GLAYPAINT_TagPart {
+  GLAYPAINT_TAG_CONTENT = 0, ///< Its text with its decorations, shadows and marks, a picture, a formula, an initial letter.
+  GLAYPAINT_TAG_DECORATION,  ///< Its backgrounds, borders, outlines and scrollbars, and the rules and borders of a table.
+  GLAYPAINT_TAG_GROUP,       ///< The pushes of the group and clips that are the element's: they hold other elements' drawing too.
+  GLAYPAINT_TAG_PAGE,        ///< The canvas, a page's background, borders and marks, the viewport's scrollbars.
+} GLAYPAINT_TagPart;
+
+/** @brief What GLAYPAINT_Options::tag is asked. */
+typedef struct GLAYPAINT_TagRequest {
+  size_t size;       ///< sizeof of this struct as the library compiled it.
+  GLAY_Node element; ///< The box's element, or that of the nearest box above that has one; NULL where there is none (page marks,
+                     ///< the viewport's scrollbars).
+  int pseudo;        ///< A ::GLAY_Pseudo: a marker, `::before` or `::after`, or a page margin box (a running header or footer).
+  int part;          ///< A ::GLAYPAINT_TagPart.
+  bool repeated;     ///< The pages or fragments before show this too: a repeated table header or footer, what no break divides.
+} GLAYPAINT_TagRequest;
+
+/** @brief What a painter is made with. Start from ::glaypaint_options_default. */
 typedef struct GLAYPAINT_Options {
   size_t size;                           ///< sizeof of this struct as the caller compiled it; set by ::glaypaint_options_default.
   GLAYPAINT_Limits limits;               ///< Zero fields are the defaults.
@@ -455,6 +473,16 @@ typedef struct GLAYPAINT_Options {
    * outside 0 to 1 where the color is outside sRGB, and the sink converts to the surface's space. Added after the first version.
    */
   int target_space;
+  /**
+   * The tags of what is drawn (ghoti.io shape-scene list.h, TG1 to TG4), or NULL for none, and then every item is as it is without
+   * this: a tagged document's structure elements and artifacts, say. Each fill, stroke, clip push, group push and instance of a
+   * painted list takes what this answers for the element it is drawn for; 0 leaves it untagged. An item with no tag inside a picture
+   * belongs to the instance that draws the picture: an embedded frame's and an SVG image's items have none, and go with the element
+   * that embeds them. Painting is the only time it is called; it may be asked many times for one element. `tag_user` is its first
+   * argument. Added after the first version.
+   */
+  uint32_t (*tag)(void * user, const GLAYPAINT_TagRequest * request);
+  void * tag_user;
 } GLAYPAINT_Options;
 
 /** @brief The default options. */

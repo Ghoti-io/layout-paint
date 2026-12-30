@@ -79,7 +79,7 @@ inset-percent-of-the-fragment	text-decoration-inset-forms	src/decor.c	  base = (
 spacers-not-skipped	text-decoration-skip-spaces	src/decor.c	    if (r == GLAYPAINT_OK && span_count && spaces) {	    if (r == GLAYPAINT_OK && span_count && spaces && 0) {
 skip-self-ignored	text-decoration-skip-self	src/decor.c	    skipped = skipped_kinds(t, run, td);	    skipped = 0;
 spelling-wave-too-thin	text-decoration-spelling-error	src/decor.c	(px > 1 ? px : 0.73)	(px > 1 ? px : 0.50)
-viewport-scrollbars-not-drawn	scrollbar-root-both-track	src/lower.c	return c->painter->element ? GLAYPAINT_OK : draw_viewport_scrollbars(c);	  return GLAYPAINT_OK;
+viewport-scrollbars-not-drawn	scrollbar-root-both-track	src/lower.c	(r = draw_viewport_scrollbars(c)) != GLAYPAINT_OK	(r = GLAYPAINT_OK) != GLAYPAINT_OK
 viewport-start-gutter-ignored	scrollbar-root-gutter-both-edges	src/lower.c	glaypaint__snap(gutter[GMARK_CSS_SIDE_LEFT]), glaypaint__snap(gutter[GMARK_CSS_SIDE_TOP]));	0, 0);
 scrollbar-button-inside-the-track	scrollbar-buttons-both	src/scrollbar.c	avail = (b->hi - b->lo) - 2 * b->button - 2 * inset	avail = (b->hi - b->lo) - 2 * inset
 scrollbar-button-arrow-missing	scrollbar-buttons-block	src/scrollbar.c	    triangle(out, count, x, y, rgba);	    if (end == 0) triangle(out, count, x, y, rgba);
@@ -477,7 +477,7 @@ page-background-in-the-border-box	page-box-background	src/lower.c	    geometry.c
 page-canvas-square	page-box-corners	src/lower.c	          round_rect_of(&c->canvas, &geometry.canvas_area);	          round_rect_of(&c->canvas, &geometry.canvas_area);\n          memset(geometry.canvas_area.c, 0, sizeof geometry.canvas_area.c);
 page-canvas-in-the-root-group	page-canvas-effects	src/lower.c	c->page ? draw_page_canvas(c, it) : draw_canvas(c, it);	draw_canvas(c, it);
 page-fixed-against-the-page	page-canvas-effects	src/lower.c	      if (canvas && c->page) {	      if (0 && canvas && c->page) {
-page-marks-not-drawn	page-marks	src/lower.c	last->kind == GLAY_PAINT_PAGE_MARKS ? draw_page_marks(c, sheet) : GLAYPAINT_OK	last->kind == GLAY_PAINT_PAGE_MARKS && 0 ? draw_page_marks(c, sheet) : GLAYPAINT_OK
+page-marks-not-drawn	page-marks	src/lower.c	if (last->kind != GLAY_PAINT_PAGE_MARKS) {	if (last->kind != GLAY_PAINT_PAGE_MARKS || sheet) {
 page-marks-from-the-page	page-marks	src/lower.c	dmax(0, unit_px(sheet->bleed[k])) + gap	0 * unit_px(sheet->bleed[k]) + gap
 page-not-clipped-to-its-bleed	page-bleed-negative	src/lower.c	cut = cut || glay_unit_cmp(sheet->bleed[k], sheet->room[k]) != 0;	cut = cut && glay_unit_cmp(sheet->bleed[k], sheet->room[k]) != 0;
 page-canvas-layers-in-the-page-area	page-canvas-layers	src/lower.c	        cnode = c->page ? 0 : canvas_node(c, it);	        cnode = 0 && c->page ? 0 : canvas_node(c, it);

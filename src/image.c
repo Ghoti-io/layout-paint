@@ -1256,6 +1256,7 @@ static const GLAY_Box * box_of_id(const GLAY_Box * box, const char * id, size_t 
  */
 static GLAYPAINT_Result resolve_element(const GLAYPAINT_Surface * s, const GMARK_CSS_Value * v, GLAYPAINT_Picture * out) {
   GLAYPAINT_Painter child = *s->painter;
+  child.tag = NULL; /* the frame's items go with the element that embeds it */
   GLAYPAINT_Element element;
   const GMARK_CSS_Value * a = v->child_count ? &v->children[0] : NULL;
   const GLAY_Fragment * root = child.result ? glay_layout_result_fragment(child.result) : NULL;

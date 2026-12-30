@@ -1323,3 +1323,15 @@ others of the pages it is in.
 `make check-mixed`, part of `make test`, needs no browser. It fails unless the same seeds make the same bytes, every pair is made, the
 shrinker brings planted faults down to the features they need, the pages of `KEPT.tsv` equal the recordings of their browsers, and the
 faults planted in those pages, a rounded margin box and figures of another form among them, are seen.
+
+## The tags of elements
+
+`GLAYPAINT_Options::tag` is asked, for each step of the paint order, which number the element drawn there has, and every item of the step carries it (ghoti.io shape-scene, "Tags"). This is what a tagged document needs: a structure element's content, told apart from its decoration, and what is an artifact.
+
+- The request names the element (that of the nearest box above, for an anonymous box or a box of text), the pseudo-element (a marker, `::before`, a page margin box), the part (content, decoration, group, page) and whether it is shown again (a repeated table header).
+- A clip of an ancestor's overflow is pushed for whatever is first drawn inside it, and takes the tag of the element it is the clip of.
+- A picture's items with no tag belong to the instance that draws it. An embedded frame's and an SVG image's items have none.
+- Text that waits to be joined with the run after it is drawn first where the tag changes.
+- With no callback, the list is as it is without one.
+
+`make check-tags` checks it on whole pages.

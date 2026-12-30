@@ -496,6 +496,9 @@ static GSHSCENE_Result copy_item(GLAYPAINT_Text * t, GSHSCENE_List * dst, const 
       break;
     default: s = GSHSCENE_ERR_UNSUPPORTED; break;
   }
+  if (s == GSHSCENE_OK && it->tag) {
+    s = gshscene_list_set_tag(dst, gshscene_list_count(dst) - 1, it->tag);
+  }
   if (made) {
     gshscene_resource_release(made);
   }

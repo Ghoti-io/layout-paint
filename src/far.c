@@ -427,6 +427,9 @@ GSHSCENE_Result glaypaint__record(GSHSCENE_List * list, const GSHSCENE_Item * it
   if (s == GSHSCENE_OK && it->text && resource == it->resource) {
     s = gshscene_list_set_text(list, gshscene_list_count(list) - 1, it->text);
   }
+  if (s == GSHSCENE_OK && it->tag) {
+    s = gshscene_list_set_tag(list, gshscene_list_count(list) - 1, it->tag);
+  }
   return s;
 }
 

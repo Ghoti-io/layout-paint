@@ -1206,6 +1206,8 @@ static GLAYPAINT_Painter * page_painter(Page * pg, const GLAYPAINT_Options * bas
       po.limits = base->limits;
       po.allocator = base->allocator;
       po.strict = base->strict;
+      po.tag = base->tag;
+      po.tag_user = base->tag_user;
     }
     r = glaypaint_painter_create(&po, &painter, &perror);
   }

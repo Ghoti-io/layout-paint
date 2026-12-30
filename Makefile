@@ -228,7 +228,7 @@ TESTFLAGS := `PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --libs --cfla
 #
 # coverage clears this: --coverage links the gcov runtime, whose mangle_path
 # check-symbols is right to reject in a shipping library.
-TEST_GATES ?= check-symbols check-aliasing check-stamps check-arch-flags check-fp-contract check-scale check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-wpt-runner check-mixed check-refusals check-printed check-released pixel-score check-plant-anchors check-page fuzz-replay examples check-sanitizer-build
+TEST_GATES ?= check-symbols check-aliasing check-stamps check-arch-flags check-fp-contract check-scale check-edges check-libm check-no-x87 check-gates check-fonts check-sections check-paint-ledger check-pixels check-wpt-runner check-mixed check-refusals check-printed check-released pixel-score check-plant-anchors check-page check-tags fuzz-replay examples check-sanitizer-build
 
 VALGRIND_FLAGS := --leak-check=full --show-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=1
 
@@ -474,6 +474,16 @@ $(PAGE_CHECK): tools/pixels/pagecheck.c $(PAGE_HEADERS) $(APP_DIR)/$(STATIC_TARG
 
 check-page: $(PAGE_CHECK) check-fonts ## Check determinism, repaint, the limits and allocation failure on whole pages
 	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" $(PAGE_CHECK) tools/fonts/FONTS $(FONTS_DIR)
+
+TAG_CHECK := $(APP_DIR)/tools/tagcheck$(EXE_EXTENSION)
+
+$(TAG_CHECK): tools/pixels/tagcheck.c $(PAGE_HEADERS) $(APP_DIR)/$(STATIC_TARGET) $(FLAGS_STAMP) | $(APP_DIR)/$(TARGET) $(LIBVER_GEN)
+	@if [ -n "$(pixel_pc_missing)" ]; then printf '%s was not found by pkg-config. The tag check links image and shape-cpu; build and install them into the prefix.\n' "$(pixel_pc_missing)" >&2; exit 1; fi
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(INCLUDE) $(pixel_cflags) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(pixel_libs)
+
+check-tags: $(TAG_CHECK) check-fonts ## Check the caller's tags on whole pages: each kind of item, a repeated header, a running header
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" $(TAG_CHECK) tools/fonts/FONTS $(FONTS_DIR)
 
 EDIT_CHECK := $(APP_DIR)/tools/editcheck$(EXE_EXTENSION)
 EDIT_STEPS ?= 30

@@ -84,6 +84,8 @@ typedef struct GLAYPAINT_SvgProp {
 } GLAYPAINT_SvgProp;
 
 struct GLAYPAINT_Painter {
+  uint32_t (*tag)(void * user, const GLAYPAINT_TagRequest * request); ///< The caller's tags (painter.h), or NULL.
+  void * tag_user;
   GLAYPAINT_Allocator allocator;
   GLAYPAINT_Limits limits;
   bool strict;

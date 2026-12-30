@@ -282,6 +282,7 @@ typedef struct Ctx {
   Slice slice;              ///< The one the box being drawn is of.
   Place * places;           ///< Per item; of the DECORATIONS items alone.
   size_t at;                ///< The item the walk is at.
+  uint32_t tag;             ///< The caller's tag of that item's element, which text that waits has too.
 
   /* The canvas. */
   const GLAY_Box * body;         ///< The box whose background the canvas took, or NULL.
@@ -1112,7 +1113,66 @@ static GLAYPAINT_Result clip_rect_divided(Ctx * c, const GLAY_PaintNode * n, uns
   return r == GLAYPAINT_OK ? glaypaint__clip_path_push(&surface, &geometry, true, pushed) : r;
 }
 
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* The caller's tags                                                                                                  */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** The caller's tag of what is drawn for `box` (NULL: for no element); 0 with no callback. */
+static uint32_t tag_of(const Ctx * c, const GLAY_Box * box, GLAYPAINT_TagPart part, bool repeated) {
+  GLAYPAINT_TagRequest q = {sizeof q, NULL, (int)GLAY_PSEUDO_NONE, (int)part, repeated};
+  if (!c->painter->tag) {
+    return 0;
+  }
+  /* An anonymous box has no node, and a box of text has its text node: the element is that of a box above. */
+  while (box && (!glay_box_node(box) || (glay_box_pseudo(box) == GLAY_PSEUDO_NONE && glay_box_text(box, &(size_t){0})))) {
+    box = glay_box_parent(box);
+  }
+  if (box) {
+    q.element = glay_box_node(box);
+    q.pseudo = (int)glay_box_pseudo(box);
+  }
+  return c->painter->tag(c->painter->tag_user, &q);
+}
+
+/** Give `tag` to the items of `list` from `from` on that have none. */
+static GLAYPAINT_Result tag_from(GSHSCENE_List * list, size_t from, uint32_t tag) {
+  const size_t count = tag ? gshscene_list_count(list) : 0;
+  for (size_t i = from; i < count; i++) {
+    const GSHSCENE_Item * item = NULL;
+    if (gshscene_list_item(list, i, &item) != GSHSCENE_OK) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+    if (!item->tag && item->kind != GSHSCENE_ITEM_CLIP_POP && item->kind != GSHSCENE_ITEM_GROUP_POP &&
+        gshscene_list_set_tag(list, i, tag) != GSHSCENE_OK) {
+      return GLAYPAINT_ERR_INTERNAL;
+    }
+  }
+  return GLAYPAINT_OK;
+}
+
+/** Draw the text that waits, with the tag of the items it was waiting from. */
+static GLAYPAINT_Result tag_settle(Ctx * c) {
+  GSHSCENE_List * list = c->list;
+  const size_t from = gshscene_list_count(list);
+  const GLAYPAINT_Result r = glaypaint__text_settle(c->text);
+  return r != GLAYPAINT_OK ? r : tag_from(list, from, c->tag);
+}
+
+static GLAYPAINT_Result clip_node_push_untagged(Ctx * c, size_t id);
+
+/** A clip of the chain is pushed for whatever is first drawn inside it: it takes the tag of its own element. */
 static GLAYPAINT_Result clip_node_push(Ctx * c, size_t id) {
+  GSHSCENE_List * list = c->list;
+  const size_t from = gshscene_list_count(list);
+  const GLAYPAINT_Result r = clip_node_push_untagged(c, id);
+  if (r != GLAYPAINT_OK || !c->painter->tag) {
+    return r;
+  }
+  const GLAY_PaintNode * n = glay_paint_list_node(c->plist, id >= c->node_count ? id - c->node_count : id);
+  return tag_from(list, from, tag_of(c, n->fragment ? glay_fragment_box(n->fragment) : NULL, GLAYPAINT_TAG_GROUP, false));
+}
+
+static GLAYPAINT_Result clip_node_push_untagged(Ctx * c, size_t id) {
   /* An id past the nodes is the scrollport clip of a scroll container with scrollbars (see chain_make). */
   bool port = id >= c->node_count;
   size_t i = port ? id - c->node_count : id;
@@ -4441,8 +4501,16 @@ static GLAYPAINT_Result draw_decorations(Ctx * c, const GLAY_PaintItem * it) {
     return r;
   }
   /* An initial letter's glyphs belong to its box, not to a line of the block's text. */
-  if ((r = glaypaint__text_letter(c->text, it)) != GLAYPAINT_OK) {
-    return r;
+  {
+    const size_t before = c->painter->tag ? gshscene_list_count(c->list) : 0;
+    if ((r = glaypaint__text_letter(c->text, it)) != GLAYPAINT_OK) {
+      return r;
+    }
+    if (c->painter->tag &&
+        ((r = glaypaint__text_settle(c->text)) != GLAYPAINT_OK ||
+         (r = tag_from(c->list, before, tag_of(c, it->box, GLAYPAINT_TAG_CONTENT, it->copy != 0 || it->again))) != GLAYPAINT_OK)) {
+      return r;
+    }
   }
 
   /* The outline is drawn with the others of its group, after the content. */
@@ -6391,6 +6459,7 @@ static GLAYPAINT_Result group_capture_end(Ctx * c, Group * g) {
   GSHSCENE_List * content = c->list;
   GLAYPAINT_Result r = GLAYPAINT_OK;
   list_set(c, g->outer);
+  const size_t from = c->painter->tag ? gshscene_list_count(g->outer) : 0;
   if (g->chain->hides) {
     gshscene_list_destroy(content);
   }
@@ -6416,6 +6485,9 @@ static GLAYPAINT_Result group_capture_end(Ctx * c, Group * g) {
     if (!g->chain->count) {
       gshscene_list_destroy(content);
     }
+  }
+  if (r == GLAYPAINT_OK && c->painter->tag) {
+    r = tag_from(g->outer, from, c->tag);
   }
   return r;
 }
@@ -7588,6 +7660,25 @@ static bool back_hidden(const Ctx * c, const GLAY_PaintItem * it) {
   return glaypaint__matrix_back_faces(n->matrix.m);
 }
 
+/** The part a step of the paint order draws, for the caller's tags. */
+static GLAYPAINT_TagPart walk_part(int kind) {
+  switch (kind) {
+    case GLAY_PAINT_TEXT:
+    case GLAY_PAINT_ANNOTATION:
+    case GLAY_PAINT_MODE:
+    case GLAY_PAINT_CONTENT: return GLAYPAINT_TAG_CONTENT;
+    case GLAY_PAINT_CONTEXT_BEGIN:
+    case GLAY_PAINT_CONTEXT_END:
+    case GLAY_PAINT_CONTAINER_BEGIN:
+    case GLAY_PAINT_CONTAINER_END: return GLAYPAINT_TAG_GROUP;
+    case GLAY_PAINT_CANVAS:
+    case GLAY_PAINT_PAGE_BACKGROUND:
+    case GLAY_PAINT_PAGE_BORDERS:
+    case GLAY_PAINT_PAGE_MARKS: return GLAYPAINT_TAG_PAGE;
+    default: return GLAYPAINT_TAG_DECORATION;
+  }
+}
+
 static GLAYPAINT_Result walk(Ctx * c) {
   size_t n = glay_paint_list_count(c->plist);
   size_t hidden = 0; /* how deep inside a box whose back is toward the viewer the walk is: its whole subtree is skipped */
@@ -7603,8 +7694,23 @@ static GLAYPAINT_Result walk(Ctx * c) {
   for (size_t i = 0; i < n; i++) {
     const GLAY_PaintItem * it = glay_paint_list_item(c->plist, i);
     c->at = i;
+    GSHSCENE_List * list = c->list;
+    size_t from = c->painter->tag ? gshscene_list_count(list) : 0;
     if ((r = glaypaint__text_settle_before(c->text, it)) != GLAYPAINT_OK) {
       return r;
+    }
+    uint32_t tag = 0;
+    if (c->painter->tag) {
+      if ((r = tag_from(list, from, c->tag)) != GLAYPAINT_OK) {
+        return r;
+      }
+      tag = it->kind == GLAY_PAINT_OUTLINES || it->kind == GLAY_PAINT_PAGE_MARKS
+          ? 0
+          : tag_of(c, it->box, walk_part(it->kind), it->copy != 0 || it->again);
+      /* Text of another element is not joined to what comes now. */
+      if (tag != c->tag && (r = tag_settle(c)) != GLAYPAINT_OK) {
+        return r;
+      }
     }
     if (hidden) {
       if (it->kind == GLAY_PAINT_CONTEXT_BEGIN || it->kind == GLAY_PAINT_CONTAINER_BEGIN) {
@@ -7635,7 +7741,14 @@ static GLAYPAINT_Result walk(Ctx * c) {
       if ((r = plane_for(c, it->node, it, &id)) != GLAYPAINT_OK) {
         return r;
       }
+      /* Entering a plane draws the text that waits, which is the items before this one's. */
+      list = c->list;
+      from = c->painter->tag ? gshscene_list_count(list) : 0;
       plane_enter(c, id);
+      if (c->painter->tag && (r = tag_from(list, from, c->tag)) != GLAYPAINT_OK) {
+        return r;
+      }
+      c->tag = tag;
       if ((it->kind == GLAY_PAINT_DECORATIONS || it->kind == GLAY_PAINT_GAPS || it->kind == GLAY_PAINT_CONTENT || it->kind == GLAY_PAINT_TEXT ||
            it->kind == GLAY_PAINT_ANNOTATION || it->kind == GLAY_PAINT_TABLE_PART || it->kind == GLAY_PAINT_TABLE_BORDERS || it->kind == GLAY_PAINT_FRAME_BORDERS ||
            it->kind == GLAY_PAINT_TABLE_OUTLINE || it->kind == GLAY_PAINT_FIRST_LINE) &&
@@ -7664,6 +7777,8 @@ static GLAYPAINT_Result walk(Ctx * c) {
         e->map[5] = m.f;
       }
     }
+    list = c->list;
+    from = c->painter->tag ? gshscene_list_count(list) : 0;
     switch (it->kind) {
       case GLAY_PAINT_CONTEXT_BEGIN:
         if ((r = frame_push(c)) == GLAYPAINT_OK && (r = clip_frame_begin(c, it)) == GLAYPAINT_OK) {
@@ -7689,7 +7804,14 @@ static GLAYPAINT_Result walk(Ctx * c) {
           if (c->virtual_count && c->virtuals[c->virtual_count - 1].box == it->box) {
             c->virtual_count--;
           }
-          r = flush_planes(c, it->box);
+          if (c->painter->tag && r == GLAYPAINT_OK) {
+            r = tag_from(c->list, c->list == list ? from : gshscene_list_count(c->list), c->tag);
+          }
+          if (r == GLAYPAINT_OK) {
+            list = c->list;
+            r = flush_planes(c, it->box); /* the instances of planes are no element's */
+            from = c->painter->tag ? gshscene_list_count(list) : 0;
+          }
         }
         break;
       case GLAY_PAINT_CANVAS:
@@ -7735,7 +7857,12 @@ static GLAYPAINT_Result walk(Ctx * c) {
           size_t id;
           if ((r = plane_for(c, c->outlines[k].node, NULL, &id)) == GLAYPAINT_OK) {
             plane_enter(c, id);
+            GSHSCENE_List * into = c->list;
+            const size_t before = c->painter->tag ? gshscene_list_count(into) : 0;
             r = draw_outline(c, &c->outlines[k]);
+            if (r == GLAYPAINT_OK && c->painter->tag) {
+              r = tag_from(into, before, tag_of(c, c->outlines[k].box, GLAYPAINT_TAG_DECORATION, false));
+            }
           }
         }
         plane_enter(c, here);
@@ -7764,11 +7891,15 @@ static GLAYPAINT_Result walk(Ctx * c) {
         r = GLAYPAINT_ERR_INTERNAL;
         break;
     }
+    /* What the item drew. A filtered context's end leaves no list to look at: group_capture_end() has tagged what it drew. */
+    if (r == GLAYPAINT_OK && c->painter->tag && !(it->kind == GLAY_PAINT_CONTEXT_END && c->list != list)) {
+      r = tag_from(list, from, c->tag);
+    }
     if (r != GLAYPAINT_OK) {
       return r;
     }
   }
-  if ((r = glaypaint__text_settle(c->text)) != GLAYPAINT_OK) {
+  if ((r = tag_settle(c)) != GLAYPAINT_OK) {
     return r;
   }
   /* A plane whose owner's end the list did not have (a list that ends inside it) is drawn here, and the device's plane is the last. */
@@ -7785,7 +7916,14 @@ static GLAYPAINT_Result walk(Ctx * c) {
     }
     c->open_count--;
   }
-  return c->painter->element ? GLAYPAINT_OK : draw_viewport_scrollbars(c);
+  if (c->painter->element) {
+    return GLAYPAINT_OK;
+  }
+  const size_t from = c->painter->tag ? gshscene_list_count(c->list) : 0;
+  if ((r = draw_viewport_scrollbars(c)) != GLAYPAINT_OK || !c->painter->tag) {
+    return r;
+  }
+  return tag_from(c->list, from, tag_of(c, NULL, GLAYPAINT_TAG_PAGE, false));
 }
 
 static GLAYPAINT_Result mark_line(GSHGEOM_Path * path, double x0, double y0, double x1, double y1) {
@@ -7860,7 +7998,14 @@ static GLAYPAINT_Result draw_page(Ctx * c) {
   if ((r = clip_push_path(c, path, aff_identity())) != GLAYPAINT_OK || (r = walk(c)) != GLAYPAINT_OK || (r = clip_pop(c)) != GLAYPAINT_OK) {
     return r;
   }
-  return last->kind == GLAY_PAINT_PAGE_MARKS ? draw_page_marks(c, sheet) : GLAYPAINT_OK;
+  if (last->kind != GLAY_PAINT_PAGE_MARKS) {
+    return GLAYPAINT_OK;
+  }
+  const size_t from = c->painter->tag ? gshscene_list_count(c->list) : 0;
+  if ((r = draw_page_marks(c, sheet)) != GLAYPAINT_OK || !c->painter->tag) {
+    return r;
+  }
+  return tag_from(c->list, from, tag_of(c, NULL, GLAYPAINT_TAG_PAGE, false));
 }
 
 GLAYPAINT_Result glaypaint__lower(GLAYPAINT_Painter * painter, GLAY_Context * context, const GLAY_LayoutResult * result,
