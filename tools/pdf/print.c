@@ -29,7 +29,14 @@
  * margins of half an inch (an @page rule of the document says otherwise), and each page's list is written by ghoti.io
  * pdf-scene. The document's headings, paragraphs, lists, tables, figures and links become the structure elements of the same
  * names, and its headings the outline. What the painter adds of its own (backgrounds, borders, running headers) is an
- * artifact. Links do not yet lead anywhere: layout has no call for the rectangles of an inline element.
+ * artifact.
+ *
+ * A link (an HTML `a` with an `href`) is an area over each rectangle of it on each page, those of a table header's repeats
+ * with them, and over what of its content lies outside them (an image, which is taller than the line's area). A fragment
+ * alone leads to the element it names; any other address is written as it is, spaces and bytes past ASCII escaped, so a
+ * relative one is relative to where the PDF is read. Not made: a link that is not visible, a `javascript:` one, and one
+ * inside `svg`. A scroll container's content is as at its initial position, and a link there that is clipped away has its
+ * area all the same.
  *
  * The exit status is 0 when the file was written, 3 when it was written but the painter or the writer refused part of a
  * page (each refusal is on standard error), and 2 when it was not written.
@@ -37,6 +44,9 @@
 
 #include "../pixels/page.h"
 
+#include <strings.h>
+
+#include <ghoti.io/layout/element_rects.h>
 #include <ghoti.io/pdf-scene/write.h>
 
 #define MOST_PAGES 2000
@@ -57,6 +67,17 @@ typedef struct Heading {
   bool placed;
 } Heading;
 
+/* A link, or a place one may lead to. */
+typedef struct Anchor {
+  GMARK_Tree_Node * node;
+  char * text; /* a link's `href`, or a place's `id` */
+} Anchor;
+
+typedef struct Anchors {
+  Anchor * items;
+  size_t count, capacity;
+} Anchors;
+
 typedef struct Document {
   GPDFSCENE_Element * elements;
   char ** texts; /* The alternate descriptions, to free. */
@@ -65,6 +86,7 @@ typedef struct Document {
   size_t node_count, node_capacity;
   Heading * headings;
   size_t heading_count, heading_capacity;
+  Anchors links, places;
   char language[36];
   bool * drawn; /* The elements a first painting asked for content of. */
 } Document;
@@ -137,6 +159,12 @@ static char * attribute(const GMARK_Tree_Node * node, const char * name) {
   return copy;
 }
 
+static void add_anchor(Anchors * anchors, GMARK_Tree_Node * node, char * text) {
+  anchors->items = grown(anchors->items, anchors->count, &anchors->capacity, sizeof *anchors->items);
+  anchors->items[anchors->count].node = node;
+  anchors->items[anchors->count++].text = text;
+}
+
 /* Give every element of the tree under `node` the structure element its content belongs to. */
 static void map(Document * d, GMARK_Tree_Node * node, size_t parent, unsigned depth) {
   size_t mine = parent;
@@ -177,6 +205,20 @@ static void map(Document * d, GMARK_Tree_Node * node, size_t parent, unsigned de
         d->heading_count += length > 0;
       }
     }
+    if (name && !strcmp(gmark_tree_element_namespace(node), "http://www.w3.org/1999/xhtml")) {
+      char * href = strcmp(name, "a") == 0 ? attribute(node, "href") : NULL;
+      if (href) {
+        add_anchor(&d->links, node, href);
+      }
+      char * id = attribute(node, "id");
+      if (id) {
+        add_anchor(&d->places, node, id);
+      }
+      char * anchor = strcmp(name, "a") == 0 ? attribute(node, "name") : NULL;
+      if (anchor) {
+        add_anchor(&d->places, node, anchor);
+      }
+    }
     d->nodes = grown(d->nodes, d->node_count, &d->node_capacity, sizeof *d->nodes);
     d->nodes[d->node_count].node = node;
     d->nodes[d->node_count++].tag = mine == SIZE_MAX ? 0 : (uint32_t)mine + 1;
@@ -203,31 +245,6 @@ static uint32_t tag_of(void * user, const GLAYPAINT_TagRequest * request) {
     d->drawn[found->tag - 1] = true;
   }
   return found ? found->tag : 0;
-}
-
-/* Where each heading first stands. `y` is the top of `f` on its page, in layout's device px, which are CSS px here. Only
-   pages that flow downward are measured; in others a heading is at the top of its page. */
-static void place(Document * d, const GLAY_Context * context, const GLAY_Fragment * f, double y, size_t page, unsigned depth) {
-  const GLAY_Box * box = glay_fragment_box(f);
-  GLAY_Node node = NULL;
-  if (box && !glay_box_anonymous(box) && glay_context_box_element(context, box, &node) == GLAY_OK && node) {
-    for (size_t i = 0; i < d->heading_count; i++) {
-      Heading * h = &d->headings[i];
-      if (!h->placed && h->node == node) {
-        h->placed = true;
-        h->page = page;
-        h->y = y > 0 ? y : 0;
-      }
-    }
-  }
-  const GMARK_CSS_Flow * flow = glay_fragment_flow(f);
-  const bool downward = !flow || flow->writing_mode == GMARK_CSS_WRITING_MODE_HORIZONTAL_TB;
-  for (size_t i = 0; depth < 512 && i < glay_fragment_child_count(f); i++) {
-    if (!glay_fragment_child_suppressed(f, i)) {
-      const GLAY_LogicalOffset at = glay_fragment_child_offset(f, i);
-      place(d, context, glay_fragment_child(f, i), downward ? y + glay_unit_to_css_px(at.block_offset, 1.0) : y, page, depth + 1);
-    }
-  }
 }
 
 static int refusals(const GLAYPAINT_Report * report) {
@@ -303,6 +320,200 @@ static void check(GPDFSCENE_Result result, const char * what) {
   if (result != GPDFSCENE_OK) {
     die("the PDF writer", what);
   }
+}
+
+/* An element's rectangle on the first page that has one, and that page. */
+static const GLAY_ElementRect * first_rect(GLAY_ElementRects * const * rects, size_t pages, const void * node, size_t * page) {
+  for (size_t i = 0; i < pages; i++) {
+    size_t count = 0;
+    const GLAY_ElementRect * r = glay_element_rects_of(rects[i], node, &count);
+    if (count) {
+      *page = i;
+      return r;
+    }
+  }
+  return NULL;
+}
+
+static void place_headings(Document * d, GLAY_ElementRects * const * rects, size_t pages) {
+  for (size_t i = 0; i < d->heading_count; i++) {
+    Heading * h = &d->headings[i];
+    const GLAY_ElementRect * r = first_rect(rects, pages, h->node, &h->page);
+    if (r) {
+      const double y = glay_unit_to_css_px(r->y, 1.0);
+      h->placed = true;
+      h->y = y > 0 ? y : 0;
+    }
+  }
+}
+
+static bool visible(const Page * page, const GMARK_Tree_Node * node) {
+  GMARK_CSSOM_Decl * decl = NULL;
+  char * text = NULL;
+  size_t length = 0;
+  bool shown = true;
+  if (gmark_cssom_computed_style(page->doc, node, NULL, 0, &decl) == GMARK_CSS_OK &&
+      gmark_cssom_decl_get_property_value(decl, "visibility", strlen("visibility"), &text, &length) == GMARK_CSS_OK) {
+    shown = length == strlen("visible") && memcmp(text, "visible", length) == 0;
+  }
+  gmark_cssom_buffer_free(NULL, text);
+  gmark_cssom_decl_release(decl);
+  return shown;
+}
+
+static int hex(char c) {
+  return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+/* HTML, "scrolling to a fragment": the element the fragment names as it is written, or else percent-decoded. */
+static const Anchor * named(const Document * d, const char * fragment) {
+  char * decoded = xrealloc(NULL, strlen(fragment) + 1);
+  size_t n = 0;
+  for (size_t i = 0; fragment[i]; i++) {
+    if (fragment[i] == '%' && hex(fragment[i + 1]) >= 0 && hex(fragment[i + 2]) >= 0) {
+      decoded[n++] = (char)(hex(fragment[i + 1]) * 16 + hex(fragment[i + 2]));
+      i += 2;
+    }
+    else {
+      decoded[n++] = fragment[i];
+    }
+  }
+  decoded[n] = '\0';
+  const Anchor * found = NULL;
+  for (int pass = 0; pass < 2 && !found; pass++) {
+    for (size_t i = 0; i < d->places.count && !found; i++) {
+      found = strcmp(d->places.items[i].text, pass ? decoded : fragment) == 0 ? &d->places.items[i] : NULL;
+    }
+  }
+  free(decoded);
+  return found;
+}
+
+/* The address as the PDF takes it: the URL Standard's trimming, tabs and line ends dropped, and the rest of what is not
+   printable ASCII escaped. */
+static char * address(const char * href) {
+  size_t length = strlen(href);
+  while (length && (unsigned char)href[length - 1] <= ' ') {
+    length--;
+  }
+  while (length && (unsigned char)*href <= ' ') {
+    href++;
+    length--;
+  }
+  char * out = xrealloc(NULL, length * 3 + 1);
+  size_t n = 0;
+  for (size_t i = 0; i < length; i++) {
+    const unsigned char c = (unsigned char)href[i];
+    if (c == '\t' || c == '\n' || c == '\r') {
+      continue;
+    }
+    if (c <= ' ' || c >= 0x7F) {
+      n += (size_t)snprintf(out + n, 4, "%%%02X", c);
+    }
+    else {
+      out[n++] = (char)c;
+    }
+  }
+  out[n] = '\0';
+  return out;
+}
+
+typedef struct Areas {
+  GLAY_ElementRect * items;
+  size_t count, capacity;
+} Areas;
+
+static bool covered(const Areas * areas, const GLAY_ElementRect * r) {
+  for (size_t i = 0; i < areas->count; i++) {
+    const GLAY_ElementRect * a = &areas->items[i];
+    if (glay_unit_to_raw(r->x) >= glay_unit_to_raw(a->x) && glay_unit_to_raw(r->y) >= glay_unit_to_raw(a->y) &&
+        (int64_t)glay_unit_to_raw(r->x) + glay_unit_to_raw(r->width) <= (int64_t)glay_unit_to_raw(a->x) + glay_unit_to_raw(a->width) &&
+        (int64_t)glay_unit_to_raw(r->y) + glay_unit_to_raw(r->height) <= (int64_t)glay_unit_to_raw(a->y) + glay_unit_to_raw(a->height)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* The areas of `node` and of what is in it that they do not already cover, on one page. */
+static void areas_of(const Page * page, const GLAY_ElementRects * rects, const GMARK_Tree_Node * node, Areas * areas) {
+  if (gmark_tree_node_kind(node) != GMARK_TREE_KIND_ELEMENT) {
+    return;
+  }
+  size_t count = 0;
+  const GLAY_ElementRect * r = glay_element_rects_of(rects, node, &count);
+  bool shown = false, asked = false;
+  for (size_t i = 0; i < count; i++) {
+    if (r[i].undrawn || glay_unit_to_raw(r[i].width) <= 0 || glay_unit_to_raw(r[i].height) <= 0 || covered(areas, &r[i])) {
+      continue;
+    }
+    if (!asked) {
+      shown = visible(page, node);
+      asked = true;
+    }
+    if (shown) {
+      areas->items = grown(areas->items, areas->count, &areas->capacity, sizeof *areas->items);
+      areas->items[areas->count++] = r[i];
+    }
+  }
+  for (GMARK_Tree_Node * child = gmark_tree_node_first_child(node); child; child = gmark_tree_node_next_sibling(child)) {
+    areas_of(page, rects, child, areas); /* map() has bounded the depth */
+  }
+}
+
+static void links(GPDFSCENE_Writer * writer, const Page * page, const Document * d, GLAY_ElementRects * const * rects, size_t pages) {
+  Areas areas = {NULL, 0, 0};
+  for (size_t i = 0; i < d->links.count; i++) {
+    const Anchor * a = &d->links.items[i];
+    GPDFSCENE_Link link;
+    memset(&link, 0, sizeof link);
+    char * uri = address(a->text);
+    if (*uri == '#') {
+      const Anchor * to = named(d, uri + 1);
+      const GLAY_ElementRect * r = to ? first_rect(rects, pages, to->node, &link.to_page) : NULL;
+      if (r) {
+        const double y = glay_unit_to_css_px(r->y, 1.0);
+        link.to_y = y > 0 ? y : 0;
+      }
+      /* "" and "top" are the start of the document. */
+      else if (to || (uri[1] && strcmp(uri + 1, "top") != 0)) {
+        free(uri);
+        continue;
+      }
+    }
+    else if (strncasecmp(uri, "javascript:", strlen("javascript:")) == 0) {
+      free(uri);
+      continue;
+    }
+    else {
+      link.uri = uri;
+    }
+    char description[MOST_TITLE];
+    size_t length = 0;
+    title_of(a->node, description, &length);
+    while (length && description[length - 1] == ' ') {
+      length--;
+    }
+    description[length] = '\0';
+    link.description = length ? description : NULL;
+    const Mapped key = {a->node, 0};
+    const Mapped * found = bsearch(&key, d->nodes, d->node_count, sizeof *d->nodes, by_node);
+    link.element = found ? found->tag : 0;
+    for (size_t p = 0; p < pages; p++) {
+      areas.count = 0;
+      areas_of(page, rects[p], a->node, &areas);
+      for (size_t k = 0; k < areas.count; k++) {
+        link.page = p;
+        link.x = glay_unit_to_css_px(areas.items[k].x, 1.0);
+        link.y = glay_unit_to_css_px(areas.items[k].y, 1.0);
+        link.width = glay_unit_to_css_px(areas.items[k].width, 1.0);
+        link.height = glay_unit_to_css_px(areas.items[k].height, 1.0);
+        check(gpdfscene_writer_add_link(writer, &link), "a link");
+      }
+    }
+    free(uri);
+  }
+  free(areas.items);
 }
 
 static void outline(GPDFSCENE_Writer * writer, const Document * d) {
@@ -440,12 +651,21 @@ int main(int argc, char ** argv) {
         break;
       }
     }
-    place(&d, page.context, glay_layout_result_fragment(pages[i].result), 0, i, 0);
     gshscene_report_destroy(written);
     gshscene_list_destroy(list);
     glaypaint_report_destroy(report);
   }
+  static GLAY_ElementRects * rects[MOST_PAGES];
+  for (uint32_t i = 0; i < count; i++) {
+    GLAY_Error error;
+    memset(&error, 0, sizeof error);
+    if (glay_context_element_rects(page.context, pages[i].result, NULL, &rects[i], &error) != GLAY_OK) {
+      die("the elements' rectangles", error.message);
+    }
+  }
+  place_headings(&d, rects, count);
   outline(writer, &d);
+  links(writer, &page, &d, rects, count);
 
   FILE * out = fopen(argv[4], "wb");
   if (!out) {
@@ -458,6 +678,7 @@ int main(int argc, char ** argv) {
 
   gpdfscene_writer_destroy(writer);
   for (uint32_t i = 0; i < count; i++) {
+    glay_element_rects_destroy(rects[i]);
     glay_page_release(&pages[i]);
   }
   glaypaint_painter_destroy(painter);
@@ -468,6 +689,14 @@ int main(int argc, char ** argv) {
     free(d.texts[i]);
   }
   free(d.texts);
+  for (size_t i = 0; i < d.links.count; i++) {
+    free(d.links.items[i].text);
+  }
+  for (size_t i = 0; i < d.places.count; i++) {
+    free(d.places.items[i].text);
+  }
+  free(d.links.items);
+  free(d.places.items);
   free(d.elements);
   free(d.nodes);
   free(d.headings);
