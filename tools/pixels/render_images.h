@@ -42,6 +42,11 @@
 
 #include "render_integrity.h"
 
+#include <dirent.h>
+#ifdef _WIN32
+#include <direct.h>
+#endif
+
 #ifndef RI_MAX
 #define RI_MAX 32
 #endif
@@ -207,6 +212,45 @@ static bool ri_svg_load(RiImage * ri, const char * path) {
   return ri_svg_view(ri, "", 0);
 }
 
+static char g_ri_data_dir[2048];
+
+static void ri_data_dir_remove(void) {
+  DIR * d = opendir(g_ri_data_dir);
+  struct dirent * e;
+  char path[2400];
+  while (d && (e = readdir(d))) {
+    if (e->d_name[0] != '.') {
+      snprintf(path, sizeof path, "%s/%s", g_ri_data_dir, e->d_name);
+      remove(path);
+    }
+  }
+  if (d) {
+    closedir(d);
+  }
+  rmdir(g_ri_data_dir);
+}
+
+/* The directory the `data:` files are written to, made on first use and removed at exit; NULL when it cannot be made. It is this
+   process's alone: a name anyone could know in a directory everyone can write to could be planted before we write it. */
+static const char * ri_data_dir(void) {
+  if (!g_ri_data_dir[0]) {
+#ifdef _WIN32
+    const char * base = getenv("TEMP");
+    snprintf(g_ri_data_dir, sizeof g_ri_data_dir, "%s/ri-data-%ld", base ? base : ".", (long)getpid());
+    if (mkdir(g_ri_data_dir) != 0) {
+#else
+    const char * base = getenv("TMPDIR");
+    snprintf(g_ri_data_dir, sizeof g_ri_data_dir, "%s/ri-data-XXXXXX", base && *base ? base : "/tmp");
+    if (!mkdtemp(g_ri_data_dir)) {
+#endif
+      g_ri_data_dir[0] = 0;
+      return NULL;
+    }
+    atexit(ri_data_dir_remove);
+  }
+  return g_ri_data_dir;
+}
+
 /**
  * A test's `data:` URL written to a file of the temporary directory, named after its bytes' hash, so that it is read as any other
  * picture is. False for a URL with no comma or a file that cannot be written.
@@ -219,7 +263,7 @@ static bool ri_data_file(const char * url, size_t length, char * name, size_t na
   unsigned bits = 0, held = 0;
   char part[4900];
   FILE * f;
-  if (!comma) {
+  if (!comma || !ri_data_dir()) {
     return false;
   }
   for (size_t i = 0; i < length; i++) {
@@ -229,8 +273,8 @@ static bool ri_data_file(const char * url, size_t length, char * name, size_t na
   svg = length > 18 && memcmp(url, "data:image/svg+xml", 18) == 0;
   const bool html = length > 14 && memcmp(url, "data:text/html", 14) == 0;
   snprintf(name, name_size, "data:%016llx", (unsigned long long)hash);
-  snprintf(path, path_size, "/tmp/wpt-data-%016llx%s", (unsigned long long)hash, svg ? ".svg" : html ? ".html" : "");
-  snprintf(part, sizeof part, "%s.%ld", path, (long)getpid());
+  snprintf(path, path_size, "%s/%016llx%s", ri_data_dir(), (unsigned long long)hash, svg ? ".svg" : html ? ".html" : "");
+  snprintf(part, sizeof part, "%s.part", path);
   if (!(f = fopen(part, "wb"))) {
     return false;
   }

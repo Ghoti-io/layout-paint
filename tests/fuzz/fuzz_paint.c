@@ -28,6 +28,10 @@
  * The fonts are those of GLAYPAINT_FUZZ_FONTS_DIR (third_party/fonts), named by tools/fonts/FONTS; run from the library's root.
  */
 
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE /* mkdtemp() */
+#endif
+
 #include "../../tools/pixels/page.h"
 
 #include <stdint.h>

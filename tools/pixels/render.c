@@ -46,6 +46,10 @@
  * (or `popover ID`) puts that element in it, as showModal() and showPopover() do in a browser.
  */
 
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE /* mkdtemp() */
+#endif
+
 #include "page.h"
 
 /* A printed document is drawn a page at a time, and its finished pages let go (GLAY_ContextOptions::release_pages,

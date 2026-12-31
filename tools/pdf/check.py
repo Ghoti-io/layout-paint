@@ -182,6 +182,21 @@ def main():
         if got != want:
             failures.append("%s: got %r, want %r" % (what, got, want))
 
+    # A `data:` picture goes to a directory of the run's own, never to a name anyone could know in /tmp, and nothing stays.
+    digest = 0xcbf29ce484222325
+    for byte in PNG.encode():
+        digest = ((digest ^ byte) * 0x100000001b3) & 0xffffffffffffffff
+    guessable = "/tmp/wpt-data-%016x.png" % digest
+    if os.path.lexists(guessable):
+        os.remove(guessable)
+    with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as temporary:
+        os.environ["TMPDIR"] = temporary
+        done, data = run(program, fonts, directory, "private", page('<p>' + IMG + ' alt="x"></p>'))
+        expect("data picture: drawn", (done.returncode, b"/Subtype /Image" in data), (0, True))
+        expect("data picture: no guessable file", os.path.lexists(guessable), False)
+        expect("data picture: nothing left", os.listdir(temporary), [])
+        del os.environ["TMPDIR"]
+
     with tempfile.TemporaryDirectory() as directory:
         done, data = run(program, fonts, directory, "good", GOOD, "--accessible")
         expect("good: exit status", (done.returncode, done.stderr), (0, ""))
