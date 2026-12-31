@@ -1023,16 +1023,17 @@ PAGED = os.path.join(HERE, "paged")
 
 
 def command_released(args):
-    """A document printed with its finished pages let go (GLAYPAINT_RELEASE_PAGES) gives the pictures it gives with every page held, to
-    the byte: the pages of tools/pixels/paged, the printed pages of tools/pixels/print and the printed cases; with --root, every print
+    """A document printed with its finished pages let go (GLAYPAINT_RELEASE_PAGES), or drawn in bands within a budget
+    (GLAYPAINT_DRAW_BUDGET), gives the pictures it gives with every page held and drawn whole, to the byte: the pages of tools/pixels/paged, the printed pages of tools/pixels/print and the printed cases; with --root, every print
     reftest of the web-platform-tests checkout there and its references instead, as wpt.py prints them. The painter is seen to refuse a
     second pass whose page is another, and one that lacks a page that another needs."""
 
-    def draw(path, size, released, tmp, env):
+    def draw(path, size, released, tmp, env, budget=None):
         out = os.path.join(tmp, "released" if released else "held")
         if os.path.exists(out):
             os.remove(out)
         env = dict(env, GLAYPAINT_RELEASE_PAGES=released) if released else env
+        env = dict(env, GLAYPAINT_DRAW_BUDGET=budget) if budget else env
         done = subprocess.run([args.render, FONTS_TABLE, args.fonts, path] + size + ["1", out, "none", "none", "print"], env=env,
                               capture_output=True, text=True, timeout=300)
         data = b""
@@ -1043,6 +1044,8 @@ def command_released(args):
 
     env = dict(os.environ)
     env.pop("GLAYPAINT_RELEASE_PAGES", None)
+    env.pop("GLAYPAINT_DRAW_BUDGET", None)
+    banded = 0
     documents = []
     if args.root:
         env.update(GLAYPAINT_WPT_ROOT=args.root, GLAYPAINT_HYPHEN_DIR=os.path.join(ROOT, "third_party", "hyphen"))
@@ -1078,6 +1081,14 @@ def command_released(args):
                 count = held[2].count(b"P7\n")
                 pages += count
                 several += count > 1
+            # Drawn in bands within a budget (GLAYPAINT_DRAW_BUDGET), with pages held and let go by turns: the same pictures again.
+            if held[0] == 0:
+                drawn = draw(path, size, "1" if banded % 2 else None, tmp, env, "1500000")
+                if drawn[0] != 0:
+                    failures.append("%s: in bands, exit %d: %s" % (path, drawn[0], drawn[1].strip()[-200:]))
+                elif drawn[2] != held[2]:
+                    failures.append("%s: the pictures differ drawn in bands" % path)
+                banded += re.search(r"drawn in bands: (?!1\b)\d", drawn[1]) is not None
         if not args.root:
             for plant, said in (("other", "is not as the first pass laid it out"), ("without", "cannot be painted without page")):
                 code, errors, _ = draw(os.path.join(PAGED, "reaching.html"), ["300", "200"], plant, tmp, env)
@@ -1085,14 +1096,16 @@ def command_released(args):
                     failures.append("the planted '%s' was not refused: exit %d: %s" % (plant, code, errors.strip()[-200:]))
             if undrawn:
                 failures.append("%d documents are not drawn at all" % undrawn)
+    if not banded:
+        failures.append("no document was drawn in bands")
     if not several:
         failures.append("no document of more than one page was compared")
     if failures:
         for f in failures:
             print("check-released: %s" % f, file=sys.stderr)
         raise Failure("%d failure(s)" % len(failures))
-    print("check-released: %d documents, %d of more than one page, %d pages, alike with pages held and let go; %d drawn neither way"
-          % (len(documents), several, pages, undrawn))
+    print("check-released: %d documents, %d of more than one page, %d pages, alike with pages held and let go, %d also in bands; "
+          "%d drawn neither way" % (len(documents), several, pages, banded, undrawn))
     return 0
 
 

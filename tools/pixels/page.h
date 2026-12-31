@@ -53,6 +53,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
 
 enum { EXIT_REFUSED = 3, MAX_FAMILIES = 32, MAX_LISTS = 16 };
 
@@ -1224,6 +1227,17 @@ static uint32_t g_sheet_room; /* how far the sheet a page is printed on goes pas
 static uint32_t g_zoom = 1; /* pixels of the raster to a device px of the list, along each axis */
 static GSHSCENE_Sink * g_page_sink;
 static GSHSCENE_Report * g_page_report;
+static size_t g_draw_budget; /* the most memory the sink may draw with, in bytes; 0: no budget (GLAYPAINT_DRAW_BUDGET) */
+
+/**
+ * Layout frees much that the C library keeps, and the sink's memory for a page is mapped on top of it. A program that draws after it
+ * lays out gives it back first, where the platform has a way to: that is the program's business, not a library's.
+ */
+static void give_back_freed(void) {
+#if defined(__GLIBC__)
+  malloc_trim(0);
+#endif
+}
 
 static void page_raster_release(void) {
   gimg_raster_destroy(g_page_raster);
@@ -1270,8 +1284,12 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
       width = w + left + (reach.x1 <= (int64_t)w ? 0 : (uint32_t)(reach.x1 - w > bound ? bound : reach.x1 - w));
       height = h + top + (reach.y1 <= (int64_t)h ? 0 : (uint32_t)(reach.y1 - h > bound ? bound : reach.y1 - h));
     }
+    give_back_freed();
+    GSHCPU_Limits limits;
+    memset(&limits, 0, sizeof limits);
+    limits.max_cache_bytes = g_draw_budget / 4 + 1; /* what the sink keeps across the bands is within the budget's measure too */
     if (gimg_raster_create(width, height, &format, GIMG_RASTER_OWNED, NULL, 0, &g_page_raster) != GIMG_OK ||
-        gshcpu_sink_create(NULL, NULL, NULL, &g_page_sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &g_page_report) != GSHSCENE_OK) {
+        gshcpu_sink_create_within(NULL, NULL, g_draw_budget ? &limits : NULL, g_draw_budget, &g_page_sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &g_page_report) != GSHSCENE_OK) {
       die("the render setup", NULL);
     }
     if (g_target != GLAYPAINT_TARGET_SRGB) {
@@ -1296,9 +1314,17 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
     request.list = list;
     request.target = &target;
     request.report = g_page_report;
-    GSHSCENE_Result rendered = gshscene_sink_render(g_page_sink, &request);
+    GSHSCENE_Job job;
+    memset(&job, 0, sizeof job);
+    GSHSCENE_Result rendered = gshscene_sink_begin(g_page_sink, &request, &job);
+    if (rendered == GSHSCENE_OK) {
+      rendered = gshscene_sink_wait(g_page_sink, &job);
+    }
     if (rendered != GSHSCENE_OK) {
       die("shape-cpu: the render failed", gshscene_result_string(rendered));
+    }
+    if (g_draw_budget) {
+      fprintf(stderr, "drawn in bands: %zu\n", (size_t)gshscene_job_impl_value(&job));
     }
     /* A sink that leaves something out says so in its report, and a picture with a part missing is never scored: what the scene
        refused is reported, not dropped. */

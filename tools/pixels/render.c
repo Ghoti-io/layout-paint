@@ -53,6 +53,9 @@
    another needs before that is painted, and `other` gives the second page as the first: the painter has to refuse both. */
 static const char * g_release_plant;
 
+/* GLAYPAINT_DRAW_BUDGET, in bytes: a page is drawn in bands so that the sink's working block takes no more than it
+   (gshcpu_sink_create_within()), with the same pixels. Without it a page is drawn whole. */
+
 #include <ghoti.io/vector/codec.h>
 #include <ghoti.io/vector/lower.h>
 #include <ghoti.io/vector/stream.h>
@@ -497,6 +500,9 @@ int main(int argc, char ** argv) {
   g_print = argc == 11;
   g_release_plant = getenv("GLAYPAINT_RELEASE_PAGES");
   g_release_pages = g_release_plant != NULL && strcmp(g_release_plant, "0") != 0;
+  if (getenv("GLAYPAINT_DRAW_BUDGET")) {
+    g_draw_budget = (size_t)strtoull(getenv("GLAYPAINT_DRAW_BUDGET"), NULL, 10);
+  }
   g_zoom = g_print && strcmp(argv[10], "print2") == 0 ? 2 : 1;
   if (g_wpt_root && strlen(case_path) > 4 && strcmp(case_path + strlen(case_path) - 4, ".svg") == 0) {
     static const char frame[] = "<!doctype html><style>html, body { margin: 0 } iframe { position: absolute; border: 0; width: 100%%; height: 100%% }"
