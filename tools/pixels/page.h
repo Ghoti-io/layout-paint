@@ -1285,11 +1285,8 @@ static int page_raster(const Page * pg, GSHSCENE_List * list, GIMG_Raster ** out
       height = h + top + (reach.y1 <= (int64_t)h ? 0 : (uint32_t)(reach.y1 - h > bound ? bound : reach.y1 - h));
     }
     give_back_freed();
-    GSHCPU_Limits limits;
-    memset(&limits, 0, sizeof limits);
-    limits.max_cache_bytes = g_draw_budget / 4 + 1; /* what the sink keeps across the bands is within the budget's measure too */
     if (gimg_raster_create(width, height, &format, GIMG_RASTER_OWNED, NULL, 0, &g_page_raster) != GIMG_OK ||
-        gshcpu_sink_create_within(NULL, NULL, g_draw_budget ? &limits : NULL, g_draw_budget, &g_page_sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &g_page_report) != GSHSCENE_OK) {
+        gshcpu_sink_create_within(NULL, NULL, NULL, g_draw_budget, &g_page_sink) != GSHCPU_OK || gshscene_report_create(NULL, NULL, &g_page_report) != GSHSCENE_OK) {
       die("the render setup", NULL);
     }
     if (g_target != GLAYPAINT_TARGET_SRGB) {

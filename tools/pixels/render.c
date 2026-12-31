@@ -53,7 +53,7 @@
    another needs before that is painted, and `other` gives the second page as the first: the painter has to refuse both. */
 static const char * g_release_plant;
 
-/* GLAYPAINT_DRAW_BUDGET, in bytes: a page is drawn in bands so that the sink's working block takes no more than it
+/* GLAYPAINT_DRAW_BUDGET, in bytes: a page is drawn in bands so that what the sink holds for it (its working block and stroke cache) is within it
    (gshcpu_sink_create_within()), with the same pixels. Without it a page is drawn whole. */
 
 #include <ghoti.io/vector/codec.h>
