@@ -1004,3 +1004,8 @@ $(PDF_PRINT): tools/pdf/print.c tools/pixels/page.h $(wildcard tools/pixels/rend
 
 .PHONY: print-pdf
 print-pdf: $(PDF_PRINT) ## Build the HTML to tagged PDF tool
+
+# On request as print-pdf is, and for its reason: `make test` does not need pdf-scene.
+.PHONY: check-print-pdf
+check-print-pdf: $(PDF_PRINT) check-fonts ## Check the tagging and the refusals of the HTML to PDF tool
+	@LD_LIBRARY_PATH="$(TEST_LD_PATH)" python3 -I tools/pdf/check.py $(PDF_PRINT) tools/fonts/FONTS $(FONTS_DIR)

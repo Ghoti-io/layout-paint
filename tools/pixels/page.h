@@ -428,6 +428,9 @@ static const char * stand_in(const WebFonts * wf, const GFNT_FontQuery * query) 
 /** The pinned family text is set in where no name of a query matches, as a browser has its default font; NULL: layout refuses. */
 static const char * g_default_family;
 
+/** The pinned family for the generic `math` where no name of a query matches; NULL: as for any other name. */
+static const char * g_math_family;
+
 /** Append the pinned face of `family` to the `n` of `found`, unless it is there. */
 static void add_pinned(const char * family, const GFNT_Face ** found, size_t * n) {
   for (size_t k = 0; k < g_font_count; k++) {
@@ -513,6 +516,11 @@ static GLAY_Result match_fonts(void * user, const GFNT_FontQuery * query, GLAY_F
     add_face(g_cjk.face, found, &n);
     add_face(g_shapes.face, found, &n);
     add_pinned("NotoSansCJKkr", found, &n);
+  }
+  for (size_t i = 0; !n && g_math_family && i < query->family_count; i++) {
+    if (strcasecmp(query->families[i], "math") == 0 && !(query->family_named && query->family_named[i])) {
+      add_pinned(g_math_family, found, &n);
+    }
   }
   for (size_t k = 0; !n && g_default_family && k < g_font_count; k++) {
     if (strcmp(g_fonts[k].family, g_default_family) == 0) {
