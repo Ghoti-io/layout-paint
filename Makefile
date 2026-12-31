@@ -987,3 +987,20 @@ $(ASAN_FLAGS_STAMP): force-flags
 	@mkdir -p $(@D)
 	@printf '%s\n' '$(CC) $(CXX) $(ASAN_CFLAGS) $(ASAN_CXXFLAGS) $(ASAN_LDFLAGS) $(INCLUDE) $(ASAN_SELF_LIBRARY) $(DEP_LIBS) $(TESTFLAGS)' > $@.new
 	@cmp -s $@.new $@ 2>/dev/null && rm -f $@.new || mv -f $@.new $@
+
+####################################################################
+# tools/pdf/print.c: an HTML document printed to a tagged PDF. Built on request
+# only; it links pdf-scene, which nothing else here needs.
+####################################################################
+
+PDF_PRINT := $(APP_DIR)/tools/print$(EXE_EXTENSION)
+PDF_PRINT_PCS := $(foreach d,pdf-scene pdf image shape-cpu,ghoti.io-$(d)$(BRANCH))
+pdf_print_pkg = $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config $(1) $(PDF_PRINT_PCS) 2>/dev/null)
+
+$(PDF_PRINT): tools/pdf/print.c tools/pixels/page.h $(wildcard tools/pixels/render_*.h) $(APP_DIR)/$(STATIC_TARGET) $(FLAGS_STAMP) | $(APP_DIR)/$(TARGET) $(LIBVER_GEN)
+	@PKG_CONFIG_PATH=$(PKG_CONFIG_LOOKUP_PATH) pkg-config --exists --print-errors $(PDF_PRINT_PCS) || { printf 'print-pdf links pdf-scene, pdf, image and shape-cpu; build and install them into the prefix.\n' >&2; exit 1; }
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(INCLUDE) $(call pdf_print_pkg,--cflags) -o $@ $< $(LDFLAGS) $(SELF_LIBRARY) $(call pdf_print_pkg,--libs) -lm
+
+.PHONY: print-pdf
+print-pdf: $(PDF_PRINT) ## Build the HTML to tagged PDF tool
