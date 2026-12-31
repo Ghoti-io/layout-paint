@@ -97,6 +97,111 @@ REFUSED = [
 ]
 
 
+# What PDF/UA-2 asks the tool to see to: content where an element only groups, numbered lists, and links and outline
+# entries that name what they go to.
+TWO = """<!DOCTYPE html><html lang="en"><head><title>Two</title><style>body { font-family: Lato }
+.g::before { content: "before " } .g::after { content: " after" } nav li { display: inline }
+.f { float: right } </style></head><body>
+loose start
+<h1>One</h1>
+loose <b>middle</b> <a href="#s">to the section</a> <a href="#">top</a> <a href="#hole">to nothing</a>
+<div>in a div<p>then a paragraph</p>and after it</div>
+<div class="g">generated</div>
+<div lang="fr">bonjour <span lang="de">hallo</span></div>
+<span lang="it">ciao</span>
+<section id="s">in a section<h2>Two</h2></section>
+<article>in an article</article>
+<a name="hole"></a>
+<p>PIC alt="alone in a paragraph"></p>
+PIC alt="alone in the body">
+<ul><li>disc</li><li>disc too</li></ul>
+<ul style="list-style-type: circle"><li>circle</li></ul>
+<ul style="list-style-type: square"><li>square</li></ul>
+<ol><li>decimal</li></ol>
+<ol type="a"><li>lower alpha</li></ol>
+<ol style="list-style-type: upper-alpha"><li>upper alpha</li></ol>
+<ol style="list-style-type: lower-roman"><li>lower roman</li></ol>
+<ol style="list-style-type: upper-roman"><li>upper roman</li></ol>
+<ol style="list-style-type: lower-greek"><li>greek</li></ol>
+<ul style="list-style-type: '- '"><li>dash</li></ul>
+<ul style="list-style: none"><li>bare</li></ul>
+<ul><div>stray in a list</div><li>item</li></ul>
+<nav><ul><li>in</li> <li>a line</li></ul></nav>
+<div>beside<span class="f">a float</span>it</div>
+<figure>in a figure<figcaption>Its caption</figcaption></figure>
+</body></html>""".replace("PIC", IMG)
+
+NUMBERING = ["Circle", "Decimal", "Disc", "Disc", "LowerAlpha", "LowerRoman", "None", "None", "Ordered", "Square",
+             "Unordered", "UpperAlpha", "UpperRoman"]
+
+
+def numbered(data):
+    """{object number: body}."""
+    return {int(n): body for n, body in re.findall(rb"(\d+) 0 obj\b(.*?)\bendobj", data, re.S)}
+
+
+def kids(body):
+    """An element's /K: the numbers of the elements in it, and whether content of its own is."""
+    m = re.search(rb"/K\s*(\[(?:[^\[\]]|\[[^\]]*\])*\]|<<.*?>>|\d+ 0 R|\d+)", body, re.S)
+    k = m.group(1) if m else b""
+    refs = [int(n) for n in re.findall(rb"(\d+) 0 R", re.sub(rb"<<.*?>>", b"", k, flags=re.S))]
+    rest = re.sub(rb"\d+ 0 R", b"", k)
+    return refs, bool(re.search(rb"\d|<<", rest))
+
+
+def two(program, fonts, directory, expect):
+    done, data = run(program, fonts, directory, "two", TWO, "--ua2")
+    expect("ua2: exit status", (done.returncode, done.stderr), (0, ""))
+    expect("ua2: version", data[:8], b"%PDF-2.0")
+    expect("ua2: the claim", bool(re.search(rb"<pdfuaid:part[^>]*>2<", data)), True)
+    found = elements(data)
+    grouping = ("Document", "Sect", "Art", "L", "LI", "Table", "THead", "TBody", "TFoot", "TR", "Div")
+    expect("ua2: content in an element that groups", sorted({t for t, b in found if t in grouping and kids(b)[1]}), [])
+    expect("ua2: numbering", sorted(attribute(b, "ListNumbering") or "-" for t, b in found if t == "L"), NUMBERING)
+    links = [b for b in objects(data) if re.search(rb"/Subtype\s*/Link\b", b)]
+    entries = [b for b in objects(data) if re.search(rb"/Title\b", b) and b"/Parent" in b]
+    expect("ua2: links and outline entries", (len(links), len(entries)), (3, 2))
+    all_objects = numbered(data)
+
+    def goes_to(body):
+        """The type of the element a structure destination of `body`, or of its action, names."""
+        action = re.search(rb"/A\s+(\d+) 0 R", body)
+        body = all_objects[int(action.group(1))] if action else body
+        m = re.search(rb"/SD\s*\[\s*(\d+) 0 R", body)
+        return re.search(rb"/S\s*/(\w+)", all_objects[int(m.group(1))]).group(1).decode() if m else None
+
+    expect("ua2: where links go", sorted(str(goes_to(b)) for b in links), ["Document", "Document", "Sect"])
+    expect("ua2: where the outline goes", [goes_to(b) for b in entries], ["H1", "H2"])
+
+    # A wrapper for each stretch, in the order of reading.
+    order = "<!DOCTYPE html><html lang=en><title>t</title><style>body { font-family: Lato }</style><body>a<p>b</p>c"
+    done, data = run(program, fonts, directory, "order", order, "--ua2")
+    expect("ua2 order: exit status", (done.returncode, done.stderr), (0, ""))
+    all_objects = numbered(data)
+    document = next((b for t, b in elements(data) if t == "Document"), b"")
+    inside = [all_objects[n] for n in kids(document)[0]]
+    expect("ua2 order: the stretches", [re.search(rb"/S\s*/(\w+)", b).group(1) for b in inside], [b"P"] * 3)
+    marks = [int(re.search(rb"/(?:K|MCID)\s*\[?\s*(\d+)\b(?!\s+0 R)", b).group(1)) for b in inside if kids(b)[1]]
+    expect("ua2 order: marked content", marks, sorted(marks))
+    expect("ua2 order: all three have content", len(marks), 3)
+
+    # Boxes styled as a table are no table of the structure, and hold content.
+    done, data = run(program, fonts, directory, "stray", page(
+        '<div style="display: table"><div style="display: table-row">x</div></div>'), "--ua2")
+    expect("ua2: boxes styled as a table are no table", (done.returncode, done.stderr), (0, ""))
+
+    done, data = run(program, fonts, directory, "two-good", GOOD, "--ua2")
+    expect("ua2 good: exit status", (done.returncode, done.stderr), (0, ""))
+    for name, text, message in REFUSED:
+        done, data = run(program, fonts, directory, name, text, "--ua2")
+        expect(name + " with --ua2: exit status, file", (done.returncode, data), (2, b""))
+
+    # Part 1 is written as it was: no part 2 entries in it.
+    done, data = run(program, fonts, directory, "one", TWO, "--accessible")
+    expect("ua1: exit status", (done.returncode, done.stderr), (0, ""))
+    expect("ua1: nothing of part 2", [k for k in (b"/SD", b"/ListNumbering", b"%PDF-2") if k in data], [])
+
+
 def run(program, fonts, directory, name, text, *options):
     source = os.path.join(directory, name + ".html")
     out = os.path.join(directory, name + ".pdf")
@@ -256,6 +361,17 @@ def main():
         done, data = run(program, fonts, directory, "options", page("<p>x</p>", lang="", title=""), "--accessible", "--lang",
                          "de", "--title", "Given")
         expect("--lang and --title", (done.returncode, b"(de)" in data, b">Given<" in data), (0, True, True))
+
+    with tempfile.TemporaryDirectory() as directory:
+        two(program, fonts, directory, expect)
+
+    # Every field of what the writer is handed is set: glibc fills new memory with a pattern, its per-thread cache off.
+    with tempfile.TemporaryDirectory() as directory:
+        os.environ["GLIBC_TUNABLES"] = "glibc.malloc.tcache_count=0:glibc.malloc.perturb=165"
+        for option in ("--accessible", "--ua2"):
+            done, data = run(program, fonts, directory, "perturbed", GOOD, option)
+            expect("perturbed memory, %s: exit status" % option, (done.returncode, done.stderr), (0, ""))
+        del os.environ["GLIBC_TUNABLES"]
 
     files(program, fonts, expect)
 

@@ -1119,12 +1119,15 @@ static GLAYPAINT_Result clip_rect_divided(Ctx * c, const GLAY_PaintNode * n, uns
 
 /** The caller's tag of what is drawn for `box` (NULL: for no element); 0 with no callback. */
 static uint32_t tag_of(const Ctx * c, const GLAY_Box * box, GLAYPAINT_TagPart part, bool repeated) {
-  GLAYPAINT_TagRequest q = {sizeof q, NULL, (int)GLAY_PSEUDO_NONE, (int)part, repeated};
+  GLAYPAINT_TagRequest q = {sizeof q, NULL, (int)GLAY_PSEUDO_NONE, (int)part, repeated, NULL};
   if (!c->painter->tag) {
     return 0;
   }
   /* An anonymous box has no node, and a box of text has its text node: the element is that of a box above. */
   while (box && (!glay_box_node(box) || (glay_box_pseudo(box) == GLAY_PSEUDO_NONE && glay_box_text(box, &(size_t){0})))) {
+    if (!q.text) {
+      q.text = glay_box_node(box);
+    }
     box = glay_box_parent(box);
   }
   if (box) {

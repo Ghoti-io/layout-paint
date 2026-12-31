@@ -23,7 +23,7 @@
  *
  * An HTML document printed to a tagged PDF.
  *
- *   print [--accessible] [--lang LANGUAGE] [--title TITLE] [--uncompressed] FONTS FONTS_DIR IN.html OUT.pdf
+ *   print [--accessible | --ua2] [--lang LANGUAGE] [--title TITLE] [--uncompressed] FONTS FONTS_DIR IN.html OUT.pdf
  *
  * The page is read and styled as the pixel gate's renderer does it (tools/pixels/page.h), laid out on US Letter pages with
  * margins of half an inch (an @page rule of the document says otherwise), and each page's list is written by ghoti.io
@@ -64,8 +64,14 @@
  * inside `svg`. A scroll container's content is as at its initial position, and a link there that is clipped away has its
  * area all the same.
  *
+ * With --ua2 the file follows PDF/UA-2 (ISO 14289-2), which asks all of the above and these besides, which the tool sees to:
+ * each outline entry and each link within the document names the element it goes to, a list says how its items are numbered,
+ * and nothing is content of an element that only groups (`Document`, `Sect`, `Art`, `L`). Text, generated content and pictures
+ * drawn there become a `P`, one for each stretch between the blocks around it; in a list, an item of its own. What a table's
+ * own parts are given to draw stays with them, and the file is then refused. --ua2 takes the place of --accessible.
+ *
  * The exit status is 0 when the file was written, 3 when it was written but the painter or the writer refused part of a
- * page (each refusal is on standard error), and 2 when it was not written. With --accessible a refused part means the file
+ * page (each refusal is on standard error), and 2 when it was not written. With --accessible or --ua2 a refused part means the file
  * is not written.
  */
 
@@ -93,6 +99,9 @@ typedef struct Mapped {
   const void * node;
   uint32_t tag;   /* 1 + the index in `elements`. */
   uint32_t label; /* A list item's marker: 1 + the index of its `Lbl`, or 0. */
+  /* PDF/UA-2, where `tag` holds no content: 1 + the element of what is drawn before the node's children and of what is
+     drawn after them, or 0. */
+  uint32_t before, after;
   bool hidden;    /* In a `display: none` subtree. */
 } Mapped;
 
@@ -137,12 +146,23 @@ typedef struct Document {
   Nodes tables;
   Anchors ids;           /* Every element with an `id`, by it and then in document order. */
   bool accessible;
+  bool ua2;
   const char * language; /* The document's, or NULL. */
   char * title;          /* The document's, or NULL. */
   bool * drawn;          /* The elements a first painting asked for content of. */
   bool * dropped;        /* Rows with nothing in them or across them. */
   size_t problems;       /* What keeps the document from PDF/UA-1. */
 } Document;
+
+static bool among(const char * type, const char * list) {
+  const size_t length = strlen(type);
+  for (const char * at = list; (at = strstr(at, type)) != NULL; at += length) {
+    if ((at == list || at[-1] == ' ') && (at[length] == ' ' || at[length] == '\0')) {
+      return true;
+    }
+  }
+  return false;
+}
 
 static const char * structure_type(const char * name) {
   static const char * const types[][2] = {{"h1", "H1"}, {"h2", "H2"}, {"h3", "H3"}, {"h4", "H4"}, {"h5", "H5"}, {"h6", "H6"},
@@ -207,17 +227,29 @@ static void add_anchor(Anchors * anchors, GMARK_Tree_Node * node, char * text) {
   anchors->items[anchors->count++].text = text;
 }
 
-/* Whether the computed value of `property` is `value`. */
-static bool computes_to(const Page * page, const GMARK_Tree_Node * node, const char * property, const char * value) {
+/* The computed value of `property`, cut to fit `out`; "" where there is none. */
+static void computed(const Page * page, const GMARK_Tree_Node * node, const char * property, char * out, size_t size) {
   GMARK_CSSOM_Decl * decl = NULL;
   char * text = NULL;
   size_t length = 0;
-  const bool same = gmark_cssom_computed_style(page->doc, node, NULL, 0, &decl) == GMARK_CSS_OK &&
-      gmark_cssom_decl_get_property_value(decl, property, strlen(property), &text, &length) == GMARK_CSS_OK &&
-      length == strlen(value) && memcmp(text, value, length) == 0;
+  if (gmark_cssom_computed_style(page->doc, node, NULL, 0, &decl) != GMARK_CSS_OK ||
+      gmark_cssom_decl_get_property_value(decl, property, strlen(property), &text, &length) != GMARK_CSS_OK) {
+    length = 0;
+  }
+  length = length < size ? length : size - 1;
+  if (length) {
+    memcpy(out, text, length);
+  }
+  out[length] = '\0';
   gmark_cssom_buffer_free(NULL, text);
   gmark_cssom_decl_release(decl);
-  return same;
+}
+
+/* Whether the computed value of `property` is `value`, which is under 63 bytes. */
+static bool computes_to(const Page * page, const GMARK_Tree_Node * node, const char * property, const char * value) {
+  char found[64];
+  computed(page, node, property, found, sizeof found);
+  return strcmp(found, value) == 0;
 }
 
 static bool is_element(const GMARK_Tree_Node * node, const char * name) {
@@ -479,11 +511,128 @@ static const GMARK_Tree_Node * html_element(const GMARK_Tree_Node * node) {
   return NULL;
 }
 
+/* PDF/UA-2's wrapper for content that would be directly in an element that only groups; the type's address marks it. */
+static const char anonymous_paragraph[] = "P";
+
+/* Whether PDF/UA-2 takes content directly in element `at`. */
+static bool holds_content(const Document * d, size_t at) {
+  while (at && strcmp(d->elements[at].type, "Div") == 0) {
+    at = d->elements[at].parent;
+  }
+  return !among(d->elements[at].type, "Document Sect Art L Table THead TBody TFoot TR");
+}
+
+/* An element in `container`, made of `source`, that holds content: a `P`, or in a list an item's body. A table's parts
+   have no place for one, so theirs stays with them for the writer to refuse. */
+static size_t wrapper(Document * d, size_t container, GMARK_Tree_Node * source) {
+  const char * type = d->elements[container].type;
+  if (strcmp(type, "L") == 0) {
+    return add_element(d, "LBody", add_element(d, "LI", container, source), source);
+  }
+  if (among(type, "Table THead TBody TFoot TR")) {
+    return container;
+  }
+  return add_element(d, anonymous_paragraph, container, source);
+}
+
+static size_t add_mapped(Document * d, const void * node, size_t tag, size_t label, bool hidden) {
+  d->nodes = grown(d->nodes, d->node_count, &d->node_capacity, sizeof *d->nodes);
+  Mapped * m = &d->nodes[d->node_count];
+  memset(m, 0, sizeof *m);
+  m->node = node;
+  m->tag = tag == SIZE_MAX ? 0 : (uint32_t)tag + 1;
+  m->label = label == SIZE_MAX ? 0 : (uint32_t)label + 1;
+  m->hidden = hidden;
+  return d->node_count++;
+}
+
+/* Whether an element displayed as a block is under `node`. */
+static bool holds_a_block(const Document * d, const GMARK_Tree_Node * node, unsigned depth) {
+  for (GMARK_Tree_Node * child = gmark_tree_node_first_child(node); child; child = gmark_tree_node_next_sibling(child)) {
+    if (gmark_tree_node_kind(child) != GMARK_TREE_KIND_ELEMENT) {
+      continue;
+    }
+    char display[64];
+    computed(d->page, child, "display", display, sizeof display);
+    if (strcmp(display, "none") != 0 && (strncmp(display, "inline", 6) != 0 || (depth < 512 && holds_a_block(d, child, depth + 1)))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* Whether `node` goes on a stretch of inline content rather than ending it. */
+static bool inline_level(const Document * d, const GMARK_Tree_Node * node) {
+  if (gmark_tree_node_kind(node) != GMARK_TREE_KIND_ELEMENT) {
+    return true;
+  }
+  char display[64];
+  computed(d->page, node, "display", display, sizeof display);
+  if (strcmp(display, "none") == 0) {
+    return true;
+  }
+  const char * name = gmark_tree_element_local_name(node);
+  const char * type = name ? structure_type(name) : NULL;
+  if (strncmp(display, "inline", 6) != 0 || (type && !among(type, "Link Code Figure Formula"))) {
+    return false;
+  }
+  return type || !holds_a_block(d, node, 0);
+}
+
+/* Whether the stretch from `first` to `end` has anything a `P` would be made for: an element that is displayed, or text
+   that is not all white space. */
+static bool says_something(const Document * d, const GMARK_Tree_Node * first, const GMARK_Tree_Node * end) {
+  for (const GMARK_Tree_Node * node = first; node != end; node = gmark_tree_node_next_sibling(node)) {
+    if (gmark_tree_node_kind(node) == GMARK_TREE_KIND_ELEMENT && !computes_to(d->page, node, "display", "none")) {
+      return true;
+    }
+    if (gmark_tree_node_kind(node) == GMARK_TREE_KIND_TEXT) {
+      size_t n = 0;
+      const char * data = gmark_tree_node_data(node, &n);
+      for (size_t i = 0; i < n; i++) {
+        if (!data[i] || !strchr(" \t\r\n\f", data[i])) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+static void map(Document * d, GMARK_Tree_Node * node, size_t parent, const char * language, bool hidden, bool atomic,
+    unsigned depth);
+
+/* map() for the children of a node whose element only groups: each stretch of inline content is in a wrapper of its own,
+   and one of white space alone, as between the items of a list set in a line, is an artifact. */
+static void map_grouped(Document * d, GMARK_Tree_Node * node, size_t container, const char * language, unsigned depth) {
+  GMARK_Tree_Node * child = gmark_tree_node_first_child(node);
+  while (child) {
+    if (!inline_level(d, child)) {
+      map(d, child, container, language, false, false, depth + 1);
+      child = gmark_tree_node_next_sibling(child);
+      continue;
+    }
+    GMARK_Tree_Node * end = gmark_tree_node_next_sibling(child);
+    while (end && inline_level(d, end)) {
+      end = gmark_tree_node_next_sibling(end);
+    }
+    const bool said = says_something(d, child, end);
+    const size_t holder = said ? wrapper(d, container, node) : container;
+    for (; child != end; child = gmark_tree_node_next_sibling(child)) {
+      if (gmark_tree_node_kind(child) == GMARK_TREE_KIND_TEXT) {
+        add_mapped(d, child, said ? holder : SIZE_MAX, SIZE_MAX, false);
+      }
+      map(d, child, holder, language, false, false, depth + 1);
+    }
+  }
+}
+
 /* Give every element of the tree under `node` the structure element its content belongs to. `language` is the one in force,
    `atomic` whether this is inside a picture, which is one element whole. */
 static void map(Document * d, GMARK_Tree_Node * node, size_t parent, const char * language, bool hidden, bool atomic,
     unsigned depth) {
   size_t mine = parent, label = SIZE_MAX;
+  size_t entry = SIZE_MAX; /* Of a node whose content PDF/UA-2 has in wrappers. */
   if (depth > 512) {
     die("print", "the document is nested too deeply");
   }
@@ -497,6 +646,12 @@ static void map(Document * d, GMARK_Tree_Node * node, size_t parent, const char 
     }
     hidden = hidden || computes_to(d->page, node, "display", "none");
     const char * type = name && !hidden && !atomic ? structure_type(name) : NULL;
+    /* An `a` with nowhere to go has no annotation, so for PDF/UA-2 it is no `Link`. */
+    char * href_here = d->ua2 && type && !strcmp(type, "Link") ? attribute(node, "href") : NULL;
+    if (d->ua2 && type && !strcmp(type, "Link") && !href_here) {
+      type = NULL;
+    }
+    free(href_here);
     const bool picture = type && (!strcmp(type, "Figure") || !strcmp(type, "Formula"));
     char * own = !hidden && !atomic && parent != SIZE_MAX ? language_of(node) : NULL;
     /* The root's is the document's. */
@@ -564,11 +719,18 @@ static void map(Document * d, GMARK_Tree_Node * node, size_t parent, const char 
         add_anchor(&d->places, node, anchor);
       }
     }
-    d->nodes = grown(d->nodes, d->node_count, &d->node_capacity, sizeof *d->nodes);
-    d->nodes[d->node_count].node = node;
-    d->nodes[d->node_count].tag = mine == SIZE_MAX ? 0 : (uint32_t)mine + 1;
-    d->nodes[d->node_count].label = label == SIZE_MAX ? 0 : (uint32_t)label + 1;
-    d->nodes[d->node_count++].hidden = hidden;
+    const size_t added = add_mapped(d, node, mine, label, hidden);
+    if (d->ua2 && !hidden && !atomic && mine != SIZE_MAX && !holds_content(d, mine)) {
+      entry = added;
+      const uint32_t before = (uint32_t)wrapper(d, mine, node) + 1; /* `::before`, a marker, a replaced element */
+      d->nodes[entry].before = before;
+    }
+  }
+  if (entry != SIZE_MAX) {
+    map_grouped(d, node, mine, language, depth);
+    const uint32_t after = (uint32_t)wrapper(d, mine, node) + 1;
+    d->nodes[entry].after = after;
+    return;
   }
   for (GMARK_Tree_Node * child = gmark_tree_node_first_child(node); child; child = gmark_tree_node_next_sibling(child)) {
     map(d, child, mine, language, hidden, atomic, depth + 1);
@@ -592,11 +754,38 @@ static uint32_t tag_of(void * user, const GLAYPAINT_TagRequest * request) {
     return 0;
   }
   const Mapped * found = mapped(d, request->element);
-  const uint32_t tag = !found ? 0 : request->pseudo == GLAY_PSEUDO_MARKER && found->label ? found->label : found->tag;
-  if (tag && d->drawn) {
+  const Mapped * text = d->ua2 && request->text ? mapped(d, request->text) : NULL;
+  uint32_t tag = 0;
+  if (text) {
+    tag = text->tag;
+  }
+  else if (found) {
+    tag = request->pseudo == GLAY_PSEUDO_MARKER && found->label ? found->label
+        : request->pseudo == GLAY_PSEUDO_AFTER && found->after ? found->after
+        : found->before ? found->before
+                        : found->tag;
+  }
+  /* The painter asks for more than it draws; PDF/UA-2 goes by what carries the tags. */
+  if (tag && d->drawn && !d->ua2) {
     d->drawn[tag - 1] = true;
   }
   return tag;
+}
+
+/* Mark the elements a list's items are content of. */
+static void mark_drawn(const GSHSCENE_List * list, bool * drawn) {
+  for (size_t i = 0; i < gshscene_list_count(list); i++) {
+    const GSHSCENE_Item * item = NULL;
+    if (gshscene_list_item(list, i, &item) != GSHSCENE_OK) {
+      continue;
+    }
+    if (item->tag) {
+      drawn[item->tag - 1] = true;
+    }
+    if (item->resource && gshscene_resource_kind(item->resource) == GSHSCENE_RESOURCE_PICTURE) {
+      mark_drawn(gshscene_resource_picture(item->resource), drawn);
+    }
+  }
 }
 
 static void problem(Document * d, const char * what, const GMARK_Tree_Node * node) {
@@ -815,16 +1004,6 @@ static void table(Document * d, const GMARK_Tree_Node * node) {
   free(t);
 }
 
-static bool among(const char * type, const char * list) {
-  const size_t length = strlen(type);
-  for (const char * at = list; (at = strstr(at, type)) != NULL; at += length) {
-    if ((at == list || at[-1] == ' ') && (at[length] == ' ' || at[length] == '\0')) {
-      return true;
-    }
-  }
-  return false;
-}
-
 /* Name what the document must add for PDF/UA-1, where the writer could not say which element lacks it. What else it asks of
    the structure the writer checks, and says. */
 static void check_structure(Document * d) {
@@ -877,11 +1056,19 @@ static void lay(Page * page, const char * in, uint32_t number, const GLAY_BreakT
 }
 
 /* Drop the elements nothing was drawn for, and number the tags anew. The rows and cells of a table stay with it, and a
-   described picture with what it is in, drawn or not. */
+   described picture with what it is in, drawn or not. A wrapper that nothing is directly drawn in gives its children back
+   to the element above it, unless one is a `Span`, which may not be there. */
 static void prune(Document * d) {
   const size_t n = d->element_count;
   bool * kept = d->drawn;
   uint32_t * renumbered = xrealloc(NULL, n * sizeof *renumbered);
+  bool * direct = xrealloc(NULL, 2 * n * sizeof *direct); /* content of its own, and a `Span` child */
+  bool * spanned = direct + n;
+  memcpy(direct, kept, n * sizeof *direct);
+  memset(spanned, 0, n * sizeof *spanned);
+  for (size_t i = 1; i < n; i++) {
+    spanned[d->elements[i].parent] |= strcmp(d->elements[i].type, "Span") == 0;
+  }
   /* A child comes after its parent: going backward, each parent learns of its children. */
   for (size_t i = n; i-- > 1;) {
     if (kept[i]) {
@@ -901,6 +1088,10 @@ static void prune(Document * d) {
     }
     if (!kept[i]) {
       renumbered[i] = 0;
+      continue;
+    }
+    if (e.type == anonymous_paragraph && !direct[i] && !spanned[i]) {
+      renumbered[i] = renumbered[e.parent];
       continue;
     }
     if (i) {
@@ -929,10 +1120,76 @@ static void prune(Document * d) {
     if (d->nodes[i].label) {
       d->nodes[i].label = renumbered[d->nodes[i].label - 1];
     }
+    if (d->nodes[i].before) {
+      d->nodes[i].before = renumbered[d->nodes[i].before - 1];
+    }
+    if (d->nodes[i].after) {
+      d->nodes[i].after = renumbered[d->nodes[i].after - 1];
+    }
   }
+  free(direct);
   free(renumbered);
   free(d->drawn);
   d->drawn = NULL;
+}
+
+/* How the items of a list are labeled, from the style of one of them. `labeled` is whether any label is drawn. */
+static uint32_t numbering_of(const Document * d, const GMARK_Tree_Node * item, const GMARK_Tree_Node * list, bool labeled) {
+  static const struct {
+    const char * style;
+    uint32_t numbering;
+  } styles[] = {{"disc", GPDFSCENE_NUMBERING_DISC}, {"circle", GPDFSCENE_NUMBERING_CIRCLE},
+      {"square", GPDFSCENE_NUMBERING_SQUARE}, {"decimal", GPDFSCENE_NUMBERING_DECIMAL},
+      {"decimal-leading-zero", GPDFSCENE_NUMBERING_DECIMAL}, {"upper-roman", GPDFSCENE_NUMBERING_UPPER_ROMAN},
+      {"lower-roman", GPDFSCENE_NUMBERING_LOWER_ROMAN}, {"upper-alpha", GPDFSCENE_NUMBERING_UPPER_ALPHA},
+      {"upper-latin", GPDFSCENE_NUMBERING_UPPER_ALPHA}, {"lower-alpha", GPDFSCENE_NUMBERING_LOWER_ALPHA},
+      {"lower-latin", GPDFSCENE_NUMBERING_LOWER_ALPHA}, {"disclosure-open", GPDFSCENE_NUMBERING_UNORDERED},
+      {"disclosure-closed", GPDFSCENE_NUMBERING_UNORDERED}};
+  if (!labeled) {
+    return GPDFSCENE_NUMBERING_NONE;
+  }
+  char style[64], image[8];
+  computed(d->page, item, "list-style-type", style, sizeof style);
+  computed(d->page, item, "list-style-image", image, sizeof image);
+  if (*image && strcmp(image, "none") != 0) {
+    return GPDFSCENE_NUMBERING_UNORDERED;
+  }
+  for (size_t i = 0; i < sizeof styles / sizeof *styles; i++) {
+    if (strcmp(style, styles[i].style) == 0) {
+      return styles[i].numbering;
+    }
+  }
+  /* A string is a bullet; any other counter style counts. With no style the label is the document's own `::marker`. */
+  const bool bullet = *style == '"' || *style == '\'' || (strcmp(style, "none") == 0 && !is_element(list, "ol"));
+  return bullet ? GPDFSCENE_NUMBERING_UNORDERED : GPDFSCENE_NUMBERING_ORDERED;
+}
+
+static void number_lists(Document * d) {
+  for (size_t i = 1; i < d->element_count; i++) {
+    const size_t body = d->elements[i].parent;
+    if (strcmp(d->elements[i].type, "Lbl") == 0) {
+      const size_t list = d->elements[body].parent;
+      if (strcmp(d->elements[list].type, "L") == 0 && !d->elements[list].numbering) {
+        d->elements[list].numbering = numbering_of(d, d->sources[i], d->sources[list], true);
+      }
+    }
+  }
+  for (size_t i = 1; i < d->element_count; i++) {
+    if (strcmp(d->elements[i].type, "L") == 0 && !d->elements[i].numbering) {
+      d->elements[i].numbering = numbering_of(d, NULL, NULL, false);
+    }
+  }
+}
+
+/* The element `node` is, or is in, numbered as a tag is: the document's where none was kept for it. */
+static size_t element_of(const Document * d, const GMARK_Tree_Node * node) {
+  for (; node && gmark_tree_node_kind(node) == GMARK_TREE_KIND_ELEMENT; node = gmark_tree_node_parent(node)) {
+    const Mapped * found = mapped(d, node);
+    if (found && found->tag) {
+      return found->tag;
+    }
+  }
+  return 1;
 }
 
 /* The first character of a list drawn as a font's `.notdef`, 0 where it cannot be told which; -1 where there is none. */
@@ -1129,9 +1386,11 @@ static bool link_target(const Document * d, const Anchor * a, GLAY_ElementRects 
     if (r) {
       const double y = glay_unit_to_css_px(r->y, 1.0);
       link->to_y = y > 0 ? y : 0;
+      link->to_element = d->ua2 ? element_of(d, to->node) : 0;
       return true;
     }
     /* "" and "top" are the start of the document. */
+    link->to_element = d->ua2 ? 1 : 0;
     return !to && (!(*uri)[1] || strcmp(*uri + 1, "top") == 0);
   }
   link->uri = *uri;
@@ -1194,7 +1453,7 @@ static void links(GPDFSCENE_Writer * writer, Document * d, GLAY_ElementRects * c
   free(areas.items);
 }
 
-static void outline(GPDFSCENE_Writer * writer, const Document * d) {
+static void outline(GPDFSCENE_Writer * writer, const Document * d, const char * out) {
   GPDFSCENE_Outline_Item * items = xrealloc(NULL, (d->heading_count + 1) * sizeof *items);
   int ranks[8];
   size_t count = 0, depth = 0;
@@ -1207,15 +1466,12 @@ static void outline(GPDFSCENE_Writer * writer, const Document * d) {
     while (depth && ranks[depth - 1] >= h->rank) {
       depth--;
     }
-    items[count].title = h->title;
-    items[count].level = depth;
-    items[count].page = h->page;
-    items[count].y = h->y;
-    count++;
+    items[count++] = (GPDFSCENE_Outline_Item){.title = h->title, .level = depth, .page = h->page, .y = h->y,
+        .element = d->ua2 ? element_of(d, h->node) : 0};
     ranks[depth++] = h->rank;
   }
   if (count) {
-    check(gpdfscene_writer_set_outline(writer, items, count), "the outline");
+    asked(writer, gpdfscene_writer_set_outline(writer, items, count), "the outline", out);
   }
   free(items);
 }
@@ -1314,7 +1570,7 @@ int main(int argc, char ** argv) {
   GPDFSCENE_Write_Options options;
   const char * language = NULL;
   const char * title = NULL;
-  bool accessible = false, uncompressed = false;
+  bool accessible = false, ua2 = false, uncompressed = false;
   size_t html_length = 0;
   uint32_t count = 0;
   int status = 0, passes = 0, at = 1;
@@ -1322,6 +1578,9 @@ int main(int argc, char ** argv) {
   for (; at < argc && strncmp(argv[at], "--", 2) == 0; at++) {
     if (strcmp(argv[at], "--accessible") == 0) {
       accessible = true;
+    }
+    else if (strcmp(argv[at], "--ua2") == 0) {
+      accessible = ua2 = true;
     }
     else if (strcmp(argv[at], "--uncompressed") == 0) {
       uncompressed = true;
@@ -1337,7 +1596,7 @@ int main(int argc, char ** argv) {
     }
   }
   if (argc - at != 4) {
-    fprintf(stderr, "usage: print [--accessible] [--lang LANGUAGE] [--title TITLE] [--uncompressed] FONTS FONTS_DIR IN.html OUT.pdf\n");
+    fprintf(stderr, "usage: print [--accessible | --ua2] [--lang LANGUAGE] [--title TITLE] [--uncompressed] FONTS FONTS_DIR IN.html OUT.pdf\n");
     return 2;
   }
   argv += at - 1;
@@ -1362,6 +1621,7 @@ int main(int argc, char ** argv) {
   memset(&d, 0, sizeof d);
   d.page = &page;
   d.accessible = accessible;
+  d.ua2 = ua2;
   for (GMARK_Tree_Node * n = gmark_tree_document_root(page.markup); n; n = gmark_tree_node_next_sibling(n)) {
     index_ids(&d, n);
   }
@@ -1432,6 +1692,9 @@ int main(int argc, char ** argv) {
     if (glaypaint_paint(painter, page.context, pages[i].result, &page.env, store, &list, &report, &perror) != GLAYPAINT_OK) {
       die("the painter", perror.message);
     }
+    if (ua2) {
+      mark_drawn(list, d.drawn);
+    }
     gshscene_list_destroy(list);
     glaypaint_report_destroy(report);
   }
@@ -1453,8 +1716,8 @@ int main(int argc, char ** argv) {
   if (accessible) {
     check_structure(&d);
     if (d.problems) {
-      fprintf(stderr, "print: %s is not written: %zu thing%s to mend for PDF/UA-1\n", argv[4], d.problems,
-          d.problems == 1 ? "" : "s");
+      fprintf(stderr, "print: %s is not written: %zu thing%s to mend for PDF/UA-%d\n", argv[4], d.problems,
+          d.problems == 1 ? "" : "s", ua2 ? 2 : 1);
       return 2;
     }
   }
@@ -1463,6 +1726,10 @@ int main(int argc, char ** argv) {
   options.unit = GSHSCENE_UNIT_PIXEL;
   options.accessible = accessible;
   options.require_glyphs = accessible;
+  options.pdfua_part = ua2 ? 2 : 0;
+  if (ua2) {
+    number_lists(&d);
+  }
   options.uncompressed = uncompressed;
   check(gpdfscene_writer_create(NULL, &options, &writer), "it cannot be made");
   asked(writer, gpdfscene_writer_set_structure(writer, d.elements, d.element_count, d.language), "the structure", argv[4]);
@@ -1507,10 +1774,11 @@ int main(int argc, char ** argv) {
     glaypaint_report_destroy(report);
   }
   place_headings(&d, rects, count);
-  outline(writer, &d);
+  outline(writer, &d, argv[4]);
   links(writer, &d, rects, count, argv[4]);
   if (accessible && status) {
-    fprintf(stderr, "print: %s is not written: what is refused above would be missing from a PDF/UA-1 file\n", argv[4]);
+    fprintf(stderr, "print: %s is not written: what is refused above would be missing from a PDF/UA-%d file\n", argv[4],
+        ua2 ? 2 : 1);
     return 2;
   }
 

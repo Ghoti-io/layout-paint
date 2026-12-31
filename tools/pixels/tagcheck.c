@@ -71,6 +71,19 @@ static uint32_t tag_nothing(void * user, const GLAYPAINT_TagRequest * q) {
   return 0;
 }
 
+/* Text names its node, whose parent here is the element: 1 for the run that begins `one`, 2 for any other. */
+static uint32_t tag_by_text(void * user, const GLAYPAINT_TagRequest * q) {
+  size_t n = 0;
+  (void)user;
+  if (!q->text) {
+    return 0;
+  }
+  CHECK(gmark_tree_node_kind(q->text) == GMARK_TREE_KIND_TEXT && gmark_tree_node_parent(q->text) == q->element,
+      "a text node that is no child of the element");
+  const char * data = gmark_tree_node_data(q->text, &n);
+  return n >= 3 && memcmp(data, "one", 3) == 0 ? 1 : 2;
+}
+
 typedef struct Unit {
   int kind;
   uint32_t tag;
@@ -206,6 +219,10 @@ static void check_screen(const char * fonts_dir) {
   if (g_failed) {
     show("screen", &tagged);
   }
+  glaypaint_painter_destroy(painter);
+  painter = painter_with(&page, fonts_dir, &tag_by_text);
+  paint(painter, &page, page.result, store, &tagged);
+  CHECK(has(&tagged, GSHSCENE_ITEM_FILL, 1) && has(&tagged, GSHSCENE_ITEM_FILL, 2), "runs of text are not told apart by their nodes");
   glaypaint_painter_destroy(painter);
   gshscene_store_destroy(store);
   page_close(&page);

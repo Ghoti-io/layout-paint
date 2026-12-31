@@ -412,6 +412,8 @@ typedef struct GLAYPAINT_TagRequest {
   int pseudo;        ///< A ::GLAY_Pseudo: a marker, `::before` or `::after`, or a page margin box (a running header or footer).
   int part;          ///< A ::GLAYPAINT_TagPart.
   bool repeated;     ///< The pages or fragments before show this too: a repeated table header or footer, what no break divides.
+  GLAY_Node text;    ///< The text node, where what is drawn is a box of its text; NULL otherwise. It tells the runs of text of one
+                     ///< element apart, as before and after a child.
 } GLAYPAINT_TagRequest;
 
 /** @brief What a painter is made with. Start from ::glaypaint_options_default. */
