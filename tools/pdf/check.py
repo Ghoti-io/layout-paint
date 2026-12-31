@@ -17,16 +17,16 @@ import zlib
 
 
 
-def png():
-    """A red pixel, as a `data:` URL."""
+def png_bytes():
+    """A red pixel."""
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
     header = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
     whole = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00"))
-    return "data:image/png;base64," + base64.b64encode(whole + chunk(b"IEND", b"")).decode()
+    return whole + chunk(b"IEND", b"")
 
 
-PNG = png()
+PNG = "data:image/png;base64," + base64.b64encode(png_bytes()).decode()
 IMG = '<img src="%s" width="20" height="20"' % PNG
 
 GOOD = """<!DOCTYPE html><html lang="en-GB"><head><title>The   report</title>
@@ -52,6 +52,17 @@ GOOD = """<!DOCTYPE html><html lang="en-GB"><head><title>The   report</title>
 <a href="https://example.com/b" title="The second page">PIC alt=""></a>
 <a href="https://example.com/c">PIC alt="The third page"></a></p>
 <p><img class="gone" src="nothing"></p>
+<p></p>
+<table>
+<tr><th id="h1">N</th><th id="h2" headers="h1 h2">S</th></tr>
+<tr><td headers=" h1  h1 ">1</td><td headers="h2 h1">2</td></tr>
+</table>
+<p><span class="gone" id="n1">A hidden <span>name</span></span> <span id="n2">and more</span></p>
+<p>PIC aria-labelledby="n1 n2 nowhere" alt="unused"> PIC aria-labelledby="n2" alt="">
+PIC aria-labelledby="nowhere" aria-label="Fallen back on"></p>
+<p><a href="https://example.com/d" aria-labelledby="n1" aria-label="unused">x</a>
+<a id="me" href="https://example.com/e" aria-label="Read" aria-labelledby="me n2">y</a></p>
+<h2 aria-labelledby="n1">Unused</h2>
 </body></html>""".replace("PNG", PNG).replace("PIC", IMG)
 
 
@@ -69,12 +80,19 @@ REFUSED = [
     ("svg", page('<svg width="9" height="9"><rect width="9" height="9"/></svg>'), "an `svg` has no"),
     ("scope", page("<table><tr><td>1</td><td>2</td></tr><tr><td>3</td><th>x</th></tr></table>"),
      "a `th` heads neither its row nor its column: give it a `scope` (\"x\")"),
-    ("short-row", page("<table><tr><td>1</td><td>2</td></tr><tr><td>3</td></tr></table>"), "do not fill row 2"),
+    ("short-row", page("<table><tr><td>1</td><td>2</td></tr><tr><td>3</td></tr></table>"), "PDF/UA: a table's cells do not fill its rows alike"),
     ("overlap", page('<table><tr><td>1</td><td rowspan="2">2</td></tr><tr><td colspan="2">3</td></tr></table>'),
-     "do not fill row 2"),
-    ("first-heading", page("<h2>x</h2>"), "a heading skips a level: h2 after none"),
-    ("heading", page("<h1>x</h1><h3>y</h3>"), "a heading skips a level: h3 after h1"),
-    ("stray-item", page("<li>x</li>"), "`li` is where PDF/UA-1 allows none"),
+     "PDF/UA: a table's cells do not fill its rows alike"),
+    ("first-heading", page("<h2>x</h2>"), "PDF/UA: a heading level is skipped"),
+    ("heading", page("<h1>x</h1><h3>y</h3>"), "PDF/UA: a heading level is skipped"),
+    ("stray-item", page("<li>x</li>"), "PDF/UA: an element is not allowed where it is"),
+    ("headers-nowhere", page('<table><tr><th>a</th></tr><tr><td headers="nowhere">1</td></tr></table>'),
+     "`headers` names no `th` of its table"),
+    ("headers-td", page('<table><tr><th>a</th><th>b</th></tr><tr><td id="d">1</td><td headers="d">2</td></tr></table>'),
+     "`headers` names no `th` of its table"),
+    ("headers-elsewhere", page('<table><tr><th id="o">a</th></tr><tr><td>1</td></tr></table>'
+                               '<table><tr><th>b</th></tr><tr><td headers="o">2</td></tr></table>'),
+     "`headers` names no `th` of its table"),
     ("link", page('<p><a href="https://example.com/">%s alt=""></a></p>' % IMG), "a link to https://example.com/ has no text"),
 ]
 
@@ -113,6 +131,49 @@ def attribute(body, key):
     return m.group(1).decode("latin-1").strip("/()") if m else None
 
 
+def files(program, fonts, expect):
+    """Pictures in files: those under the document's directory are loaded, and nothing else."""
+    with tempfile.TemporaryDirectory() as top:
+        directory = os.path.join(top, "doc")
+        for d in ("doc", "doc/sub", "images"):
+            os.mkdir(os.path.join(top, d))
+        for f in ["doc/pic.png", "doc/sub/a b.png", "outside.png", "images/pic.png"] + ["doc/n%d.png" % i for i in range(40)]:
+            with open(os.path.join(top, f), "wb") as out:
+                out.write(png_bytes())
+        os.symlink("../outside.png", os.path.join(directory, "out.png"))
+        os.symlink("..", os.path.join(directory, "up"))
+        os.symlink("pic.png", os.path.join(directory, "in.png"))
+        os.mkfifo(os.path.join(directory, "fifo"))
+        inside = os.path.join(os.path.realpath(directory), "pic.png")
+        fonts = [os.path.abspath(f) for f in fonts]
+        program = os.path.abspath(program)
+
+        def drawn(what, body, loaded, warned=None):
+            done, data = run(program, fonts, directory, "files", page(body), "--accessible")
+            expect(what + ": exit status", done.returncode, 0)
+            expect(what + ": loaded", b"/Subtype /Image" in data, loaded)
+            expect(what + ": warning " + repr(done.stderr), "an image is not loaded" in done.stderr,
+                   not loaded if warned is None else warned)
+
+        for url in ("pic.png", "sub/a%20b.png", "./sub/../pic.png", "pic.png?x#y", " pic.png ", "in.png"):
+            drawn(url, '<p><img src="%s" alt="p"></p>' % url, True)
+        for url in ("../outside.png", "%2e%2e/outside.png", "sub/..%2f..%2foutside.png", "out.png", "up/outside.png",
+                    inside, "file://" + inside, "http://example.com/pic.png", "//example.com/pic.png", "/images/pic.png",
+                    "sub", "fifo", "missing.png", "pic.png%00"):
+            drawn(url, '<p><img src="%s" alt="p"></p>' % url, False)
+        drawn("a background", '<div style="background-image: url(pic.png); width: 20px; height: 20px"></div>', True)
+        drawn("an svg's picture", '<p><svg width="20" height="20" aria-label="s"><image href="pic.png" width="20" '
+              'height="20"/></svg></p>', True)
+        drawn("an svg's picture outside", '<p><svg width="20" height="20" aria-label="s"><image href="../outside.png" '
+              'width="20" height="20"/></svg></p>', False)
+        drawn("forty pictures", "<p>%s</p>" % "".join('<img src="n%d.png" alt="p">' % i for i in range(40)), True, False)
+
+        # A document named with no directory is in the current one.
+        done = subprocess.run([program, "--uncompressed", *fonts, "files.html", "bare.pdf"], cwd=directory,
+                              capture_output=True, text=True, timeout=120)
+        expect("a bare input name: exit status", done.returncode, 0)
+
+
 def main():
     program, fonts = sys.argv[1], sys.argv[2:4]
     failures = []
@@ -126,16 +187,25 @@ def main():
         expect("good: exit status", (done.returncode, done.stderr), (0, ""))
         found = elements(data)
         of = lambda kind, key: [attribute(b, key) for t, b in found if t == kind]
-        expect("scopes", of("TH", "Scope"), ["Column", "Column", "Column", "Row", "Row", "Column", "Column", "Row"])
+        expect("scopes", sorted(of("TH", "Scope")), ["Column"] * 7 + ["Row"] * 3)
         expect("row spans", [v for v in of("TH", "RowSpan") + of("TD", "RowSpan") if v], ["2"])
         expect("column spans", [v for v in of("TH", "ColSpan") + of("TD", "ColSpan") if v], ["2"])
         expect("descriptions", sorted(v for v in of("Figure", "Alt") if v),
-               sorted(["and pictures", "A red square", "A labelled square", "A drawn circle", "The third page"]))
+               sorted(["and pictures", "A red square", "A labelled square", "A drawn circle", "The third page",
+                       "A hidden name and more", "and more", "Fallen back on"]))
+        # `h1` is the header nothing heads and `h2` the one `h1` does.
+        heads = {attribute(b, "ID"): "h2" if b"/Headers" in b else "h1" for t, b in found if t == "TH" and b"/ID" in b}
+        named = sorted([heads.get(n.decode()) for n in re.findall(rb"\((.*?)\)", m.group(1))]
+                       for m in (re.search(rb"/Headers\s*\[(.*?)\]", b, re.S) for _, b in found) if m)
+        expect("headers", named, [["h1"], ["h1"], ["h2", "h1"]])
+        titles = [attribute(b, "Title") for b in objects(data) if re.search(rb"/Title\b", b) and b"/Parent" in b]
+        expect("a heading named by another element", "A hidden name" in titles, True)
         expect("an element's language", [attribute(b, "Lang") for t, b in found if t == "Span"], ["fr"])
         expect("list bodies", len([1 for t, _ in found if t == "LBody"]), 2)
         annotations = [attribute(b, "Contents") for b in objects(data) if re.search(rb"/Subtype\s*/Link\b", b)]
         expect("link descriptions", sorted(set(annotations)),
-               sorted(["Read this", "Back to the start", "The second page", "The third page"]))
+               sorted(["Read this", "Back to the start", "The second page", "The third page", "A hidden name",
+                       "Read and more"]))
         expect("the pictures are drawn", b"/Subtype /Image" in data, True)
         for what, needle in (("the claim", b"pdfuaid:part"), ("the title", b">The report<"), ("the language", b"(en-GB)")):
             expect(what, needle in data, True)
@@ -155,10 +225,24 @@ def main():
         done, data = run(program, fonts, directory, "glyph", page("<p>\u65e5</p>"), "--accessible")
         expect("a character no font has", (done.returncode, data, "no font has a glyph for U+65E5" in done.stderr),
                (2, b"", True))
+        expect("the writer's reason " + repr(done.stderr), "a font lacks a glyph the text asks for" in done.stderr, True)
+
+        kept = os.path.join(directory, "kept.pdf")
+        with open(kept, "wb") as f:
+            f.write(b"as it was")
+        subprocess.run([program, "--accessible", *fonts, os.path.join(directory, "glyph.html"), kept], capture_output=True,
+                       timeout=120)
+        left = b""
+        if os.path.exists(kept):
+            with open(kept, "rb") as f:
+                left = f.read()
+        expect("a file already there, after a refusal", left, b"as it was")
 
         done, data = run(program, fonts, directory, "options", page("<p>x</p>", lang="", title=""), "--accessible", "--lang",
                          "de", "--title", "Given")
         expect("--lang and --title", (done.returncode, b"(de)" in data, b">Given<" in data), (0, True, True))
+
+    files(program, fonts, expect)
 
     for f in failures:
         print("check-print-pdf: " + f, file=sys.stderr)

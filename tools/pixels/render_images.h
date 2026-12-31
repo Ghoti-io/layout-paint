@@ -42,8 +42,14 @@
 
 #include "render_integrity.h"
 
+#ifndef RI_MAX
 #define RI_MAX 32
+#endif
 
+/** Set by a program that prints a user's document (tools/pdf/print.c): every URL that is not `data:` is resolved by it, into
+    `path`, and the corpus's `/images/` are not read. It returns false for a URL that is not to be read, and it must accept
+    only a regular file. NULL for the gate. */
+static bool (*g_ri_local)(const char * url, size_t length, char * path, size_t size);
 
 typedef struct RiImage {
   char name[512];
@@ -291,6 +297,13 @@ static RiImage * ri_find_file(const char * url, size_t length) {
     }
     n = strlen(name);
   }
+  else if (g_ri_local) {
+    if (length >= sizeof name || !g_ri_local(url, length, path, sizeof path)) {
+      return NULL;
+    }
+    n = length;
+    memcpy(name, url, n);
+  }
   else if (g_wpt_root) {
     /* A test's pictures are named by their whole URL. */
     if (length >= sizeof name || !wpt_path(url, length, path, sizeof path)) {
@@ -325,7 +338,7 @@ static RiImage * ri_find_file(const char * url, size_t length) {
     GIMG_Diagnostics diag = GIMG_DIAGNOSTICS_INIT;
     memset(ri, 0, sizeof *ri);
     memcpy(ri->name, name, n + 1);
-    if (!g_wpt_root && !data_url) {
+    if (!g_wpt_root && !g_ri_local && !data_url) {
       snprintf(path, sizeof path, "%s/%s", g_ri_dir, name);
     }
     if (!(f = fopen(path, "rb"))) {
@@ -972,6 +985,11 @@ static size_t ri_resource_at(const char * url, size_t length) {
       return RI_RESOURCES;
     }
   }
+  else if (g_ri_local) {
+    if (!g_ri_local(url, length, path, sizeof path)) {
+      return RI_RESOURCES;
+    }
+  }
   else if (g_wpt_root) {
     if (!wpt_path(url, length, path, sizeof path)) {
       return RI_RESOURCES;
@@ -1009,7 +1027,7 @@ static GLAYPAINT_Result ri_resource(void * user, const char * url, size_t length
 /** `url`#`id` in a test's own file or `data:` URL; the corpus's `/images/` documents are content_document_element's. */
 static const GMARK_Tree_Node * ri_document_element(void * user, const char * url, size_t url_length, const char * id, size_t length) {
   size_t i;
-  if (!g_wpt_root && !(url_length > 5 && memcmp(url, "data:", 5) == 0)) {
+  if (!g_wpt_root && !g_ri_local && !(url_length > 5 && memcmp(url, "data:", 5) == 0)) {
     return content_document_element(user, url, url_length, id, length);
   }
   if ((i = ri_resource_at(url, url_length)) == RI_RESOURCES) {
