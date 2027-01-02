@@ -671,6 +671,12 @@ static void missing_components_of_stops(void) {
   }
 }
 
+/** Stops very far apart with a hint between them: the hint's curve has an exponent of a hundred million, and painting it ends. */
+static void hint_between_far_stops(void) {
+  uint64_t drawn = 0;
+  CHECK(far_pixels("<p style=\"background:@\">X", "radial-gradient(green -1540359700%, 0px, darkgrey 2%)", &drawn), "a far color hint is not painted");
+}
+
 /** A repeating gradient whose stops are at one place is its last color; one too short to be seen, the average of its colors. */
 static void repeats_of_no_length(void) {
   static const char * const kSame[][2] = {
@@ -1000,6 +1006,7 @@ static void the_files_of_a_test(void) {
   } tests[] = {
       {"tools/pixels/tree/xml.xht", "tools/pixels/tree/green.html"},
       {"tools/pixels/tree/entity.xht", "tools/pixels/tree/green.html"},
+      {"tools/pixels/tree/mathml-entity.xht", "tools/pixels/tree/green.html"},
       {"tools/pixels/tree/meta-charset.xht", "tools/pixels/tree/green.html"},
       {"tools/pixels/tree/language.xht", "tools/pixels/tree/green.html"},
       {"tools/pixels/tree/charset.html", "tools/pixels/tree/green.html"},
@@ -1459,6 +1466,7 @@ int main(int argc, char ** argv) {
   text_beside_runs();
   prefixed_image_sets();
   missing_components_of_stops();
+  hint_between_far_stops();
   repeats_of_no_length();
   center_of_a_gradient_by_calculation();
   groups_of_a_table();

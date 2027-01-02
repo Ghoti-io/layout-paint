@@ -114,6 +114,11 @@ static double ln_(double x) {
 /** The exponential of y, for |y| below 700: n ln 2 + r, the series of r, then the doubling by n. */
 static double exp_(double y) {
   const double ln2 = 0.6931471805599453;
+  /* Under half the smallest number a double holds, e^y is 0; the halvings below are as many as y is large, and a hint at
+     one end of a long segment makes y a thousand million. */
+  if (y < -746) {
+    return 0;
+  }
   long n = (long)(y / ln2 + (y < 0 ? -0.5 : 0.5));
   double r = y - (double)n * ln2, term = 1, sum = 1;
   for (int k = 1; k < 30; k++) {
