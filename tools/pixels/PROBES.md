@@ -236,9 +236,15 @@ Chromium's Gaussian shadow.
   the ends of the overflow (75 pixels). Ruled Chromium.
 * A fixed background drawn with `image-rendering: pixelated` is still smoothed by Chromium (an 8 by 6 picture at 64 by 48 has blended edges, 1,836 of
   40,000 pixels differ), and not by Firefox. Ruled Firefox: the property names the filter.
-* **Color hints.** Both browsers draw `linear-gradient(#000, 20%, #fff)` as a few straight pieces, 25 levels from the curve
-  `t^(log 0.5 / log H)` that CSS Images 3, 3.4.3 gives (at the first pixel 3 and 4 where the text gives 41); explicit stops
-  that follow the curve are drawn in both within one level, so a hint is `ANALYTIC` with such a page as its reference.
+* **Color hints** (measured at widths of 1000 and 3900 pixels, hints from 0.1% to 99.99%). CSS Images 3, 3.4.3 gives the
+  curve `t^(log 0.5 / log H)`. Both browsers draw nine straight pieces instead, each end of a piece having the curve's own
+  color: where `H` is past one half, the ends are at `H*i/13` for `i` = 7..13 and at the two thirds of what follows the
+  hint; where it is before one half, at the two thirds of what precedes it and at `H + (1-H)*i/13` for `i` = 0..6. That
+  construction is within 0.8 of a level of Chromium and 1 of Firefox, which differ from the curve by up to 116 levels
+  (`H` = 99.9%) and 38 (`H` = 10%). The two part only where the hint is within about 1/4096 of the gradient line of one of
+  its stops: Chromium then draws a hard stop and Firefox the pieces, and the painter draws the curve. In a named space
+  (`in oklab`, `in srgb-linear`, `in hsl`) they part too, and the painter draws the curve there. Firefox paints a
+  gradient whose first stop is 2000 pixels or more before a 1000 pixel box all white, with or without a hint.
 * **Border images.** `repeat` (the edge tiles centered, cut at the corners), `round` and the two-value forms agree with
   Chromium and not with Firefox, whose centered phase differs by half a tile; `space` agrees with Firefox, Chromium drawing
   the tiles at fractional positions with half-covered edge pixels. Ruled as the cases say. Stretch, `fill`, percentages,

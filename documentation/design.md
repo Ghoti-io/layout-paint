@@ -138,8 +138,8 @@ level and our pixels within it too; and a raster scaled by a non-integer factor 
 arithmetic, which the two browsers share and the scene's filter does not (the largest difference is in
 `tools/pixels/MEASURED-RENDER.tsv`). The second is the class `FILTER`, a ruling that holds our pixels to a delta of the
 measured size even when the recordings are bit-identical; a case that does not need a filter uses `image-rendering:
-pixelated` and is exact. Where both browsers draw a color hint as a few straight pieces and the text gives the curve,
-the case is `ANALYTIC`, with a page of explicit stops as its reference.
+pixelated` and is exact. Where the browsers part in drawing a color hint, the case is `ANALYTIC`, with a
+page of the curve's own colors as its reference.
 
 ## 7. The drawn-state table
 
@@ -427,9 +427,11 @@ reorders: stacking is layout's, tested there.
   two texels takes the earlier, which is what both browsers do. `image-orientation` (`from-image` or
   `none`) turns the picture before it is sized, so that a turned image has the shape its sizing uses.
 * **Gradients.** Linear, radial and conic, and their repeating forms, are scene gradients drawn at the size of their tile
-  (a conic one is a sweep repeated over one turn). Stops are fixed up as CSS Images 3, 3.4.3 says; a color hint is
-  subdivided into stops that follow the curve the text gives (packed near the start when the curve is steep there) and
-  the diagnostic of kind approximation says how far the segments are from it. Interpolation is premultiplied. A
+  (a conic one is a sweep repeated over one turn). Stops are fixed up as CSS Images 3, 3.4.3 says. A color hint in a
+  gradient of the legacy colors is drawn as both pinned browsers draw it, not as the curve the text gives: nine straight
+  pieces whose ends have the curve's colors (`tools/pixels/PROBES.md`, section 8). A hint within 1/4096 of the color line
+  from one of its stops, where the browsers part, and a hint in a named space are drawn along the curve. The diagnostic of
+  kind approximation says how far the pieces are from the curve. Interpolation is premultiplied. A
   repeating gradient whose first and last stops are at one place is the last stop's color, which both pinned browsers and
   the tests of web-platform-tests have where CSS Images 3, 3.5 has the average of its colors; one whose stops are less than
   1/64px apart is that average. A

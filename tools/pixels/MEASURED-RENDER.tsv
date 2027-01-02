@@ -128,8 +128,9 @@ gradient-smooth-linear-angle	ENVELOPE	1	46	40000
 gradient-smooth-linear-double-position	ENVELOPE	0	0	40000
 gradient-smooth-linear-dpr2	ENVELOPE	1	84	160000
 gradient-smooth-linear-fixup	ENVELOPE	0	0	40000
-gradient-smooth-linear-hint-late-stops	ENVELOPE	1	1000	40000
-gradient-smooth-linear-hint-stops	ENVELOPE	0	0	40000
+gradient-smooth-linear-hint	ENVELOPE	1	2700	40000
+gradient-smooth-linear-hint-ends	ENVELOPE	1	1460	40000
+gradient-smooth-linear-hint-late	ENVELOPE	1	3300	40000
 gradient-smooth-linear-to-corner	ENVELOPE	1	185	40000
 gradient-smooth-linear-to-side	ENVELOPE	0	0	40000
 gradient-smooth-linear-zoom	ENVELOPE	0	0	40000

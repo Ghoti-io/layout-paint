@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-smooth-linear-hint-ends</title>
+<meta name="spec" content="css-images-3 §color-stop-syntax">
+<meta name="assert" content="A hint near either end of its segment is drawn with the stops both browsers give it, not with even steps.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; left: 20px; width: 160px; height: 30px; }
+.a { top: 20px; background-image: linear-gradient(90deg, #000000, 99%, #ffffff); }
+.b { top: 60px; background-image: linear-gradient(90deg, #000000, 1%, #ffffff); }
+.c { top: 100px; background-image: linear-gradient(90deg, transparent, 98%, #0000cc); }
+</style>
+<div class=a></div><div class=b></div><div class=c></div>

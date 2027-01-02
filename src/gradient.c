@@ -38,7 +38,8 @@
 #include <stdint.h>
 #include <string.h>
 
-enum { HINT_STEPS = 256, STOPS_MAX = 4096 };
+/* HINT_STEPS: the stops of a hint drawn along its curve. HINT_PIECES: those of one drawn as the browsers draw it. */
+enum { HINT_STEPS = 256, HINT_PIECES = 9, STOPS_MAX = 4096 };
 
 typedef enum GradKind { GK_LINEAR, GK_RADIAL, GK_CONIC } GradKind;
 typedef enum RadSize { RS_FARTHEST_CORNER = 0, RS_CLOSEST_SIDE, RS_CLOSEST_CORNER, RS_FARTHEST_SIDE, RS_EXPLICIT } RadSize;
@@ -750,6 +751,36 @@ static void conic_fill_turn(GSHSCENE_Gradient_Stop * st, size_t * n) {
   *n = kept + 2;
 }
 
+/** A hint this close to one of its stops, as a part of the whole color line, is drawn along the curve the text gives:
+    inside it the pinned browsers part (one draws the straight pieces, the other a hard stop), outside it they agree
+    (PROBES.md section 8). */
+#define HINT_AT_END (1.0 / 4096.0)
+
+static bool hint_near_end(double hp, double span_of_line) {
+  return (hp < 0.5 ? hp : 1 - hp) * span_of_line < HINT_AT_END;
+}
+
+/** The places, as parts of the segment, of the stops both pinned browsers draw a hint at `hp` with, each of the curve's
+    color there, straight between: on the longer side of the hint the hint itself and six more, thirteenths of that side
+    apart, and on the shorter side its two thirds (measured, PROBES.md section 8). CSS Images has the curve itself. */
+static void hint_pieces(double hp, double t[HINT_PIECES]) {
+  int n = 0;
+  if (hp > 0.5) {
+    for (int i = 7; i <= 13; i++) {
+      t[n++] = hp * i / 13.0;
+    }
+    t[n++] = hp + (1 - hp) / 3;
+    t[n++] = hp + (1 - hp) * 2 / 3;
+  }
+  else {
+    t[n++] = hp / 3;
+    t[n++] = hp * 2 / 3;
+    for (int i = 0; i <= 6; i++) {
+      t[n++] = hp + (1 - hp) * i / 13.0;
+    }
+  }
+}
+
 /* One segment of a sampled color line: the two colors, the space and hue they mix in, and the exponent of a hint. */
 typedef struct Segment {
   const GLAYPAINT_GradientSpec * g;
@@ -866,9 +897,12 @@ static GLAYPAINT_Result sample_line(Line * l, const GLAYPAINT_GradientSpec * g, 
         if (rr == GLAYPAINT_OK && l->count && memcmp(l->stops[l->count - 1].color.rgba, c0, sizeof c0) != 0) {
           rr = line_push(l, from, c0);
         }
-        /* Sixteen pieces to start with, so that a curve that returns to its own chord at the middle is still seen. */
-        for (int k = 1; k <= 16 && rr == GLAYPAINT_OK; k++) {
-          const double t1 = k / 16.0;
+        /* Sixteen pieces to start with, so that a curve that returns to its own chord at the middle is still seen. With a hint
+           at an end all of the change is there, too narrow for halving to find: the pieces are then equal steps of the weight. */
+        const bool at_end = s.k != 1 && hint_near_end(hp, to - from);
+        const int pieces = at_end ? 64 : 16;
+        for (int k = 1; k <= pieces && rr == GLAYPAINT_OK; k++) {
+          const double t1 = at_end && k < pieces ? exp_(ln_((double)k / pieces) / s.k) : (double)k / pieces;
           if ((rr = segment_color(&s, gamut, t1, c1)) == GLAYPAINT_OK) {
             rr = segment_split(l, &s, from, to, t0, c0, t1, c1, 0);
           }
@@ -1143,31 +1177,32 @@ GLAYPAINT_Result glaypaint__gradient_make(const GLAYPAINT_Surface * s, const GLA
           outn++;
         }
         else if (span > 0 && !(hp > 0.4999999999 && hp < 0.5000000001)) {
-          double k = ln_(0.5) / ln_(hp), pa[4], pb[4];
+          double k = ln_(0.5) / ln_(hp), pa[4], pb[4], at[HINT_PIECES];
           premul(A->rgba, pa);
           premul(B->rgba, pb);
-          /* Below the midpoint exponent one the curve climbs steeply from its start, so the samples are packed there (the cube of
-             an even step); above it the curve is smooth and the steps are even. */
-          int pw = k < 1 ? 3 : 1;
+          const bool at_end = hint_near_end(hp, span / den);
+          const int pieces = at_end ? HINT_STEPS - 1 : HINT_PIECES;
+          if (!at_end) {
+            hint_pieces(hp, at);
+          }
           double prev_t = 0, prev_w = 0;
-          for (int st = 1; st <= HINT_STEPS; st++) {
-            double sf = (double)st / HINT_STEPS, sm = ((double)st - 0.5) / HINT_STEPS, t = sf, tm = sm, wgt, wm, m[4], u[4];
-            for (int e = 1; e < pw; e++) {
-              t *= sf;
-              tm *= sm;
+          for (int st = 0; st <= pieces; st++) {
+            /* The last turn is B's own end, which only the deviation wants. Along the curve the steps are equal in weight, so
+               no piece is more than one step from it however narrow the change is. */
+            double t = 1, wgt = 1, m[4], u[4];
+            if (st < pieces) {
+              t = at_end ? exp_(ln_((double)(st + 1) / HINT_STEPS) / k) : at[st];
+              wgt = at_end ? (double)(st + 1) / HINT_STEPS : exp_(k * ln_(t));
             }
-            wgt = st == HINT_STEPS ? 1 : exp_(k * ln_(t));
-            wm = exp_(k * ln_(tm));
-            {
-              /* The midpoint of the parameter step is not the midpoint of the chord's span: measure at the chord's own middle. */
-              double tc = (prev_t + t) / 2, wc = exp_(k * ln_(tc)), dev = wc - (prev_w + wgt) / 2;
-              (void)wm;
-              if (dev < 0) dev = -dev;
-              if (dev > max_dev) max_dev = dev;
+            for (int part = 1; part < 4 && t > prev_t; part++) {
+              const double tc = prev_t + (t - prev_t) * part / 4;
+              double dev = exp_(k * ln_(tc)) - (prev_w + (wgt - prev_w) * part / 4);
+              dev = dev < 0 ? -dev : dev;
+              max_dev = dev > max_dev ? dev : max_dev;
             }
             prev_t = t;
             prev_w = wgt;
-            if (st == HINT_STEPS) {
+            if (st == pieces) {
               break;
             }
             for (int c4 = 0; c4 < 4; c4++) {

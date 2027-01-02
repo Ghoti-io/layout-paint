@@ -558,6 +558,7 @@ gradient-exact-linear-hard-stops	0	0	40000	0
 gradient-exact-radial-hard	0	0	40000	0
 gradient-exact-repeating-linear-bands	0	0	40000	0
 gradient-exact-tile-size	0	0	40000	0
+gradient-hint-at-end-ref	0	0	6400	0
 gradient-hint-oklab-ref	0	0	20000	0
 gradient-in-display-p3	1	12864	20000	8
 gradient-in-hsl-decreasing	1	6502	20000	1
@@ -586,8 +587,9 @@ gradient-smooth-linear-angle	1	8001	40000	0
 gradient-smooth-linear-double-position	1	1600	40000	0
 gradient-smooth-linear-dpr2	1	8017	160000	0
 gradient-smooth-linear-fixup	1	4400	40000	0
-gradient-smooth-linear-hint-late-stops	1	5551	40000	0
-gradient-smooth-linear-hint-stops	1	3823	40000	1
+gradient-smooth-linear-hint	1	4909	40000	2
+gradient-smooth-linear-hint-ends	1	2388	40000	10
+gradient-smooth-linear-hint-late	1	9149	40000	0
 gradient-smooth-linear-to-corner	1	6618	40000	0
 gradient-smooth-linear-to-side	1	10512	40000	0
 gradient-smooth-linear-zoom	1	6599	40000	0

@@ -791,6 +791,8 @@ gradient-exact-linear-hard-stops	089f949872fb313a	895c256fc137bc25
 gradient-exact-radial-hard	81aa2e9ffa4522d6	f810b3755f0e1725
 gradient-exact-repeating-linear-bands	9ba1d59e6cdc9358	bc0166c0816c2625
 gradient-exact-tile-size	eae9f7c899a13011	ecc9ef935be73c25
+gradient-hint-at-end	20bd75dd5f8c61b5	536789127b596825
+gradient-hint-at-end-ref	988c1edd689dfe4a	7950a38e337eefe5
 gradient-hint-oklab	e5930adb70dd288c	5f014ef176aca1e5
 gradient-hint-oklab-ref	a1fcd3b8df101e57	0da2893c85ccb865
 gradient-in-display-p3	dae0b1d9121882a8	76c11aa3f05c07f5
@@ -820,10 +822,9 @@ gradient-smooth-linear-angle	0632bccd9d80bf9b	c45c9d65adb2c4f5
 gradient-smooth-linear-double-position	220768d9fdfaa1dc	1113aa05b1af7ae5
 gradient-smooth-linear-dpr2	eda8be87c4753960	979c3334058b7775
 gradient-smooth-linear-fixup	d6be687ef251efd6	ab8bbaa642b76d25
-gradient-smooth-linear-hint	7627b731d7b794fa	26af9b139cf1b645
-gradient-smooth-linear-hint-late	5e01a0609036ba11	a871420bfe9d5285
-gradient-smooth-linear-hint-late-stops	124387e58a312b6f	d8c953ff882f0385
-gradient-smooth-linear-hint-stops	e44b0418973984ca	425af4eadb03e885
+gradient-smooth-linear-hint	977ff06534f030fb	1358ed2b7c716ad5
+gradient-smooth-linear-hint-ends	a7da9d2cef00def3	18f0cd2a869898f1
+gradient-smooth-linear-hint-late	5e6941a16271a0b4	675936453e409d65
 gradient-smooth-linear-to-corner	5f5c312b6c80be60	08380d34e37c750d
 gradient-smooth-linear-to-side	ccf59dcf8cad1e71	fb78907813677405
 gradient-smooth-linear-zoom	1ad7a9ecbe46bb3c	0942aa5c5d28fd55

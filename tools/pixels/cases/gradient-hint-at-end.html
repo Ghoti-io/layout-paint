@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gradient-hint-at-end</title>
+<meta name="spec" content="css-images-3 §color-stop-syntax">
+<meta name="pixel-viewport" content="160 40">
+<meta name="oracle" content="analytic one pinned browser draws a hard stop there and the other straight pieces">
+<meta name="reference" content="gradient-hint-at-end-ref">
+<meta name="assert" content="A hint closer to its stop than a 4096th of the line, where the browsers part, draws the curve of the text.">
+<style>
+html, body { margin: 0; padding: 0; background: #fff; }
+div { position: absolute; left: -7840px; top: 0; width: 8000px; height: 40px; background-image: linear-gradient(90deg, #000000, 99.99%, #ffffff); }
+</style>
+<div></div>
