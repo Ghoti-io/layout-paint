@@ -1537,6 +1537,9 @@ static GLAYPAINT_Result draw_symbol(GLAYPAINT_Text * t, size_t node, const GLAY_
   const double side = run->symbol_size, r = side / 2.0;
   const double left = floor(x + run->symbol_x + 0.5), top = floor(y + run->symbol_y + 0.5);
   const double half = run->zoom / 2.0;
+  if (!(side > 0.0)) {
+    return GLAYPAINT_OK; /* (a font too small for the square: there is nothing to fill, and no shape of no size) */
+  }
   GSHGEOM_Path * path = NULL;
   GSHGEOM_Result g = gshgeom_path_create(NULL, NULL, 2, &path);
   if (g == GSHGEOM_OK && run->symbol == GLAY_MARKER_SYMBOL_SQUARE) {

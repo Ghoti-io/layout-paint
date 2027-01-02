@@ -535,6 +535,20 @@ static void the_prefixed_clip_path_clips(void) {
       "-webkit-clip-path does not clip");
 }
 
+/* A list marker's shape is a square of whole pixels of the font's ascent: in a font of a pixel or two there is none, and the item is
+   drawn without one. */
+static void a_marker_of_no_size_is_nothing(void) {
+  static const char * const SHAPES[] = {"disc", "circle", "square"};
+  static uint8_t pixels[48000];
+  for (size_t i = 0; i < sizeof SHAPES / sizeof SHAPES[0]; i++) {
+    for (int size = 0; size <= 2; size++) {
+      char html[256];
+      snprintf(html, sizeof html, "<!doctype html><body style='font:%dpx Ahem'><ul style='list-style:%s'><li>x</li></ul>", size, SHAPES[i]);
+      CHECK(viewport_pixels(html, pixels), "a %s marker in a %dpx font is not drawn", SHAPES[i], size);
+    }
+  }
+}
+
 /* A frameset's frames show their documents, each over its whole cell (HTML, "Frames and framesets"). */
 static void framesets_frames_are_drawn(void) {
   static uint8_t pixels[48000];
@@ -1459,6 +1473,7 @@ int main(int argc, char ** argv) {
   far_things();
   the_prefixed_clip_path_clips();
   framesets_frames_are_drawn();
+  a_marker_of_no_size_is_nothing();
   frames_sized_by_their_documents();
   framed_pixels_are_kept();
   the_color_scheme_of_a_frame();
